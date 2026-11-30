@@ -91,6 +91,23 @@ serde compatibility, brand/price/copy/theme literals, CSS currency, cache
 mounts and keys, publish triggers) plus the Nushell shell contract and the
 api-image builder stage, none of which the reusable check workflow can express.
 
+### Post-bump setup after this submodule bump
+
+common's hook rework retired the `pre_commit_prepare` dispatch and the compiling steps that used to run from `pre-push`. After pulling this PR:
+
+- Run `just ensure-oidc-keys` once per clone. The hook no longer calls it, but the recipe itself is unchanged; it stays idempotent.
+- Re-run `just install-hooks` once so the new `commit-msg` and `pre-push` hook bodies are installed.
+- Export `INTERNAL_NAMES_PROJECT_KEYS` (and the matching `INTERNAL_NAMES_HOSTS`, `INTERNAL_NAMES_IPS`, `INTERNAL_NAMES_REPOS`) in the developer shell. Without them, `check-tracker-refs` and `check-internal-names` exit 2 and fail the push. The values are organization-wide; per PSTD-1.2.8 they must not be stored in any repository.
+
+The tracked tree still carries about 5,500 `KEY-<digits>` references
+(PSTD-1.2.5 violations). None break CI today because no workflow calls
+`check-tracker-refs`, but the local `pre-push` hook will fail on them for
+anyone with `INTERNAL_NAMES_PROJECT_KEYS` set. Cleanup is tracked in a
+dedicated follow-up. In the meantime, `--no-verify` is not acceptable (see
+`~/.claude/CLAUDE.md`): a push that hits a ref either removes it or marks
+the line with the `PSTD-1.2.5: ignore-line` exemption (see
+common/README.md).
+
 ## Toolchain / checks on toolchain-less dev boxes
 
 The canonical Rust toolchain is pinned in `rust-toolchain.toml` (currently
