@@ -41,11 +41,13 @@
 # progress, so post-merge runs always complete. Slow throughput is the
 # trade-off; for an auth-rate-limited gate, correctness beats throughput.
 # SPEC-3.10.1: no pull_request trigger: this job holds credentials
+# SPEC-3.40.9: develop and main both trigger the staging suite; production is only reached by a manual dispatch
 name: E2E
 
 on:
   push:
     branches:
+      - develop
       - main
   workflow_dispatch:
     inputs:

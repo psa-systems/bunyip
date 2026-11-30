@@ -53,6 +53,19 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
 Production runs the published images via `compose.yml` (api + web + postgres,
 images under `dev.a8n.run/psa-systems-private/{bunyip-api,bunyip-web}`).
 
+## Branch model
+
+Every change merges into `develop` by pull request. `develop` is what
+staging runs: a push to it passes the full gate (fmt + clippy + build + unit
+tests + docker builder stage + dependency scan, plus the guards and secrets
+scan) and publishes `bunyip-api:latest` and `bunyip-web:latest`. A person
+merges `develop` into `main` on their own cadence; a push to `main` passes
+the same full gate but the image publishers dry-run, so `:latest` has one
+owner (`develop`) and `main` cannot flip it. Tag pushes `v*` publish
+`:vX.Y.Z` unchanged. A pull request runs only the minimal gate: fmt +
+clippy, plus the usual guards and secrets scan, so review-side signal stays
+fast. See SPEC-3.40 in `docs/specification.md`.
+
 ## The `common` submodule
 
 The task runner's shared half is `psa-systems/common`, vendored as the `common`
