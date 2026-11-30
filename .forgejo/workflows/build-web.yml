@@ -20,7 +20,7 @@
 # trigger's ref plumbing resolved.
 name: Build Web image
 
-# SPEC-3.3.1: shared push filter, parity gated by check-publish-triggers
+# SPEC-3.3.1, SPEC-3.40.3: shared push filter, parity gated by check-publish-triggers
 on:
   workflow_dispatch:
     inputs:
@@ -33,9 +33,13 @@ on:
         type: string
         default: ""
   push:
+    # SPEC-3.40.3: develop and main. develop owns :latest (staging); main runs
+    # the full build as a dry-run and never flips :latest. The retired
+    # feature-* branch filter has no place in the model: feature work lands
+    # through PRs.
     branches:
+      - "develop"
       - "main"
-      - "feature-*"
     tags:
       - "v*"
     # One shared filter, declared identically in both publish workflows
@@ -165,16 +169,20 @@ jobs:
           $"REGISTRY_USER=($owner)\n" | save --append $env.GITHUB_ENV
           $"IMAGE_REGISTRY=($env.REGISTRY_PROVIDER)/($owner)\n" | save --append $env.GITHUB_ENV
 
-      # SPEC-3.3.3: mode comes from the trigger, not git describe
+      # SPEC-3.3.3, SPEC-3.40.4: mode comes from the trigger, not git describe
       - name: Resolve publish mode, train and tag
         id: resolve
         run: |
           # Derive the publish mode from the trigger, never from git describe:
-          # a tag ref -> release (push :vX.Y.Z only), a main push -> latest
-          # (push :latest only), a manual run -> dry-run. A release commit fires
-          # BOTH the main-push and the tag-push events; resolving disjoint tags
-          # per trigger is what stops the two runs from racing to overwrite the
-          # same :latest tag (governance GOV-13).
+          # - workflow_dispatch -> dry-run (operator opts in via dry_run: false).
+          # - tag ref           -> release (push :vX.Y.Z only).
+          # - push to develop   -> latest (publish :latest for staging; develop owns :latest).
+          # - push to main      -> dry-run (full build without flipping :latest).
+          # - anything else     -> fail loudly.
+          # A release commit fires BOTH the main-push and the tag-push events;
+          # resolving disjoint tags per trigger is what stops the two runs from
+          # racing. The main push dry-runs, so :latest is never written on a
+          # main push (SPEC-3.40.4).
           let event = "${{ github.event_name }}"
           let ref_type = "${{ github.ref_type }}"
           let ref_name = "${{ github.ref_name }}"
@@ -183,12 +191,20 @@ jobs:
             "dry-run"
           } else if $ref_type == "tag" {
             "release"
-          } else {
+          } else if $event == "push" and $ref_name == "develop" {
             "latest"
+          } else if $event == "push" and $ref_name == "main" {
+            "dry-run"
+          } else {
+            error make { msg: $"[build-web] unexpected trigger: event=($event) ref_type=($ref_type) ref_name=($ref_name)" }
           }
-          # A manual run only mutates the registry if dry_run is explicitly false;
-          # the input defaults to true, and push events always publish for real.
-          let dry_run = ($event == "workflow_dispatch" and "${{ inputs.dry_run }}" != "false")
+          # dry_run is true for a dispatch whose input is not 'false' AND for
+          # every push to main (which builds but must not move :latest).
+          # SPEC-3.40.4
+          let dry_run = (
+            ($event == "workflow_dispatch" and "${{ inputs.dry_run }}" != "false")
+            or ($event == "push" and $ref_name == "main")
+          )
           let r = (^nu oci-build/get-tags.nu --mode $mode --ref-name $ref_name --simulate-tag $simulate_tag --json | from json)
           $"mode=($r.mode)\n" | save --append $env.GITHUB_OUTPUT
           $"train=($r.train)\n" | save --append $env.GITHUB_OUTPUT

@@ -66,7 +66,7 @@ default:
 # SPEC-14.14.1: umbrella gate, order matters
 # Umbrella check: build + clippy + fmt + docker builder stage.
 [group: 'checks']
-check: check-justfile check-migrations check-migration-immutability check-workflows check-workflow-shell check-serde-compat check-runners check-security check-stripe-env check-key-env check-env-parity check-compose-env-parity check-argon2-offload check-no-bash check-scrollbars check-css-current check-ui-copy check-price-literals check-brand-literals check-domain-literals check-theme-colors check-em-dash check-doc-surface check-config-docs check-claude-md check-cache-mounts check-cache-keys check-publish-triggers check-dependency-audit check-build check-clippy check-fmt check-docker
+check: check-justfile check-migrations check-migration-immutability check-workflows check-workflow-shell check-serde-compat check-runners check-security check-stripe-env check-key-env check-env-parity check-compose-env-parity check-argon2-offload check-no-bash check-scrollbars check-css-current check-ui-copy check-price-literals check-brand-literals check-domain-literals check-theme-colors check-em-dash check-doc-surface check-config-docs check-claude-md check-cache-mounts check-cache-keys check-publish-triggers check-develop-model check-dependency-audit check-build check-clippy check-fmt check-docker
 
 # SPEC-14.14.6: alias of the shared recipe
 # Gate migration version numbers: unique + uniform width (BUNYIP-79). Delegates
@@ -294,6 +294,16 @@ check-cache-keys:
 check-publish-triggers:
     ./scripts/check-publish-triggers.nu --self-test
     ./scripts/check-publish-triggers.nu
+
+# SPEC-3.40.11, SPEC-14.14.2: self-test runs before the real gate
+# Gate the develop branch model shape: PR vs push split in check.yml, the
+# image publishers' mode table, and the develop+main trigger lists across
+# the e2e and publish-docs workflows. Fails a silent revert to a main-only
+# or feature-* trigger scheme.
+[group: 'checks']
+check-develop-model:
+    ./scripts/check-develop-model.nu --self-test
+    ./scripts/check-develop-model.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate Cargo.lock against the RustSec advisory database: an uncovered

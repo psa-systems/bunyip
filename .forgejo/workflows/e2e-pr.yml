@@ -33,11 +33,13 @@
 # job-level `if:` still reports the job (skipped), which satisfies branch
 # protection.
 # SPEC-3.9.1
+# SPEC-3.40.9: PRs against develop and main both reach this gate
 name: E2E
 
 on:
   pull_request:
     branches:
+      - develop
       - main
 
 # SPEC-3.9.2
