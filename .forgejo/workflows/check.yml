@@ -751,6 +751,42 @@ jobs:
           # cache-hit and cache-miss.
           $"($bin_dir)\n" | save --append --raw $env.GITHUB_PATH
 
+      # Pre-install cargo-audit from a pinned-sha pre-built binary so the
+      # audit script below finds it on PATH and skips its own install path.
+      # The MEDIUM runner has no C toolchain, so cargo-binstall / cargo
+      # install from source both fail (seen on PR 1112: "linker `cc` not
+      # found" during cargo-audit compile). Downloading the official
+      # upstream musl release and verifying its sha256 is reliable on any
+      # runner image.
+      - name: Install cargo-audit from a pinned release binary
+        env:
+          CARGO_AUDIT_VERSION: "0.22.2"
+          CARGO_AUDIT_SHA256: 7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428
+        run: |
+          let bin_dir = $"($env.HOME)/.cargo/bin"
+          let bin = $"($bin_dir)/cargo-audit"
+          if ($bin | path exists) {
+              print "cargo-audit already present; skipping download"
+          } else {
+              let ver = $env.CARGO_AUDIT_VERSION
+              let sha = $env.CARGO_AUDIT_SHA256
+              let asset = $"cargo-audit-x86_64-unknown-linux-musl-v($ver)"
+              let url = $"https://github.com/rustsec/rustsec/releases/download/cargo-audit/v($ver)/($asset).tgz"
+              let tmp = (mktemp --tmpdir --suffix .tgz)
+              http get $url | save --force $tmp
+              let got = (open --raw $tmp | hash sha256)
+              if $got != $sha {
+                  print --stderr $"::error::cargo-audit tarball sha256 mismatch: expected ($sha), got ($got)"
+                  exit 1
+              }
+              mkdir $bin_dir
+              ^tar --extract --gzip --file $tmp --strip-components=1 -C $bin_dir $"($asset)/cargo-audit"
+              ^chmod +x $bin
+              rm $tmp
+              ^$bin --version | ignore
+          }
+          $"($bin_dir)\n" | save --append --raw $env.GITHUB_PATH
+
       # SPEC-3.4.8: unrelated to any PR diff, so push-gates every merge
       - name: Dependency audit
         # Cargo.lock against the RustSec advisory database: an uncovered
@@ -758,10 +794,8 @@ jobs:
         # `scripts/check-dependency-audit.nu` holds a handful of EXCEPTIONS
         # rows (rsa via sqlx-mysql, h2 via actix-http, idna via validator,
         # libsqlite3-sys via sqlx-sqlite) that suppress specific advisories
-        # until dated review (BUNYIP-905, BUNYIP-1066, BUNYIP-1068; count is
-        # drifted historically, see the script for the live set). --self-test
-        # first, so a gate that stopped detecting anything fails the build
-        # instead of passing vacuously.
+        # until dated review. --self-test first, so a gate that stopped
+        # detecting anything fails the build instead of passing vacuously.
         run: |
           ./scripts/check-dependency-audit.nu --self-test
           ./scripts/check-dependency-audit.nu
