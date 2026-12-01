@@ -16,8 +16,8 @@ use crate::api::organizations as orgs_api;
 use crate::api::organizations::{OrganizationResponse, TeamMemberResponse, TeamResponse};
 use crate::handlers::{dashboard_input, dashboard_response, guard};
 use crate::views::layout::orgs_enabled;
-use crate::views::ui::empty_state;
-use crate::web::{html_cookies, AppState};
+use crate::views::ui::{button_class, empty_state};
+use crate::web::{html_cookies, with_toast, AppState};
 
 #[derive(Debug, Deserialize)]
 pub struct OrgNameForm {
@@ -60,10 +60,7 @@ fn org_card(org: &OrganizationResponse) -> Markup {
                     label class="text-sm font-medium" for="rename-name" { "Rename" }
                     input id="rename-name" name="name" required value=(org.name) class=(dashboard_input());
                 }
-                button
-                    type="submit"
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                { "Save" }
+                button type="submit" class=(button_class("default", "default", "")) { "Save" }
             }
         }
     }
@@ -86,10 +83,7 @@ fn create_org_card() -> Markup {
                     label class="text-sm font-medium" for="create-name" { "Name" }
                     input id="create-name" name="name" required placeholder="Acme" class=(dashboard_input());
                 }
-                button
-                    type="submit"
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                { "Create" }
+                button type="submit" class=(button_class("default", "default", "")) { "Create" }
             }
         }
     }
@@ -111,13 +105,13 @@ fn team_row(team: &TeamResponse, members: &[TeamMemberResponse]) -> Markup {
                     hx-target=(format!("#team-{}", team.id))
                     hx-swap="outerHTML"
                     hx-confirm="Delete this team?"
-                    class="text-sm text-destructive hover:underline"
+                    class=(button_class("destructive", "sm", ""))
                 { "Delete" }
             }
             div class="space-y-2" {
                 h4 class="text-sm font-medium text-muted-foreground" { "Members" }
                 @if members.is_empty() {
-                    p class="text-sm text-muted-foreground" { "No members yet." }
+                    (empty_state("users", "No members yet.", None))
                 } @else {
                     ul class="space-y-1" {
                         @for m in members {
@@ -129,7 +123,7 @@ fn team_row(team: &TeamResponse, members: &[TeamMemberResponse]) -> Markup {
                                     hx-delete=(format!("/organizations/teams/{}/members/{}", team.id, m.bunyip_user_id))
                                     hx-target=(format!("#team-{}", team.id))
                                     hx-swap="outerHTML"
-                                    class="text-xs text-destructive hover:underline"
+                                    class=(button_class("destructive", "sm", ""))
                                 { "Remove" }
                             }
                         }
@@ -158,10 +152,7 @@ fn team_row(team: &TeamResponse, members: &[TeamMemberResponse]) -> Markup {
                             placeholder="member"
                             class=(dashboard_input());
                     }
-                    button
-                        type="submit"
-                        class="inline-flex items-center justify-center rounded-md bg-secondary px-3 py-2 text-sm font-medium text-secondary-foreground hover:bg-secondary/90"
-                    { "Add" }
+                    button type="submit" class=(button_class("secondary", "sm", "")) { "Add" }
                 }
             }
         }
@@ -188,10 +179,7 @@ fn teams_section(teams: &[TeamResponse], members: &[(String, Vec<TeamMemberRespo
                     label class="text-sm font-medium" for="team-description" { "Description" }
                     input id="team-description" name="description" placeholder="Optional" class=(dashboard_input());
                 }
-                button
-                    type="submit"
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                { "Create team" }
+                button type="submit" class=(button_class("default", "default", "")) { "Create team" }
             }
             @if teams.is_empty() {
                 (empty_state("users", "No teams yet.", None))
@@ -270,13 +258,19 @@ async fn fetch_state(
     } else {
         Vec::new()
     };
-    let mut members = Vec::with_capacity(teams.len());
-    for t in &teams {
-        let list = orgs_api::list_team_members(&st.api, cookie, &t.id)
-            .await
-            .unwrap_or_default();
-        members.push((t.id.clone(), list));
-    }
+    // One HTTP round trip per team, fanned out concurrently instead of
+    // awaited one at a time, so page latency does not scale with team count.
+    let member_lists = futures_util::future::join_all(
+        teams
+            .iter()
+            .map(|t| orgs_api::list_team_members(&st.api, cookie, &t.id)),
+    )
+    .await;
+    let members = teams
+        .iter()
+        .zip(member_lists)
+        .map(|(t, r)| (t.id.clone(), r.unwrap_or_default()))
+        .collect();
     (org, teams, members)
 }
 
@@ -322,12 +316,16 @@ pub async fn create_my_organization(
         Err(r) => return r,
     };
     let cookie = c.forward.as_deref();
-    let _ = orgs_api::create_my_organization(&st.api, cookie, &body.name).await;
+    let result = orgs_api::create_my_organization(&st.api, cookie, &body.name).await;
     let (org, teams, members) = fetch_state(&st, cookie).await;
-    html_cookies(
+    let resp = html_cookies(
         organizations_root(org.as_ref(), &teams, &members),
         &c.set_cookies,
-    )
+    );
+    match result {
+        Ok(_) => with_toast(resp, "success", "Organization created"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 /// PUT /organizations/name: rename the caller's organization. Replaces the
@@ -344,16 +342,21 @@ pub async fn update_my_organization(
     let cookie = c.forward.as_deref();
     let renamed = orgs_api::update_my_organization(&st.api, cookie, &body.name).await;
     match renamed {
-        Ok(org) => html_cookies(org_card(&org), &c.set_cookies),
-        Err(_) => {
+        Ok(org) => with_toast(
+            html_cookies(org_card(&org), &c.set_cookies),
+            "success",
+            "Organization renamed",
+        ),
+        Err(e) => {
             let (org, _, _) = fetch_state(&st, cookie).await;
-            html_cookies(
+            let resp = html_cookies(
                 match org {
                     Some(o) => org_card(&o),
                     None => create_org_card(),
                 },
                 &c.set_cookies,
-            )
+            );
+            with_toast(resp, "error", &e.user_message())
         }
     }
 }
@@ -370,9 +373,13 @@ pub async fn create_team(
     };
     let cookie = c.forward.as_deref();
     let desc = body.description.as_deref().filter(|s| !s.is_empty());
-    let _ = orgs_api::create_team(&st.api, cookie, &body.name, desc).await;
+    let result = orgs_api::create_team(&st.api, cookie, &body.name, desc).await;
     let (_, teams, members) = fetch_state(&st, cookie).await;
-    html_cookies(teams_section(&teams, &members), &c.set_cookies)
+    let resp = html_cookies(teams_section(&teams, &members), &c.set_cookies);
+    match result {
+        Ok(_) => with_toast(resp, "success", "Team created"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 /// DELETE /organizations/teams/{id}: swap-out an empty string replaces the
@@ -387,8 +394,12 @@ pub async fn delete_team(
         Err(r) => return r,
     };
     let cookie = c.forward.as_deref();
-    let _ = orgs_api::delete_team(&st.api, cookie, &id).await;
-    html_cookies(PreEscaped(String::new()), &c.set_cookies)
+    let result = orgs_api::delete_team(&st.api, cookie, &id).await;
+    let resp = html_cookies(PreEscaped(String::new()), &c.set_cookies);
+    match result {
+        Ok(_) => with_toast(resp, "success", "Team deleted"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 /// POST /organizations/teams/{id}/members: add member, replaces the team row.
@@ -404,8 +415,13 @@ pub async fn add_team_member(
     };
     let cookie = c.forward.as_deref();
     let role = body.role.as_deref().filter(|s| !s.is_empty());
-    let _ = orgs_api::add_team_member(&st.api, cookie, &team_id, &body.bunyip_user_id, role).await;
-    render_team_row(&st, cookie, &c.set_cookies, &team_id).await
+    let result =
+        orgs_api::add_team_member(&st.api, cookie, &team_id, &body.bunyip_user_id, role).await;
+    let resp = render_team_row(&st, cookie, &c.set_cookies, &team_id).await;
+    match result {
+        Ok(_) => with_toast(resp, "success", "Member added"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 /// DELETE /organizations/teams/{tid}/members/{uid}: remove member, replaces team row.
@@ -419,8 +435,12 @@ pub async fn remove_team_member(
         Err(r) => return r,
     };
     let cookie = c.forward.as_deref();
-    let _ = orgs_api::remove_team_member(&st.api, cookie, &team_id, &user_id).await;
-    render_team_row(&st, cookie, &c.set_cookies, &team_id).await
+    let result = orgs_api::remove_team_member(&st.api, cookie, &team_id, &user_id).await;
+    let resp = render_team_row(&st, cookie, &c.set_cookies, &team_id).await;
+    match result {
+        Ok(_) => with_toast(resp, "success", "Member removed"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 /// PUT /organizations/teams/{tid}/members/{uid}/role: update member role.
@@ -435,9 +455,13 @@ pub async fn update_team_member_role(
         Err(r) => return r,
     };
     let cookie = c.forward.as_deref();
-    let _ =
+    let result =
         orgs_api::update_team_member_role(&st.api, cookie, &team_id, &user_id, &body.role).await;
-    render_team_row(&st, cookie, &c.set_cookies, &team_id).await
+    let resp = render_team_row(&st, cookie, &c.set_cookies, &team_id).await;
+    match result {
+        Ok(_) => with_toast(resp, "success", "Role updated"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
 }
 
 async fn render_team_row(
@@ -460,10 +484,13 @@ async fn render_team_row(
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::routing::get;
-    use axum::Router;
+    use axum::{Json, Router};
+    use serde_json::{json, Value};
     use tower::ServiceExt;
 
     use super::*;
@@ -539,5 +566,102 @@ mod tests {
         let markup = organizations_content().into_string();
         assert!(markup.contains("Organization"));
         assert!(markup.contains("Administer the organization you own"));
+    }
+
+    /// A stand-in for bunyip-api that answers one organization with several
+    /// teams, each `/members` call held open for `delay` before answering, so
+    /// the test below can tell a serial per-team loop (wall time grows with
+    /// team count) apart from a concurrent fan-out (wall time stays ~`delay`).
+    async fn mock_api_with_teams(team_count: usize, delay: Duration) -> String {
+        async fn organization() -> Json<Value> {
+            Json(json!({
+                "data": {
+                    "id": "org1",
+                    "name": "Acme",
+                    "owner_bunyip_user_id": "u1",
+                    "created_at": "2026-01-01T00:00:00Z",
+                    "updated_at": "2026-01-01T00:00:00Z"
+                }
+            }))
+        }
+
+        let router = Router::new()
+            .route("/v1/organization", get(organization))
+            .route(
+                "/v1/organization/teams",
+                get(move || async move {
+                    let rows: Vec<Value> = (0..team_count)
+                        .map(|i| {
+                            json!({
+                                "id": format!("team{i}"),
+                                "organization_id": "org1",
+                                "name": format!("Team {i}"),
+                                "description": null,
+                                "created_at": "2026-01-01T00:00:00Z",
+                                "updated_at": "2026-01-01T00:00:00Z"
+                            })
+                        })
+                        .collect();
+                    Json(json!({ "data": rows }))
+                }),
+            )
+            .route(
+                "/v1/organization/teams/:id/members",
+                get(move |Path(team_id): Path<String>| async move {
+                    tokio::time::sleep(delay).await;
+                    Json(json!({
+                        "data": [{
+                            "team_id": team_id,
+                            "bunyip_user_id": "u2",
+                            "role": "member",
+                            "joined_at": "2026-01-01T00:00:00Z"
+                        }]
+                    }))
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("the mock API binds a port");
+        let addr = listener.local_addr().expect("the mock API has an address");
+        tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("the mock API serves");
+        });
+        format!("http://{addr}")
+    }
+
+    /// Acceptance criterion: `fetch_state`'s per-team member fetches run
+    /// concurrently. With N teams each held open for `DELAY`, a serial loop
+    /// costs N * DELAY; a concurrent fan-out costs ~DELAY regardless of N.
+    /// The threshold sits well above one concurrent round trip and well below
+    /// the serial total, so this fails if the fetch regresses to a loop.
+    #[tokio::test]
+    async fn member_fetches_for_multiple_teams_run_concurrently() {
+        const TEAM_COUNT: usize = 4;
+        const DELAY: Duration = Duration::from_millis(100);
+
+        let url = mock_api_with_teams(TEAM_COUNT, DELAY).await;
+        let st = AppState {
+            api: crate::api::Api::new(&url),
+            ..unreachable_api_state()
+        };
+
+        let start = std::time::Instant::now();
+        let (org, teams, members) = fetch_state(&st, None).await;
+        let elapsed = start.elapsed();
+
+        assert!(org.is_some());
+        assert_eq!(teams.len(), TEAM_COUNT);
+        assert_eq!(members.len(), TEAM_COUNT);
+        for (_, list) in &members {
+            assert_eq!(list.len(), 1);
+        }
+        let serial_total = DELAY * TEAM_COUNT as u32;
+        assert!(
+            elapsed < serial_total,
+            "took {elapsed:?} for {TEAM_COUNT} teams at {DELAY:?} each ({serial_total:?} if serial); \
+             fetch_state appears to await team-member fetches one at a time"
+        );
     }
 }
