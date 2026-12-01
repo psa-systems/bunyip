@@ -1,7 +1,7 @@
 ---
 
 # Publish this repo's docs to docs.a8n.systems/docs/bunyip on every push to
-# main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
+# develop or main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
 #
 # The pushing binary is the `latest` artifact from psa-systems' Forgejo Generic
 # Packages, not a build from HEAD; it lags HEAD by one sarracenia main-push
@@ -10,14 +10,18 @@
 # cd's into docs/public/ before invoking sarracenia). Every step uses
 # `nu {0}` per CLAUDE.md "Workflow shell", identical to the other consumers
 # so a drift shows up against the fleet.
+# SPEC-3.40.10: develop and main both publish to the same configured target;
+# a per-branch staging target is out of scope for this change.
 name: Publish docs
 
 on:
   push:
     branches:
+      - develop
       - main
   # Manual retries after an intermittent failure. The first step rejects a
-  # dispatch from a non-main ref so a feature branch never publishes its docs.
+  # dispatch from a ref that is not develop or main so a feature branch never
+  # publishes its docs.
   workflow_dispatch:
 
 jobs:
@@ -39,12 +43,12 @@ jobs:
       BINARY_FILE: sarracenia-linux-x86_64
 
     steps:
-      - name: Guard - main branch only
+      - name: Guard - develop or main only
         env:
           REF: ${{ github.ref }}
         run: |
-          if $env.REF != "refs/heads/main" {
-            print --stderr $"publish-docs is restricted to main; ref was ($env.REF)"
+          if $env.REF not-in ["refs/heads/develop" "refs/heads/main"] {
+            print --stderr $"publish-docs is restricted to develop or main; ref was ($env.REF)"
             exit 1
           }
 
