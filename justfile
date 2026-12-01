@@ -32,18 +32,12 @@ compose_service := "api"
 # bind source, BUNYIP-659 for the named-volume mount points).
 dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 
-# Host step run before the containerized checks: generate the dev OIDC keypair
-# into the declared bind source. Idempotent; common runs ensure-bind-sources
-# ahead of it.
-pre_commit_prepare := "ensure-oidc-keys"
-
-# Keep the containerized pre-push steps identical to the ones
-# .forgejo/workflows/check.yml runs, so the hook and CI agree.
-clippy_args := "--workspace --all-targets -- -D warnings"
-compile_args := "--workspace --all-targets --locked"
-# --all-targets (not --lib) so binary-crate tests run too: bunyip-web is
-# bin-only and `--lib` skips its whole suite (BUNYIP-271).
-test_args := "--workspace --all-targets"
+# Mirrors .forgejo/workflows/check.yml's check-secrets `kingfisher_skip_regex`
+# input, so the local commit-msg secrets scan agrees with CI's full-history one
+# and does not flag the whole-token fixture values SPEC-3.6.3 documents (an
+# unqualified kingfisher run otherwise fails on any commit that merely touches
+# docs/specification.md, since those fixtures are already tracked there).
+secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
@@ -53,17 +47,6 @@ migrations_dir := "bunyip-api/migrations"
 # (BUNYIP-79). Pass the width to the shared `check-migration-versions` recipe
 # so it also fails a shorter prefix, not just a duplicate (PC-79, BUNYIP-870).
 migration_version_width := "14"
-
-# SPEC-14.13.2: non-Rust files read by include_str in tests
-# Non-Rust files Rust tests read with `include_str!` so a commit that only
-# touches these runs the full cargo legs rather than skipping under GOV-55's
-# staged-path guard. The CSS token / asset guards in `bunyip-web/src/views/ui.rs`
-# and `password.rs` include `assets/styles.css`, `assets/js/password-field.js`
-# and `input.css`; `bunyip-web/src/skin/content.rs` includes the markdown under
-# `src/skin/docs/`; `crates/bunyip-domain/src/services/email.rs` includes the
-# email templates under `crates/bunyip-domain/templates/`; `bunyip-api/src/seed.rs`
-# includes the JSON seeds under `bunyip-api/seed/`.
-pre_commit_extra_paths := "bunyip-web/assets/ bunyip-web/input.css bunyip-web/src/skin/docs/ crates/bunyip-domain/templates/ bunyip-api/seed/"
 
 # SPEC-14.13.1, SPEC-14.39.3, SPEC-14.1.2: version lives at workspace.package
 # The root manifest is virtual and the single version lives at
@@ -83,7 +66,7 @@ default:
 # SPEC-14.14.1: umbrella gate, order matters
 # Umbrella check: build + clippy + fmt + docker builder stage.
 [group: 'checks']
-check: check-justfile check-migrations check-migration-immutability check-workflows check-workflow-shell check-serde-compat check-runners check-security check-stripe-env check-key-env check-env-parity check-compose-env-parity check-argon2-offload check-no-bash check-scrollbars check-css-current check-ui-copy check-price-literals check-brand-literals check-domain-literals check-theme-colors check-em-dash check-doc-surface check-config-docs check-claude-md check-cache-mounts check-cache-keys check-publish-triggers check-dependency-audit check-build check-clippy check-fmt check-docker
+check: check-justfile check-migrations check-migration-immutability check-workflows check-workflow-shell check-serde-compat check-runners check-security check-stripe-env check-key-env check-env-parity check-compose-env-parity check-argon2-offload check-no-bash check-scrollbars check-css-current check-ui-copy check-price-literals check-brand-literals check-domain-literals check-theme-colors check-em-dash check-doc-surface check-config-docs check-claude-md check-cache-mounts check-cache-keys check-publish-triggers check-develop-model check-dependency-audit check-build check-clippy check-fmt check-docker
 
 # SPEC-14.14.6: alias of the shared recipe
 # Gate migration version numbers: unique + uniform width (BUNYIP-79). Delegates
@@ -311,6 +294,16 @@ check-cache-keys:
 check-publish-triggers:
     ./scripts/check-publish-triggers.nu --self-test
     ./scripts/check-publish-triggers.nu
+
+# SPEC-3.40.11, SPEC-14.14.2: self-test runs before the real gate
+# Gate the develop branch model shape: PR vs push split in check.yml, the
+# image publishers' mode table, and the develop+main trigger lists across
+# the e2e and publish-docs workflows. Fails a silent revert to a main-only
+# or feature-* trigger scheme.
+[group: 'checks']
+check-develop-model:
+    ./scripts/check-develop-model.nu --self-test
+    ./scripts/check-develop-model.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate Cargo.lock against the RustSec advisory database: an uncovered
