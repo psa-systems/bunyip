@@ -66,33 +66,36 @@ def run-check-yml [body: string]: nothing -> list<string> {
         $failures = ($failures | append "check.yml: `on.pull_request` is missing \(SPEC-3.40.4\)")
     }
 
-    # SPEC-3.40.1, SPEC-3.40.2: the PR vs push split.
+    # SPEC-3.40.1 / SPEC-3.40.2 / SPEC-3.40.6: every gated job in check.yml
+    # gates on `pull_request`. There is no longer a `github.event_name ==
+    # 'push'` guard at the job level; push events only run the lightweight
+    # jobs (`guards`, `secrets`) which carry no `if:`.
     if not ($body | str contains "github.event_name == 'pull_request'") {
         $failures = ($failures | append "check.yml: no `github.event_name == 'pull_request'` guard found \(SPEC-3.40.1\)")
-    }
-    if not ($body | str contains "github.event_name == 'push'") {
-        $failures = ($failures | append "check.yml: no `github.event_name == 'push'` guard found \(SPEC-3.40.2\)")
     }
     # The PR-only `check` job must appear by name.
     if not (line-starts-with-head $body "check") {
         $failures = ($failures | append "check.yml: PR-minimal job `check:` is missing \(SPEC-3.40.1\)")
     }
-    # The push-only `check-full` job must appear by name.
+    # The `check-full` job must appear by name.
     if not (line-starts-with-head $body "check-full") {
-        $failures = ($failures | append "check.yml: push-only job `check-full:` is missing \(SPEC-3.40.2\)")
+        $failures = ($failures | append "check.yml: `check-full:` job is missing \(SPEC-3.40.2\)")
     }
-    # The push-only dependency-scan job must appear by name.
+    # The `dependency-scan` job must appear by name.
     if not (line-starts-with-head $body "dependency-scan") {
-        $failures = ($failures | append "check.yml: push-only job `dependency-scan:` is missing \(SPEC-3.40.6\)")
+        $failures = ($failures | append "check.yml: `dependency-scan:` job is missing \(SPEC-3.40.6\)")
     }
-    # SPEC-3.40.2 and SPEC-3.40.6: check-full and dependency-scan must gate
-    # themselves to pushes whose ref is refs/heads/develop. A push to main
-    # carries commits develop's push already ran, so re-running the heavy
-    # gate there is wasted runner time (BUNYIP-1127). This is a textual
-    # presence check; a rewrite that keeps the behavior but changes the
-    # wording of the ref guard must update this guard too.
-    if not ($body | str contains "github.ref == 'refs/heads/develop'") {
-        $failures = ($failures | append "check.yml: `check-full` and `dependency-scan` must carry `github.ref == 'refs/heads/develop'` in their `if:` so a push to main skips them \(SPEC-3.40.2 / SPEC-3.40.6\)")
+    # SPEC-3.40.2: check-full must gate on a pull_request whose target is main
+    # so a PR into develop stays fast and the heavy suite blocks only the
+    # develop-to-main promotion (BUNYIP-1127). Textual presence check; a
+    # rewrite that keeps the behavior but changes the wording must update this.
+    if not ($body | str contains "github.base_ref == 'main'") {
+        $failures = ($failures | append "check.yml: `check-full` must carry `github.base_ref == 'main'` in its `if:` so a PR into develop skips it \(SPEC-3.40.2\)")
+    }
+    # SPEC-3.40.6: dependency-scan runs on every PR regardless of target so
+    # vulnerabilities are caught at PR time. Must NOT be gated on base_ref.
+    if ($body | str contains "github.ref == 'refs/heads/develop'") {
+        $failures = ($failures | append "check.yml: a job still carries the retired `github.ref == 'refs/heads/develop'` push gate; the heavy jobs now gate on `github.base_ref == 'main'` instead \(SPEC-3.40.2 / SPEC-3.40.6\)")
     }
 
     # SPEC-3.40.5: concurrency cancels only on pull_request.
