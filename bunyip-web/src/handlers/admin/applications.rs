@@ -1321,7 +1321,9 @@ pub async fn application_doc_delete(
 
 #[cfg(test)]
 mod tests {
-    use super::{app_admin_row, app_danger_zone, doc_fields, reorder_script, AdminApplication, AppDoc};
+    use super::{
+        app_admin_row, app_danger_zone, doc_fields, reorder_script, AdminApplication, AppDoc,
+    };
 
     /// The list row grows a `coming_soon` toggle alongside
     /// `is_active`/`maintenance_mode`, posting to the same `/field` endpoint,
