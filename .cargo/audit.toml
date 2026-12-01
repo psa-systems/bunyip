@@ -1,0 +1,24 @@
+# cargo-audit configuration.
+#
+# These two advisories are against crates that sit in Cargo.lock but do
+# NOT link into the bunyip-api or bunyip-web binaries. `cargo tree -p X -i`
+# reports "nothing to print" for each, confirming no active consumer.
+#
+#   libsqlite3-sys 0.30.1 is pulled by sqlx-sqlite (sqlx's optional
+#   sqlite backend). Bunyip does not depend on sqlx; this sits in the
+#   resolver graph as a transitive artifact of workspace resolution.
+#
+#   rsa 0.9.10 is pulled by sqlx-mysql (same story, optional mysql
+#   backend). No active consumer in bunyip.
+#
+# Both are cargo-audit over-approximating from the resolved lock, not
+# real exposure in the built binaries. Retire each entry once the
+# transitive dependency chain drops the crate from the lock.
+#
+# Format: https://docs.rs/cargo-audit/latest/cargo_audit/config/
+
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0459",
+    "RUSTSEC-2023-0071",
+]
