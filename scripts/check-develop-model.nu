@@ -107,23 +107,23 @@ def run-check-yml [body: string]: nothing -> list<string> {
 def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
     mut failures = []
 
-    # SPEC-3.40.7, SPEC-3.40.8: push.branches lists develop ONLY. main is
-    # retired (BUNYIP-1127) because every commit landing on main has already
-    # produced an image from develop; feature-* is retired because feature
-    # work lands through PRs. tags: v* and workflow_dispatch are unaffected.
-    if not (line-is-branch-entry $body "develop") {
-        $failures = ($failures | append $"($name): push.branches must list `develop` \(SPEC-3.40.7 / SPEC-3.40.8\)")
+    # SPEC-3.40.7, SPEC-3.40.8: push.branches lists main ONLY. develop is
+    # retired (BUNYIP-1127) because the image is cut from main, not develop;
+    # feature-* is retired because feature work lands through PRs. tags: v*
+    # and workflow_dispatch are unaffected.
+    if not (line-is-branch-entry $body "main") {
+        $failures = ($failures | append $"($name): push.branches must list `main` \(SPEC-3.40.7 / SPEC-3.40.8\)")
     }
-    for retired in ["main" "feature-*"] {
+    for retired in ["develop" "feature-*"] {
         if (line-is-branch-entry $body $retired) {
-            $failures = ($failures | append $"($name): push.branches must NOT list `($retired)`; develop owns :latest and tag refs carry releases \(SPEC-3.40.7 / SPEC-3.40.8 / BUNYIP-1127\)")
+            $failures = ($failures | append $"($name): push.branches must NOT list `($retired)`; main owns :latest and tag refs carry releases \(SPEC-3.40.7 / SPEC-3.40.8 / BUNYIP-1127\)")
         }
     }
     # Mode resolver. The exact Nushell string is pinned; a future rewrite that
     # keeps the behavior but changes the wording must update this guard. The
-    # retired main-push arm is gone, so the marker list no longer includes it.
+    # retired develop-push arm is gone, so the marker list no longer includes it.
     for marker in [
-        '$event == "push" and $ref_name == "develop"'
+        '$event == "push" and $ref_name == "main"'
         '"latest"'
         '"dry-run"'
     ] {
@@ -131,9 +131,9 @@ def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
             $failures = ($failures | append $"($name): mode resolver must carry marker `($marker)` \(SPEC-3.40.7\)")
         }
     }
-    # And the retired main-push arm must NOT reappear.
-    if ($body | str contains '$event == "push" and $ref_name == "main"') {
-        $failures = ($failures | append $"($name): mode resolver must NOT carry the retired `push + ref_name == \"main\"` arm \(SPEC-3.40.7 / BUNYIP-1127\)")
+    # And the retired develop-push arm must NOT reappear.
+    if ($body | str contains '$event == "push" and $ref_name == "develop"') {
+        $failures = ($failures | append $"($name): mode resolver must NOT carry the retired `push + ref_name == \"develop\"` arm \(SPEC-3.40.7 / BUNYIP-1127\)")
     }
 
     $failures

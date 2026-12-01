@@ -33,13 +33,12 @@ on:
         type: string
         default: ""
   push:
-    # SPEC-3.40.7: develop only. develop owns :latest; main push ran the dry-run
-    # under BUNYIP-1125 but every commit landing on main has already been built
-    # from develop, so re-running the ~20 min docker buildx on the promotion is
-    # wasted runner time (BUNYIP-1127). Releases keep their own `tags: v*`
-    # trigger.
+    # SPEC-3.40.7: main only. The image is cut from main, not develop. develop
+    # runs the heavy test and lint gate (BUNYIP-1127); main owns :latest, so
+    # the ~20 min docker buildx runs only after the develop-to-main promotion
+    # and never twice. Releases keep their own `tags: v*` trigger.
     branches:
-      - "develop"
+      - "main"
     tags:
       - "v*"
     # One shared filter, declared identically in both publish workflows
@@ -61,7 +60,7 @@ on:
       - ".forgejo/workflows/build-api.yml"
       - ".forgejo/workflows/build-web.yml"
 
-# Collapse back-to-back develop pushes (only the newest :latest matters) but
+# Collapse back-to-back main pushes (only the newest :latest matters) but
 # NEVER cancel a tag build. Each v* tag maps to one commit whose published
 # image is required; a cancelled tag run leaves the registry missing that
 # version. The group includes the ref so tag runs are already isolated;
@@ -176,12 +175,12 @@ jobs:
           # Derive the publish mode from the trigger, never from git describe:
           # - workflow_dispatch -> dry-run (operator opts in via dry_run: false).
           # - tag ref           -> release (push :vX.Y.Z only).
-          # - push to develop   -> latest (publish :latest for staging; develop owns :latest).
+          # - push to main      -> latest (publish :latest; main owns :latest).
           # - anything else     -> fail loudly.
-          # The retired main-push arm is gone under BUNYIP-1127: main no longer
-          # builds an image on push, so :latest is written only by develop's
-          # push and vX.Y.Z only by a tag ref. The two cannot race because
-          # they resolve disjoint tags.
+          # The image is cut from main under BUNYIP-1127: develop runs tests
+          # and the heavy lint gate, but never builds the image. :latest is
+          # written only by a main push, vX.Y.Z only by a tag ref; the two
+          # cannot race because they resolve disjoint tags.
           let event = "${{ github.event_name }}"
           let ref_type = "${{ github.ref_type }}"
           let ref_name = "${{ github.ref_name }}"
@@ -190,13 +189,13 @@ jobs:
             "dry-run"
           } else if $ref_type == "tag" {
             "release"
-          } else if $event == "push" and $ref_name == "develop" {
+          } else if $event == "push" and $ref_name == "main" {
             "latest"
           } else {
             error make { msg: $"[build-web] unexpected trigger: event=($event) ref_type=($ref_type) ref_name=($ref_name)" }
           }
           # dry_run is true only for a dispatch whose input is not 'false'; a
-          # push to develop and a tag release both publish for real.
+          # push to main and a tag release both publish for real.
           let dry_run = ($event == "workflow_dispatch" and "${{ inputs.dry_run }}" != "false")
           let r = (^nu oci-build/get-tags.nu --mode $mode --ref-name $ref_name --simulate-tag $simulate_tag --json | from json)
           $"mode=($r.mode)\n" | save --append $env.GITHUB_OUTPUT
