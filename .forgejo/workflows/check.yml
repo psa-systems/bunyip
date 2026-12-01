@@ -5,17 +5,22 @@
 # Every change merges into `develop` by pull request. `develop` is what staging
 # runs: a push to `develop` passes the full gate and publishes
 # `bunyip-api:latest` and `bunyip-web:latest` through build-api.yml and
-# build-web.yml. A person merges `develop` into `main` when they choose; a push
-# to `main` passes the same full gate but builds the images as a dry-run and
-# never moves `:latest` (`:latest` has one owner, `develop`). CI is split so
-# work happens once per trigger:
+# build-web.yml. A person merges `develop` into `main` when they choose; the
+# commits that land on `main` have already passed the full gate on `develop`,
+# so `main`'s push runs only the lightweight set (`guards` and `secrets`); the
+# heavy jobs skip via their job-level `if:`. The build workflows retire `main`
+# from their push triggers for the same reason; `:latest` has one owner,
+# `develop`.
 #
 # - A pull request (into develop or main) runs the minimal gate: fmt + clippy
 #   (`check`), plus `guards` and `secrets`. No build, no tests, no docker
 #   builder stage. Fast signal on the review side.
-# - A push to `develop` or `main` runs the full gate: fmt + clippy + cargo
-#   check --locked + unit tests + docker builder stage (`check-full`), plus
+# - A push to `develop` runs the full gate: fmt + clippy + cargo check
+#   --locked + unit tests + docker builder stage (`check-full`), plus
 #   `guards`, `secrets` and `dependency-scan`.
+# - A push to `main` runs only `guards` and `secrets`. `check-full` and
+#   `dependency-scan` skip at the job level (their `if:` carries
+#   `github.ref == 'refs/heads/develop'`).
 #
 # The `check` and `check-full` jobs inline their cargo steps; bunyip does not
 # use common's `check-rust` composite action here, so the composite action's
@@ -24,14 +29,14 @@
 # `check` calls the shared `classify-diff` action and gates `cargo fmt` and
 # `cargo clippy` on its verdict so a docs-only or comment-only PR still
 # reports a required check without paying for a compile. `check-full` runs
-# the full suite unconditionally; a push to `develop` or `main` always
-# exercises the whole chain.
+# the full suite unconditionally; a push to `develop` always exercises the
+# whole chain.
 #
 # `guards` (nu-script + justfile guards) and `secrets` (shared scanner
-# composite) run on every trigger. `dependency-scan` runs only on push and
-# mirrors `.forgejo/workflows/audit.yml`'s Cargo.lock sweep so the merge
-# commit on `develop` or `main` is audited at the same moment the publish
-# fires.
+# composite) run on every trigger. `dependency-scan` runs only on push to
+# `develop` and mirrors `.forgejo/workflows/audit.yml`'s Cargo.lock sweep so
+# the merge commit that produces `:latest` is audited at the same moment the
+# publish fires.
 #
 # check-runner-labels.nu greps for the HEAVY label somewhere in this file
 # (`check-full` carries it) and for a short annotation above every `runs-on:`.
@@ -164,10 +169,13 @@ jobs:
         if: always()
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
 
-  # SPEC-3.4.3, SPEC-3.40.2
+  # SPEC-3.4.3, SPEC-3.40.2: heavy gate, develop pushes only (SPEC-3.40 note).
+  # A push to main carries commits develop's push already ran this against, so
+  # re-running the full gate there is wasted runner time; branch-protection on
+  # main requires only the lightweight jobs (guards, secrets) instead.
   check-full:
     name: fmt + clippy + check + tests + docker (push gate)
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
     # HEAVY: native cargo build/test plus a docker build; the dev image carries
     # the C toolchain and OpenSSL headers crate build scripts need (BUNYIP-444,
     # DEV-769).
@@ -640,9 +648,10 @@ jobs:
   # in audit.yml stays unchanged; this job gates every merge into develop or
   # main so a known advisory holds off the `:latest` publish or the dry-run
   # main build until it is reviewed.
+  # SPEC-3.40.6: develop pushes only. See the SPEC-3.40 note on check-full.
   dependency-scan:
     name: Dependency scan
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
     # MEDIUM: the audit is a nu-script that installs cargo-binstall and runs
     # cargo-audit; no cargo native compile, no docker build.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
