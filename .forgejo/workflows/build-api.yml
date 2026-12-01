@@ -21,13 +21,13 @@ on:
         type: string
         default: ""
   push:
-    # SPEC-3.40.3: develop and main. develop owns :latest (staging); main runs
-    # the full build as a dry-run and never flips :latest. The retired
-    # feature-* branch filter has no place in the model: feature work lands
-    # through PRs.
+    # SPEC-3.40.7: develop only. develop owns :latest; main push ran the dry-run
+    # under BUNYIP-1125 but every commit landing on main has already been built
+    # from develop, so re-running the ~20 min docker buildx on the promotion is
+    # wasted runner time (BUNYIP-1127). Releases keep their own `tags: v*`
+    # trigger.
     branches:
       - "develop"
-      - "main"
     tags:
       - "v*"
     # One shared filter, declared identically in both publish workflows
@@ -49,7 +49,7 @@ on:
       - ".forgejo/workflows/build-api.yml"
       - ".forgejo/workflows/build-web.yml"
 
-# Collapse back-to-back main pushes (only the newest :latest matters) but
+# Collapse back-to-back develop pushes (only the newest :latest matters) but
 # NEVER cancel a tag build. Each v* tag maps to one commit whose published
 # image is required; a cancelled tag run leaves the registry missing that
 # version. The group includes the ref so tag runs are already isolated;
@@ -133,7 +133,7 @@ jobs:
           $"REGISTRY_USER=($owner)\n" | save --append $env.GITHUB_ENV
           $"IMAGE_REGISTRY=($env.REGISTRY_PROVIDER)/($owner)\n" | save --append $env.GITHUB_ENV
 
-      # SPEC-3.2.4, SPEC-3.2.5, SPEC-3.2.6, SPEC-3.40.4: mode comes from the trigger, not git describe
+      # SPEC-3.2.4, SPEC-3.2.5, SPEC-3.2.6, SPEC-3.40.7: mode comes from the trigger, not git describe
       - name: Resolve publish mode, train and tag
         id: resolve
         run: |
@@ -141,12 +141,11 @@ jobs:
           # - workflow_dispatch -> dry-run (operator opts in via dry_run: false).
           # - tag ref           -> release (push :vX.Y.Z only).
           # - push to develop   -> latest (publish :latest for staging; develop owns :latest).
-          # - push to main      -> dry-run (full build without flipping :latest).
           # - anything else     -> fail loudly.
-          # A release commit fires BOTH the main-push and the tag-push events;
-          # resolving disjoint tags per trigger is what stops the two runs from
-          # racing. The main push dry-runs, so :latest is never written on a
-          # main push (SPEC-3.40.4).
+          # The retired main-push arm is gone under BUNYIP-1127: main no longer
+          # builds an image on push, so :latest is written only by develop's
+          # push and vX.Y.Z only by a tag ref. The two cannot race because
+          # they resolve disjoint tags.
           let event = "${{ github.event_name }}"
           let ref_type = "${{ github.ref_type }}"
           let ref_name = "${{ github.ref_name }}"
@@ -157,18 +156,12 @@ jobs:
             "release"
           } else if $event == "push" and $ref_name == "develop" {
             "latest"
-          } else if $event == "push" and $ref_name == "main" {
-            "dry-run"
           } else {
             error make { msg: $"[build-api] unexpected trigger: event=($event) ref_type=($ref_type) ref_name=($ref_name)" }
           }
-          # dry_run is true for a dispatch whose input is not 'false' AND for
-          # every push to main (which builds but must not move :latest).
-          # SPEC-3.40.4
-          let dry_run = (
-            ($event == "workflow_dispatch" and "${{ inputs.dry_run }}" != "false")
-            or ($event == "push" and $ref_name == "main")
-          )
+          # dry_run is true only for a dispatch whose input is not 'false'; a
+          # push to develop and a tag release both publish for real.
+          let dry_run = ($event == "workflow_dispatch" and "${{ inputs.dry_run }}" != "false")
           let r = (^nu oci-build/get-tags.nu --mode $mode --ref-name $ref_name --simulate-tag $simulate_tag --json | from json)
           $"mode=($r.mode)\n" | save --append $env.GITHUB_OUTPUT
           $"train=($r.train)\n" | save --append $env.GITHUB_OUTPUT

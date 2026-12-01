@@ -85,6 +85,15 @@ def run-check-yml [body: string]: nothing -> list<string> {
     if not (line-starts-with-head $body "dependency-scan") {
         $failures = ($failures | append "check.yml: push-only job `dependency-scan:` is missing \(SPEC-3.40.6\)")
     }
+    # SPEC-3.40.2 and SPEC-3.40.6: check-full and dependency-scan must gate
+    # themselves to pushes whose ref is refs/heads/develop. A push to main
+    # carries commits develop's push already ran, so re-running the heavy
+    # gate there is wasted runner time (BUNYIP-1127). This is a textual
+    # presence check; a rewrite that keeps the behavior but changes the
+    # wording of the ref guard must update this guard too.
+    if not ($body | str contains "github.ref == 'refs/heads/develop'") {
+        $failures = ($failures | append "check.yml: `check-full` and `dependency-scan` must carry `github.ref == 'refs/heads/develop'` in their `if:` so a push to main skips them \(SPEC-3.40.2 / SPEC-3.40.6\)")
+    }
 
     # SPEC-3.40.5: concurrency cancels only on pull_request.
     if not ($body | str contains "cancel-in-progress: ${{ github.event_name == 'pull_request' }}") {
@@ -98,49 +107,68 @@ def run-check-yml [body: string]: nothing -> list<string> {
 def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
     mut failures = []
 
-    # SPEC-3.40.7, SPEC-3.40.8: triggers list exactly develop and main.
-    for branch in ['- "develop"' '- "main"'] {
-        if not ($body | str contains $branch) {
-            $failures = ($failures | append $"($name): push.branches must list ($branch) \(SPEC-3.40.7 / SPEC-3.40.8\)")
+    # SPEC-3.40.7, SPEC-3.40.8: push.branches lists develop ONLY. main is
+    # retired (BUNYIP-1127) because every commit landing on main has already
+    # produced an image from develop; feature-* is retired because feature
+    # work lands through PRs. tags: v* and workflow_dispatch are unaffected.
+    if not (line-is-branch-entry $body "develop") {
+        $failures = ($failures | append $"($name): push.branches must list `develop` \(SPEC-3.40.7 / SPEC-3.40.8\)")
+    }
+    for retired in ["main" "feature-*"] {
+        if (line-is-branch-entry $body $retired) {
+            $failures = ($failures | append $"($name): push.branches must NOT list `($retired)`; develop owns :latest and tag refs carry releases \(SPEC-3.40.7 / SPEC-3.40.8 / BUNYIP-1127\)")
         }
     }
-    # feature-* is retired as a push-branch entry. A comment mentioning it is fine;
-    # a `- "feature-*"` or `- feature-*` YAML list entry is not.
-    if (line-is-branch-entry $body "feature-*") {
-        $failures = ($failures | append $"($name): `feature-*` push trigger must be retired; develop owns :latest \(SPEC-3.40.8\)")
-    }
     # Mode resolver. The exact Nushell string is pinned; a future rewrite that
-    # keeps the behavior but changes the wording must update this guard.
+    # keeps the behavior but changes the wording must update this guard. The
+    # retired main-push arm is gone, so the marker list no longer includes it.
     for marker in [
         '$event == "push" and $ref_name == "develop"'
         '"latest"'
-        '$event == "push" and $ref_name == "main"'
         '"dry-run"'
     ] {
         if not ($body | str contains $marker) {
             $failures = ($failures | append $"($name): mode resolver must carry marker `($marker)` \(SPEC-3.40.7\)")
         }
     }
+    # And the retired main-push arm must NOT reappear.
+    if ($body | str contains '$event == "push" and $ref_name == "main"') {
+        $failures = ($failures | append $"($name): mode resolver must NOT carry the retired `push + ref_name == \"main\"` arm \(SPEC-3.40.7 / BUNYIP-1127\)")
+    }
 
     $failures
 }
 
 # Check an e2e trigger file.
+#
+# kind "push" means e2e.yml (deployed-instance suite): develop only, main is
+# retired (BUNYIP-1127) because the suite ran on develop's push against the
+# same staging deployment.
+#
+# kind "pull_request" means e2e-pr.yml (credential-free PR gate): develop AND
+# main stay in the trigger list so a PR targeting either branch reaches the
+# gate.
 def run-e2e-trigger-yml [name: string, body: string, kind: string]: nothing -> list<string> {
     mut failures = []
 
-    for branch in [develop main] {
-        if not (line-is-branch-entry $body $branch) {
-            $failures = ($failures | append $"($name): `($branch)` missing from a trigger branches list \(SPEC-3.40.9\)")
-        }
-    }
     if $kind == "push" {
         if not (line-starts-with-head $body "push") {
             $failures = ($failures | append $"($name): `on.push` is missing \(SPEC-3.40.9\)")
         }
+        if not (line-is-branch-entry $body "develop") {
+            $failures = ($failures | append $"($name): push.branches must list `develop` \(SPEC-3.40.9\)")
+        }
+        if (line-is-branch-entry $body "main") {
+            $failures = ($failures | append $"($name): push.branches must NOT list `main`; the develop push already ran the suite \(SPEC-3.40.9 / BUNYIP-1127\)")
+        }
     } else if $kind == "pull_request" {
         if not (line-starts-with-head $body "pull_request") {
             $failures = ($failures | append $"($name): `on.pull_request` is missing \(SPEC-3.40.9\)")
+        }
+        for branch in [develop main] {
+            if not (line-is-branch-entry $body $branch) {
+                $failures = ($failures | append $"($name): pull_request.branches must list `($branch)` \(SPEC-3.40.9\)")
+            }
         }
     }
 
