@@ -53,6 +53,19 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
 Production runs the published images via `compose.yml` (api + web + postgres,
 images under `dev.a8n.run/psa-systems-private/{bunyip-api,bunyip-web}`).
 
+## Branch model
+
+Every change merges into `develop` by pull request. `develop` is what
+staging runs: a push to it passes the full gate (fmt + clippy + build + unit
+tests + docker builder stage + dependency scan, plus the guards and secrets
+scan) and publishes `bunyip-api:latest` and `bunyip-web:latest`. A person
+merges `develop` into `main` on their own cadence; a push to `main` passes
+the same full gate but the image publishers dry-run, so `:latest` has one
+owner (`develop`) and `main` cannot flip it. Tag pushes `v*` publish
+`:vX.Y.Z` unchanged. A pull request runs only the minimal gate: fmt +
+clippy, plus the usual guards and secrets scan, so review-side signal stays
+fast. See SPEC-3.40 in `docs/specification.md`.
+
 ## The `common` submodule
 
 The task runner's shared half is `psa-systems/common`, vendored as the `common`
@@ -60,7 +73,7 @@ submodule and imported by the root `justfile` (`import 'common/common.just'`).
 It owns `pre-commit` and its two variants, `check-tree-ownership`,
 `ensure-bind-sources`, `install-hooks`, `create-release` (and its layout
 variants `create-release-generic`, `create-release-workspace`,
-`create-release-virtual-workspace`), and `check-justfile`;
+`create-release-virtual-workspace`, `create-release-node`), and `check-justfile`;
 the root justfile configures them through
 variables (`app`, `compose_service`, `dev_bind_sources`, `pre_commit_prepare`,
 `clippy_args`, `compile_args`, `test_args`, `release_layout`) and must never
@@ -90,6 +103,23 @@ carries ~20 repo-specific guard steps (migrations, workflow shell and secrets,
 serde compatibility, brand/price/copy/theme literals, CSS currency, cache
 mounts and keys, publish triggers) plus the Nushell shell contract and the
 api-image builder stage, none of which the reusable check workflow can express.
+
+### Post-bump setup after this submodule bump
+
+common's hook rework retired the `pre_commit_prepare` dispatch and the compiling steps that used to run from `pre-push`. After pulling this PR:
+
+- Run `just ensure-oidc-keys` once per clone. The hook no longer calls it, but the recipe itself is unchanged; it stays idempotent.
+- Re-run `just install-hooks` once so the new `commit-msg` and `pre-push` hook bodies are installed.
+- Export `INTERNAL_NAMES_PROJECT_KEYS` (and the matching `INTERNAL_NAMES_HOSTS`, `INTERNAL_NAMES_IPS`, `INTERNAL_NAMES_REPOS`) in the developer shell. Without them, `check-tracker-refs` and `check-internal-names` exit 2 and fail the push. The values are organization-wide; per PSTD-1.2.8 they must not be stored in any repository.
+
+The tracked tree still carries about 5,500 `KEY-<digits>` references
+(PSTD-1.2.5 violations). None break CI today because no workflow calls
+`check-tracker-refs`, but the local `pre-push` hook will fail on them for
+anyone with `INTERNAL_NAMES_PROJECT_KEYS` set. Cleanup is tracked in a
+dedicated follow-up. In the meantime, `--no-verify` is not acceptable (see
+`~/.claude/CLAUDE.md`): a push that hits a ref either removes it or marks
+the line with the `PSTD-1.2.5: ignore-line` exemption (see
+common/README.md).
 
 ## Toolchain / checks on toolchain-less dev boxes
 

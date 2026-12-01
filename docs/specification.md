@@ -939,6 +939,83 @@ component the browser talks to directly.
 - `SPEC-3.39.10` `attachPageDiagnostics` must record main-frame navigations and request URLs, and `snapshot(label)` must
   return the current URL and the last 30 of each.
 
+### 3.40 Develop branch model
+
+Bunyip adopts the develop branch model (mirrors storefront SF-1046 and common SPEC-9.14): every change merges into
+`develop` by pull request, a person merges `develop` into `main` on their own cadence, and CI gates the heavy work on
+the PR target so merging into `develop` stays fast while merging into `main` runs the full suite. A PR into `develop`
+runs the fast gate: `check` (fmt + clippy), `guards`, `secrets` and `dependency-scan`. A PR into `main`
+(develop-to-main promotion, or a hotfix branch straight to main) runs the fast gate above AND `check-full` (full
+tests, docker builder stage, audit); the heavy job gates itself at the job level via `github.base_ref == 'main'`.
+`dependency-scan` is deliberately not target-gated: every PR pays a Cargo.lock audit so a known advisory never lands
+on `develop` first and gets forgotten. Push events carry only the lightweight set: `guards` and `secrets` run on a
+push to either branch, and the image is cut from `main` (the image-build workflows retire `develop` from their push
+triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion,
+BUNYIP-1127). The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
+`develop`. Tag pushes `v*` publish `:vX.Y.Z` unchanged.
+
+Where this section's requirements differ from the trigger-list text of SPEC-3.2, SPEC-3.3 and SPEC-3.4, this section
+wins: the earlier sections' bodies predate the develop model and still describe `main` plus `feature-*`. The
+implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id.
+
+- `SPEC-3.40.1` The Check workflow must declare a `check` job that runs only on `pull_request`. It must run
+  `cargo fmt --check` and `cargo clippy`, in that order, and must not compile, run tests, or build the docker image.
+  No fast-fail recipe (for example `check-build` or the unit-test leg) may run here, so the PR gate is minimal.
+- `SPEC-3.40.2` The Check workflow must declare a `check-full` job that runs only on a `pull_request` whose target is
+  `main`. Its `if:` must carry both `github.event_name == 'pull_request'` and `github.base_ref == 'main'`. It must run
+  the same fmt check, the same clippy, and additionally `cargo check` across `--workspace --all-targets`, the unit
+  test suite (`cargo test --workspace --all-targets`), the docker builder-stage build and
+  `./scripts/check-dependency-audit.nu` (if the audit is not already covered by SPEC-3.40.6 on the same PR). Gating on
+  the PR target keeps a merge into `develop` fast and makes the `develop`-to-`main` promotion the point where the
+  heavy suite is required to pass (BUNYIP-1127).
+- `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branches `develop` and `main`, and must
+  carry the same paths filter it carries today (`bunyip-api/**`, `bunyip-web/**`, `crates/**`, `Cargo.toml`,
+  `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`, `scripts/**`, `.forgejo/workflows/**`). The
+  workflow-level trigger covers both branches so lightweight jobs (`guards`, `secrets`) still run on a push to
+  either; heavy jobs do not run on push and are gated at the job level to `pull_request` via SPEC-3.40.2 and
+  SPEC-3.40.6.
+- `SPEC-3.40.4` The Check workflow's `pull_request:` trigger must list exactly the branches `develop` and `main`, with
+  no paths filter (STD-3.1), so the required-check report reaches the PR for every diff.
+- `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `develop` or `main`
+  must never be cancelled by another concurrent push, so the merge commit that produces `:latest` always runs to
+  completion.
+- `SPEC-3.40.6` The Check workflow must declare a `dependency-scan` job that runs on every `pull_request`, regardless
+  of target branch. Its `if:` must carry `github.event_name == 'pull_request'` with no target-branch gate. It executes
+  `./scripts/check-dependency-audit.nu --self-test` then `./scripts/check-dependency-audit.nu` on
+  `vars.RUNS_ON_OPENSUSE_MEDIUM`. Every PR pays the quick audit so a known advisory never lands on `develop` first and
+  is forgotten before the `develop`-to-`main` promotion. This is additive to the weekly Audit workflow (SPEC-3.1),
+  which catches advisories published against an unchanged `Cargo.lock`.
+- `SPEC-3.40.7` The API image build workflow (SPEC-3.2) must trigger on `push` to `main` only, on `tags: v*`, and
+  on `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
+  `release`, a push to `main` is `latest`. Any other trigger must fail the resolver with a message naming the event
+  and ref_name. `main` owns `:latest`: the image is cut from `main`, not `develop`, so the ~20 min docker buildx runs
+  only after the `develop`-to-`main` promotion and never twice (BUNYIP-1127). `develop` runs the heavy test and lint
+  gate but does not build the image.
+- `SPEC-3.40.8` The Web image build workflow (SPEC-3.3) must have the same triggers, the same resolver and the same
+  shared `paths:` filter as the API image build workflow. `scripts/check-publish-triggers.nu` enforces the parity.
+  `feature-*` and `develop` are both retired from both push-branch lists; the two still agree because they agree on
+  the same single-entry `[main]` list.
+- `SPEC-3.40.9` The deployed-instance E2E workflow (SPEC-3.10) must trigger on `push` to `develop` only (the
+  `workflow_dispatch` entry is unchanged). A push to `main` must not trigger the suite: the develop push already ran
+  the suite against staging for the same commits (BUNYIP-1127). The credential-free PR gate (SPEC-3.9) must still
+  trigger on `pull_request` against `develop` and `main`, with the label-gated classify-diff cost control unchanged.
+  Routing `develop` runs to a separate staging environment, distinct from `main`'s staging route, is deliberately out
+  of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
+  target, and `main`'s route to production is unchanged.
+- `SPEC-3.40.10` The publish-docs workflow must trigger on `push` to `develop` and `main`. A push to either publishes
+  to the single `docs.a8n.systems/docs/bunyip` target the workflow carries today; routing `develop` to a separate
+  staging docs target is deliberately out of scope here (same follow-up as SPEC-3.40.9). Publish-docs is a lightweight
+  nu copy step; running it on both branches is not a CI bottleneck. The release-on-merge workflow (SPEC-3.7) is
+  unchanged: releases are cut from `main`.
+- `SPEC-3.40.11` `scripts/check-develop-model.nu` must read the four workflow files whose shape SPEC-3.40 constrains
+  (`check.yml`, `build-api.yml`, `build-web.yml`, `e2e.yml`) and fail the recipe when one of the ids SPEC-3.40.3
+  through SPEC-3.40.9 constrains disagrees with the file: the trigger branch list, the PR-vs-push split (including
+  the PR-into-main gate on `check-full` and the every-PR gate on `dependency-scan`), the concurrency rule and the
+  build-mode resolver. In particular it must assert that `check-full` carries the exact phrase
+  `github.base_ref == 'main'` in its `if:`, that `dependency-scan` carries `github.event_name == 'pull_request'`
+  without a target-branch gate, and that `build-api.yml` and `build-web.yml` list `main` but NOT `develop` in their
+  push branches. It must run from the `guards` job of the Check workflow.
+
 ## 4. Data model and migrations
 
 The schema below is the final state after every file in `bunyip-api/migrations/` has been applied in version order.
@@ -2537,11 +2614,12 @@ providers, system settings file layer, feature registry, device labels and the t
 
 #### Feature registry
 
-- `SPEC-7.1.126` The `Feature` registry must hold exactly `Pricing` (key `pricing`) and `TenantHostnames` (key
-  `tenant_hostnames`) in that order in `ALL`; every key must be unique, lowercase snake_case and never renamed (a renamed
-  key reads as a new, off feature).
-- `SPEC-7.1.127` Each feature must have a non-empty admin `label` (`Pricing`, `Tenant Hostnames`) and `help`, and an
-  `issue` identifier starting with `BUNYIP-` that is used only in code and logs, never in user-facing copy.
+- `SPEC-7.1.126` The `Feature` registry must hold exactly `Pricing` (key `pricing`), `TenantHostnames` (key
+  `tenant_hostnames`) and `UrlHealth` (key `url_health_enabled`) in that order in `ALL`; every key must be unique,
+  lowercase snake_case and never renamed (a renamed key reads as a new, off feature).
+- `SPEC-7.1.127` Each feature must have a non-empty admin `label` (`Pricing`, `Tenant Hostnames`, `URL Health`) and
+  `help`, and an `issue` identifier starting with `BUNYIP-` that is used only in code and logs, never in user-facing
+  copy.
 - `SPEC-7.1.128` `Feature::from_key` must return the matching variant or `None` for a key no variant has.
 - `SPEC-7.1.129` `FeatureToggles::from_rows` must turn a feature on only when a row for its key has `enabled = true`; a
   feature with no row, or with `enabled = false`, must be off.
