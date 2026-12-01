@@ -942,15 +942,17 @@ component the browser talks to directly.
 ### 3.40 Develop branch model
 
 Bunyip adopts the develop branch model (mirrors storefront SF-1046 and common SPEC-9.14): every change merges into
-`develop` by pull request, a person merges `develop` into `main` on their own cadence, and CI splits the work by
-trigger so a pull request runs only a fast minimal gate. A push to `develop` runs the heavy test and lint gate
-(`check-full`, `dependency-scan`, the deployed-instance E2E suite); it does not build the image. A push to `main`
-carries commits that already passed the full gate on `develop`'s push, so the heavy test and lint jobs do not re-run
-there; the Check workflow's push trigger still lists `main` so `guards` and `secrets` run on both, and the heavy
-jobs (`check-full`, `dependency-scan`) gate themselves at the job level to `develop`-pushes only. The image is cut
-from `main`: the image-build workflows retire `develop` from their push triggers and publish `bunyip-api:latest` and
-`bunyip-web:latest` only after the `develop`-to-`main` promotion (BUNYIP-1127). Tag pushes `v*` publish `:vX.Y.Z`
-unchanged.
+`develop` by pull request, a person merges `develop` into `main` on their own cadence, and CI gates the heavy work on
+the PR target so merging into `develop` stays fast while merging into `main` runs the full suite. A PR into `develop`
+runs the fast gate: `check` (fmt + clippy), `guards`, `secrets` and `dependency-scan`. A PR into `main`
+(develop-to-main promotion, or a hotfix branch straight to main) runs the fast gate above AND `check-full` (full
+tests, docker builder stage, audit); the heavy job gates itself at the job level via `github.base_ref == 'main'`.
+`dependency-scan` is deliberately not target-gated: every PR pays a Cargo.lock audit so a known advisory never lands
+on `develop` first and gets forgotten. Push events carry only the lightweight set: `guards` and `secrets` run on a
+push to either branch, and the image is cut from `main` (the image-build workflows retire `develop` from their push
+triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion,
+BUNYIP-1127). The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
+`develop`. Tag pushes `v*` publish `:vX.Y.Z` unchanged.
 
 Where this section's requirements differ from the trigger-list text of SPEC-3.2, SPEC-3.3 and SPEC-3.4, this section
 wins: the earlier sections' bodies predate the develop model and still describe `main` plus `feature-*`. The
@@ -959,29 +961,30 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
 - `SPEC-3.40.1` The Check workflow must declare a `check` job that runs only on `pull_request`. It must run
   `cargo fmt --check` and `cargo clippy`, in that order, and must not compile, run tests, or build the docker image.
   No fast-fail recipe (for example `check-build` or the unit-test leg) may run here, so the PR gate is minimal.
-- `SPEC-3.40.2` The Check workflow must declare a `check-full` job that runs only on a push whose ref is
-  `refs/heads/develop`. Its `if:` must carry both `github.event_name == 'push'` and
-  `github.ref == 'refs/heads/develop'`. It must run the same fmt check, the same clippy, and additionally
-  `cargo check` across `--workspace --all-targets`, the unit test suite (`cargo test --workspace --all-targets`), the
-  docker builder-stage build and `./scripts/check-dependency-audit.nu`. A push to `main` must not trigger `check-full`:
-  the develop push already ran it against the same commits, so re-running on the promotion is wasted runner time
-  (BUNYIP-1127).
+- `SPEC-3.40.2` The Check workflow must declare a `check-full` job that runs only on a `pull_request` whose target is
+  `main`. Its `if:` must carry both `github.event_name == 'pull_request'` and `github.base_ref == 'main'`. It must run
+  the same fmt check, the same clippy, and additionally `cargo check` across `--workspace --all-targets`, the unit
+  test suite (`cargo test --workspace --all-targets`), the docker builder-stage build and
+  `./scripts/check-dependency-audit.nu` (if the audit is not already covered by SPEC-3.40.6 on the same PR). Gating on
+  the PR target keeps a merge into `develop` fast and makes the `develop`-to-`main` promotion the point where the
+  heavy suite is required to pass (BUNYIP-1127).
 - `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branches `develop` and `main`, and must
   carry the same paths filter it carries today (`bunyip-api/**`, `bunyip-web/**`, `crates/**`, `Cargo.toml`,
   `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`, `scripts/**`, `.forgejo/workflows/**`). The
-  workflow-level trigger covers both branches so lightweight jobs (`guards`, `secrets`) still run on a push to `main`;
-  heavy jobs gate themselves to `develop` at the job level via SPEC-3.40.2 and SPEC-3.40.6.
+  workflow-level trigger covers both branches so lightweight jobs (`guards`, `secrets`) still run on a push to
+  either; heavy jobs do not run on push and are gated at the job level to `pull_request` via SPEC-3.40.2 and
+  SPEC-3.40.6.
 - `SPEC-3.40.4` The Check workflow's `pull_request:` trigger must list exactly the branches `develop` and `main`, with
   no paths filter (STD-3.1), so the required-check report reaches the PR for every diff.
 - `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `develop` or `main`
   must never be cancelled by another concurrent push, so the merge commit that produces `:latest` always runs to
   completion.
-- `SPEC-3.40.6` The Check workflow must declare a `dependency-scan` job that runs only on a push whose ref is
-  `refs/heads/develop`. Its `if:` must carry both `github.event_name == 'push'` and
-  `github.ref == 'refs/heads/develop'`. It executes `./scripts/check-dependency-audit.nu --self-test` then
-  `./scripts/check-dependency-audit.nu` on `vars.RUNS_ON_OPENSUSE_MEDIUM`. This is additive to the weekly Audit
-  workflow (SPEC-3.1): the push scan catches an advisory published between Monday runs; the weekly scan catches an
-  advisory against an unchanged `Cargo.lock`.
+- `SPEC-3.40.6` The Check workflow must declare a `dependency-scan` job that runs on every `pull_request`, regardless
+  of target branch. Its `if:` must carry `github.event_name == 'pull_request'` with no target-branch gate. It executes
+  `./scripts/check-dependency-audit.nu --self-test` then `./scripts/check-dependency-audit.nu` on
+  `vars.RUNS_ON_OPENSUSE_MEDIUM`. Every PR pays the quick audit so a known advisory never lands on `develop` first and
+  is forgotten before the `develop`-to-`main` promotion. This is additive to the weekly Audit workflow (SPEC-3.1),
+  which catches advisories published against an unchanged `Cargo.lock`.
 - `SPEC-3.40.7` The API image build workflow (SPEC-3.2) must trigger on `push` to `main` only, on `tags: v*`, and
   on `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
   `release`, a push to `main` is `latest`. Any other trigger must fail the resolver with a message naming the event
@@ -1006,11 +1009,12 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   unchanged: releases are cut from `main`.
 - `SPEC-3.40.11` `scripts/check-develop-model.nu` must read the four workflow files whose shape SPEC-3.40 constrains
   (`check.yml`, `build-api.yml`, `build-web.yml`, `e2e.yml`) and fail the recipe when one of the ids SPEC-3.40.3
-  through SPEC-3.40.9 constrains disagrees with the file: the trigger branch list, the PR vs push split (including
-  the develop-only gates on `check-full` and `dependency-scan`), the concurrency rule and the build-mode resolver. In
-  particular it must assert that `check-full` and `dependency-scan` carry the exact phrase
-  `github.ref == 'refs/heads/develop'` in their `if:`, and that `build-api.yml` and `build-web.yml` list `main` but
-  NOT `develop` in their push branches. It must run from the `guards` job of the Check workflow.
+  through SPEC-3.40.9 constrains disagrees with the file: the trigger branch list, the PR-vs-push split (including
+  the PR-into-main gate on `check-full` and the every-PR gate on `dependency-scan`), the concurrency rule and the
+  build-mode resolver. In particular it must assert that `check-full` carries the exact phrase
+  `github.base_ref == 'main'` in its `if:`, that `dependency-scan` carries `github.event_name == 'pull_request'`
+  without a target-branch gate, and that `build-api.yml` and `build-web.yml` list `main` but NOT `develop` in their
+  push branches. It must run from the `guards` job of the Check workflow.
 
 ## 4. Data model and migrations
 
