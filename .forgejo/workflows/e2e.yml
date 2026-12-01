@@ -10,10 +10,12 @@
 # plain `E2E_*` names, so env.ts and the gate scripts never need to know which
 # environment they target.
 #
-# Environments: the automatic trigger (push to main) resolves to staging;
+# Environments: the automatic trigger (push to develop) resolves to staging;
 # production runs only on a manual dispatch that selects it (the suite is
 # write-heavy and shares one rate-limited account, so it must not churn live
-# prod unattended).
+# prod unattended). Push to `main` does NOT trigger the suite: those commits
+# have already run against staging on their `develop` push, so re-running on
+# the promotion to `main` is wasted runner time.
 #
 # NO `pull_request` TRIGGER (BUNYIP-425). This job resolves ten deployment
 # secrets - Stripe key, account password, TOTP seed, mail-sink credentials -
@@ -26,7 +28,7 @@
 # `workflow_dispatch` after reading the diff.
 #
 # Triggers:
-#   - push to main: post-merge validation against staging. Runs the deploy-sync
+#   - push to develop: post-merge validation against staging. Runs the deploy-sync
 #     gate (`wait-for-deploy.mjs`) so it asserts the deployment is actually
 #     serving the pushed commit before the suite runs.
 #   - workflow_dispatch: manual ad-hoc runs. `environment=staging` (default)
@@ -41,12 +43,13 @@
 # progress, so post-merge runs always complete. Slow throughput is the
 # trade-off; for an auth-rate-limited gate, correctness beats throughput.
 # SPEC-3.10.1: no pull_request trigger: this job holds credentials
+# SPEC-3.40.9: push to develop triggers the staging suite; production is only reached by a manual dispatch. Push to main is retired (develop's push already ran it).
 name: E2E
 
 on:
   push:
     branches:
-      - main
+      - develop
   workflow_dispatch:
     inputs:
       environment:
