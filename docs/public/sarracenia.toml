@@ -1,4 +1,5 @@
-# Publishes bunyip's user-facing docs to docs.a8n.systems/docs/bunyip.
+# Publishes bunyip's user-facing docs under /docs/bunyip. The Storefront URL
+# comes from SARRACENIA_STOREFRONT_URL, set by the publish-docs workflow.
 # Walk root is docs/public/ (the Publish docs workflow cd's here before
 # running sarracenia). Only files under this directory are published; the
 # rest of docs/ (invariants/, dev-docs/, specification.md, ROADMAP.md,
@@ -11,5 +12,4 @@ include = ["**/*.md"]
 exclude = []
 
 [storefront]
-url = "https://docs.a8n.systems"
 site = "docs"

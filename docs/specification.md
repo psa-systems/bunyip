@@ -1000,10 +1000,16 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
   target, and `main`'s route to production is unchanged.
 - `SPEC-3.40.10` The publish-docs workflow must trigger on `push` to `develop` and `main`. A push to either publishes
-  to the single `docs.a8n.systems/docs/bunyip` target the workflow carries today; routing `develop` to a separate
-  staging docs target is deliberately out of scope here (same follow-up as SPEC-3.40.9). Publish-docs is a lightweight
-  nu copy step; running it on both branches is not a CI bottleneck. The release-on-merge workflow (SPEC-3.7) is
-  unchanged: releases are cut from `main`.
+  to the same staging docs target, read from the org variable `DOCS_STAGING_URL`, with the staging docs secret; a
+  `workflow_dispatch` with input `target: staging` from `develop` or `main` publishes the same way. Routing `develop`
+  to a separate staging docs target is deliberately out of scope here (same follow-up as SPEC-3.40.9). Publish-docs is
+  a lightweight nu copy step; running it on both branches is not a CI bottleneck. The release-on-merge workflow
+  (SPEC-3.7) is unchanged: releases are cut from `main`.
+- `SPEC-3.40.10a` The publish-docs workflow must publish to production only from a `v*` tag push or a
+  `workflow_dispatch` with input `target: production` from `main`, reading the URL from the org variable
+  `DOCS_PRODUCTION_URL` and the token from the org secret `DOCS_PSA_SYSTEMS_BUNYIP`. Any other ref must fail the job
+  before it pushes. Each job must fail before pushing when its URL variable is empty, and
+  `docs/public/sarracenia.toml` must not name a URL.
 - `SPEC-3.40.11` `scripts/check-develop-model.nu` must read the four workflow files whose shape SPEC-3.40 constrains
   (`check.yml`, `build-api.yml`, `build-web.yml`, `e2e.yml`) and fail the recipe when one of the ids SPEC-3.40.3
   through SPEC-3.40.9 constrains disagrees with the file: the trigger branch list, the PR vs push split (including
