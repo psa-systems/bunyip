@@ -1,17 +1,20 @@
 ---
 
-# Publish this repo's docs to docs.a8n.systems/docs/bunyip on every push to
-# develop or main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
+# Publish this repo's docs under /docs/bunyip: to staging on every push to
+# develop or main, to production on a `v*` release tag. Mirrors
+# psa-systems/sarracenia's own publish-docs workflow.
 #
 # The pushing binary is the `latest` artifact from psa-systems' Forgejo Generic
 # Packages, not a build from HEAD; it lags HEAD by one sarracenia main-push
-# cycle by design. The target site, base path and include globs live in
+# cycle by design. The base path and include globs live in
 # docs/public/sarracenia.toml (walk root pattern: the Publish docs step
 # cd's into docs/public/ before invoking sarracenia). Every step uses
 # `nu {0}` per CLAUDE.md "Workflow shell", identical to the other consumers
 # so a drift shows up against the fleet.
-# SPEC-3.40.10: develop and main both publish to the same configured target;
-# a per-branch staging target is out of scope for this change.
+# The Storefront URL comes from the org variable DOCS_STAGING_URL or
+# DOCS_PRODUCTION_URL through SARRACENIA_STOREFRONT_URL.
+# SPEC-3.40.10: develop and main both publish to the same staging target.
+# SPEC-3.40.10a: production publishes only from a `v*` tag or a main dispatch.
 name: Publish docs
 
 on:
@@ -19,14 +22,27 @@ on:
     branches:
       - develop
       - main
-  # Manual retries after an intermittent failure. The first step rejects a
-  # dispatch from a ref that is not develop or main so a feature branch never
-  # publishes its docs.
+    tags:
+      - "v*"
+  # Manual publish or retry. Each job's guard rejects a dispatch from a ref it
+  # does not publish, so a feature branch never publishes its docs.
   workflow_dispatch:
+    inputs:
+      target:
+        description: Storefront to publish to
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
 
 jobs:
   publish:
     name: Publish docs to docs.a8n.systems
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))
+      || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'staging')
     # Medium: one HTTP download plus one `sarracenia push`, no compile.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     permissions:
@@ -91,7 +107,12 @@ jobs:
           # Step-scoped for the same reason FORGEJO_TOKEN is above. Also keeps
           # the token's env lifetime to this one step.
           SARRACENIA_TOKEN: ${{ secrets.DOCS_A8N_SYSTEMS_SARRACENIA }}
+          SARRACENIA_STOREFRONT_URL: ${{ vars.DOCS_STAGING_URL }}
         run: |
+          if ($env.SARRACENIA_STOREFRONT_URL | is-empty) {
+            print --stderr "org variable DOCS_STAGING_URL is not set"
+            exit 1
+          }
           # sarracenia walks from cwd; cd into the docs/public/ directory so
           # docs/public/ is the walk root. The sidebar then renders content
           # directly under the top-level entry rather than nested under "Docs
@@ -116,6 +137,95 @@ jobs:
           if not ($env.PWD | str ends-with "/docs/public") {
               print --stderr $"guard: publish-docs expects cwd to end in /docs/public, got ($env.PWD)"
               exit 1
+          }
+          ^$bin push --no-media
+
+      - name: Report job metrics
+        if: always()
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+
+  publish-production:
+    name: Publish docs to production
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production')
+    # Base-medium: one HTTP download plus one `sarracenia push`, no compile.
+    runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: nu {0}
+    env:
+      PACKAGE_OWNER: psa-systems
+      PACKAGE_NAME: sarracenia
+      BINARY_FILE: sarracenia-linux-x86_64
+
+    steps:
+      - name: Guard - release tag or main dispatch only
+        shell: nu {0}
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          # SPEC-3.40.10a: a v* tag push, or a dispatch from main.
+          let allowed = if $env.EVENT == "workflow_dispatch" {
+            $env.REF == "refs/heads/main"
+          } else {
+            $env.REF | str starts-with "refs/tags/v"
+          }
+          if not $allowed {
+            print --stderr $"production publish needs a v* tag push or a dispatch from main; got ($env.EVENT) on ($env.REF)"
+            exit 1
+          }
+
+      - name: Clone the repository
+        uses: https://code.forgejo.org/actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Start job metrics sampler
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+
+      - name: Download sarracenia binary from Generic Packages (latest)
+        shell: nu {0}
+        env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_PAT }}
+        run: |
+          let auth = [Authorization $"token ($env.FORGEJO_TOKEN)"]
+          let url = (
+            $env.GITHUB_SERVER_URL
+            | url parse
+            | update path ([
+                "api" "packages" $env.PACKAGE_OWNER
+                "generic" $env.PACKAGE_NAME
+                "latest" $env.BINARY_FILE
+              ] | str join "/")
+            | url join
+          )
+          print $"Downloading ($url)"
+          let dest = $"./($env.BINARY_FILE)"
+          http get --headers $auth $url | save $dest
+          chmod +x $dest
+          ^$dest --version
+
+      - name: Publish docs
+        shell: nu {0}
+        env:
+          SARRACENIA_TOKEN: ${{ secrets.DOCS_PSA_SYSTEMS_BUNYIP }}
+          SARRACENIA_STOREFRONT_URL: ${{ vars.DOCS_PRODUCTION_URL }}
+        run: |
+          if ($env.SARRACENIA_STOREFRONT_URL | is-empty) {
+            print --stderr "org variable DOCS_PRODUCTION_URL is not set"
+            exit 1
+          }
+          # Same walk root and --no-media reasons as the staging job.
+          let bin = $"($env.GITHUB_WORKSPACE)/($env.BINARY_FILE)"
+          cd docs/public
+          if not ($env.PWD | str ends-with "/docs/public") {
+            print --stderr $"guard: publish-docs expects cwd to end in /docs/public, got ($env.PWD)"
+            exit 1
           }
           ^$bin push --no-media
 
