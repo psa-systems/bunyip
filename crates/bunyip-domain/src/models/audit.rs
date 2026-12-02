@@ -239,6 +239,14 @@ pub enum AuditAction {
     /// (BUNYIP-714 / BUNYIP-715). Metadata carries the section names plus the
     /// per-section insert/update/delete counts, never values.
     AdminSettingsArchiveImported,
+    /// BUNYIP-1096 break-glass CLI: an operator ran `bunyip-api
+    /// break-glass-password-reset --email <user>` to mint a one-time password-reset
+    /// token outside the email path (the SMTP-outage escape hatch). `actor_id`
+    /// is NULL because the subcommand runs in a shell, not as an authenticated
+    /// user; `actor_email` carries the literal `break-glass-cli`, `actor_role`
+    /// carries `system`. Metadata carries the target email so an audit trail
+    /// records who the token was minted for.
+    BreakGlassPasswordReset,
 }
 
 impl AuditAction {
@@ -355,6 +363,7 @@ impl AuditAction {
             AuditAction::AdminFeatureToggleUpdated => "admin_feature_toggle_updated",
             AuditAction::AdminSettingsArchiveExported => "admin_settings_archive_exported",
             AuditAction::AdminSettingsArchiveImported => "admin_settings_archive_imported",
+            AuditAction::BreakGlassPasswordReset => "break_glass_password_reset",
         }
     }
 
@@ -420,6 +429,7 @@ impl AuditAction {
                 | AuditAction::AdminFeatureToggleUpdated
                 | AuditAction::AdminSettingsArchiveExported
                 | AuditAction::AdminSettingsArchiveImported
+                | AuditAction::BreakGlassPasswordReset
         )
     }
 }
@@ -524,6 +534,16 @@ impl CreateAuditLog {
 
     pub fn with_actor(mut self, id: Uuid, email: &str, role: &str) -> Self {
         self.actor_id = Some(id);
+        self.actor_email = Some(email.to_string());
+        self.actor_role = Some(role.to_string());
+        self
+    }
+
+    /// BUNYIP-1096: a system actor (CLI subcommand, scheduled job) that has
+    /// no `actor_id`. Keeps the audit row attributable (actor_email +
+    /// actor_role) without inventing a user id.
+    pub fn with_system_actor(mut self, email: &str, role: &str) -> Self {
+        self.actor_id = None;
         self.actor_email = Some(email.to_string());
         self.actor_role = Some(role.to_string());
         self
