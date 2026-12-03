@@ -1,4 +1,4 @@
-//! BUNYIP-259: Origin / Referer-based CSRF defense on every state-
+//! Origin / Referer-based CSRF defense on every state-
 //! changing POST through bunyip-web.
 //!
 //! The audit's full spec is a per-session synchronizer-token middleware
@@ -8,7 +8,7 @@
 //! redirect chain. This middleware ships the smaller, fully-defensive
 //! step: every state-changing POST must carry an `Origin` (or
 //! `Referer` fallback) header whose host (and non-default port) match
-//! the request's own `Host` header. BUNYIP-1042: an earlier version of
+//! the request's own `Host` header. An earlier version of
 //! this comment named the BFF's configured `web_origin` as the
 //! comparand, but the code has always compared host-to-host (Origin's
 //! host vs Host header); a reverse proxy that rewrites Host would
@@ -25,7 +25,7 @@
 //!   submitted from any other host. The Origin header points elsewhere
 //!   and the middleware refuses it before the auth handler runs.
 //! - An attacker-controlled child app under `*.{app_domain}` submitting
-//!   to bunyip-web (form-action was widened by BUNYIP-249/271). The
+//!   to bunyip-web (form-action was widened to allow it). The
 //!   child app's Origin is on the child host, not the BFF host, so the
 //!   middleware refuses it.
 //!
@@ -38,7 +38,7 @@
 //!   the secure default; the user retries from a normal-config browser.
 //!
 //! Exemptions: the caller supplies an explicit allowlist of exact
-//! paths (BUNYIP-730). An exemption is only correct for an endpoint
+//! paths. An exemption is only correct for an endpoint
 //! that authenticates its caller by protocol (PKCE + state + nonce +
 //! client authentication), the way bunyip-api's `/oauth2/token` and
 //! `/oauth2/revoke` do; it is a path allowlist rather than a prefix so
@@ -117,7 +117,7 @@ pub async fn enforce_origin_with(
     // SPEC-13.3.1, SPEC-13.3.2, SPEC-13.3.3, SPEC-13.3.4:
     //  Origin wins; Referer only when Origin is absent; otherwise refuse
     //
-    // BUNYIP-1042: normalise both sides against the scheme's default port
+    // Normalise both sides against the scheme's default port
     // so `Host: h:443` vs `Origin: https://h:443` compares equal (either
     // half may elect to spell the default). The Origin side already names
     // its scheme (so a known default is derivable); the Host side does
@@ -166,7 +166,7 @@ fn host_of(url: &str) -> Option<String> {
     }
 }
 
-/// BUNYIP-1042: compare a request's `Host` header against an `Origin` or
+/// Compare a request's `Host` header against an `Origin` or
 /// `Referer` URL. The browser may spell the scheme-default port on either
 /// side or neither; a bare match or a default-expanded match both count.
 fn host_matches(host_header: &str, url: &str) -> bool {
@@ -221,7 +221,7 @@ mod tests {
         );
     }
 
-    // ---- Middleware wiring: BUNYIP-730 narrowed the `/oauth2/` prefix
+    // ---- Middleware wiring: the `/oauth2/` prefix was narrowed
     // exemption to an explicit path allowlist. These prove an empty
     // allowlist (bunyip-web's wiring) leaves `/oauth2/consent` subject
     // to the same Origin check as every other state-changing POST.
