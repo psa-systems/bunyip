@@ -6,7 +6,7 @@ use sqlx::FromRow;
 use uuid::Uuid;
 
 // SPEC-7.2.40: one group per application via nullable group_id.
-/// A user-facing grouping of applications (BUNYIP-100). Applications reference a
+/// A user-facing grouping of applications. Applications reference a
 /// group through the nullable `applications.group_id` FK; one group per app.
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ApplicationGroup {
