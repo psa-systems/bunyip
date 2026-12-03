@@ -1,5 +1,4 @@
-//! Reusable avatar picker component (BUNYIP-408; lifted to web-kit in
-//! BUNYIP-589).
+//! Reusable avatar picker component (lifted to web-kit from bunyip-web).
 //!
 //! One component, mounted anywhere an image upload is needed. The markup
 //! ([`avatar_picker`]) is progressive-enhancement friendly: without JS it is a
@@ -36,12 +35,12 @@ pub trait Avatar {
 /// Why inline: the built stylesheet is a separately-cached file. A deploy that
 /// ships fresh SSR HTML + inline JS but a stale/cached stylesheet would leave
 /// every structural rule below undefined - the `absolute inset-0` fallback
-/// initial then escaped its container and filled the whole card (BUNYIP-408 bug
+/// initial then escaped its container and filled the whole card (the original bug
 /// report). Shipping these rules inline in the always-fresh SSR head removes the
 /// stale-stylesheet failure mode entirely and needs no stylesheet rebuild. Keyed
 /// on the theme tokens so light / dark / high-contrast all adapt.
 ///
-/// BUNYIP-554: split in two. `AVATAR_SLOT_CSS` is the one rule the shared shell
+/// Split in two: `AVATAR_SLOT_CSS` is the one rule the shared shell
 /// needs (the avatar image in the topbar / profile menu, on every page);
 /// `AVATAR_PICKER_CSS` is the rest, which only the settings page renders and
 /// which therefore only that page ships.
