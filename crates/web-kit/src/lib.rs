@@ -1,4 +1,4 @@
-//! Branding-free shared SSR web-kit (BUNYIP-502).
+//! Branding-free shared SSR web-kit.
 //!
 //! Generic Maud + axum building blocks lifted out of bunyip-web so a second
 //! Axum + Maud + htmx front-end (menkent web) can consume the same UI toolkit
@@ -12,8 +12,7 @@
 //! this repository.
 
 // SPEC-13.1.1, SPEC-13.1.3: the kit stays brand-free; CSP and scripts live with the consumer
-// Two pieces of bunyip-web's SSR surface deliberately did NOT move here
-// (BUNYIP-589):
+// Two pieces of bunyip-web's SSR surface deliberately did NOT move here:
 //
 // - `security.rs` (the CSP layer). Its policy hardcodes bunyip's own integration
 //   hosts (checkout.stripe.com, billing.stripe.com, api.pwnedpasswords.com),
