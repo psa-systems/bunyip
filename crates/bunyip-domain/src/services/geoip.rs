@@ -1,4 +1,4 @@
-//! IP -> country resolution via an IP2Location LITE database (BUNYIP-366).
+//! IP -> country resolution via an IP2Location LITE database.
 //!
 //! DEV-531: the implementation moved to the shared `dunite-geoip` crate, which
 //! a8n-tools consumes too (DEV-525). This module is kept as the seam so every
