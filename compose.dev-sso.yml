@@ -27,7 +27,7 @@ services:
     ports: !reset []
     environment:
       BUNYIP_OIDC_ISSUER: ${BUNYIP_OIDC_ISSUER:?BUNYIP_OIDC_ISSUER missing - copy .env.example to .env and fill in}
-      # BUNYIP-192/BUNYIP-720: the browser-facing origin of bunyip-api. Same
+      # The browser-facing origin of bunyip-api. Same
       # host the overlay advertises as the api's own OIDC issuer below
       # (${USER}-bunyip-api.a8n.run). Without this the SSE subscriber and the
       # Stripe webhook prefill inherit compose.dev.yml's http://localhost:4401
@@ -64,8 +64,8 @@ services:
   # /auth/token to the registry listener (port 18081).
   api:
     environment:
-      # BUNYIP-542: same store as plain `just dev` - the governed integration
-      # secrets are entered on the admin pages.
+      # Same store as plain `just dev` - the governed integration secrets
+      # are entered on the admin pages.
       SECRETS_STORAGE: ${SECRETS_STORAGE:-database}
       # Advertise the public Traefik hostname. The token realm is forced back
       # to its code default (https://<service>/auth/token) by clearing the
@@ -79,7 +79,7 @@ services:
       # Login UI host the OP bounces unauthenticated /oauth2/authorize to
       # (bunyip-oidc builds `{web_origin}/login?redirect=...`).
       BUNYIP_WEB_ORIGIN: https://${USER}-bunyip.a8n.run
-      # BUNYIP-749: same host as BUNYIP_WEB_ORIGIN above. Without this override
+      # Same host as BUNYIP_WEB_ORIGIN above. Without this override
       # the api's own base URL (email links, EHLO fallback) stayed at
       # compose.dev.yml's http://localhost:4400 default even though this
       # overlay moves the real web origin to the Traefik-routed a8n.run host.
@@ -91,7 +91,7 @@ services:
       # Credentialed CORS allow-list for the relying parties that POST to the
       # token/userinfo endpoints: the hub and the mokosh SPA (comma-list).
       CORS_ORIGIN: https://${USER}-bunyip.a8n.run,https://${USER}-mokosh.a8n.run
-      # BUNYIP-356: enable account backup by pointing bunyip-api at mokosh-server's
+      # Enable account backup by pointing bunyip-api at mokosh-server's
       # reachable base URL (same target as MOKOSH_WEBHOOK_URL). Unset -> the Backup
       # add-on records Mokosh as "unavailable". Set MOKOSH_BACKUP_API_URL in .env
       # to https://${USER}-mokosh-api.a8n.run to turn it on (see .env.example).
