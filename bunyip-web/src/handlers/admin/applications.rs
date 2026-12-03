@@ -69,6 +69,12 @@ pub(super) fn app_admin_row(app: &AdminApplication) -> Markup {
                     span class="text-sm text-muted-foreground" { "Maintenance" }
                     (toggle_switch(app.maintenance_mode, "Toggle maintenance mode"))
                 }
+                form method="post" action=(format!("/admin/applications/{}/field", app.id)) class="flex items-center gap-2" {
+                    input type="hidden" name="field" value="coming_soon";
+                    input type="hidden" name="value" value=(if app.coming_soon { "false" } else { "true" });
+                    span class="text-sm text-muted-foreground" { "Coming soon" }
+                    (toggle_switch(app.coming_soon, "Toggle coming soon"))
+                }
                 // BUNYIP-1089: last URL health check result. Empty when the
                 // worker has not written a row yet (flag off, or nothing has
                 // ticked since bootstrap).
@@ -1315,7 +1321,27 @@ pub async fn application_doc_delete(
 
 #[cfg(test)]
 mod tests {
-    use super::{app_danger_zone, doc_fields, reorder_script, AppDoc};
+    use super::{
+        app_admin_row, app_danger_zone, doc_fields, reorder_script, AdminApplication, AppDoc,
+    };
+
+    /// The list row grows a `coming_soon` toggle alongside
+    /// `is_active`/`maintenance_mode`, posting to the same `/field` endpoint,
+    /// so an admin can see and flip it without opening the Edit page.
+    #[test]
+    fn app_admin_row_renders_a_coming_soon_toggle_posting_to_the_field_endpoint() {
+        let app: AdminApplication =
+            serde_json::from_value(serde_json::json!({"id": "app-1", "coming_soon": false}))
+                .expect("AdminApplication fields all default except id");
+        let html = app_admin_row(&app).into_string();
+        for marker in [
+            r#"action="/admin/applications/app-1/field""#,
+            r#"name="field" value="coming_soon""#,
+            "Coming soon",
+        ] {
+            assert!(html.contains(marker), "row lost {marker}: {html}");
+        }
+    }
 
     /// BUNYIP-742: `/admin/applications` is the one page rendering
     /// `[data-reorder-list]`, so it - and only it - must carry
