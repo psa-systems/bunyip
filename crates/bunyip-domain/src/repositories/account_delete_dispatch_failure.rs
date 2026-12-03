@@ -1,4 +1,4 @@
-//! BUNYIP-211: account-delete webhook dispatch failures.
+//! Account-delete webhook dispatch failures.
 //!
 //! A row here records an `account_deleted` webhook delivery that exhausted its
 //! retries against one downstream app. The upstream bunyip delete is already

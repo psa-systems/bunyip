@@ -1,4 +1,4 @@
-//! `feature_toggles` rows (BUNYIP-840). The registry itself is
+//! `feature_toggles` rows. The registry itself is
 //! [`crate::feature_toggles::Feature`]; this module only reads and writes stored states.
 
 use chrono::{DateTime, Utc};
