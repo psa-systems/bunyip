@@ -57,7 +57,7 @@ fn dummy_hash() -> &'static str {
 /// hash of a fixed string), so it is discarded; what matters is that the branch
 /// costs what a real verify costs. Runs on the blocking pool like every other
 /// Argon2 call, and `dummy_hash()`'s one-off lazy init happens inside the same
-/// task, so neither lands on an actix worker (BUNYIP-553).
+/// task, so neither lands on an actix worker.
 async fn dummy_verify(password: &str) {
     let password = password.to_string();
     let outcome = argon2_offload::offload("oci dummy verify", move || {
@@ -82,10 +82,10 @@ pub async fn issue_token(
     let (email, password) = parse_basic_auth(&req).ok_or(OciError::Unauthorized)?;
     let rate_key = email.to_lowercase();
 
-    // BUNYIP-40: Docker requests a fresh bearer token per repository per
-    // operation, so a single `docker compose pull` of N images is N token
-    // requests in seconds. Rate-limiting EVERY request at the login cap (5/min)
-    // throttled legitimate pulls. Instead:
+    // Docker requests a fresh bearer token per repository per operation, so a
+    // single `docker compose pull` of N images is N token requests in seconds.
+    // Rate-limiting EVERY request at the login cap (5/min) throttled legitimate
+    // pulls. Instead:
     //   1. Block when too many FAILED verifications have accrued for this email
     //      or this source IP (the credential-stuffing signal) - read-only, so a
     //      request that may succeed does not consume the failure budget.
@@ -222,7 +222,7 @@ pub async fn issue_token(
         if !app.is_pullable() {
             return Err(OciError::NameUnknown);
         }
-        // Per-product entitlement (BUNYIP-39), via the shared decision. Denial
+        // Per-product entitlement, via the shared decision. Denial
         // surfaces as NameUnknown (404), matching the not-pullable branch, so
         // restricted-product existence does not leak by status code.
         // SPEC-6.6.4: denial is NAME_UNKNOWN so a restricted product does not leak by status
@@ -322,8 +322,8 @@ async fn failures_at_cap(
     key: &str,
     config: &RateLimitConfig,
 ) -> Result<bool, OciError> {
-    // BUNYIP-413: the cap in force may be a persisted override, so resolve it
-    // rather than comparing against the caller's compile-time preset.
+    // The cap in force may be a persisted override, so resolve it rather
+    // than comparing against the caller's compile-time preset.
     let config = RateLimitConfigRepository::effective(pool, config)
         .await
         .internal_ctx(|| format!("resolve the effective {} limit", config.action))?;
@@ -371,7 +371,7 @@ async fn too_many(
 // SPEC-6.5.8, SPEC-6.5.9, SPEC-6.5.10:
 //  only credential failures feed the stuffing counters; increment errors are logged
 /// A credential-verification failure (wrong/absent password, unknown email):
-/// the credential-stuffing signal (BUNYIP-40). Increments BOTH the per-email
+/// the credential-stuffing signal. Increments BOTH the per-email
 /// and per-IP failure counters that gate the endpoint, audits, and returns 401.
 /// Authorization failures (deleted user, no membership, no entitlement) happen
 /// AFTER a successful password check and so are NOT counted here. `rate_key` is

@@ -62,8 +62,8 @@ pub mod repositories {
 pub mod middleware {
     //! Domain middleware from bunyip-domain plus the OCI bearer-token extractor.
     //! The `WWW-Authenticate` response middleware now lives upstream as
-    //! `dunite_oci::middleware::WwwAuthenticate` (DUNITE-21); re-exported
-    //! here so bunyip-api does not need its own `dunite-oci` dep.
+    //! `dunite_oci::middleware::WwwAuthenticate`; re-exported here so
+    //! bunyip-api does not need its own `dunite-oci` dep.
     pub use bunyip_domain::middleware::*;
     // SPEC-6.1.3, SPEC-6.20.3: 401s on the registry surface carry the Bearer challenge
     pub use dunite_oci::middleware::WwwAuthenticate;
