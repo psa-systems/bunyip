@@ -1,4 +1,4 @@
-//! Repository for the application URL health check history (BUNYIP-1089).
+//! Repository for the application URL health check history.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;

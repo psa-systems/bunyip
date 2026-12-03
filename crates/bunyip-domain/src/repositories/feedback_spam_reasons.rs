@@ -1,4 +1,4 @@
-//! BUNYIP-934: joinable per-feedback record of why the composite spam
+//! Joinable per-feedback record of why the composite spam
 //! classifier flagged a row. Separate table because the `Feedback` /
 //! `CreateFeedback` structs live in dunite-feedback (git dep) and growing
 //! them means a dunite PR; this stays bunyip-owned.
