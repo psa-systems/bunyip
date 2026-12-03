@@ -16,7 +16,7 @@ use crate::web::AppState;
 use super::title_case;
 
 // SPEC-12.2.5
-/// One dataset-freshness row (BUNYIP-474). The four states are visually
+/// One dataset-freshness row. The four states are visually
 /// distinct: not configured (muted), configured-but-missing (destructive),
 /// stale (warning), and fresh (success), so an admin can tell "we chose not to
 /// deploy it" from "it is deployed but overdue" at a glance.
@@ -48,7 +48,7 @@ pub(super) fn dataset_row(d: &DatasetHealth) -> maud::Markup {
 
 // SPEC-12.2.4: failed, empty and populated stay distinct
 /// The dashboard "Datasets" card: freshness of the offline IP `.BIN` files.
-/// BUNYIP-546: the card renders on every load. Hiding it when the list was
+/// The card renders on every load. Hiding it when the list was
 /// empty erased the very distinction `dataset_row`'s four badges exist to draw,
 /// and hiding it when the health call failed made a broken dashboard look like
 /// a healthy one, so both states are stated inside the card instead.
@@ -77,7 +77,7 @@ pub(super) fn datasets_card(
 
 // SPEC-12.2.2
 /// The four platform-stat tiles. Pure so the card container is unit-testable
-/// (like `datasets_card` above). BUNYIP-367: the grid was `gap-4` while every
+/// (like `datasets_card` above). The grid was `gap-4` while every
 /// other card grid in the authenticated shells is `gap-6`, so the tiles sat a
 /// third closer together than the cards below them.
 pub(super) fn stats_grid(s: &AdminStatsResponse) -> maud::Markup {
@@ -108,10 +108,10 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
         Err(r) => return r,
     };
     let fwd = c.forward.as_deref();
-    // BUNYIP-474: dataset freshness for the Datasets card. BUNYIP-546: the card
+    // Dataset freshness for the Datasets card. The card
     // always renders and says which of the three states it is in; a failed
     // health call still never blocks the dashboard.
-    // BUNYIP-859: none of the three fetches consumes another's result, so they
+    // None of the three fetches consumes another's result, so they
     // run concurrently via `join!`, not `try_join!`: each keeps its own
     // fallback below.
     let (stats_data, health, logs_data) = tokio::join!(
@@ -232,7 +232,7 @@ mod dataset_card_tests {
         assert!(html.contains(">Not configured<"), "unconfigured badge");
     }
 
-    /// BUNYIP-367: the stat tiles are cards, so their grid carries the same
+    /// The stat tiles are cards, so their grid carries the same
     /// 24px rhythm as every other card container in the admin shell.
     #[test]
     fn stat_tiles_are_spaced_on_the_page_rhythm() {
@@ -258,7 +258,7 @@ mod dataset_card_tests {
         assert!(html.contains("1 day old") && !html.contains("1 days old"));
     }
 
-    /// BUNYIP-546 (F14): no dataset configured is a state the operator has to
+    /// No dataset configured is a state the operator has to
     /// be able to read, not a reason to drop the card off the page.
     #[test]
     fn datasets_card_states_an_empty_list_inside_the_card() {
@@ -274,7 +274,7 @@ mod dataset_card_tests {
         );
     }
 
-    /// BUNYIP-546 (F1): a failed `system_health` call is distinct from an empty
+    /// A failed `system_health` call is distinct from an empty
     /// list, and neither hides the card.
     #[test]
     fn datasets_card_distinguishes_an_unreachable_api_from_an_empty_list() {
