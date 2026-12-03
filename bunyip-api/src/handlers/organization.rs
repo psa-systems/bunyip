@@ -1,10 +1,10 @@
-//! Organization and team handlers (BUNYIP-626 child 1).
+//! Organization and team handlers.
 //!
 //! Every handler reads the live `orgs_enabled` flag through
 //! [`live_orgs_enabled`] and passes it to the service layer, which returns
 //! `AppError::not_found("Organizations feature is disabled")` when the flag
 //! is off. Routes stay mounted regardless of the flag; the service's refusal
-//! is what turns them into 404s, matching the BUNYIP-493 pattern.
+//! is what turns them into 404s, matching the orgs-gate pattern.
 
 use std::sync::{Arc, RwLock};
 
