@@ -1,11 +1,11 @@
-//! Admin IP enrichment lookup (BUNYIP-437).
+//! Admin IP enrichment lookup.
 //!
 //! A narrow "address in, enrichment out" endpoint: given a client IP, return
 //! its ASN, owning organization, network category and VPN/proxy likelihood so
 //! an admin deciding whether to ban or trust an address has the context in front
 //! of them. The lookup is offline (an IP2Proxy PX `.BIN` via
 //! `dunite-ipenrich`), and the signal is strictly advisory: it never classifies
-//! a request as abuse on its own, which BUNYIP-437 was explicit about.
+//! a request as abuse on its own.
 //!
 //! Everything is `None`-tolerant. When `IP2PROXY_DB_PATH` is unset (no service),
 //! the address is private/reserved, or the dataset has no record for it, the

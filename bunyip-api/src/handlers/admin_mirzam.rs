@@ -1,4 +1,4 @@
-//! Admin Mirzam integration settings and connection check (BUNYIP-997).
+//! Admin Mirzam integration settings and connection check.
 //!
 //! Modelled on the email-config and Stripe pairs: the four non-secret settings
 //! are the singleton `mirzam_config` row, replaced whole on a save, and the API
@@ -6,7 +6,7 @@
 //! the ONE provider `SECRETS_STORAGE` declares and never sent back.
 //!
 //! Keeping account holders on the lists reads these settings in
-//! `bunyip_domain::services::mirzam_sync` (BUNYIP-998), which records its last
+//! `bunyip_domain::services::mirzam_sync`, which records its last
 //! failure on the same row; the GET below returns it.
 
 use actix_web::{web, HttpRequest, HttpResponse};
