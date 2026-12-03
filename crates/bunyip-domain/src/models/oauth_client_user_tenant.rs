@@ -1,6 +1,6 @@
 //! `(oauth_client, user) -> tenant_id` assignment model.
 //!
-//! Backs the OIDC tenancy work (BUNYIP-60 umbrella): bunyip mints
+//! Backs the OIDC tenancy work: bunyip mints
 //! at+jwt / id_token with a per-RP tenant claim sourced from these
 //! rows. The tenant_id is OPAQUE - bunyip does not own a tenants
 //! table; each RP defines what the UUID means.

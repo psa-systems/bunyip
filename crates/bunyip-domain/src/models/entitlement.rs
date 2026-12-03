@@ -1,4 +1,4 @@
-//! Per-product entitlement models (BUNYIP-39).
+//! Per-product entitlement models.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

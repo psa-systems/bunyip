@@ -61,7 +61,7 @@ pub mod handlers {
 }
 
 /// Machine-to-machine caller authentication against the `oauth_clients`
-/// registry, for endpoints outside the OIDC surface (BUNYIP-602).
+/// registry, for endpoints outside the OIDC surface.
 pub mod machine_client;
 
 pub mod routes {
