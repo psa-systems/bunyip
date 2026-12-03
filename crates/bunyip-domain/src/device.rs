@@ -1,4 +1,4 @@
-//! BUNYIP-409: derive a short, human-readable device label from a raw
+//! Derive a short, human-readable device label from a raw
 //! User-Agent string for the Active Sessions list.
 //!
 //! The session rows store the raw User-Agent (`device_info`); showing that
