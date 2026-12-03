@@ -1,7 +1,7 @@
-//! BUNYIP-983: `GET /v1/host/secrets/{KEY}`, read-only, for a registered
+//! `GET /v1/host/secrets/{KEY}`, read-only, for a registered
 //! calling app.
 //!
-//! The authentication is the mailer relay's (BUNYIP-602/604): HTTP Basic
+//! The authentication is the mailer relay's: HTTP Basic
 //! machine-client credentials, verified against the Argon2id hash on
 //! `oauth_clients`, with the `client_credentials` grant required and
 //! `disabled_at` honoured by the lookup. That is the only machine-to-machine
@@ -128,7 +128,7 @@ mod tests {
     /// it is asserted on the source rather than left to a reviewer.
     ///
     /// The credential half moved into `host_auth` when the config route needed
-    /// the same preamble (BUNYIP-1011); what stays here is that this handler
+    /// the same preamble; what stays here is that this handler
     /// authenticates before it reads the key at all, and checks the
     /// entitlement before the key's existence.
     #[test]

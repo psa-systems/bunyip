@@ -1,11 +1,11 @@
-//! BUNYIP-1011: `GET /v1/host/config/{KEY}`, read-only, for a registered
+//! `GET /v1/host/config/{KEY}`, read-only, for a registered
 //! calling app.
 //!
 //! The configuration twin of [`super::host_secrets`], sharing its
 //! authentication preamble ([`super::host_auth`]) and differing in exactly two
 //! ways. The entitlement is `oauth_clients.allowed_config_keys`, so a
 //! credential that may read a suite fact is not thereby allowed to read a
-//! secret (BUNYIP-855 D9). And the registry is [`HostConfig`], which contains
+//! secret. And the registry is [`HostConfig`], which contains
 //! no `GovernedSecret`, so the two cannot be crossed by naming a key.
 
 use actix_web::{web, HttpRequest};
@@ -130,8 +130,7 @@ mod tests {
 
     /// This route reads the CONFIG allow-list and only that one. Reading the
     /// secrets column here would hand every host-secrets credential the
-    /// configuration keys as well, which is the entitlement split BUNYIP-855
-    /// D9 asked for, undone.
+    /// configuration keys as well, which would undo the entitlement split.
     #[test]
     fn it_reads_its_own_allow_list() {
         let src = include_str!("host_config.rs");
