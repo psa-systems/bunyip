@@ -1,5 +1,5 @@
-//! The per-field inline-error a11y pattern (BUNYIP-541), named and extracted
-//! here (BUNYIP-813) so a future form with more than one required field wires
+//! The per-field inline-error a11y pattern, named and extracted here so
+//! a future form with more than one required field wires
 //! it once through this helper rather than copy-pasting the feedback form's
 //! block a third time. Themed inline errors read `aria-invalid` /
 //! `aria-describedby` / `aria-required` instead of relying on the browser's
