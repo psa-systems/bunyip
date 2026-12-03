@@ -71,7 +71,7 @@ struct E2eBootstrappedResponse {
 }
 
 // SPEC-9.21.3, SPEC-9.21.4, SPEC-9.20.2: false in production without a query
-/// E2E readiness probe at /e2e-bootstrapped (BUNYIP-163).
+/// E2E readiness probe at /e2e-bootstrapped.
 ///
 /// Reports whether the two fixed E2E test accounts (`crate::E2E_ACCOUNT_EMAILS`)
 /// both exist and are active, so the e2e workflow can skip the suite (and still

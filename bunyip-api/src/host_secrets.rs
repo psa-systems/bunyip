@@ -1,4 +1,4 @@
-//! BUNYIP-983: the host secrets bunyip serves to a registered calling app.
+//! The host secrets bunyip serves to a registered calling app.
 //!
 //! A suite product sometimes needs a secret bunyip already holds. The first is
 //! the Google OAuth client a hosted Mokosh uses for contact sync: before this,
