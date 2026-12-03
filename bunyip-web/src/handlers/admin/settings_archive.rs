@@ -1,7 +1,7 @@
-//! Admin panel: Settings Archive (BUNYIP-715).
+//! Admin panel: Settings Archive.
 //!
 //! Super admin downloads a passphrase-sealed archive of every admin-managed
-//! setting (BUNYIP-714 core module), or uploads one to preview-then-apply.
+//! setting, or uploads one to preview-then-apply.
 //! A successful apply triggers every per-section in-process reload the api
 //! performs, so a restore takes effect without a restart (system settings
 //! still need a restart per the core module; the UI calls that out).
