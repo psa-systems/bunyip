@@ -1,5 +1,5 @@
-//! Client-IP forwarding for the BFF (BUNYIP-311). The module moved to the shared
-//! `web-kit` crate (BUNYIP-589); re-exported here so `crate::client_ip::*` call
+//! Client-IP forwarding for the BFF. The module moved to the shared
+//! `web-kit` crate; re-exported here so `crate::client_ip::*` call
 //! sites are unchanged. The middleware now takes the trusted-proxy CIDRs as
 //! state; the wiring in `main.rs` passes `cfg.trusted_proxies`.
 
