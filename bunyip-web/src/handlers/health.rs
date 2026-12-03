@@ -1,6 +1,6 @@
-//! Liveness endpoint for the SSR hub (BUNYIP-149).
+//! Liveness endpoint for the SSR hub.
 //!
-//! Unauthenticated and DB-free: a pure liveness signal so the BUNYIP-148 e2e
+//! Unauthenticated and DB-free: a pure liveness signal so the e2e
 //! reachability gate and uptime monitoring can confirm bunyip-web itself is
 //! serving before driving browser flows (bunyip-api already exposes its own
 //! `/health`; this is the hub-side equivalent). Liveness, not readiness - it
