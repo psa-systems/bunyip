@@ -1,4 +1,4 @@
-//! Admin panel: suite provider status (BUNYIP-634).
+//! Admin panel: suite provider status.
 //!
 //! One page shows every application in the suite's live provider state,
 //! this deployment's own included, through the shared contract
@@ -6,8 +6,8 @@
 //! is serving, and the discrepancies that matter, flagged rather than left
 //! for the reader to notice by comparing columns. The classification is
 //! bunyip-api's (`GET /v1/admin/providers/status`); this page only renders
-//! it, following the System Status page's shape (BUNYIP-546): a failed fetch
-//! is stated inside the card rather than hidden.
+//! it, following the System Status page's shape: a failed fetch is stated
+//! inside the card rather than hidden.
 
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -63,11 +63,11 @@ fn state_detail(status: &ProviderAppState, brand_name: &str) -> Option<String> {
 /// One provider kind's row within a healthy application: which providers are
 /// enabled, in priority order, and which is serving.
 ///
-/// BUNYIP-664: each enabled provider renders as a chip whose `title` tooltip
-/// carries the aggregator's per-provider detail (priority + reachability +
-/// unreachable reason). Keeps the visible chip compact; the detail is one
-/// hover away. `aria-label` carries the same text so screen readers do not
-/// miss the detail a sighted user gets through `title`.
+/// Each enabled provider renders as a chip whose `title` tooltip carries the
+/// aggregator's per-provider detail (priority + reachability + unreachable
+/// reason). Keeps the visible chip compact; the detail is one hover away.
+/// `aria-label` carries the same text so screen readers do not miss the
+/// detail a sighted user gets through `title`.
 fn kind_row(kind: &ProviderKindEntry) -> Markup {
     html! {
         div class="py-2" {
@@ -92,9 +92,9 @@ fn kind_row(kind: &ProviderKindEntry) -> Markup {
     }
 }
 
-/// BUNYIP-664: one enabled provider rendered as a chip with its tooltip
-/// detail. The tooltip string is pure data - name, priority, reachability,
-/// reason - assembled here so a test can assert its exact shape.
+/// One enabled provider rendered as a chip with its tooltip detail. The
+/// tooltip string is pure data - name, priority, reachability, reason -
+/// assembled here so a test can assert its exact shape.
 fn provider_chip(provider: &EnabledProviderReport) -> Markup {
     let detail = provider_tooltip_detail(provider);
     html! {
@@ -109,10 +109,10 @@ fn provider_chip(provider: &EnabledProviderReport) -> Markup {
     }
 }
 
-/// BUNYIP-664: pure classifier the tooltip + its test both read from. The
-/// aggregator never carries a credential-shaped value, so the string here
-/// cannot grow one by mistake: this is names, small integers and a free-text
-/// reason the aggregator itself wrote.
+/// Pure classifier the tooltip + its test both read from. The aggregator
+/// never carries a credential-shaped value, so the string here cannot grow
+/// one by mistake: this is names, small integers and a free-text reason the
+/// aggregator itself wrote.
 pub(super) fn provider_tooltip_detail(provider: &EnabledProviderReport) -> String {
     let reachable = if provider.reachable {
         "reachable"
@@ -126,10 +126,10 @@ pub(super) fn provider_tooltip_detail(provider: &EnabledProviderReport) -> Strin
     }
 }
 
-/// BUNYIP-664: `enumeration: Supported (N keys)` / `Unsupported` under the
-/// enabled chips; absent when the aggregator did not report a status. The
-/// Supported vector itself holds key names only (the contract redacts
-/// values), so a count is safe to surface without exposing the names.
+/// `enumeration: Supported (N keys)` / `Unsupported` under the enabled chips;
+/// absent when the aggregator did not report a status. The Supported vector
+/// itself holds key names only (the contract redacts values), so a count is
+/// safe to surface without exposing the names.
 fn enumeration_line(status: Option<&KindEnumerationStatus>) -> Markup {
     match status {
         None => html! {},
@@ -352,8 +352,8 @@ mod tests {
         assert!(html.contains("timed out"));
     }
 
-    /// BUNYIP-546 shape: an unreachable API is stated inside the page rather
-    /// than an empty page that reads as "everything is fine".
+    /// Fetched-list shape: an unreachable API is stated inside the page
+    /// rather than an empty page that reads as "everything is fine".
     #[test]
     fn an_unreachable_api_is_stated_on_the_page() {
         let err = load_error();
@@ -384,9 +384,9 @@ mod tests {
         assert!(html.contains("Version mismatch"));
     }
 
-    /// BUNYIP-664 AC #2: the aggregator's per-provider detail (priority +
-    /// reachability + reason) reaches the page as a `title` tooltip on each
-    /// chip; a screen-reader user gets it through `aria-label` too.
+    /// The aggregator's per-provider detail (priority + reachability +
+    /// reason) reaches the page as a `title` tooltip on each chip; a
+    /// screen-reader user gets it through `aria-label` too.
     #[test]
     fn each_enabled_provider_chip_carries_its_tooltip_detail() {
         let kind = ProviderKindEntry {
@@ -428,10 +428,10 @@ mod tests {
         assert!(html.contains('*'));
     }
 
-    /// BUNYIP-664 AC #2: the enumeration status line surfaces alongside the
-    /// chips when the aggregator reports one, counting keys without naming
-    /// them (the contract redacts values; name-only would still have been a
-    /// data leak choice).
+    /// The enumeration status line surfaces alongside the chips when the
+    /// aggregator reports one, counting keys without naming them (the
+    /// contract redacts values; name-only would still have been a data-leak
+    /// choice).
     #[test]
     fn enumeration_status_renders_a_count_without_naming_keys() {
         let supported = ProviderKindEntry {
@@ -469,9 +469,9 @@ mod tests {
         assert!(!html.contains("enumeration:"));
     }
 
-    /// BUNYIP-664 AC #5 (redaction): the page's rendered markup must not carry
-    /// any credential-shaped substring the aggregator's contract already
-    /// forbids on the wire. Belt-and-braces: the aggregator itself guards the
+    /// Redaction: the page's rendered markup must not carry any
+    /// credential-shaped substring the aggregator's contract already forbids
+    /// on the wire. Belt-and-braces: the aggregator itself guards the
     /// envelope (`no_value_shaped_field_in_the_contract`), this test guards
     /// against a render-side mistake.
     #[test]
