@@ -1,4 +1,4 @@
-//! Auto-ban configuration models (BUNYIP-351)
+//! Auto-ban configuration models.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;

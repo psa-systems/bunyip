@@ -1,4 +1,4 @@
-//! Application URL health-check row (BUNYIP-1089). One per probe the
+//! Application URL health-check row. One per probe the
 //! `UrlHealthWorker` writes; cascades off its parent application.
 
 use chrono::{DateTime, Utc};
