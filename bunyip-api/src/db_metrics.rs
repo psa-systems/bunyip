@@ -1,4 +1,4 @@
-//! Database pool observability (BUNYIP-559 F10).
+//! Database pool observability.
 //!
 //! The pool sizing question ("is `max_connections` the throughput ceiling?")
 //! cannot be answered from code, so this module makes the three numbers that

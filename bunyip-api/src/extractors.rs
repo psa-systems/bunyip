@@ -1,4 +1,4 @@
-//! Generic error handlers for actix's built-in extractors (BUNYIP-481).
+//! Generic error handlers for actix's built-in extractors.
 //!
 //! Without these, a malformed request body or a bad path/query/form parameter
 //! returns actix's default extractor error, whose body is raw framework parse

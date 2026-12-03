@@ -1,4 +1,4 @@
-//! Admin panel: the Mokosh host settings (BUNYIP-983).
+//! Admin panel: the Mokosh host settings.
 //!
 //! The Google OAuth client a hosted Mokosh reads over
 //! `GET /v1/host/secrets/mokosh/google_oauth_client`. The id is public and is
@@ -8,8 +8,8 @@
 //! One thing is unlike the other config pages. Changing the id stops contact
 //! sync for every Mokosh tenant until each reconnects, so the first save of a
 //! changed id comes back as a warning and the page then offers "Save anyway",
-//! which is the same request with `confirm_client_id_change` set (BUNYIP-855
-//! D10). The confirmation lives in a hidden field rather than in a session,
+//! which is the same request with `confirm_client_id_change` set.
+//! The confirmation lives in a hidden field rather than in a session,
 //! because the thing being confirmed is the value in front of the admin.
 
 use axum::extract::State;
@@ -30,16 +30,15 @@ use crate::views::password::{password_field, PwField, PwRole};
 use crate::views::ui::{button_class, error_box, error_box_for, icon, warning_box};
 use crate::web::{redirect_cookies, AppState};
 
-/// The page path, the topbar title and the sidebar label all agree
-/// (BUNYIP-551).
+/// The page path, the topbar title and the sidebar label all agree.
 const PAGE: &str = "/admin/mokosh";
 const TITLE: &str = "Mokosh";
 /// Where a successful save lands: the page, with the confirmation toast the
-/// other admin pages show (BUNYIP-1014).
+/// other admin pages show.
 pub(super) const SAVED: &str = "/admin/mokosh?toast_ok=Mokosh%20settings%20saved";
 
 /// Form values kept as typed, so a failed save echoes back what the admin
-/// entered rather than the stored record (BUNYIP-731). The secret is the
+/// entered rather than the stored record. The secret is the
 /// deliberate exception: it is re-rendered empty whatever was submitted.
 #[derive(Default)]
 pub(super) struct MokoshValues {
@@ -90,7 +89,7 @@ pub(super) fn mokosh_content(
                                         p class="text-xs text-muted-foreground" { "Public: it travels in every sign-in redirect, so it is shown here rather than masked." }
                                     }
                                     // Write-only, like the SMTP password and
-                                    // the Mirzam token (BUNYIP-432/542/997).
+                                    // the Mirzam token.
                                     @if c.google_client_secret_editable {
                                         (password_field("google_client_secret", "google_client_secret", "Client secret", PwRole::New, PwField {
                                             autocomplete: Some("new-password"),

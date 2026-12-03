@@ -12,7 +12,7 @@ use crate::web::{redirect, redirect_cookies, AppState};
 use super::PageQuery;
 
 // SPEC-12.7.5: old links land on the users list with the tier filter
-/// BUNYIP-410: the standalone Memberships page was consolidated into the users
+/// The standalone Memberships page was consolidated into the users
 /// list (which now shows tier + verified with a filter bar). `/admin/memberships`
 /// redirects to the users list, preserving any tier filter as `?tier=` so old
 /// links and bookmarks land on the filtered view. The grant / revoke actions
@@ -35,7 +35,7 @@ pub async fn memberships(Query(q): Query<PageQuery>) -> Response {
 // SPEC-12.7.6
 /// POST /admin/memberships/{user_id}/grant - grant a free admin-override
 /// membership (sets `membership_override_by`). Forwards to the existing API
-/// endpoint; redirects back to the listing. BUNYIP-118.
+/// endpoint; redirects back to the listing.
 pub async fn membership_grant(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -48,7 +48,7 @@ pub async fn membership_grant(
     if let Some(refusal) = verification_gate(&user, &c, &format!("/admin/users/{user_id}")) {
         return refusal;
     }
-    // BUNYIP-410: the Memberships page is gone; return to the user detail where
+    // The Memberships page is gone; return to the user detail where
     // the action now lives.
     let target = match admin_api::grant_membership(&st.api, c.forward.as_deref(), &user_id).await {
         Ok(_) => format!(
@@ -69,7 +69,6 @@ pub async fn membership_grant(
 // SPEC-12.7.6
 /// POST /admin/memberships/{user_id}/revoke - revoke an admin-override
 /// membership (resets tier to standard, clears `membership_override_by`).
-/// BUNYIP-118.
 pub async fn membership_revoke(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -82,7 +81,7 @@ pub async fn membership_revoke(
     if let Some(refusal) = verification_gate(&user, &c, &format!("/admin/users/{user_id}")) {
         return refusal;
     }
-    // BUNYIP-410: return to the user detail (the Memberships page is gone).
+    // Return to the user detail (the Memberships page is gone).
     let target = match admin_api::revoke_membership(&st.api, c.forward.as_deref(), &user_id).await {
         Ok(_) => format!(
             "/admin/users/{user_id}?toast_ok={}",

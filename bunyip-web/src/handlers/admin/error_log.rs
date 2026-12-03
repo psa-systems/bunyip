@@ -1,4 +1,4 @@
-//! Admin panel: Error Log (BUNYIP-327).
+//! Admin panel: Error Log.
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -50,7 +50,7 @@ pub(super) fn log_row(e: &AdminErrorLog) -> Markup {
 }
 
 // SPEC-12.8.7, SPEC-12.8.8
-/// Admin error-log view (BUNYIP-327): newest-first ERROR events from the API's
+/// Admin error-log view: newest-first ERROR events from the API's
 /// in-memory ring buffer, filterable by category. Warnings never appear (the
 /// buffer captures ERROR only).
 pub async fn logs(

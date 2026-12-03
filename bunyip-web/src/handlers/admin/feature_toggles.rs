@@ -1,4 +1,4 @@
-//! Admin panel: Feature Toggles (BUNYIP-840).
+//! Admin panel: Feature Toggles.
 //!
 //! One row per entry in bunyip-api's feature-toggle registry, each its own form
 //! posting to `/admin/features`. Any admin sees the states; only the super admin
@@ -142,7 +142,7 @@ pub async fn feature_toggle_save(
     {
         Ok(()) => "/admin/features?toast_ok=Feature%20toggle%20saved".to_string(),
         Err(e) => {
-            // BUNYIP-1055: log the key + cause; toast text unchanged.
+            // Log the key + cause; toast text unchanged.
             tracing::warn!(
                 key = %f.key.trim(),
                 enabled = f.enabled.is_some(),

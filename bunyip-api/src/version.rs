@@ -33,7 +33,7 @@ mod tests {
     use super::*;
     use crate::routes::health::GIT_COMMIT;
 
-    /// BUNYIP-752: root `/version`'s revision and `/v1/version`'s commit must
+    /// Root `/version`'s revision and `/v1/version`'s commit must
     /// report the same value in a built image. Asserting equality against
     /// `/v1/version`'s own compile-time constant, rather than a literal, is
     /// what catches a regression back to a runtime env read (which would
