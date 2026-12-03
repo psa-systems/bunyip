@@ -1,4 +1,4 @@
-//! Machine-to-machine caller authentication (BUNYIP-602).
+//! Machine-to-machine caller authentication.
 //!
 //! bunyip-api's mailer relay authenticates a CALLING APP, not a person, and the
 //! suite already has one registry of app identities with hashed secrets:
@@ -10,7 +10,7 @@
 //! same `client_secret_basic` credential `/oauth2/token` accepts. A machine
 //! endpoint verifies it directly rather than exchanging it for an access token:
 //! bunyip-api's access-token path resolves a `users` row for every verified
-//! token (`verify_once`, BUNYIP-557), and a client-credentials token has no
+//! token (`verify_once`), and a client-credentials token has no
 //! user behind it. Minting one is the separate, larger change tracked apart
 //! from this endpoint.
 
@@ -26,7 +26,7 @@ use crate::services::OAuthClient;
 /// The grant a registration must list to be allowed at a machine endpoint.
 ///
 /// `oauth_clients.allowed_grant_types` is the existing per-client opt-in
-/// (BUNYIP-254 already enforces it at `/oauth2/token`), so a browser-facing
+/// (already enforced at `/oauth2/token`), so a browser-facing
 /// client registered for `authorization_code` alone can never reach one of
 /// these endpoints, even holding a valid secret.
 pub const MACHINE_GRANT: &str = "client_credentials";
@@ -83,7 +83,7 @@ pub async fn load_machine_client(pool: &PgPool, client_id: &str) -> Result<OAuth
 /// by a comment in a migration. `Argon2::default()` is what
 /// `handlers::oidc::authenticate_client` verifies with, and verification reads
 /// its parameters from the PHC string either way. Runs on the blocking pool
-/// like every other Argon2 call in the workspace (BUNYIP-553).
+/// like every other Argon2 call in the workspace.
 pub async fn hash_client_secret(secret: &str) -> Result<String, AppError> {
     let secret = secret.to_string();
     bunyip_domain::services::argon2_offload::offload("oidc client secret hash", move || {
