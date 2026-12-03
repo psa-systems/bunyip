@@ -1,5 +1,4 @@
-//! Client-IP forwarding for an SSR BFF (BUNYIP-311; lifted to web-kit in
-//! BUNYIP-589).
+//! Client-IP forwarding for an SSR BFF (lifted to web-kit from bunyip-web).
 //!
 //! A BFF is the only thing the browser talks to (through an edge proxy), and it
 //! calls its backend API server-to-server. Without help the backend sees the
@@ -37,7 +36,7 @@ tokio::task_local! {
     /// inbound peer is not a trusted proxy (so nothing may be forwarded).
     static CLIENT_IP: Option<IpAddr>;
 
-    /// BUNYIP-409: the end-user's browser `User-Agent` for the in-flight
+    /// The end-user's browser `User-Agent` for the in-flight
     /// request. Forwarded to the backend so its session rows record a real
     /// device (the server-to-server call would otherwise carry the BFF's
     /// HTTP-client UA or none, leaving sessions as "Unknown device"). Unlike the
@@ -56,7 +55,7 @@ pub fn current() -> Option<IpAddr> {
 }
 
 // SPEC-13.5.3: None outside a request scope, never a panic
-/// BUNYIP-409: the end-user's browser `User-Agent` for the current request, if
+/// The end-user's browser `User-Agent` for the current request, if
 /// any. `None` outside a request scope (never panics).
 pub fn current_ua() -> Option<String> {
     CLIENT_UA.try_with(|ua| ua.clone()).unwrap_or(None)
@@ -84,7 +83,7 @@ pub async fn forward_client_ip(
     let real_ip = req.headers().get("X-Real-IP").and_then(|v| v.to_str().ok());
     let resolved = resolve_forwarded_ip(peer, forwarded_for, real_ip, &trusted);
 
-    // BUNYIP-409: capture the browser User-Agent to forward alongside the IP so
+    // Capture the browser User-Agent to forward alongside the IP so
     // the backend records the real device on the session row. Bounded to 512
     // bytes (the API truncates to 256 anyway) so a crafted oversized header
     // cannot bloat the forwarded request.
@@ -277,7 +276,7 @@ mod tests {
         assert_eq!(current(), None);
     }
 
-    /// BUNYIP-409: the middleware captures the inbound browser User-Agent into
+    /// The middleware captures the inbound browser User-Agent into
     /// the task-local so `current_ua()` can forward it on outbound API calls.
     #[tokio::test]
     async fn middleware_exposes_user_agent_to_handler() {
