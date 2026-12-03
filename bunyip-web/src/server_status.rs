@@ -1,4 +1,4 @@
-//! App-wide "is bunyip-api reachable" state for the BFF (BUNYIP-243).
+//! App-wide "is bunyip-api reachable" state for the BFF.
 //!
 //! `bunyip-web` is the only thing the browser talks to; it makes
 //! server-to-server calls to `bunyip-api` through [`crate::api::Api::send`].
@@ -37,7 +37,7 @@ fn set_reachable(reachable: bool) {
 // SPEC-11.7.2: any response, even 4xx, proves reachability; only 5xx marks the API down.
 /// Classify a completed API response. Any response at all - even a `4xx` -
 /// proves the API is reachable and clears the down state. A `5xx` is treated as
-/// "down" per BUNYIP-243 (the server is up but failing, surfaced like an
+/// "down" (the server is up but failing, surfaced like an
 /// outage). A `4xx` (auth, validation) is NOT "down" and keeps its normal
 /// per-handler treatment.
 pub fn note_status(status: u16) {
@@ -91,7 +91,7 @@ pub fn spawn_recovery_poll(api_url: String) {
             if is_reachable() {
                 continue;
             }
-            // BUNYIP-1053: send errors and non-2xx used to be swallowed; log
+            // Send errors and non-2xx used to be swallowed; log
             // both at debug so the poll leaves a trace during an outage without
             // flooding steady-state.
             match client.get(&health_url).send().await {
