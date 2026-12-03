@@ -1,11 +1,11 @@
-//! Admin panel: mailer suppression list (BUNYIP-834).
+//! Admin panel: mailer suppression list.
 //!
 //! `list_mailer_suppressions` and `delete_mailer_suppression` have existed on
-//! `bunyip-api` since BUNYIP-762 (read) with a delete added in the same
+//! `bunyip-api` for a while (read) with a delete added in the same
 //! change, but nothing in bunyip-web called either: a real member whose
 //! address gets suppressed after a bounce or spam complaint had no in-product
 //! way to be found or unsuppressed. This gives the admin panel that surface,
-//! mirroring the admin-invites page (BUNYIP-760).
+//! mirroring the admin-invites page.
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -51,7 +51,7 @@ fn suppression_row(s: &MailerSuppression) -> Markup {
 }
 
 // SPEC-12.11.5
-/// Mailer suppression list (BUNYIP-834): every address the mailer relay has
+/// Mailer suppression list: every address the mailer relay has
 /// stopped sending to, with the reason/detail and a Remove action that lifts
 /// the suppression. AdminUser-guarded like the other admin pages; removal is
 /// gated on verification, matching the API's audited delete.
@@ -104,7 +104,7 @@ pub async fn mailer_suppressions(
 }
 
 // SPEC-12.11.6
-/// Lift a suppression (BUNYIP-834), then redirect back to the list with a
+/// Lift a suppression, then redirect back to the list with a
 /// success/error toast.
 pub async fn mailer_suppression_delete(
     State(st): State<AppState>,
