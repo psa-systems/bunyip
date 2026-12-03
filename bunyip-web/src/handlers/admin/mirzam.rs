@@ -1,11 +1,11 @@
-//! Admin panel: Mirzam newsletter integration (BUNYIP-997).
+//! Admin panel: Mirzam newsletter integration.
 //!
 //! The Mirzam site address, the product-updates and notices list slugs, the
 //! on/off switch and the write-only API token, plus a Check connection button
 //! that reads both saved lists from Mirzam. A save and a check both answer with
-//! a redirect carrying `?toast_ok=` / `?toast_err=` (BUNYIP-1014), the toast
+//! a redirect carrying `?toast_ok=` / `?toast_err=`, the toast
 //! channel the other admin pages use; only a failed save re-renders, so the
-//! typed values survive (BUNYIP-731).
+//! typed values survive.
 
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -28,14 +28,14 @@ use crate::views::ui::{
 };
 use crate::web::{redirect_cookies, AppState};
 
-/// The page path, the topbar title and the sidebar label all agree (BUNYIP-551).
+/// The page path, the topbar title and the sidebar label all agree.
 const PAGE: &str = "/admin/mirzam";
 const TITLE: &str = "Mirzam";
 /// Where a successful save lands: the page, with the confirmation toast.
 pub(super) const SAVED: &str = "/admin/mirzam?toast_ok=Mirzam%20settings%20saved";
 
 /// Form values kept as typed, so a failed save echoes back what the admin
-/// entered rather than the stored record (BUNYIP-731). The token is the
+/// entered rather than the stored record. The token is the
 /// deliberate exception: it is re-rendered empty whatever was submitted.
 #[derive(Default)]
 pub(super) struct MirzamValues {
@@ -96,7 +96,7 @@ pub(super) fn mirzam_content(
                                             label for="base_url" class="text-sm font-medium" { "Mirzam address" }
                                             input id="base_url" name="base_url" type="url" value=(values.base_url) placeholder="https://news.example.com" class=(dashboard_input());
                                         }
-                                        // Write-only, like the SMTP password (BUNYIP-432/542): the
+                                        // Write-only, like the SMTP password: the
                                         // placeholder is a fixed mask driven by has_api_token, and in
                                         // SECRETS_STORAGE=environment the field is read-only.
                                         @if c.api_token_editable {
@@ -154,7 +154,7 @@ pub(super) fn mirzam_content(
 }
 
 // SPEC-12.15.2
-/// The last failed sync call (BUNYIP-998), or that none is recorded. The api
+/// The last failed sync call, or that none is recorded. The api
 /// clears it when a later call succeeds.
 pub(super) fn sync_block(c: &MirzamConfigResponse) -> Markup {
     admin_block(
@@ -276,7 +276,7 @@ fn list_label(list: &str) -> &'static str {
 /// wrong, one line per list naming it, its slug and what was found or what is
 /// wrong. Lists that fail for the same reason share one line, so an
 /// unreachable address is named once rather than once per list. An error
-/// toast stays until dismissed (BUNYIP-610), so a failure cannot fade unread.
+/// toast stays until dismissed, so a failure cannot fade unread.
 /// Pure, so every outcome is testable without an API.
 pub(super) fn check_redirect(result: Result<MirzamCheckResult, ApiError>) -> String {
     let (ok, err) = match result {
