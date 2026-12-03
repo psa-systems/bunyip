@@ -34,6 +34,7 @@
 // E2E_BASE_URL; otherwise fall back to E2E_BASE_URL (same-origin only).
 
 import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 
 // Replays the shared publish filter both build workflows declare (BUNYIP-519).
 // This gate polls bunyip-API's /v1/version, so it must track exactly the paths
@@ -209,8 +210,17 @@ try {
   console.warn('============================================================');
   console.warn(`SKIPPING deploy-sync gate: ${String(err)}`);
   console.warn(`Deployment is currently serving: ${servedDesc}`);
-  console.warn('Tests will run against that commit.');
+  console.warn('Tests will not run against that commit.');
   console.warn('============================================================');
+  // Signal the caller so the Playwright suite skips too: an unchanged
+  // staging deployment on a sync push returns a stale SHA from /v1/version
+  // and nothing in the suite resets the login rate-limit against it, so
+  // spurious failures (net::ERR_TIMED_OUT at /login) are the expected
+  // outcome. The e2e.yml step reads this output and skips the suite.
+  const outputFile = process.env.GITHUB_OUTPUT;
+  if (outputFile) {
+    appendFileSync(outputFile, 'skipped=true\n');
+  }
   process.exit(0);
 }
 
