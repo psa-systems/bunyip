@@ -970,7 +970,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   either; heavy jobs do not run on push and are gated at the job level to `pull_request` via SPEC-3.40.2 and
   SPEC-3.40.6.
 - `SPEC-3.40.4` The Check workflow's `pull_request:` trigger must list exactly the branches `develop` and `main`, with
-  no paths filter (STD-3.1), so the required-check report reaches the PR for every diff.
+  no paths filter (PSTD-1.3.1), so the required-check report reaches the PR for every diff.
 - `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `develop` or `main`
   must never be cancelled by another concurrent push, so the merge commit that produces `:latest` always runs to
   completion.
