@@ -1,4 +1,4 @@
-//! BUNYIP-353: account-level backup and restore.
+//! Account-level backup and restore.
 //!
 //! Bunyip is the account / SaaS control plane. This service captures an
 //! account's Bunyip-side state (owner profile + entitled app slugs) plus, for

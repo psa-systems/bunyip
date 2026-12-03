@@ -36,7 +36,7 @@ impl StripeConfigRepository {
     }
 
     /// Rewrite the stored secrets under a new key version, touching nothing else
-    /// (BUNYIP-483 re-encrypt pass). A `None` ciphertext leaves that column
+    /// (re-encrypt pass). A `None` ciphertext leaves that column
     /// alone; `updated_by` is left alone because re-encryption is not an
     /// operator edit of the configuration.
     // SPEC-7.3.163
