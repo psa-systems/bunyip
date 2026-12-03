@@ -1,6 +1,6 @@
-//! The feature switches the BFF reads from bunyip-api (BUNYIP-493).
+//! The feature switches the BFF reads from bunyip-api.
 //!
-//! The BUNYIP-840 registry's `features` map is installed the same way
+//! The admin-feature-toggles registry's `features` map is installed the same way
 //! (`views::layout::feature_enabled(key)`).
 //!
 //! Organizations and teams is an admin switch
@@ -42,7 +42,7 @@ pub const FLAGS_STARTUP_TIMEOUT_SECS: u64 = 5;
 // SPEC-11.6.1, SPEC-11.6.5
 /// Read the flags and install them. `true` when a reading was published.
 ///
-/// BUNYIP-555's rule (chrome payloads are read through `AppState`'s TTL caches,
+/// The chrome-fetch rule (payloads are read through `AppState`'s TTL caches,
 /// never per render) is untouched: this is a startup and interval read of the
 /// process-wide flag cell, not a per-request fetch, and no handler calls it.
 async fn refresh(api: &Api, startup: bool) -> bool {
