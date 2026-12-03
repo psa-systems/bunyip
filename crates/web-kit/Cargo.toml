@@ -12,7 +12,7 @@ maud = "0.26"
 axum = { version = "0.7", features = ["macros"] }
 url = "2"
 tracing = { workspace = true }
-# BUNYIP-589: the client-IP forwarding middleware.
+# Client-IP forwarding middleware.
 ipnetwork = "0.20"
 tower = { version = "0.5", features = ["util"] }
 tokio = { workspace = true }
