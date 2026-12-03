@@ -190,7 +190,8 @@ jobs:
 
       - name: Note skipped suite (deploy-sync gate skipped)
         if: steps.deploy_sync.outputs.skipped == 'true' && steps.bootstrap_check.outputs.bootstrapped == 'true'
-        run: print "deploy-sync gate skipped: push did not touch any build-trigger path, so staging is still serving the previous SHA. Skipping E2E suite - a main-to-develop sync push is the expected trigger."
+        run: |
+          print "deploy-sync gate skipped (push did not touch any build-trigger path, so staging is still serving the previous SHA). Skipping E2E suite - a main-to-develop sync push is the expected trigger."
 
       # SPEC-3.10.8
       - name: Upload Playwright report and traces
