@@ -1,4 +1,4 @@
-//! Per-application documentation handlers (BUNYIP-388).
+//! Per-application documentation handlers.
 //!
 //! Public reads are open: docs are public content, readable for any ACTIVE
 //! application regardless of whether the app requires an entitlement to download
@@ -16,7 +16,7 @@ use crate::responses::{get_request_id, success};
 
 // SPEC-10.6.7, SPEC-10.6.9: only the app being active gates public docs.
 /// 404 unless `slug` names an ACTIVE application. Docs are public content
-/// (BUNYIP-388): readable for any active app regardless of whether the app
+/// Readable for any active app regardless of whether the app
 /// itself requires an entitlement to download or launch, so a user can read how
 /// to use or pull a product before (or without) having access to it. Only the
 /// app being active gates visibility here - not membership or entitlement.
@@ -44,7 +44,7 @@ pub async fn list_app_docs(
 
 // SPEC-10.6.8: public list of documented apps.
 /// Public: `GET /v1/application-docs` - every ACTIVE application that has at
-/// least one documentation page (BUNYIP-635). The `/docs` hub lists these
+/// least one documentation page. The `/docs` hub lists these
 /// alongside its own static pages; it cannot use `/v1/applications`, which
 /// filters `is_hosted = TRUE` and so returns none of the documented apps.
 pub async fn list_documented_apps(
