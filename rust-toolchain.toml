@@ -10,8 +10,7 @@
 # image. This means the pin MUST be bumped in lockstep with the rust-builder
 # image tag: when the image moves (e.g. to a rust1.99 tag or a rebuilt
 # rust1.98.1 with a newer patch), update this channel in the same PR and fix any
-# newly-promoted clippy/rustfmt lints there too (BUNYIP-36 did exactly that
-# for the 1.93 to 1.94 move, BUNYIP-687 for 1.98.1).
+# newly-promoted clippy/rustfmt lints there too.
 [toolchain]
 channel = "1.98.1"
 components = ["clippy", "rustfmt"]
