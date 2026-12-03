@@ -1,4 +1,4 @@
-//! Argon2 off the request future (BUNYIP-553, BUNYIP-827).
+//! Argon2 off the request future.
 //!
 //! Thin AppError-shaped shim over `dunite_argon2_offload::offload` (DUNITE-20).
 //! Every function in this module preserves the public shape callers already

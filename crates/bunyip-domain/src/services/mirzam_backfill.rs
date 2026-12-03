@@ -1,5 +1,5 @@
 //! Putting the accounts that existed before the Mirzam integration on its two
-//! lists (BUNYIP-999).
+//! lists.
 //!
 //! `bunyip-api mirzam-backfill` walks every live account with a verified
 //! address and makes the same "email verified" calls the sync makes

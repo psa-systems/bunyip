@@ -1,4 +1,4 @@
-//! The Mirzam connection check (BUNYIP-997).
+//! The Mirzam connection check.
 //!
 //! An admin connects bunyip to a Mirzam site and names two of its lists: the
 //! product-updates list (an ordinary `newsletter` list) and the required
