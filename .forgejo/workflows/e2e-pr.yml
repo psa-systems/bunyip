@@ -26,7 +26,7 @@
 # anything the PR can change besides the lockfile and the e2e/ sources, and
 # the probe is a soft check of staging, not of this PR's code. They are
 # gated with a job-level `if:` on the shared `classify-diff` action's result
-# (PC-134, BUNYIP-1040, STD-3.1/3.2), run from its own small job below, not a
+# (PC-134, BUNYIP-1040, PSTD-1.3.1/1.3.2), run from its own small job below, not a
 # workflow-trigger `paths`/`paths-ignore` filter: Forgejo drops the whole
 # workflow when a trigger filter does not match, so the required `E2E / PR
 # gate` check never reports for the PRs it was meant to cost nothing; a

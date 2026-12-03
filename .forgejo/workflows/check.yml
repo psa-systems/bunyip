@@ -71,7 +71,7 @@ on:
     branches:
       - develop
       - main
-    # No `paths-ignore:` here (STD-3.1, BUNYIP-1040): a workflow-level filter
+    # No `paths-ignore:` here (PSTD-1.3.1, BUNYIP-1040): a workflow-level filter
     # on a `pull_request` trigger drops the whole workflow when it does not
     # match, so a required check never reports for the PRs it was meant to
     # cost nothing. The `guards` and `secrets` jobs still run on every PR
@@ -128,7 +128,7 @@ jobs:
       # SPEC-3.4.4
       - name: Classify diff
         # Skips `cargo fmt` only when the diff is non-code, and `cargo clippy`
-        # unless the diff is `code` (PC-134, BUNYIP-1040, STD-3.1/3.2). The
+        # unless the diff is `code` (PC-134, BUNYIP-1040, PSTD-1.3.1/1.3.2). The
         # action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
