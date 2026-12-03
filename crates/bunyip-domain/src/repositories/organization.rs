@@ -1,4 +1,4 @@
-//! Repository for organizations, teams, and team members (BUNYIP-626 child 1).
+//! Repository for organizations, teams, and team members.
 //!
 //! No flag gating here; service layer refuses when `orgs_enabled` is off, so
 //! the repository stays a thin data-access shim like its siblings.
