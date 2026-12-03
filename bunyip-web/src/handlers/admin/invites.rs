@@ -1,4 +1,4 @@
-//! Admin panel: admin invites (BUNYIP-760).
+//! Admin panel: admin invites.
 //!
 //! The API has supported creating, listing and revoking admin invites since
 //! before bunyip-web existed (`/v1/admin/invites`); only the consumer-facing
@@ -92,12 +92,12 @@ fn invite_create_card() -> Markup {
 }
 
 // SPEC-12.11.1
-/// Admin invites view (BUNYIP-760): send an invite, and see pending / accepted
+/// Admin invites view: send an invite, and see pending / accepted
 /// / revoked / expired invites with a Revoke action on pending ones.
 /// AdminUser-guarded like the other admin pages; no super-admin restriction.
 /// Listing needs no verification (it grants nothing); sending and revoking
 /// are gated on verification, matching the API's `VerifiedAdminUser` guard.
-/// BUNYIP-939: query for the invites list. Dedicated struct so adding a
+/// Query for the invites list. Dedicated struct so adding a
 /// filter here does not reshape `PageQuery` (used across the admin area).
 #[derive(Deserialize, Default)]
 pub struct InvitesQuery {
@@ -106,7 +106,7 @@ pub struct InvitesQuery {
     pub email: Option<String>,
 }
 
-/// BUNYIP-939: the four derived states invites classify into. Mirrors the
+/// The four derived states invites classify into. Mirrors the
 /// row renderer's classification and the API's `list_filtered` SQL.
 const INVITE_STATUS_OPTIONS: &[(&str, &str)] = &[
     ("", "All statuses"),
@@ -167,7 +167,7 @@ pub async fn invites(
                 div class="flex flex-col space-y-1.5 p-6" {
                     div class="flex items-center gap-3" { (icon("mail", "h-5 w-5 text-primary-text")) h3 class="text-2xl font-semibold leading-none tracking-tight" { "Invites" } }
                     @if reachable { p class="text-sm text-muted-foreground" { (total) " total." } }
-                    // BUNYIP-939: filter chips. Status is a dropdown chip;
+                    // Filter chips. Status is a dropdown chip;
                     // email is a text input bounded at 128 server-side.
                     form method="get" action="/admin/invites" class="mt-4 flex flex-wrap items-center gap-2" {
                         (filter_chip_select("status", q.status.as_deref().unwrap_or(""), INVITE_STATUS_OPTIONS))
@@ -201,7 +201,7 @@ pub struct CreateInviteForm {
 }
 
 // SPEC-12.11.3
-/// Send an admin invite (BUNYIP-760), then redirect back to the list with a
+/// Send an admin invite, then redirect back to the list with a
 /// success/error toast.
 pub async fn invite_create(
     State(st): State<AppState>,
@@ -219,10 +219,9 @@ pub async fn invite_create(
     let target = match admin_api::create_admin_invite(&st.api, c.forward.as_deref(), email).await {
         Ok(()) => format!("/admin/invites?toast_ok=Invited%20{}", urlenc(email)),
         Err(e) => {
-            // BUNYIP-1055: previously the API message reached the admin's
-            // toast but the failure was not logged here. Log the
-            // identifying value (the email being invited); the admin
-            // toast content is unchanged.
+            // The API message reached the admin's toast, but the failure
+            // used to go unlogged here. Log the identifying value (the
+            // email being invited); the admin toast content is unchanged.
             tracing::warn!(
                 email = %email,
                 status = e.status,
@@ -236,7 +235,7 @@ pub async fn invite_create(
 }
 
 // SPEC-12.11.4
-/// Revoke a pending admin invite (BUNYIP-760), then redirect back to the list
+/// Revoke a pending admin invite, then redirect back to the list
 /// with a success/error toast.
 pub async fn invite_revoke(
     State(st): State<AppState>,
@@ -254,7 +253,7 @@ pub async fn invite_revoke(
         match admin_api::revoke_admin_invite(&st.api, c.forward.as_deref(), &invite_id).await {
             Ok(()) => "/admin/invites?toast_ok=Invite%20revoked".to_string(),
             Err(e) => {
-                // BUNYIP-1055: log the identifying value; toast unchanged.
+                // Log the identifying value; toast unchanged.
                 tracing::warn!(
                     invite_id = %invite_id,
                     status = e.status,
