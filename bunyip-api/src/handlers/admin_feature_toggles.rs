@@ -1,4 +1,4 @@
-//! Admin feature toggles (BUNYIP-840). Listed to any admin, flipped by the super
+//! Admin feature toggles. Listed to any admin, flipped by the super
 //! admin only: a toggle hides or shows a whole surface for every user.
 
 use std::collections::HashMap;
