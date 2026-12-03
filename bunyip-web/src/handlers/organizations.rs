@@ -1,5 +1,4 @@
-//! Organizations and teams admin surface, gated on `orgs_enabled` (BUNYIP-493,
-//! BUNYIP-672).
+//! Organizations and teams admin surface, gated on `orgs_enabled`.
 //!
 //! The semantics are Enable Pricing's: off means invisible, not merely inert.
 //! The route stays mounted; when `orgs_enabled()` is false the handler returns
@@ -572,7 +571,7 @@ mod tests {
         (res.status(), location)
     }
 
-    /// BUNYIP-493 AC: with the switch off the route is unreachable, same answer
+    /// With the switch off the route is unreachable, same answer
     /// a path that was never registered gets. An empty page, an error page or a
     /// redirect would each confirm the route exists.
     #[test]
@@ -606,7 +605,7 @@ mod tests {
         assert_eq!(location.as_deref(), Some("/login"));
     }
 
-    /// The flag-on placeholder names no capability the BUNYIP-487 guard forbids.
+    /// The flag-on placeholder names no capability the capability-name guard forbids.
     #[test]
     fn the_page_names_no_capability_that_does_not_exist() {
         let markup = organizations_content().into_string();

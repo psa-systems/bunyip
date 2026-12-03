@@ -25,7 +25,7 @@ pub async fn entitlements(State(st): State<AppState>, headers: HeaderMap) -> Res
     let apps = data.unwrap_or_default();
 
     let content = html! {
-        // BUNYIP-873: `@container` turns this into the query context the
+        // `@container` turns this into the query context the
         // grid below sizes itself against, so the column count follows the
         // admin main area's actual rendered width (sidebar open or
         // collapsed) rather than the raw viewport.
@@ -39,10 +39,10 @@ pub async fn entitlements(State(st): State<AppState>, headers: HeaderMap) -> Res
                     } @else if apps.is_empty() {
                         (empty_state("package", "No applications.", None))
                     } @else {
-                        // BUNYIP-415: flow product rows into two columns (one
-                        // below the content area's width) so the catalog uses
-                        // the width. BUNYIP-873: `@5xl` queries the
-                        // `@container` above, not the viewport.
+                        // Flow product rows into two columns (one below the
+                        // content area's width) so the catalog uses the
+                        // width. `@5xl` queries the `@container` above, not
+                        // the viewport.
                         div class="grid gap-x-8 @5xl:grid-cols-2" {
                             @for app in &apps {
                                 div class="py-3 flex items-center justify-between gap-4 border-b last:border-0" {
