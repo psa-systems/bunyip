@@ -1,4 +1,4 @@
-//! Account routes (BUNYIP-353): account-level backup and restore.
+//! Account routes: account-level backup and restore.
 
 use actix_web::web;
 

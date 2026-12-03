@@ -1,4 +1,4 @@
-//! BUNYIP-1096 Option E: break-glass password-reset CLI body, factored out of
+//! Break-glass password-reset CLI body, factored out of
 //! `main.rs` so an integration test can drive it against a real database.
 //!
 //! The subcommand mints a one-time password-reset token for the named user and

@@ -1,4 +1,4 @@
-//! Request access logging attributed to the external client IP (BUNYIP-328).
+//! Request access logging attributed to the external client IP.
 //!
 //! actix's `Logger::default()` logs `%a`, the immediate socket peer. Behind
 //! Traefik that is the proxy's internal IP, so every request line was
