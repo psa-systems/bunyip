@@ -1,4 +1,4 @@
-//! The singleton `mokosh_config` row (BUNYIP-983).
+//! The singleton `mokosh_config` row.
 
 use sqlx::PgPool;
 use uuid::Uuid;

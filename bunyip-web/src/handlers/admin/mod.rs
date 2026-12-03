@@ -75,7 +75,7 @@ use crate::auth::AuthCtx;
 use crate::web::redirect_cookies;
 
 // SPEC-12.1.4: names the owning provider so a read-only save is not mistaken for a write
-/// BUNYIP-542: the help line under a governed secret field.
+/// The help line under a governed secret field.
 ///
 /// In a writable provider (`database`, `infisical`) it is the usual "leave blank
 /// to keep it" note. In `environment` mode the field is read-only, so the note
@@ -111,18 +111,17 @@ pub(super) fn secret_field_note(
 }
 
 // SPEC-12.1.7
-/// Page number plus the tier filter, shared by every paginated admin list
-/// (BUNYIP-291 AC4).
+/// Page number plus the tier filter, shared by every paginated admin list.
 #[derive(Deserialize)]
 pub struct PageQuery {
     pub page: Option<u32>,
-    /// BUNYIP-291 AC4: active tier filter for the members-by-tier view.
+    /// Active tier filter for the members-by-tier view.
     #[serde(default)]
     pub tier: Option<String>,
 }
 
 // SPEC-12.1.3: friendly refusal only; the API is the security boundary
-/// BUNYIP-413: refuse a super-admin-only form to everybody else, as a redirect
+/// Refuse a super-admin-only form to everybody else, as a redirect
 /// back to `back` carrying a refusal toast. The API enforces the same gate, so
 /// this is a friendlier message rather than the security boundary.
 fn refuse_non_super_admin(user: &User, c: &AuthCtx, back: &str) -> Option<Response> {
@@ -136,7 +135,7 @@ fn refuse_non_super_admin(user: &User, c: &AuthCtx, back: &str) -> Option<Respon
 }
 
 // SPEC-12.1.5: neuters HTML-ish bodies and keeps attachment URLs out of Referer
-/// Apply the BUNYIP-90 hardening header triple to any binary-proxy
+/// Apply the attachment-hardening header triple to any binary-proxy
 /// response (attachment download, CSV export, backup bundle). Lives here
 /// rather than beside one caller so future binary-serving routes in any
 /// admin section get the same treatment by reference.
@@ -168,7 +167,7 @@ fn with_attachment_hardening(
 /// all-caps acronyms, plus mixed-case terms like `OAuth`. Checked
 /// case-insensitively against each underscore-delimited word.
 ///
-/// BUNYIP-873: shared by every `title_case` call site (rate limits, audit
+/// Shared by every `title_case` call site (rate limits, audit
 /// log, dashboard activity) so a new acronym only needs adding here.
 const WORD_CASING: &[(&str, &str)] = &[
     ("api", "API"),
