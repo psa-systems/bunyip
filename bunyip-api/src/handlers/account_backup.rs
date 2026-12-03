@@ -1,9 +1,9 @@
-//! BUNYIP-353: account-level backup and restore endpoints.
+//! Account-level backup and restore endpoints.
 //!
 //! `GET /v1/account/backup` builds and downloads a single account bundle;
 //! `POST /v1/account/restore` re-applies an uploaded bundle. Both are gated to
 //! account admins ([`AdminUser`]) and audited (metadata logs `user_id`, never
-//! PII - BUNYIP-265). The bundle captures the acting admin's own account
+//! PII). The bundle captures the acting admin's own account
 //! (profile + entitlements) plus a per-app section for each entitled app,
 //! produced through the pluggable adapters wired into [`BackupService`].
 
