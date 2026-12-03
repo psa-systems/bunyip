@@ -1,5 +1,5 @@
-//! Avatar picker (BUNYIP-408). The component moved to the shared `web-kit` crate
-//! (BUNYIP-589); here bunyip-web adapts it to its own `User` and routes.
+//! Avatar picker. The component moved to the shared `web-kit` crate;
+//! here bunyip-web adapts it to its own `User` and routes.
 //!
 //! `web-kit`'s picker is consumer-agnostic: it takes the upload / remove
 //! endpoints as arguments and reads the image src / letter fallback through the
@@ -34,7 +34,7 @@ pub fn avatar_picker(user: &User) -> Markup {
 
 #[cfg(test)]
 mod tests {
-    /// BUNYIP-554: the picker's stylesheet and controller no longer ship in the
+    /// The picker's stylesheet and controller no longer ship in the
     /// shared head, so a page that renders `avatar_picker` through the plain
     /// `dashboard_response` gets an unstyled, inert component. Every handler
     /// file that renders it must also reach for the picker-carrying response.
