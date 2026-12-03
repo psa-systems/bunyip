@@ -84,7 +84,7 @@ pub async fn seed_data(
                     }
                 }
             }
-            // BUNYIP-435: Export and Import flow into the two-column block grid
+            // Export and Import flow into the two-column block grid
             // (top-aligned, one column below lg) instead of two sparse
             // full-width cards stacked vertically.
             (admin_block_grid(vec![
@@ -132,9 +132,9 @@ pub async fn seed_export(State(st): State<AppState>, headers: HeaderMap) -> Resp
             builder
                 .body(Body::from_stream(resp.bytes_stream()))
                 .unwrap_or_else(|e| {
-                    // BUNYIP-1056: a response build failure used to redirect
-                    // with no error toast or log; log the cause and surface
-                    // the condition to the admin.
+                    // A response build failure used to redirect with no
+                    // error toast or log; log the cause and surface the
+                    // condition to the admin.
                     tracing::warn!(error = %e, "admin/seed: could not build export response");
                     redirect_cookies(
                         &format!(
@@ -146,10 +146,10 @@ pub async fn seed_export(State(st): State<AppState>, headers: HeaderMap) -> Resp
                 })
         }
         Ok(resp) => {
-            // BUNYIP-1056: a non-success upstream status previously
-            // collapsed to a generic "Could not export seed data." toast
-            // with no log. Log the status here so an operator can see
-            // the cause when the API refuses the export.
+            // A non-success upstream status used to collapse to a generic
+            // "Could not export seed data." toast with no log. Log the
+            // status here so an operator can see the cause when the API
+            // refuses the export.
             let status = resp.status().as_u16();
             tracing::warn!(
                 status,
@@ -166,8 +166,8 @@ pub async fn seed_export(State(st): State<AppState>, headers: HeaderMap) -> Resp
             )
         }
         Err(e) => {
-            // BUNYIP-1056: transport failure also silently redirected;
-            // log the cause before redirecting.
+            // Transport failure used to silently redirect; log the cause
+            // before redirecting.
             tracing::warn!(error = ?e, "admin/seed: seed export transport failed");
             redirect_cookies(
                 &format!(
