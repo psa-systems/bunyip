@@ -1,4 +1,4 @@
-//! Typed calls to the `/v1/organization/*` surface (BUNYIP-672).
+//! Typed calls to the `/v1/organization/*` surface.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
