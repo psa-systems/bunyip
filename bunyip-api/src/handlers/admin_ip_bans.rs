@@ -1,4 +1,4 @@
-//! Admin IP auto-ban management (BUNYIP-319).
+//! Admin IP auto-ban management.
 //!
 //! Read the currently-active IP auto-bans and lift one ahead of its natural
 //! expiry. The in-memory `AutoBanService` map is the source of truth for
@@ -7,9 +7,9 @@
 //! and `unban` clears the map, strikes, and the persisted row in one call so
 //! the lift is effective on the next request. Lifting is audited.
 //!
-//! BUNYIP-413 adds the missing create half: a super admin can ban an address by
-//! hand through the same service, so the ban lands in the map (effective on the
-//! next request) and in the `ip_bans` table (surviving a restart).
+//! Also exposes the create half: a super admin can ban an address by hand
+//! through the same service, so the ban lands in the map (effective on
+//! the next request) and in the `ip_bans` table (surviving a restart).
 
 use std::net::IpAddr;
 
@@ -38,7 +38,7 @@ pub async fn list_ip_bans(
     Ok(success(bans, request_id))
 }
 
-/// Request body for `POST /v1/admin/ip-bans` (BUNYIP-413).
+/// Request body for `POST /v1/admin/ip-bans`.
 #[derive(Debug, Deserialize)]
 pub struct CreateIpBanRequest {
     pub ip: String,
@@ -97,7 +97,7 @@ fn validate_ban_request(
 // SPEC-10.13.2, SPEC-10.13.3, SPEC-10.13.4: super-admin manual ban, audited.
 /// POST /v1/admin/ip-bans
 ///
-/// Ban an IP by hand (BUNYIP-413), the counterpart to the existing lift. Goes
+/// Ban an IP by hand, the counterpart to the existing lift. Goes
 /// through [`AutoBanService::ban`] so the in-memory map the request path checks
 /// is updated first and the ban is effective on the next request, with the
 /// `ip_bans` row persisted so it survives a restart. Re-banning an
@@ -168,7 +168,7 @@ pub async fn unban_ip(
 mod tests {
     use super::*;
 
-    /// BUNYIP-413: a manual ban request is normalised (trimmed IP + reason) and
+    /// A manual ban request is normalised (trimmed IP + reason) and
     /// defaults its duration; every malformed field is refused before the
     /// service (and the ban map) is touched.
     #[test]
