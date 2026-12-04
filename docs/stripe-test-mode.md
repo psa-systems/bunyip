@@ -1,4 +1,4 @@
-# Stripe test mode: local subscription testing (BUNYIP-175)
+# Stripe test mode: local subscription testing
 
 How to exercise the full membership-subscription lifecycle on a dev box with
 zero real money and no separate sandbox environment. Stripe's built-in **test
@@ -22,8 +22,8 @@ in `bunyip-api/src/handlers/webhook.rs` and mounted under the `/v1` scope
 (`bunyip-api/src/routes/webhook.rs:9`, `bunyip-api/src/routes/mod.rs:24`). The
 api listens on `APP_PORT=4401`. Handled event types:
 
-- `checkout.session.completed` activates membership, locks the price, and (BUNYIP-209) burns the one-time signup trial by setting `users.has_used_trial = TRUE` when the session was issued with a trial.
-- `customer.subscription.created` sets status Active, resolves tier from the product id, grants per-product entitlements (BUNYIP-39).
+- `checkout.session.completed` activates membership, locks the price, and burns the one-time signup trial by setting `users.has_used_trial = TRUE` when the session was issued with a trial.
+- `customer.subscription.created` sets status Active, resolves tier from the product id, grants per-product entitlements.
 - `customer.subscription.updated` maps Stripe status to membership status and re-syncs / revokes entitlements.
 - `customer.subscription.deleted` cancels membership, resets tier, revokes Stripe-sourced entitlements.
 - `invoice.payment_succeeded` clears any grace period and emails a receipt.
@@ -59,7 +59,7 @@ every DB-stored secret (TOTP, Stripe, SMTP), not Stripe configuration.
 Until a secret key is present the dashboard renders the disabled "Payment is not
 configured" button (`bunyip-web/src/handlers/dashboard.rs`).
 
-BUNYIP-516: if you use a **restricted** key (`rk_test_...`) instead of the
+: if you use a **restricted** key (`rk_test_...`) instead of the
 unrestricted secret key above, it needs **Write** on Products, Prices,
 Customers, Subscriptions, Checkout Sessions and **Webhook Endpoints**, plus
 **Read** on Invoices. Webhook Endpoints is what the admin page's "Create
@@ -97,13 +97,13 @@ and every subscription and payment event is silently lost. Set
 `BUNYIP_API_PUBLIC_ORIGIN` to the browser-facing origin of bunyip-api;
 bunyip-web falls back to the internal `BUNYIP_API_URL` (a Docker hostname) when
 it is unset, and the admin page flags that value instead of presenting it as
-correct (BUNYIP-510).
+correct.
 
 - **Created from the Webhook endpoints block on `/admin/stripe`** (preferred): the URL field is prefilled with the derived value, and `create_stripe_webhook` (`bunyip-api/src/handlers/admin_stripe.rs`) encrypts the signing secret Stripe returns, stores it, and hot-reloads `StripeService`. There is nothing to paste; the secret is shown once as a record. Under `SECRETS_STORAGE=environment` this path answers an error instead: the endpoint is created on Stripe's side but the signing secret is not saved, so write it to the file `STRIPE_WEBHOOK_SECRET_FILE` names and restart.
 - **Created in the Stripe dashboard**: Stripe never hands the secret to bunyip, so copy it from the dashboard into **Webhook secret** on `/admin/stripe` and Save.
 
 Until a real signing secret is stored, `stripe_webhook` rejects every delivery
-(BUNYIP-203) and the admin page says so on the Webhook endpoints block.
+ and the admin page says so on the Webhook endpoints block.
 
 ## Step 3 - create a membership product + price (REQUIRED for checkout)
 
@@ -131,7 +131,7 @@ Create the tagged product + price either way:
 Verify the api can see it: a logged-in Subscribe click should now redirect to
 `checkout.stripe.com` instead of bouncing back.
 
-## Step 3b (operator action) - mirror the signup trial on the product (BUNYIP-209)
+## Step 3b (operator action) - mirror the signup trial on the product
 
 New users get a one-time 30-day free trial on their first checkout. The code
 path is the source of truth: `create_checkout_session`
@@ -197,7 +197,7 @@ There is no "all 9s" success card; the 9s appear in the decline cards above.
 - Stop the listener with `Ctrl-C`; the `whsec_...` it issued is invalidated, so clear the webhook signing secret on the admin Stripe page (a stale value makes every delivery fail signature verification).
 - Test-mode data (customers, subscriptions, events) lives only in Test mode and never touches live data; delete test customers from the dashboard if you want a clean slate.
 
-## Verification status (BUNYIP-175)
+## Verification status
 
 Verified end to end on the dev-sso stack with provisioned test-mode keys:
 
