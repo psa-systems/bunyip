@@ -205,20 +205,20 @@ pub struct IdTokenClaims {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_member_access: Option<bool>,
     /// The user's Bunyip system role (`subscriber` | `admin`), mirrored from
-    /// the access token's `bunyip_role` (BUNYIP-66) so a relying party that
+    /// the access token's `bunyip_role` so a relying party that
     /// only reads the ID token can display / translate the role without an
     /// extra userinfo call. Emitted on every mint regardless of scope.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bunyip_role: Option<String>,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` this id_token belongs
+    /// The opaque `op_sessions.sid` this id_token belongs
     /// to, mirroring the at+jwt's `sid`. OIDC Front- and Back-Channel Logout
     /// spec the same claim shape on id_tokens, so a Front-Channel-Logout
     /// client can correlate the identity token to the session that authorised
     /// it. `#[serde(default)]` + `skip_serializing_if` keep the wire shape
-    /// byte-identical to a pre-PR-4 mint when the caller passes `None`.
+    /// byte-identical to a pre-sid-column mint when the caller passes `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sid: Option<String>,
-    /// BUNYIP-63: per-client extension claims (e.g. `mokosh_tenant_id`).
+    /// Per-client extension claims (e.g. `mokosh_tenant_id`).
     /// Mirrored from the access token so an SPA reading only the id_token
     /// can display "you're in tenant X" without an extra `at+jwt`
     /// introspection. `#[serde(flatten)]` + `skip_serializing_if` keeps
@@ -231,13 +231,13 @@ impl IdTokenClaims {
     // SPEC-5.26.2, SPEC-5.26.3
     /// Assemble the ID-token claim set. Pure (no signing, keys, or DB) so the
     /// claim mapping - notably `bunyip_role` from the user's role and the
-    /// per-client tenant claim (BUNYIP-63) - is unit-testable; `mint_id_token`
+    /// per-client tenant claim - is unit-testable; `mint_id_token`
     /// computes `at_hash`, calls this, and signs. `email` / `email_verified`
     /// / `membership_status` / `has_member_access` ride the `email` scope;
-    /// BUNYIP-140 adds `given_name` / `family_name` on the `profile` scope
-    /// and `phone_number` on the `phone` scope (NULL columns omit the key
-    /// rather than emitting empty strings). `bunyip_role` and the tenant
-    /// claim are unconditional.
+    /// `given_name` / `family_name` ride the `profile` scope
+    /// and `phone_number` rides the `phone` scope (NULL columns omit the
+    /// key rather than emitting empty strings). `bunyip_role` and the
+    /// tenant claim are unconditional.
     #[allow(clippy::too_many_arguments)]
     fn build(
         issuer: &str,
@@ -257,7 +257,7 @@ impl IdTokenClaims {
         if let (Some(name), Some(tid)) = (client.tenant_claim_name.as_deref(), selected_tenant_id) {
             extra.insert(name.to_string(), serde_json::Value::String(tid.to_string()));
         }
-        // BUNYIP-140 standard profile / phone claims. Each gates on (a) the
+        // Standard profile / phone claims. Each gates on (a) the
         // scope being in the at+jwt's scope set and (b) the source column
         // being non-NULL + non-empty. NULL columns serialize as absent
         // claims (no empty strings).
@@ -336,7 +336,7 @@ pub struct LogoutTokenClaims {
 }
 
 // SPEC-5.31.3
-/// BUNYIP-864: the signing body of `mint_logout_token`, lifted so a test can
+/// The signing body of `mint_logout_token`, lifted so a test can
 /// verify a minted token against the JWKS the provider publishes without
 /// instantiating a full `OidcProvider` (which needs a `PgPool`).
 fn sign_logout_token(
