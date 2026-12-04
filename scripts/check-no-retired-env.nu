@@ -7,13 +7,13 @@
 # while silently restoring the defect that removing it fixed. Each entry in the
 # table below grep-asserts that its names appear in no tracked file.
 #
-#   at-rest keys (BUNYIP-483)   the TOTP secrets, the Stripe credentials and the
+#   at-rest keys   the TOTP secrets, the Stripe credentials and the
 #                               SMTP password are encrypted with the SAME key,
 #                               provisioned as APP_ENCRYPTION_KEY (plus
 #                               APP_ENCRYPTION_KEY_PREV / APP_KEY_VERSION). A
 #                               per-consumer key name splits the key material in
 #                               two again.
-#   dead OIDC vars (BUNYIP-539) bunyip-web is an Axum SSR server that signs in
+#   dead OIDC vars bunyip-web is an Axum SSR server that signs in
 #                               against bunyip-api's own /v1/auth/* endpoints and
 #                               runs no authorization-code flow of its own, so it
 #                               reads BUNYIP_OIDC_ISSUER and nothing else from
@@ -21,9 +21,9 @@
 #                               deleted SPA's /config.json and survived as
 #                               container passthrough no process read, two of
 #                               them aborting `compose up` with a `:?` marker.
-#   palette vars (BUNYIP-568)   the theme CSS and the two browser-chrome colours
+#   palette vars   the theme CSS and the two browser-chrome colours
 #                               are columns of the admin-managed branding
-#                               record. BUNYIP-560 kept the three variables as
+# record. kept the three variables as
 #                               bootstrap defaults for one release; removing
 #                               them with the plumbing that read them leaves one
 #                               source for the palette, because a variable that
@@ -62,7 +62,7 @@ def main [] {
     let retired = [
         {
             pattern: '(TOTP|STRIPE)_(ENCRYPTION_KEY(_PREV|_FILE)?|KEY_VERSION)',
-            hint: 'the at-rest key is APP_ENCRYPTION_KEY (BUNYIP-483)',
+            hint: 'the at-rest key is APP_ENCRYPTION_KEY',
             remedy: [
                 "There is ONE at-rest encryption key: APP_ENCRYPTION_KEY (with"
                 "APP_ENCRYPTION_KEY_PREV for the keys old rows still need, and"
@@ -72,7 +72,7 @@ def main [] {
         }
         {
             pattern: 'BUNYIP_OIDC_(CLIENT_ID|REDIRECT_URI|SCOPES)',
-            hint: 'bunyip-web reads only BUNYIP_OIDC_ISSUER (BUNYIP-539)',
+            hint: 'bunyip-web reads only BUNYIP_OIDC_ISSUER',
             remedy: [
                 "bunyip-web is server-rendered and signs in against bunyip-api's own"
                 "/v1/auth/* endpoints, so it runs no authorization-code flow and needs no"
@@ -84,12 +84,12 @@ def main [] {
         }
         {
             pattern: 'BRAND_THEME_(CSS|COLOR_LIGHT|COLOR_DARK)',
-            hint: 'the palette is the branding record, not the environment (BUNYIP-568)',
+            hint: 'the palette is the branding record, not the environment',
             remedy: [
                 "The theme CSS and the two browser-chrome colours are columns of the"
                 "admin-managed branding record, edited on the admin Branding page and"
-                "fetched by bunyip-web from GET /v1/branding. BUNYIP-560 kept these three"
-                "variables as bootstrap defaults for one release; BUNYIP-568 removed them"
+                "fetched by bunyip-web from GET /v1/branding. An earlier release kept"
+                "these three variables as bootstrap defaults; a follow-up removed them"
                 "with the Config fields and the web-kit shell cells that read them. An"
                 "empty column omits its markup, so nothing is compiled in and nothing"
                 "falls back to the environment. Set the palette on the admin Branding"

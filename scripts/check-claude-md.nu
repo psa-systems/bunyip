@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# CLAUDE.md size and link gate (BUNYIP-854).
+# CLAUDE.md size and link gate.
 #
 # CLAUDE.md is loaded into every agent session, so it stays an index: each
 # convention is one line here and its full text lives in `docs/invariants/`.
@@ -11,7 +11,7 @@
 #   - a `docs/` link from CLAUDE.md names a path that does not exist, or an
 #     anchor that matches no heading in the target file;
 #   - a non-private `[group: 'release']` recipe in `common/common.just` is
-#     named in neither CLAUDE.md nor a doc it links (BUNYIP-869).
+#     named in neither CLAUDE.md nor a doc it links.
 #
 # Usage:
 #   scripts/check-claude-md.nu
@@ -155,7 +155,7 @@ def check [root: string]: nothing -> list<string> {
     }
 
     for row in (unfenced-lines $text) {
-        # BUNYIP-1041: `str length` counts bytes, not grapheme characters,
+        # `str length` counts bytes, not grapheme characters,
         # so a line with multi-byte glyphs was rejected early on byte count
         # while the cap, the error text and the spec all say CHARACTERS.
         let n = ($row.line | str length --grapheme-clusters)
@@ -220,7 +220,7 @@ def self-test []: nothing -> nothing {
 
     let cases = [
         [name, body, expect_ok];
-        ["a resolving link and anchor", "- [Rule one](docs/invariants/t.md#rule-one-bunyip-1) (BUNYIP-1): do it.\n", true]
+        ["a resolving link and anchor", "- [Rule one](docs/invariants/t.md#rule-one-bunyip-1): do it.\n", true]
         ["a missing file", "- [x](docs/invariants/nope.md#a): x.\n", false]
         ["a missing anchor", "- [x](docs/invariants/t.md#rule-two): x.\n", false]
         ["a long line", $"(1..401 | each { 'a' } | str join)\n", false]
@@ -232,7 +232,7 @@ def self-test []: nothing -> nothing {
     for c in ($cases | enumerate) {
         let dir = ($base | path join $"case($c.index)")
         mkdir ($dir | path join "docs/invariants")
-        "# T\n\n## Rule one (BUNYIP-1)\n\ntext\n" | save ($dir | path join "docs/invariants/t.md")
+        "# T\n\n## Rule one\n\ntext\n" | save ($dir | path join "docs/invariants/t.md")
         $c.item.body | save ($dir | path join "CLAUDE.md")
         let c = $c.item
         let problems = (check $dir)

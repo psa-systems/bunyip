@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Em-dash ban gate (BUNYIP-694).
+# Em-dash ban gate.
 #
 # CLAUDE.md bans the em-dash character (U+2014) in any output or artifact,
 # but nothing enforced it: a repo-wide scan found 50 occurrences across 25

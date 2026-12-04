@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Theme-token gate (BUNYIP-549).
+# Theme-token gate.
 #
 # Three surfaces painted outside the theme, all closed here so they cannot
 # come back:
@@ -11,11 +11,11 @@
 #     must use the same semantic tokens (`bg-destructive`, `bg-popover`, ...)
 #     every server-rendered status surface uses.
 #   - `document()` in `bunyip-web/src/views/layout.rs` hardcoded the two
-#     `theme-color` metas as hex. BUNYIP-500 made the whole ramp skinnable, so a
+# `theme-color` metas as hex. made the whole ramp skinnable, so a
 #     skin recoloured the page and left the browser chrome bunyip reed-green.
-#     BUNYIP-560 moved the palette into the admin-managed branding record and
+# moved the palette into the admin-managed branding record and
 #     deleted the `#2f4e2e` / `#161a16` defaults that had moved to
-#     `bunyip-web/src/config.rs`; BUNYIP-568 then removed the brand-theme
+# `bunyip-web/src/config.rs`; then removed the brand-theme
 #     bootstrap variables, so the record is the only source and NONE of the
 #     shell sources may carry a colour literal: an empty column means the meta
 #     is omitted, and a re-introduced default would paint every deployment's
@@ -25,7 +25,7 @@
 #     as hex inside `@theme inline`, so the four theme blocks' own `--primary`
 #     declarations were dead: `.dark` / `.high-contrast` (and a skin's
 #     `--skin-primary-*`) repainted every other role and left buttons, the
-#     active nav pill and icon-bubble gradients in one fixed colour (BUNYIP-722).
+#     active nav pill and icon-bubble gradients in one fixed colour.
 #     A `--color-*` declaration inside `@theme inline` may not hold a bare
 #     colour literal except as the fallback argument of a `var(--skin-*, ...)`
 #     reference, and every `--<token>` a theme block declares must have at
@@ -41,12 +41,12 @@
 
 const JS_GLOB = "bunyip-web/assets/js/*.js"
 const INPUT_CSS = "bunyip-web/input.css"
-# The framework shell and its configuration. BUNYIP-560: the palette is the
+# The framework shell and its configuration. the palette is the
 # branding record's, so both files are colour-free.
 const SHELL_SOURCES = [
     "bunyip-web/src/views/layout.rs"
     "bunyip-web/src/config.rs"
-    # BUNYIP-589: the theme-colour install/getters and theme_controls moved into
+    # the theme-colour install/getters and theme_controls moved into
     # the shared web-kit shell; gate it so a colour literal cannot enter there.
     "crates/web-kit/src/shell.rs"
 ]
@@ -142,7 +142,7 @@ def find-theme-inline-block [rows: list]: nothing -> record<start: int, end: int
 }
 
 # `bunyip-web/input.css`: no bare colour literal survives inside `@theme
-# inline` (BUNYIP-722), and every HSL token a theme block (`:root`, `.dark`,
+# inline`, and every HSL token a theme block (`:root`, `.dark`,
 # `.high-contrast`, `.dark.high-contrast`) declares has a live reader.
 # SPEC-3.26.3, SPEC-3.26.4
 def check-input-css [path: string]: nothing -> list<string> {
@@ -202,7 +202,7 @@ def self-test []: nothing -> nothing {
         }
         {
             name: "commented.js"
-            body: "// the palette read 'bg-emerald-600' and 'bg-slate-800' before BUNYIP-549"
+            body: "// the palette read 'bg-emerald-600' and 'bg-slate-800' before the token sweep"
             expect_problems: false
             why: "a comment quoting the forbidden utilities to explain them"
         }
@@ -352,14 +352,14 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "Every surface is painted from the theme tokens (BUNYIP-549): the client-side"
+        print --stderr "Every surface is painted from the theme tokens: the client-side"
         print --stderr "palettes use the same semantic tokens as their server-rendered counterparts,"
         print --stderr $"and neither ($SHELL_SOURCES | str join ' nor ') carries a colour literal -"
-        print --stderr "the palette is the admin-managed branding record (BUNYIP-560), and unset means"
+        print --stderr "the palette is the admin-managed branding record, and unset means"
         print --stderr "the markup is omitted rather than painted a compiled-in colour. In"
         print --stderr $"($INPUT_CSS), a `--color-*` declaration inside `@theme inline` holds no bare"
         print --stderr "colour literal and every theme-block token has a live `hsl(var(--token))`"
-        print --stderr "reader (BUNYIP-722), so `.dark` / `.high-contrast` and a skin's"
+        print --stderr "reader, so `.dark` / `.high-contrast` and a skin's"
         print --stderr "`--skin-primary-*` reach every role, not just the ones already wired up."
         exit 1
     }

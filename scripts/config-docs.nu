@@ -75,13 +75,13 @@ def parse-inventory [text: string] {
         error make { msg: $"($INVENTORY_FILE): parsed 0 EnvVarSpec declarations; the inventory shape changed" }
     }
     $rows | each {|r|
-        # BUNYIP-1041: the regex above admits exactly the four classes the
+        # the regex above admits exactly the four classes the
         # match arms list, so the `_ => "defaulted"` catch-all was dead code
         # that would silently reclassify any future class as `defaulted`.
         # Match is now exhaustive; an unexpected value fails loudly naming
         # the variable and the unrecognised class so a new EnvVarSpec variant
         # cannot sneak into the docs as the wrong class.
-        # BUNYIP-1087: the wildcard pattern uses `_` because nushell 0.112.2
+        # the wildcard pattern uses `_` because nushell 0.112.2
         # does not bind a named match-arm identifier inside the nested
         # string interpolation that follows. `$r.fn` already carries the
         # unrecognised class in scope, so the error message still names the
@@ -604,10 +604,10 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
             { name: "LATE_REQ", since: "v9.1.0", required: true }
             { name: "BOOT_KEY", since: "v9.1.0", required: false }
         ]
-        removed: [{ name: "GONE_KEY", since: "v9.0.0", removed: "v9.1.0", issue: "BUNYIP-2", action: "Delete it." }]
+        removed: [{ name: "GONE_KEY", since: "v9.0.0", removed: "v9.1.0", issue: "ISSUE-2", action: "Delete it." }]
         change: [
-            { release: "v9.1.0", group: "Added", variables: ["LATE_REQ"], issue: "BUNYIP-1", action: "Set it." }
-            { release: "v9.1.0", group: "Changed", variables: ["OLD_KEY"], issue: "BUNYIP-4", breaking: "feature-off", feature: "Widget export", action: "Move it." }
+            { release: "v9.1.0", group: "Added", variables: ["LATE_REQ"], issue: "ISSUE-1", action: "Set it." }
+            { release: "v9.1.0", group: "Changed", variables: ["OLD_KEY"], issue: "ISSUE-4", breaking: "feature-off", feature: "Widget export", action: "Move it." }
         ]
     }
     { inventory_text: $inventory_text, meta: $meta, tags: ["v0.1.0" "v9.0.0" "v9.1.0"] }

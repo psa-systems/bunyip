@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Publish-trigger parity gate (BUNYIP-519).
+# Publish-trigger parity gate.
 #
 # bunyip-api:latest and bunyip-web:latest are read as a matched pair, and they
 # are only a pair if both build workflows fire on exactly the same pushes. When
@@ -169,7 +169,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "The publish workflows must fire on exactly the same pushes (BUNYIP-519), so"
+        print --stderr "The publish workflows must fire on exactly the same pushes, so"
         print --stderr "that bunyip-api:latest and bunyip-web:latest always name the same commit."
         print --stderr "Either both images build for a merge or neither does. Keep one shared filter"
         print --stderr "in both files rather than one list per image."

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Committed-Tailwind-output freshness gate (BUNYIP-598).
+# Committed-Tailwind-output freshness gate.
 #
 # `bunyip-web/assets/styles.css` is committed and served directly, so a fresh
 # clone and a host run need no JS toolchain. Nothing verified that the committed
@@ -184,7 +184,7 @@ def self-test []: nothing -> nothing {
     "html! { div class=\"flex\" {} }\n" | save --force $"($ok_root)/crates/web-kit/src/ui.rs"
     "pub fn plain() -> u8 { 1 }\n" | save --force $"($ok_root)/crates/plain/src/lib.rs"
 
-    # The same tree with the declaration removed - the BUNYIP-566 regression.
+    # The same tree with the declaration removed - the regression.
     let undeclared_root = $"($dir)/undeclared"
     ^cp --recursive $ok_root $undeclared_root
     "@import \"tailwindcss\";\n" | save --force $"($undeclared_root)/($INPUT_CSS)"
@@ -264,7 +264,7 @@ def main [
         print --stderr ""
         print --stderr "Tailwind's automatic source detection is rooted at bunyip-web/, so a crate"
         print --stderr "outside it is never scanned and the classes it uses are dropped from the built"
-        print --stderr "stylesheet (BUNYIP-598). Add `@source \"../crates/<name>/src\";` to"
+        print --stderr "stylesheet. Add `@source \"../crates/<name>/src\";` to"
         print --stderr $"($INPUT_CSS), then rebuild the asset with `bun run build:css` in"
         print --stderr "bunyip-web/ and commit the result."
         exit 1
@@ -292,7 +292,7 @@ def main [
         print --stderr ""
         print --stderr "The committed Tailwind output is served as-is, so a missed rebuild ships a"
         print --stderr "stylesheet that is thinner than the markup needs and nothing reports it"
-        print --stderr "(BUNYIP-598). Run `bun run build:css` in bunyip-web/ and commit the result."
+        print --stderr ". Run `bun run build:css` in bunyip-web/ and commit the result."
         exit 1
     }
 
