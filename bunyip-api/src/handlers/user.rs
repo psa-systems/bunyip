@@ -33,11 +33,11 @@ use bunyip_domain::services::{BunyipEvent, EventBus};
 use uuid::Uuid;
 
 /// The CALLER'S OWN `users` row, served from the copy this request already
-/// read when there is one (BUNYIP-564).
+/// read when there is one.
 ///
 /// The at+jwt path reads the row while verifying the token, microseconds
 /// before the handler runs, so a second identical `SELECT` here buys nothing:
-/// `middleware::request_user` hands that copy over (BUNYIP-557). The HS256
+/// `middleware::request_user` hands that copy over. The HS256
 /// cookie path verifies an HMAC and reads no row, so it returns `None` and the
 /// query below is still the request's only read; the browser path is
 /// unchanged. The id guard means a request carrying another subject's row can
@@ -74,7 +74,7 @@ pub struct DeleteAccountRequest {
 /// row instead of the default soft delete, honoured ONLY on non-production
 /// deployments that also set `BUNYIP_E2E_BOOTSTRAP_ALLOW=true` (see
 /// `Config::e2e_purge_enabled`). Used by the e2e suite so disposable test
-/// accounts do not accumulate; ignored everywhere else (BUNYIP-246).
+/// accounts do not accumulate; ignored everywhere else.
 #[derive(Debug, Deserialize)]
 pub struct DeleteAccountQuery {
     #[serde(default)]
@@ -96,7 +96,7 @@ impl DeleteAccountQuery {
 pub struct ChangePasswordRequest {
     pub current_password: String,
     pub new_password: String,
-    /// Fresh TOTP/recovery code, required when the account has 2FA (BUNYIP-138).
+    /// Fresh TOTP/recovery code, required when the account has 2FA.
     #[serde(default)]
     pub totp_code: Option<String>,
 }
@@ -106,7 +106,7 @@ pub struct ChangePasswordRequest {
 pub struct RequestEmailChangeBody {
     pub new_email: String,
     pub current_password: Option<String>,
-    /// Fresh TOTP/recovery code, required when the account has 2FA (BUNYIP-138).
+    /// Fresh TOTP/recovery code, required when the account has 2FA.
     #[serde(default)]
     pub totp_code: Option<String>,
 }
@@ -139,7 +139,7 @@ pub async fn get_current_user(
     Ok(success(UserResponse::from(user), request_id))
 }
 
-/// BUNYIP-139 (slice A of BUNYIP-103): request body for `PUT /v1/users/me/profile`.
+/// Request body for `PUT /v1/users/me/profile`.
 /// Each `Option<String>` reads as: present + non-empty after trim -> write the
 /// value; present + empty / whitespace-only -> clear to NULL; absent -> leave
 /// the column unchanged. Length is bounded at 64 chars per column to match
@@ -152,7 +152,7 @@ pub struct UpdateProfileRequest {
     pub last_name: Option<String>,
     #[serde(default)]
     pub phone: Option<String>,
-    /// BUNYIP-366: opt-out toggle for the new-login-location email alert. Absent
+    /// Opt-out toggle for the new-login-location email alert. Absent
     /// leaves it unchanged; `true`/`false` sets it. Unlike the text fields there
     /// is no "clear" state (the column is NOT NULL).
     #[serde(default)]
@@ -187,7 +187,7 @@ fn normalize_profile_field(
     }
 }
 
-/// BUNYIP-140: request body for `POST /v1/users/me/consents`. The web UI
+/// Request body for `POST /v1/users/me/consents`. The web UI
 /// (bunyip-web's consent screen) sends the client_id from the in-flight
 /// authorize round-trip plus the set of newly-granted scopes (the missing
 /// set the authorize handler bounced on).
@@ -197,7 +197,7 @@ pub struct GrantConsentRequest {
     pub scopes: Vec<String>,
 }
 
-/// POST /v1/users/me/consents (BUNYIP-140)
+/// POST /v1/users/me/consents
 ///
 /// Persist the user's OIDC scope consents for `client_id`. The new scopes
 /// are unioned into `user_application_access.granted_scopes`; existing
@@ -225,7 +225,7 @@ pub async fn grant_consent(
         .ok_or_else(|| AppError::not_found("OIDC provider not configured"))?;
     let _ = &pool; // pool unused; provider owns its own pool. Kept for symmetry with sibling handlers.
 
-    // BUNYIP-261: server-side intersect body.scopes with the client's
+    // Server-side intersect body.scopes with the client's
     // registered `allowed_scopes`. The previous handler accepted any
     // scope string in the request body, so a crafted POST (or an
     // attacker-controlled child app that bounced the user through
@@ -257,7 +257,7 @@ pub async fn grant_consent(
         ));
     }
 
-    // BUNYIP-234: log the (user_id, client_id, scopes) the write is keyed
+    // Log the (user_id, client_id, scopes) the write is keyed
     // on so the consent-loop investigation can correlate the write here
     // with the read that the next /oauth2/authorize call performs via
     // `provider.get_granted_scopes`. If the two don't match a row, the
@@ -270,7 +270,7 @@ pub async fn grant_consent(
         client_id = %body.client_id,
         requested = ?body.scopes,
         granted = ?safe_scopes,
-        "BUNYIP-234 / BUNYIP-261: persisting filtered consent grant"
+        "persisting filtered consent grant"
     );
     provider
         .add_scopes_to_grant(user.0.sub, body.client_id, &safe_scopes)
@@ -279,7 +279,7 @@ pub async fn grant_consent(
     Ok(success_no_data(request_id))
 }
 
-/// The public display identity of an OAuth client (BUNYIP-697): no secret,
+/// The public display identity of an OAuth client: no secret,
 /// redirect_uri, or scope data, just what the consent screen names and
 /// pictures.
 #[derive(Debug, serde::Serialize)]
@@ -288,7 +288,7 @@ pub struct ClientIdentityResponse {
     pub logo_uri: Option<String>,
 }
 
-/// GET /v1/users/me/oauth-clients/{client_id}/identity (BUNYIP-697)
+/// GET /v1/users/me/oauth-clients/{client_id}/identity
 ///
 /// Server-side, `client_id`-keyed lookup of an OAuth client's display name and
 /// logo, the same `load_client` the `/oauth2/authorize` redirect-building path
@@ -325,13 +325,13 @@ pub async fn get_client_identity(
     ))
 }
 
-/// PUT /v1/users/me/profile (BUNYIP-139)
+/// PUT /v1/users/me/profile
 ///
 /// Persist the optional first_name / last_name / phone columns. Fields absent
 /// from the request body are left unchanged; fields present + empty are
 /// cleared to NULL. Over-length input returns 400, not 500.
 ///
-/// No OIDC claim emission yet - that lands in BUNYIP-140 alongside the
+/// No OIDC claim emission yet - that lands alongside the
 /// `profile` + `phone` scope plumbing.
 // SPEC-10.24.5, SPEC-10.24.6, SPEC-10.24.7, SPEC-10.24.8: profile save
 pub async fn update_current_user_profile(
@@ -350,14 +350,14 @@ pub async fn update_current_user_profile(
     let last_name = normalize_profile_field("last_name", &body.last_name)?;
     let phone = normalize_profile_field("phone", &body.phone)?;
 
-    // BUNYIP-366: apply the login-location-alert opt-out first, and only when the
+    // Apply the login-location-alert opt-out first, and only when the
     // client actually sent it, so the profile UPDATE below returns the row with
     // the new value.
     if let Some(enabled) = body.login_location_alerts {
         UserRepository::set_login_location_alerts(&pool, user.0.sub, enabled).await?;
     }
 
-    // BUNYIP-951: each field is passed through as the three-state
+    // Each field is passed through as the three-state
     // absent/clear/set value `normalize_profile_field` produced; the
     // "leave unchanged" case is resolved by the UPDATE statement itself
     // (CASE WHEN inside `UserRepository::update_profile`), not by reading a
@@ -372,7 +372,7 @@ pub async fn update_current_user_profile(
     )
     .await?;
 
-    // BUNYIP-221: if the name save just closed the dual-condition gate (email
+    // If the name save just closed the dual-condition gate (email
     // already verified, both names now present), grant the initial tier. The
     // helper is idempotent and a no-op when the gate was already closed by a
     // prior verify or by an admin grant.
@@ -406,13 +406,13 @@ pub async fn update_current_user_profile(
     Ok(success(UserResponse::from(updated), request_id))
 }
 
-/// BUNYIP-221: create the $0 Stripe subscription for a freshly-granted
+/// Create the $0 Stripe subscription for a freshly-granted
 /// Lifetime member so they keep receiving invoices. Mirror of the inline
 /// block in `confirm_email_verification`; lifted out so both grant call
 /// sites stay in sync. Best-effort: a failure logs but does not propagate
 /// (the user is already a lifetime member at the DB level).
 ///
-/// BUNYIP-482: `free_price_id` comes from the live `TierConfig`
+/// `free_price_id` comes from the live `TierConfig`
 /// (`tier_config.free_price_id`, admin tier-settings page). `None` means no $0
 /// price is configured, so the subscription is skipped.
 // SPEC-10.24.9: best-effort $0 subscription
@@ -480,7 +480,7 @@ pub async fn change_password(
     let request_id = get_request_id(&req);
     let ip_address = extract_client_ip(&req);
 
-    // Sensitive op: require a fresh TOTP code when 2FA is on (BUNYIP-138).
+    // Sensitive op: require a fresh TOTP code when 2FA is on.
     crate::handlers::require_totp_if_enabled(
         &pool,
         &totp_service,
@@ -500,7 +500,7 @@ pub async fn change_password(
 
     // Send password changed notification email (in background, don't wait)
     let email = user.0.email.clone();
-    // BUNYIP-1052: log the user id only; never the raw email (BUNYIP-265).
+    // Log the user id only; never the raw email.
     let user_id = user.0.sub;
     let email_svc = email_service.get_ref().clone();
     tokio::spawn(async move {
@@ -516,9 +516,9 @@ pub async fn change_password(
 /// List active sessions for current user.
 ///
 /// The `current` flag marks the session the presented refresh-token cookie
-/// belongs to, so the UI can label and protect it (BUNYIP-137). The stored
+/// belongs to, so the UI can label and protect it. The stored
 /// `token_hash` is never returned.
-/// Offset-pagination query for the session / trusted-device lists (BUNYIP-177).
+/// Offset-pagination query for the session / trusted-device lists.
 /// `page` is 1-indexed (default 1); `per_page` defaults to 20 and is clamped to
 /// 1..=100, matching the rest of the API's paginated endpoints.
 #[derive(Debug, serde::Deserialize)]
@@ -539,7 +539,7 @@ pub async fn list_sessions(
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
     // i64 so a crafted large ?page= cannot overflow the offset (a negative
-    // OFFSET would 500). per_page is already clamped to 1..=100 (BUNYIP-177).
+    // OFFSET would 500). per_page is already clamped to 1..=100.
     let offset = (page as i64 - 1) * per_page as i64;
 
     // Hash the caller's refresh-token cookie (if present) to match it to its
@@ -560,7 +560,7 @@ pub async fn list_sessions(
             let current = current_hash.as_deref() == Some(t.token_hash.as_str());
             serde_json::json!({
                 "id": t.id,
-                // BUNYIP-409: derive a readable device name ("Chrome on macOS")
+                // Derive a readable device name ("Chrome on macOS")
                 // from the stored User-Agent; None -> the web shows "Unknown
                 // device". Computed at read time so existing rows benefit with no
                 // backfill.
@@ -606,7 +606,7 @@ pub async fn revoke_session(
 /// POST /v1/users/me/sessions/revoke-others
 /// Revoke every active session for the current user except the one the
 /// presented refresh-token cookie belongs to ("log out all other devices",
-/// BUNYIP-137).
+///
 // SPEC-10.24.17, SPEC-10.24.18: nil keep-id revokes all when current is unknown
 pub async fn revoke_other_sessions(
     req: HttpRequest,
@@ -661,7 +661,7 @@ pub async fn request_email_change(
     // Validate email format
     validate_email(&body.new_email)?;
 
-    // Sensitive op: require a fresh TOTP code when 2FA is on (BUNYIP-138).
+    // Sensitive op: require a fresh TOTP code when 2FA is on.
     crate::handlers::require_totp_if_enabled(
         &pool,
         &totp_service,
@@ -683,7 +683,7 @@ pub async fn request_email_change(
         Some(token) => {
             // Verified user: send verification email to new address
             let new_email = body.new_email.clone();
-            // BUNYIP-1052: log the user id only; never the raw email (BUNYIP-265).
+            // Log the user id only; never the raw email.
             let user_id = user.0.sub;
             let email_svc = email_service.get_ref().clone();
             tokio::spawn(async move {
@@ -730,9 +730,9 @@ pub async fn confirm_email_change(
             .send_email_change_notification(&old_email, &new_email)
             .await
         {
-            // BUNYIP-1052: no user id available on the token-gated path
+            // No user id available on the token-gated path
             // (auth_service returns addresses only); drop the raw email
-            // (BUNYIP-265) and rely on the request id and the surrounding
+            // and rely on the request id and the surrounding
             // audit entry to attribute the failure.
             tracing::error!(error = %e, "Failed to send email change notification");
         }
@@ -762,7 +762,7 @@ pub async fn request_email_verification(
 
     // Send verification email (fire and forget)
     let email = user.0.email.clone();
-    // BUNYIP-1052: log the user id only; never the raw email (BUNYIP-265).
+    // Log the user id only; never the raw email.
     let user_id = user.0.sub;
     let email_svc = email_service.get_ref().clone();
     tokio::spawn(async move {
@@ -795,20 +795,20 @@ pub async fn confirm_email_verification(
         .confirm_email_verification(body.token.clone(), ip_address)
         .await?;
 
-    // BUNYIP-1052: email is no longer read here (BUNYIP-265); the service's
+    // Email is no longer read here; the service's
     // audit entry still records it. Log the user id only.
     match &tier {
         Some(t) => {
             tracing::info!(user_id = %user_id, membership_tier = %t.as_str(), "Email verified, initial tier granted")
         }
         None => {
-            tracing::info!(user_id = %user_id, "Email verified; tier grant pending name save (BUNYIP-221)")
+            tracing::info!(user_id = %user_id, "Email verified; tier grant pending name save")
         }
     }
 
     // Create $0 Stripe subscription for lifetime members so they receive
     // invoices. Only fires when the verify itself was the side that closed
-    // the BUNYIP-221 dual gate AND the grant landed on Lifetime; the same
+    // the dual gate (email + name) AND the grant landed on Lifetime; the same
     // side-effect fires from `update_current_user_profile` when the name
     // save is the closer instead.
     if tier == Some(MembershipTier::Lifetime) {
@@ -833,7 +833,7 @@ pub async fn confirm_email_verification(
     ))
 }
 
-/// BUNYIP-211: fan the `account_deleted` webhook out to every active app that
+/// Fan the `account_deleted` webhook out to every active app that
 /// has a `webhook_url` (mokosh and any other connected PSA app), retrying each
 /// and recording the per-app outcome. Called from a spawned task after the
 /// soft delete commits, and reused as the loop body has the same shape as the
@@ -868,7 +868,7 @@ pub(crate) async fn fan_out_account_deleted(
     }
 }
 
-/// BUNYIP-211: persist the outcome of a single app's `account_deleted` dispatch.
+/// Persist the outcome of a single app's `account_deleted` dispatch.
 /// Always writes an audit row (per-app status); on exhaustion also writes a
 /// replayable `account_delete_dispatch_failures` row. Shared by the delete
 /// fan-out and the admin replay so the two paths cannot record differently.
@@ -970,7 +970,7 @@ pub async fn delete_account(
         }
     }
 
-    // BUNYIP-246: non-production e2e hard purge. After the same ownership proof
+    // Non-production e2e hard purge. After the same ownership proof
     // the soft-delete path requires (password, and TOTP when enabled), an
     // opted-in `?purge` physically removes the row so disposable e2e accounts do
     // not accumulate on staging. Gated to a non-production environment +
@@ -979,7 +979,7 @@ pub async fn delete_account(
     // customer, OIDC sessions, or connected apps, so this skips the downstream
     // cascade and just revokes tokens and clears cookies (writing the usual
     // post-delete audit row would FK-violate against the row we just removed).
-    // BUNYIP-998: either way the account leaves Mirzam's two lists, with the
+    // Either way the account leaves Mirzam's two lists, with the
     // address read before the row changes.
     let mirzam_change = AccountChange::Deleted {
         user_id: user.0.sub,
@@ -993,7 +993,7 @@ pub async fn delete_account(
         TokenRepository::revoke_all_user_refresh_tokens(pool.get_ref(), user.0.sub).await?;
         crate::handlers::auth::revoke_op_sessions(&oidc_provider, user.0.sub).await;
 
-        // BUNYIP-1052: user_email dropped; log the user id only (BUNYIP-265).
+        // user_email dropped; log the user id only.
         tracing::info!(
             user_id = %user.0.sub,
             "Hard-purged e2e account (non-production)"
@@ -1007,7 +1007,7 @@ pub async fn delete_account(
             meta: crate::responses::ResponseMeta::new(request_id),
         });
         for cookie in AuthCookies::clear(secure, cookie_domain) {
-            // BUNYIP-1052: a failure to emit a clearing cookie leaves
+            // A failure to emit a clearing cookie leaves
             // the deleted account's browser signed in; log it so
             // operators see the failure instead of silent half-logout.
             if let Err(e) = response.add_cookie(&cookie) {
@@ -1019,7 +1019,7 @@ pub async fn delete_account(
 
     // Cancel active Stripe subscription if one exists
     if let Some(customer_id) = &db_user.stripe_customer_id {
-        // BUNYIP-1052: the Stripe lookup error used to be swallowed by an
+        // The Stripe lookup error used to be swallowed by an
         // `if let Ok(Some(sub)) = ...`, so an API outage left the
         // subscription active after the account was deleted with no log.
         // Log the error at error so an operator can reconcile.
@@ -1070,13 +1070,13 @@ pub async fn delete_account(
     )
     .await?;
 
-    // BUNYIP-1052: user_email dropped; log the user id only (BUNYIP-265).
+    // user_email dropped; log the user id only.
     tracing::info!(
         user_id = %user.0.sub,
         "User deleted their own account"
     );
 
-    // BUNYIP-211: publish the terminal event on the in-process bus so any local
+    // Publish the terminal event on the in-process bus so any local
     // subscriber (audit log tail, SSE) observes the delete, then cascade the
     // purge to every connected app. The fan-out runs in a spawned task with its
     // own retry + failure capture so a slow/unreachable downstream cannot block
@@ -1113,7 +1113,7 @@ pub async fn delete_account(
     });
 
     for cookie in AuthCookies::clear(secure, cookie_domain) {
-        // BUNYIP-1052: see the sibling call above; the same silent
+        // See the sibling call above; the same silent
         // half-logout risk applies on the success path.
         if let Err(e) = response.add_cookie(&cookie) {
             tracing::warn!(error = %e, name = %cookie.name(), "delete_account: could not emit clearing cookie");
@@ -1124,7 +1124,7 @@ pub async fn delete_account(
 }
 
 /// GET /v1/users/me/trusted-devices
-/// List the caller's active trusted devices (BUNYIP-138).
+/// List the caller's active trusted devices.
 // SPEC-10.24.19, SPEC-10.24.14: per-user RLS transaction
 pub async fn list_trusted_devices(
     req: HttpRequest,
@@ -1136,10 +1136,10 @@ pub async fn list_trusted_devices(
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
     // i64 so a crafted large ?page= cannot overflow the offset (a negative
-    // OFFSET would 500). per_page is already clamped to 1..=100 (BUNYIP-177).
+    // OFFSET would 500). per_page is already clamped to 1..=100.
     let offset = (page as i64 - 1) * per_page as i64;
 
-    // BUNYIP-344: read the caller's own devices under per-user RLS. Both queries
+    // Read the caller's own devices under per-user RLS. Both queries
     // share one `begin_with_user` transaction so the `app.current_user_id` GUC
     // (which the `user_isolation` policy on trusted_devices keys off) is set for
     // both. The `WHERE user_id = $1` filters below are kept as defence in depth;
@@ -1169,7 +1169,7 @@ pub async fn revoke_trusted_device(
     let request_id = get_request_id(&req);
     let id = path.into_inner();
 
-    // BUNYIP-344: look up and revoke under per-user RLS. Both queries share one
+    // Look up and revoke under per-user RLS. Both queries share one
     // `begin_with_user` transaction, so on the NOBYPASSRLS role a device owned
     // by another user is invisible (lookup returns None -> 404) and the revoke
     // UPDATE can only touch the caller's own row. The in-Rust ownership check
@@ -1284,7 +1284,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-564: the at+jwt path already read the caller's row to build its
+    /// The at+jwt path already read the caller's row to build its
     /// claims, so `GET /v1/users/me` must answer from that copy rather than
     /// issue a second identical `SELECT`. Proven by a pool that cannot connect:
     /// a query here could not have succeeded.
@@ -1377,7 +1377,7 @@ mod tests {
             .expect_err("another subject's id must not be served from this row");
     }
 
-    /// BUNYIP-564: every handler reading the CALLER'S OWN row goes through
+    /// Every handler reading the CALLER'S OWN row goes through
     /// [`self_user`], which answers from the row this request already read. The
     /// only exceptions are the two post-write reads in `cancel_membership` and
     /// `cancel_membership_immediate`, which exist to observe a write made
@@ -1402,7 +1402,7 @@ mod tests {
             assert_eq!(
                 direct, post_write_reads,
                 "{name} reads the caller's own row directly {direct} time(s); \
-                 only {post_write_reads} post-write read(s) may bypass self_user (BUNYIP-564)"
+                 only {post_write_reads} post-write read(s) may bypass self_user"
             );
         }
     }
