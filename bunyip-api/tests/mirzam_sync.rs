@@ -1,4 +1,4 @@
-//! BUNYIP-998: account holders kept on Mirzam's two lists.
+//! Account holders kept on Mirzam's two lists.
 //!
 //! Needs a migrated PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or
 //! `RLS_TEST_DATABASE_URL`) and skips without one. Mirzam is a wiremock stub.

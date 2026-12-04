@@ -1,4 +1,4 @@
-//! BUNYIP-951 regression test: two concurrent `UserRepository::update_profile`
+//! Regression test: two concurrent `UserRepository::update_profile`
 //! calls that each touch a different field must both land, with neither
 //! field reverted. Before the fix the caller resolved "field absent from the
 //! request" by reading a snapshot and writing it back, so an interleaving
