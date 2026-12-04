@@ -1,9 +1,9 @@
-# API performance measurements (BUNYIP-559)
+# API performance measurements
 
 Questions the code could not answer were settled by measurement: whether the
 10-connection database pool is bunyip-api's throughput ceiling (F10), whether
 compressing `/v1` responses is worth the layer (F12), and what brotli actually
-saves bunyip-web's browser-facing hop over gzip alone (BUNYIP-745). This file
+saves bunyip-web's browser-facing hop over gzip alone. This file
 is the evidence behind those decisions. Re-run it before changing any of them.
 
 ## Bench environment
@@ -158,7 +158,7 @@ identity`; `Encoder::response` skips any response that already carries a
 if a new one appears without the marker, or if the OCI vertical is ever mounted
 on the primary router.
 
-## BUNYIP-745: bunyip-web negotiates brotli, not gzip alone
+##: bunyip-web negotiates brotli, not gzip alone
 
 F12 above covers the `/v1` hop. This section covers the browser-facing hop:
 `bunyip-web`'s own `CompressionLayer` (`bunyip-web/src/main.rs`), which used to
@@ -208,7 +208,7 @@ unchanged by this issue.
   download's content type) gets no `Content-Encoding` even when the request
   offers `br, gzip`, because `compression_predicate()`'s
   `NotForContentType::const_new("application/octet-stream")` exemption
-  (BUNYIP-554) applies before the encoding choice is made; verified by serving
+ applies before the encoding choice is made; verified by serving
   a `.bin` file through the same `/assets` `ServeDir` and confirming no
   `content-encoding` header on the response.
 

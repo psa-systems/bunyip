@@ -1,8 +1,8 @@
-# Reconcile `_sqlx_migrations` after in-place migration edits (BUNYIP-101)
+# Reconcile `_sqlx_migrations` after in-place migration edits
 
 Companion to [`reconcile-sqlx-checksums.sql`](./reconcile-sqlx-checksums.sql).
 
-Context: commit `9c082eb` (BUNYIP-79, `fix(migrations): close data-integrity
+Context: commit `9c082eb` (`fix(migrations): close data-integrity
 gaps`) edited 11 already-applied migration files in place. sqlx's checksum
 check refuses to boot when on-disk content disagrees with the row recorded
 in `_sqlx_migrations`. The script above brings the staging / production
@@ -48,11 +48,9 @@ ERROR bunyip_api: Failed to run database migrations
 
    ```sql
    SELECT version, encode(checksum, 'hex') FROM _sqlx_migrations
-    WHERE version IN (
-       20260319000025, 20260313000021, 20260605000010, 20241230000014,
+    WHERE version IN (20260319000025, 20260313000021, 20260605000010, 20241230000014,
        20260417000040, 20260429000045, 20260417000042, 20260602000050,
-       20260417000041, 20260502000048, 20241230000017
-    )
+       20260417000041, 20260502000048, 20241230000017)
     ORDER BY version;
    ```
 
