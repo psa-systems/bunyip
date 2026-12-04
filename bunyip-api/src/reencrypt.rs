@@ -1,4 +1,4 @@
-//! Re-encrypt every at-rest secret under the current key (BUNYIP-483).
+//! Re-encrypt every at-rest secret under the current key.
 //!
 //! Run by the `bunyip-api reencrypt-secrets` subcommand (operator-controlled, so
 //! a backup can be taken first) and by the admin key-rotation endpoints. The
@@ -7,11 +7,11 @@
 //! | table          | columns                                                     |
 //! |----------------|-------------------------------------------------------------|
 //! | `user_totp`    | `encrypted_secret` / `nonce` / `key_version`                |
-//! | `user_totp`    | `pending_*` (BUNYIP-355 staged re-key)                      |
+//! | `user_totp`    | `pending_*` (staged re-key)                                 |
 //! | `stripe_config`| `secret_key`, `webhook_secret` (+ nonces)                   |
 //! | `email_config` | `smtp_password`, `imap_password` (+ nonces)                 |
-//! | `mirzam_config`| `api_token` (+ `api_token_nonce`, BUNYIP-997)               |
-//! | `mokosh_config`| `google_client_secret` (+ its nonce, BUNYIP-983)            |
+//! | `mirzam_config`| `api_token` (+ `api_token_nonce`)                           |
+//! | `mokosh_config`| `google_client_secret` (+ its nonce)                        |
 //!
 //! Idempotent: [`EncryptionKeySet::rewrite`] returns `None` for a value already on the
 //! current key and version, so a second run rewrites nothing. A value that no
@@ -61,7 +61,7 @@ impl std::fmt::Display for ReencryptSummary {
 }
 
 // SPEC-9.18.2, SPEC-9.18.3
-/// Re-encrypt the TOTP secrets (active and BUNYIP-355 pending).
+/// Re-encrypt the TOTP secrets (active and staged pending).
 pub async fn reencrypt_totp(
     pool: &PgPool,
     keys: &EncryptionKeySet,
@@ -216,7 +216,7 @@ pub async fn reencrypt_email(
     Ok(summary)
 }
 
-/// Re-encrypt the Mirzam API token on the `mirzam_config` row (BUNYIP-997).
+/// Re-encrypt the Mirzam API token on the `mirzam_config` row.
 pub async fn reencrypt_mirzam(
     pool: &PgPool,
     keys: &EncryptionKeySet,
@@ -241,7 +241,7 @@ pub async fn reencrypt_mirzam(
 }
 
 /// Re-encrypt the Mokosh Google client secret on the `mokosh_config` row
-/// (BUNYIP-983).
+/// (mokosh host-secrets row).
 pub async fn reencrypt_mokosh(
     pool: &PgPool,
     keys: &EncryptionKeySet,
@@ -309,7 +309,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-689: a new `*_nonce BYTEA` column cannot be added to a migration
+    /// A new `*_nonce BYTEA` column cannot be added to a migration
     /// without the build naming the files that must cover it. `user_totp.nonce`
     /// has no prefix and is not matched here: it is covered by
     /// `reencrypt_totp` and `check_totp_key` by construction.
