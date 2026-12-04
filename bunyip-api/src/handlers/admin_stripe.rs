@@ -423,7 +423,7 @@ pub async fn archive_stripe_product(
                 failed_price_id = %pid,
                 archived_price_ids = ?archived,
                 error = %mapped,
-                "partial plan archive - a price failed to archive; product left active"
+                "partial plan archive: a price failed to archive; product left active"
             );
             return Err(AppError::internal(format!(
                 "Archive incomplete: archived price(s) [{}] but failed on {pid}; the product was left active. Retry the archive.",
@@ -576,8 +576,8 @@ pub async fn create_stripe_price(
 // SPEC-10.19.13, SPEC-10.19.19: member guard, audit, cache drop.
 /// DELETE /v1/admin/stripe/prices/{id}
 ///
-/// Refused with 409 (no Stripe call) while the price's plan has
-/// members. A lone price has nothing to cascade to. The replace flow
+/// Refused with 409 (no Stripe call) while the price's plan has members. A
+/// lone price has nothing to cascade to. The replace flow
 /// must NOT reach this handler - it archives the old price via
 /// `StripeService::archive_price` directly, bypassing this guard on purpose.
 pub async fn archive_stripe_price(
@@ -960,11 +960,11 @@ pub async fn delete_stripe_webhook(
 // =============================================================================
 // Proactive Stripe key permission self-test
 //
-// The reactive explainer handles a permission failure at the moment the admin
+// The admin request-id surface explains a permission failure reactively, at the moment the admin
 // attempts the operation that needs it. This endpoint lets the admin check the
 // saved key up front: it makes the harmless list reads whose errors the shared
 // crate classifies (products, prices, webhook endpoints - the last gained HTTP
-// status handling in DUNITE-10) and reports each as granted / missing / key
+// status handling in the dunite stripe error helper) and reports each as granted / missing / key
 // rejected. The checkout-time permissions bunyip also needs (customers, checkout
 // sessions, subscriptions, invoices) are listed as required but not live-tested:
 // the dunite-stripe methods for them collapse Stripe's error, so a 403 there
@@ -1145,7 +1145,7 @@ mod tests {
         );
     }
 
-    // -- duplicate active price guard --
+    // -- BUNYIP-514: duplicate active price guard --
 
     use super::{
         find_active_conflict, refuse_duplicate_price, ActivePriceKey, StripePriceResponse,
@@ -1317,7 +1317,7 @@ mod tests {
         assert!(msg.contains("Replace"), "points at Replace: {msg}");
     }
 
-    // -- permission report assembly --
+    // -- Permission report assembly --
 
     use super::{build_permission_report, ProbeStatus, REQUIRED_PERMISSIONS};
 
@@ -1402,7 +1402,7 @@ mod tests {
         assert_eq!(admin_tested, 3);
     }
 
-    // -- plan resolution + archive-refusal message --
+    // -- Plan resolution + archive-refusal message --
 
     use super::{plan_for_price, plan_for_product, refuse_archive};
     use crate::models::tier::TierConfigRow;
@@ -1479,7 +1479,7 @@ mod tests {
         assert!(many.to_string().contains("12 members are on it"), "{many}");
     }
 
-    // -- unarchive --
+    // -- Unarchive --
 
     /// Return the source body of `pub async fn <name>` (up to the next
     /// column-0 `\n}`), for asserting a handler's shape without a live Stripe.
