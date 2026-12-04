@@ -1,4 +1,4 @@
-# Refreshing the IP2Location / IP2Proxy datasets (BUNYIP-474)
+# Refreshing the IP2Location / IP2Proxy datasets
 
 This runbook applies only to a self-managed deployment that adds its own `/data` mount and sets
 `IP2LOCATION_DB_PATH` / `IP2PROXY_DB_PATH` itself: none of `compose.yml`, `compose.dev.yml`, or `compose.dev-sso.yml`
@@ -10,7 +10,7 @@ bunyip reads two offline IP datasets, each an IP2Location LITE `.BIN`:
 | Purpose | Env var | Installed file |
 | --- | --- | --- |
 | Login-country geoip (login-location alerts) | `IP2LOCATION_DB_PATH` | `IP2LOCATION-LITE-DB11.BIN` |
-| ASN / VPN enrichment (abuse signal, BUNYIP-437) | `IP2PROXY_DB_PATH` | `IP2PROXY-LITE-PX11.BIN` |
+| ASN / VPN enrichment (abuse signal) | `IP2PROXY_DB_PATH` | `IP2PROXY-LITE-PX11.BIN` |
 
 The `ip2location` library never fetches these files; the deployment owns keeping them fresh. IP2Location LITE rebuilds **monthly**, so refresh on a monthly schedule. The library keeps the file's build date private, so freshness is judged from the file's mtime: the admin dashboard **Datasets** card shows each file's age and flags one older than 40 days as `Stale`, so a missed refresh is visible without reading logs.
 

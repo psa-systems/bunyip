@@ -1,7 +1,7 @@
 # At-rest encryption key: rotation and consolidation runbook
 
 Bunyip encrypts three kinds of secret in Postgres with ONE key,
-`APP_ENCRYPTION_KEY` (BUNYIP-483):
+`APP_ENCRYPTION_KEY`:
 
 | table           | columns                                                    |
 | --------------- | ---------------------------------------------------------- |
@@ -12,7 +12,7 @@ Bunyip encrypts three kinds of secret in Postgres with ONE key,
 
 The `stripe_config`, `email_config` and `mirzam_config` columns are the
 `database` form of the five governed integration secrets. `SECRETS_STORAGE` decides whether bunyip
-reads them at all (BUNYIP-542): under `environment` or `infisical` they are
+reads them at all: under `environment` or `infisical` they are
 either empty or a leftover copy, which `bunyip-api secrets-status` reports and
 `secrets-purge --confirm` removes. `reencrypt-secrets` rewrites whatever is
 there either way, so a rotation is safe to run in any mode. `user_totp` is not
@@ -23,7 +23,7 @@ compose-secret convention):
 
 - `APP_ENCRYPTION_KEY` - hex, 32 bytes. Every new write uses it. Required in
   production: the api logs one startup configuration `ERROR` naming the variable
-  and the remedy, then exits non-zero (BUNYIP-537). Malformed key material (not
+  and the remedy, then exits non-zero. Malformed key material (not
   hex, or not 32 bytes) is reported the same way. Outside production an unset
   key falls back to the all-zero DEVELOPMENT key with a loud warning.
 - `APP_ENCRYPTION_KEY_PREV` - comma-separated hex keys still needed to READ rows
@@ -87,7 +87,7 @@ means users locked out of 2FA and Stripe/SMTP credentials that have to be
 re-entered.
 
 Accepting more than one previous key is now a permanent part of the shared
-`dunite_core::EncryptionKeySet` type (BUNYIP-491/DUNITE-23), not scaffolding
+`dunite_core::EncryptionKeySet` type, not scaffolding
 for this migration alone: steps 1-5 above remain the procedure for rotating
 `APP_ENCRYPTION_KEY` going forward, and `APP_ENCRYPTION_KEY_PREV` will keep
 accepting a comma-separated list on every future rotation.
