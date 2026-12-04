@@ -1838,7 +1838,7 @@ pub(crate) fn sha256_bytes(input: &[u8]) -> Vec<u8> {
 
 impl OidcProvider {
     // SPEC-5.27.2
-    /// BUNYIP-252: Resource-Server flavour of [`verify_at_jwt_claims`] that
+    /// Resource-Server flavour of [`verify_at_jwt_claims`] that
     /// pins `aud` to the bunyip-API audience (`OidcConfig::rs_audience`).
     ///
     /// The plain `verify_at_jwt_claims` deliberately leaves `aud` unchecked
@@ -1874,8 +1874,8 @@ impl OidcProvider {
         validation.set_issuer(&[self.issuer()]);
         validation.set_audience(&[self.config.rs_audience.as_str()]);
         validation.validate_exp = true;
-        // BUNYIP-1043: sibling `verify_at_jwt_claims` sets `validate_nbf`
-        // (BUNYIP-263 defense in depth); this RS verifier now does the
+        // Sibling `verify_at_jwt_claims` sets `validate_nbf` (defense in
+        // depth against future-dated `nbf`); this RS verifier now does the
         // same so a future-dated `nbf` is rejected on both verification
         // paths.
         validation.validate_nbf = true;
@@ -1932,11 +1932,11 @@ impl OidcProvider {
         let mut validation = Validation::new(Algorithm::EdDSA);
         validation.set_issuer(&[self.issuer()]);
         validation.validate_exp = true;
-        // BUNYIP-263: defense in depth - if an at+jwt arrives with a
-        // future `nbf` (clock-skew replay, mint-side bug), refuse to
-        // honour it before its intended start time. The 30s leeway
-        // already absorbs normal clock drift; anything beyond that is
-        // a real signal worth blocking.
+        // Defense in depth - if an at+jwt arrives with a future `nbf`
+        // (clock-skew replay, mint-side bug), refuse to honour it
+        // before its intended start time. The 30s leeway already
+        // absorbs normal clock drift; anything beyond that is a real
+        // signal worth blocking.
         validation.validate_nbf = true;
         validation.leeway = 30;
         // RFC 9068 does not require an `aud` check on inbound bunyip-API
@@ -1954,7 +1954,7 @@ impl OidcProvider {
 
 impl OidcProvider {
     // SPEC-5.27.4
-    /// BUNYIP-260: verify a self-issued id_token used as a logout hint
+    /// Verify a self-issued id_token used as a logout hint
     /// (per OIDC RP-Initiated Logout 1.0 §3) and return the `client_id`
     /// the token was issued to. Unlike at+jwt verification, `exp` is NOT
     /// enforced because RPs commonly pass an EXPIRED id_token as the
@@ -2006,7 +2006,7 @@ impl
         &self,
         token: &str,
     ) -> Result<(bunyip_domain::services::AccessTokenClaims, User), AppError> {
-        // BUNYIP-252: enforce aud == OidcConfig::rs_audience on the RS path.
+        // Enforce aud == OidcConfig::rs_audience on the RS path.
         // The userinfo endpoint keeps the permissive `verify_at_jwt_claims`
         // because the OIDC spec REQUIRES it to accept any at+jwt this OP
         // issued; the bunyip-API `/v1/*` family is a Resource Server and
@@ -2014,7 +2014,7 @@ impl
         let claims = self.verify_at_jwt_for_rs(token)?;
         let user = bunyip_domain::middleware::auth::resolve_user_for_atjwt(&self.pool, &claims.sub)
             .await?;
-        // BUNYIP-557: hand the row back with the claims. It is the only `users`
+        // Hand the row back with the claims. It is the only `users`
         // read this request needs, and the caller caches it for the extractor
         // and the handler instead of each of them repeating the same `SELECT`.
         let resolved = bunyip_domain::services::AccessTokenClaims::from_atjwt_and_user(
