@@ -10,7 +10,7 @@ use crate::repositories::RateLimitConfigRepository;
 pub struct RateLimitRepository;
 
 impl RateLimitRepository {
-    /// Candidate rows for the admin "currently rate-limited" view (BUNYIP-315):
+    /// Candidate rows for the admin "currently rate-limited" view:
     /// every `rate_limits` row whose window could still be open, i.e. started
     /// within the longest window currently in force. The caller decides which of
     /// these are *actually* active by re-checking each row against its action's
@@ -47,7 +47,7 @@ impl RateLimitRepository {
         threshold_ratio: f64,
         limit: i64,
     ) -> Result<Vec<RateLimit>, AppError> {
-        // BUNYIP-1046: an action with no preset used to return an empty
+        // An action with no preset used to return an empty
         // vector, indistinguishable from "no rows near the limit". Fail
         // loudly naming the unknown action so an admin page misconfigured
         // to query a non-existent action surfaces the bug.
@@ -82,7 +82,7 @@ impl RateLimitRepository {
         Ok(rows)
     }
 
-    /// Batched sibling of [`Self::list_approaching`] (BUNYIP-920): fetches
+    /// Batched sibling of [`Self::list_approaching`]: fetches
     /// every row for `actions` whose window could still be open in a single
     /// round trip, then leaves the per-action threshold/cap filtering to the
     /// caller. Each action's floor and window differ (they come from that
@@ -120,7 +120,7 @@ impl RateLimitRepository {
     }
 
     /// The longest window in force across every known action, as the declared
-    /// configuration providers resolve it (BUNYIP-413/645). The retention
+    /// configuration providers resolve it. The retention
     /// horizon for the `rate_limits` table: a row older than this cannot belong
     /// to an open window. Previously a hard-coded hour, which a
     /// super-admin-configured longer window would have silently invalidated.
@@ -135,7 +135,7 @@ impl RateLimitRepository {
         Ok(longest)
     }
 
-    /// BUNYIP-264: convenience wrapper combining `check_and_increment`
+    /// Convenience wrapper combining `check_and_increment`
     /// with `get_retry_after` so any handler can call a single function
     /// to enforce a rate limit. Returns `Ok(())` when under the cap and
     /// `Err(AppError::RateLimited)` with an accurate `retry_after`
@@ -159,7 +159,7 @@ impl RateLimitRepository {
     /// Check if rate limit is exceeded and increment counter
     /// Returns the current count and whether the limit is exceeded
     ///
-    /// BUNYIP-413: `config` is the caller's bootstrap preset; the cap/window
+    /// `config` is the caller's bootstrap preset; the cap/window
     /// actually enforced are resolved here, so a persisted override applies at
     /// every enforcement site without touching any of them.
     // SPEC-7.3.182
@@ -168,7 +168,7 @@ impl RateLimitRepository {
         key: &str,
         config: &RateLimitConfig,
     ) -> Result<(i32, bool), AppError> {
-        // BUNYIP-933: whitelist short-circuit. A whitelisted principal
+        // Whitelist short-circuit. A whitelisted principal
         // skips every per-route cap: no counter increment, no history
         // record, no traffic rollup. The check is one indexed point lookup
         // and only runs for a (kind:value) shaped key, so the common path
@@ -218,7 +218,7 @@ impl RateLimitRepository {
         // over-cap or not; the counter is what "how much traffic hit this
         // action in the last 15 minutes" reads back as. Best-effort: a
         // failed INSERT is logged and swallowed so enforcement still fires.
-        // Spawned off the request path (BUNYIP-898): this was the one
+        // Spawned off the request path: this was the one
         // unconditional, awaited round-trip in the function, doubling its
         // DB latency on every call; detaching it costs the caller nothing
         // since the result was already discarded.
@@ -323,7 +323,7 @@ impl RateLimitRepository {
 
     /// Cleanup expired rate limit entries: anything older than the longest
     /// window currently in force, so a super-admin-configured long window is
-    /// never swept out from under an open throttle (BUNYIP-413).
+    /// never swept out from under an open throttle.
     // SPEC-7.3.189
     pub async fn cleanup_expired(pool: &PgPool) -> Result<u64, AppError> {
         let horizon = Utc::now() - Duration::seconds(Self::max_window_seconds(pool).await?);
