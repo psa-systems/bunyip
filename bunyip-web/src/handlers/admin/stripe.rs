@@ -1,4 +1,4 @@
-//! Admin panel: Stripe: config + setup docs + products + prices (BUNYIP-416).
+//! Admin panel: Stripe: config + setup docs + products + prices.
 
 use std::collections::HashMap;
 
@@ -25,21 +25,22 @@ use crate::views::ui::{
 };
 use crate::web::{redirect_cookies, AppState};
 
-/// BUNYIP-516: the result of loading one of the Stripe-backed lists on this
-/// page. `Ok` is the real list, which may legitimately be empty; `Err` means
-/// bunyip could not read it from Stripe and must SAY so, because rendering the
-/// empty state instead tells the admin "none exist" as though it were a fact.
-/// Before DUNITE-10 a 403 on the webhook listing came back as `Ok(vec![])`, so
-/// the page confidently reported "No webhook endpoints yet" to an admin whose
-/// key simply could not see them.
+/// The result of loading one of the Stripe-backed lists on this page. `Ok`
+/// is the real list, which may legitimately be empty; `Err` means bunyip
+/// could not read it from Stripe and must SAY so, because rendering the
+/// empty state instead tells the admin "none exist" as though it were a
+/// fact. Previously a 403 on the webhook listing came back as `Ok(vec![])`,
+/// so the page confidently reported "No webhook endpoints yet" to an admin
+/// whose key simply could not see them.
 pub(super) type Loaded<'a, T> = Result<&'a [T], &'a ApiError>;
 
-/// BUNYIP-1056: log an admin-visible `?toast_err=...` failure so the operator
-/// has a trace alongside the toast the admin sees. Every write handler on the
-/// Stripe page routes its ApiError through this before building the redirect
-/// target. The toast URL itself is built by the caller because some screens
-/// use `user_message_with_reference()` and others use `user_message()`, and
-/// the catalog form appends submitted values to the query string.
+/// Log an admin-visible `?toast_err=...` failure so the operator has a
+/// trace alongside the toast the admin sees. Every write handler on the
+/// Stripe page routes its ApiError through this before building the
+/// redirect target. The toast URL itself is built by the caller because
+/// some screens use `user_message_with_reference()` and others use
+/// `user_message()`, and the catalog form appends submitted values to the
+/// query string.
 fn log_stripe_err(e: &ApiError, action: &str) {
     tracing::warn!(
         error = %e.user_message(),
@@ -52,11 +53,11 @@ fn log_stripe_err(e: &ApiError, action: &str) {
 // SPEC-12.27.6: cause line for an unreadable list
 /// The cause line under a "could not read" box.
 ///
-/// bunyip-api answers a permission or key failure with a 4xx whose message is
-/// bunyip-authored and names the exact permission (`stripe_err_for`, BUNYIP-516),
-/// so it is shown as-is. Anything else collapses to a generic line at
-/// `ApiError::user_message` (BUNYIP-477), and the static hint names the
-/// permission that is the usual cause instead of leaving the admin guessing.
+/// bunyip-api answers a permission or key failure with a 4xx whose message
+/// is bunyip-authored and names the exact permission (`stripe_err_for`), so
+/// it is shown as-is. Anything else collapses to a generic line at
+/// `ApiError::user_message`, and the static hint names the permission that
+/// is the usual cause instead of leaving the admin guessing.
 fn load_failure_cause(e: &ApiError, permission_hint: &str) -> String {
     match e.status {
         400..=499 if !e.message.is_empty() => e.user_message(),
@@ -75,9 +76,9 @@ fn load_failure_box(headline: &str, e: &ApiError, permission_hint: &str) -> Mark
     )
 }
 
-/// Setup guidance ported from the a8n-tools Stripe admin panel (BUNYIP-416):
-/// how and where to create the restricted API key and how the app-tag scopes
-/// what is shown. Rendered as a full-width intro card above the config form.
+/// Setup guidance ported from the a8n-tools Stripe admin panel: how and
+/// where to create the restricted API key and how the app-tag scopes what
+/// is shown. Rendered as a full-width intro card above the config form.
 pub(super) fn stripe_setup_docs() -> Markup {
     html! {
         div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
@@ -91,14 +92,14 @@ pub(super) fn stripe_setup_docs() -> Markup {
                     span class="font-medium text-foreground" { "Webhook Endpoints" }
                     "; and " span class="font-medium text-foreground" { "Read" } " for Invoices."
                 }
-                // BUNYIP-516: the page offers a Create endpoint button that
-                // fails with a 403 without this permission, so the list that
-                // grants it has to say which button needs it.
+                // The page offers a Create endpoint button that fails with
+                // a 403 without this permission, so the list that grants it
+                // has to say which button needs it.
                 p {
                     "Webhook Endpoints is what the " span class="font-medium text-foreground" { "Create endpoint" }
                     " button further down needs. Without it Stripe answers 403 and bunyip can neither create an endpoint nor read the ones that already exist."
                 }
-                // BUNYIP-532: point the admin at the proactive self-test.
+                // Point the admin at the proactive self-test.
                 p {
                     "After saving, use " span class="font-medium text-foreground" { "Test key and permissions" }
                     " below to check the key can read Products, Prices and Webhook Endpoints before a customer or a webhook hits a missing permission."
@@ -118,18 +119,18 @@ pub(super) fn stripe_setup_docs() -> Markup {
 }
 
 // SPEC-12.30.7, SPEC-12.30.8, SPEC-12.30.9, SPEC-12.30.10: products block
-/// The Products block: a create form plus the app-tagged product list, each with
-/// an Edit disclosure (BUNYIP-511, name/description in place) and an
-/// Archive/Unarchive action. `Err` is the "could not read" state (BUNYIP-516) and
-/// is rendered as such, never as the empty state.
+/// The Products block: a create form plus the app-tagged product list,
+/// each with an Edit disclosure (name/description in place) and an
+/// Archive/Unarchive action. `Err` is the "could not read" state and is
+/// rendered as such, never as the empty state.
 pub(super) fn stripe_products_block(
     products: Loaded<'_, crate::api::types::StripeProduct>,
     prices: Loaded<'_, crate::api::types::StripePrice>,
 ) -> Markup {
-    // BUNYIP-512: an active product with no active price is unsellable (the
-    // state an archive-then-unarchive can leave behind); flag it so it is not
-    // silently broken. A price-list read failure (`Err`, BUNYIP-516) makes no
-    // claim: this is true ONLY when the list loaded and holds no active price.
+    // An active product with no active price is unsellable (the state an
+    // archive-then-unarchive can leave behind); flag it so it is not
+    // silently broken. A price-list read failure (`Err`) makes no claim:
+    // this is true ONLY when the list loaded and holds no active price.
     let flag_no_active_price = |product_id: &str| match prices {
         Ok(list) => !list
             .iter()
@@ -176,14 +177,14 @@ pub(super) fn stripe_products_block(
                                         }
                                     }
                                 } @else {
-                                    // BUNYIP-513: an archived product can be restored. No cascade to
-                                    // prices - each archived price is restored on its own row.
+                                    // An archived product can be restored. No cascade to prices -
+                                    // each archived price is restored on its own row.
                                     form method="post" action=(format!("/admin/stripe/products/{}/unarchive", p.id)) data-confirm="Restore this product? It becomes purchasable again. Its prices stay as they are; restore any archived price on its own row." {
                                         button type="submit" class=(button_class("outline", "sm", "")) { "Unarchive" }
                                     }
                                 }
                             }
-                            // BUNYIP-511: correct the name/description in place.
+                            // Correct the name/description in place.
                             (product_edit_details(p))
                         }
                     }
@@ -194,10 +195,10 @@ pub(super) fn stripe_products_block(
 }
 
 // SPEC-12.30.8: disabled archive control with member count
-/// BUNYIP-512: the courtesy control shown in place of a live Archive button when
-/// a plan still has members: a disabled button plus the member count. The server
-/// guard is authoritative (a direct POST is refused with 409); this only spares
-/// the admin a click that would fail.
+/// The courtesy control shown in place of a live Archive button when a
+/// plan still has members: a disabled button plus the member count. The
+/// server guard is authoritative (a direct POST is refused with 409); this
+/// only spares the admin a click that would fail.
 fn archive_blocked_by_members(member_count: i64) -> Markup {
     let label = if member_count == 1 {
         "1 member".to_string()
