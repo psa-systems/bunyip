@@ -1,6 +1,6 @@
 //! The password input every form shares: an inline show/hide eye toggle
-//! (BUNYIP-282) and the submit guard that stops a validation failure wiping
-//! what the user typed (BUNYIP-575).
+//! (the shared password field) and the submit guard that stops a validation
+//! failure wiping what the user typed.
 //!
 //! Both halves are driven by `assets/js/password-field.js`, which is loaded by
 //! `script()` and is inert on a page that renders neither marker. The live
@@ -16,11 +16,11 @@
 //! backstop: with JS off the form posts exactly as it did before.
 //!
 //! `data-pw-guard` is a deliberately lighter, accepted SECOND tier of the
-//! app's a11y-error idioms, not an ad hoc pattern awaiting a fix (BUNYIP-813):
+//! app's a11y-error idioms, not an ad hoc pattern awaiting a fix:
 //! one `role="alert"` message node with a submit-cancel guard, no per-field
 //! `aria-invalid`/`aria-describedby` wiring. It fits a form with a single
 //! guard condition (a password re-entry), where there is no per-field state
-//! to track. `views::form_errors` (BUNYIP-541/813) is the fuller tier for a
+//! to track. `views::form_errors` is the fuller tier for a
 //! form with more than one independently required field, as the feedback
 //! form has; the two are meant to coexist rather than converge.
 
@@ -45,12 +45,12 @@ pub enum PwRole {
 
 // SPEC-11.28.2, SPEC-11.28.4: helper never adds required itself
 /// The per-field extras a form may need on top of the role. `Default` is the
-/// chosen-password shape (BUNYIP-575), so the signup, reset and invite cards
-/// pass `PwField::default()`; the identity confirmations added by BUNYIP-597
+/// chosen-password shape, so the signup, reset and invite cards
+/// pass `PwField::default()`; the identity confirmations
 /// use it to keep the attributes their hand-rolled inputs already carried.
 #[derive(Default)]
 pub struct PwField<'a> {
-    /// Focus this input on load (BUNYIP-486).
+    /// Focus this input on load.
     pub autofocus: bool,
     /// Keep the `required` the form already had. The helper never adds one on
     /// its own, since three of the seven confirmation forms deliberately omit it.
@@ -64,14 +64,14 @@ pub struct PwField<'a> {
     /// Rendered opposite the label, on the label's own row. The sign-in card
     /// puts its "Forgot password?" link there.
     pub label_suffix: Option<Markup>,
-    /// BUNYIP-811: the masked-value hint (`"••••••••"` / `"Not set"`) an
+    /// The masked-value hint (`"••••••••"` / `"Not set"`) an
     /// editable admin secret input shows in place of the stored value, which
     /// is never sent to the browser.
     pub placeholder: Option<&'a str>,
 }
 
 // SPEC-11.28.5: both eye states are pre-rendered; JS only flips ARIA
-/// BUNYIP-554: both eye states, pre-rendered. `input.css` shows exactly one per
+/// Both eye states, pre-rendered. `input.css` shows exactly one per
 /// the button's `aria-pressed`, so the script never builds markup - SVG
 /// generation stays in Rust and the script only flips the ARIA state.
 fn toggle_glyphs() -> Markup {
@@ -92,7 +92,7 @@ fn toggle_glyphs() -> Markup {
 /// namespaces its ids (`password-current_password`) while posting the plain
 /// field name.
 ///
-/// BUNYIP-597: every `type=password` input a user TYPES INTO renders here, the
+/// Every `type=password` input a user TYPES INTO renders here, the
 /// identity confirmations included, so none of them is left blind. `PwField`
 /// carries whatever else the form needs.
 pub fn password_field(id: &str, name: &str, label: &str, role: PwRole, opts: PwField) -> Markup {
@@ -194,7 +194,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-575: the guard's whole job is to stop the submit that wipes the
+    /// The guard's whole job is to stop the submit that wipes the
     /// form. Without `preventDefault` it renders a message and posts anyway.
     #[test]
     fn the_guard_blocks_the_wiping_submit() {
@@ -206,7 +206,7 @@ mod tests {
     }
 
     /// A password the user cannot reveal is a password they cannot check, which
-    /// is the half of BUNYIP-575 that drives weaker choices.
+    /// is the half of the sticky-form rule that drives weaker choices.
     #[test]
     fn every_role_renders_a_reveal_toggle() {
         for role in [PwRole::Current, PwRole::New, PwRole::Confirm] {
@@ -217,7 +217,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-597: the three `PwField` extras the identity confirmations need.
+    /// The three `PwField` extras the identity confirmations need.
     /// `autocomplete` is the one that silently reverses a decision if it is
     /// dropped: the change-email and delete-account forms suppress the manager
     /// pre-fill, and a control-level `current-password` would override it.
@@ -256,10 +256,10 @@ mod tests {
         );
     }
 
-    /// BUNYIP-597: no handler hand-rolls a `type=password` input. One that does
+    /// No handler hand-rolls a `type=password` input. One that does
     /// renders with no reveal control, and it is invisible in review because
     /// the markup looks ordinary - that is exactly how the seven identity
-    /// confirmations stayed blind after BUNYIP-282 and BUNYIP-575.
+    /// confirmations stayed blind after the earlier password passes.
     ///
     /// The masked secret displays in `admin/email_config.rs` and
     /// `admin/stripe.rs` are deliberately not scanned: they are `readonly` /
