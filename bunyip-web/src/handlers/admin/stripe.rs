@@ -214,11 +214,11 @@ fn archive_blocked_by_members(member_count: i64) -> Markup {
 }
 
 // SPEC-12.30.7: product edit disclosure
-/// BUNYIP-511: the inline "edit name / description" disclosure for one product
-/// row. A native `<details>` (no JS, matching the app's other disclosures) whose
+/// The inline "edit name / description" disclosure for one product row. A
+/// native `<details>` (no JS, matching the app's other disclosures) whose
 /// form posts to `/admin/stripe/products/{id}`. The request carries name +
-/// description only, so an edit cannot change lifecycle (BUNYIP-512/513 own
-/// archive/restore) and the Stripe `app_tag` metadata survives.
+/// description only, so an edit cannot change lifecycle (archive / restore
+/// are their own actions) and the Stripe `app_tag` metadata survives.
 fn product_edit_details(p: &crate::api::types::StripeProduct) -> Markup {
     let desc = p.description.as_deref().unwrap_or_default();
     html! {
@@ -240,11 +240,12 @@ fn product_edit_details(p: &crate::api::types::StripeProduct) -> Markup {
 }
 
 // SPEC-12.31.8: price replace disclosure
-/// BUNYIP-511: the inline "replace" disclosure for one active price row. Stripe
-/// prices are immutable, so this posts the NEW amount/currency/interval to
-/// `/admin/stripe/prices/{id}/replace`, which creates a new price on the same
-/// product, repoints bunyip's references, and archives this one. The confirm
-/// names what is NOT migrated (existing subscriptions, locked-in prices).
+/// The inline "replace" disclosure for one active price row. Stripe prices
+/// are immutable, so this posts the NEW amount/currency/interval to
+/// `/admin/stripe/prices/{id}/replace`, which creates a new price on the
+/// same product, repoints bunyip's references, and archives this one. The
+/// confirm names what is NOT migrated (existing subscriptions, locked-in
+/// prices).
 fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
     let amount = format!("{:.2}", pr.unit_amount.unwrap_or(0) as f64 / 100.0);
     let cur = pr.currency.to_lowercase();
@@ -253,7 +254,7 @@ fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
         details {
             summary class=(button_class("outline", "sm", "cursor-pointer list-none [&::-webkit-details-marker]:hidden")) { "Replace" }
             form method="post" action=(format!("/admin/stripe/prices/{}/replace", pr.id)) data-confirm="Replace this price? A new price is created and this one is archived. The catalog mapping and product entitlements move to the new price. Existing subscriptions keep billing on the old price, and anyone on a grandfathered price stays on theirs." class="mt-3 w-full max-w-xl rounded-md border p-3 space-y-3 text-sm" {
-                // BUNYIP-511: explain WHY this is a replace, not an edit, so the
+                // Explain WHY this is a replace, not an edit, so the
                 // create-then-archive is understood rather than surprising.
                 div class="space-y-1 text-xs text-muted-foreground" {
                     p {
@@ -290,21 +291,24 @@ fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
 /// products; amount in dollars, zero allowed for a lifetime plan) plus the
 /// price list, each active price with a Replace and an Archive action.
 ///
-/// BUNYIP-511: a Stripe price is immutable in amount, currency and interval, so
-/// changing what a plan costs is a REPLACE, not an edit: the Replace control
-/// creates a new price on the same product, moves the catalog mapping and the
-/// product entitlements onto it, and archives the old price. Existing Stripe
-/// subscriptions and grandfathered (locked) prices are deliberately left on the
-/// old price; the control's confirm and the block caption say so.
-/// BUNYIP-514: `(product_id, currency, interval, interval_count)` - the tuple
-/// form of the api's `ActivePriceKey`, used to group the rendered price rows.
+/// A Stripe price is immutable in amount, currency and interval, so
+/// changing what a plan costs is a REPLACE, not an edit: the Replace
+/// control creates a new price on the same product, moves the catalog
+/// mapping and the product entitlements onto it, and archives the old
+/// price. Existing Stripe subscriptions and grandfathered (locked) prices
+/// are deliberately left on the old price; the control's confirm and the
+/// block caption say so.
+///
+/// `(product_id, currency, interval, interval_count)` is the tuple form of
+/// the api's `ActivePriceKey`, used to group the rendered price rows.
 type PriceDupKey = (String, String, Option<String>, Option<i64>);
 
 // SPEC-12.31.9: duplicate key mirrors the api
-/// BUNYIP-514: the uniqueness key two active prices on one product must not
-/// share, mirroring the api's `ActivePriceKey`. A one-time price
-/// (`recurring_interval = None`) buckets separately; a recurring price's missing
-/// interval count normalizes to 1 so a monthly and a `count = 1` monthly match.
+/// The uniqueness key two active prices on one product must not share,
+/// mirroring the api's `ActivePriceKey`. A one-time price
+/// (`recurring_interval = None`) buckets separately; a recurring price's
+/// missing interval count normalizes to 1 so a monthly and a `count = 1`
+/// monthly match.
 fn price_dup_key(p: &crate::api::types::StripePrice) -> PriceDupKey {
     let interval = p.recurring_interval.clone();
     let interval_count = interval
@@ -319,8 +323,8 @@ fn price_dup_key(p: &crate::api::types::StripePrice) -> PriceDupKey {
 }
 
 // SPEC-12.31.9: active siblings per duplicate price
-/// BUNYIP-514: for each ACTIVE price that shares its key with another active
-/// price, the ids of its conflicting siblings. Prices not in a duplicate group
+/// For each ACTIVE price that shares its key with another active price,
+/// the ids of its conflicting siblings. Prices not in a duplicate group
 /// are absent from the map. Archived prices never take part.
 fn duplicate_price_siblings<'a>(
     prices: &'a [crate::api::types::StripePrice],
@@ -340,8 +344,8 @@ fn duplicate_price_siblings<'a>(
 }
 
 // SPEC-12.31.9: duplicate warning
-/// BUNYIP-514: the inline warning shown next to a price that shares its currency
-/// and interval with another active price on the same product. Names the
+/// The inline warning shown next to a price that shares its currency and
+/// interval with another active price on the same product. Names the
 /// conflicting sibling ids and states only one should stay active.
 fn duplicate_price_warning(siblings: &[&str]) -> Markup {
     let label = if siblings.len() == 1 {
@@ -367,10 +371,10 @@ pub(super) fn stripe_prices_block(
     prices: Loaded<'_, crate::api::types::StripePrice>,
     products: Loaded<'_, crate::api::types::StripeProduct>,
 ) -> Markup {
-    // BUNYIP-516: an unreadable product list would otherwise leave the dropdown
-    // with nothing in it, which reads as "this account has no products". The
-    // Products block states the cause; the caption below says why the picker is
-    // empty so the form is not silently unusable.
+    // An unreadable product list would otherwise leave the dropdown with
+    // nothing in it, which reads as "this account has no products". The
+    // Products block states the cause; the caption below says why the
+    // picker is empty so the form is not silently unusable.
     let product_list = products.unwrap_or(&[]);
     let name_of = |pid: &str| {
         product_list
@@ -413,8 +417,8 @@ pub(super) fn stripe_prices_block(
                 )),
                 Ok([]) => (empty_state("banknote", "No prices yet. Create one to get started.", None)),
                 Ok(list) => {
-                  // BUNYIP-514: which active prices share a currency+interval key,
-                  // so each such row can warn next to its own Archive control.
+                  // Which active prices share a currency+interval key, so
+                  // each such row can warn next to its own Archive control.
                   @let dup_siblings = duplicate_price_siblings(list);
                   div class="divide-y" {
                     @for pr in list {
@@ -438,21 +442,21 @@ pub(super) fn stripe_prices_block(
                                         }
                                     }
                                 } @else {
-                                    // BUNYIP-513: restore an archived price.
+                                    // Restore an archived price.
                                     form method="post" action=(format!("/admin/stripe/prices/{}/unarchive", pr.id)) data-confirm="Restore this price? It becomes purchasable again." {
                                         button type="submit" class=(button_class("outline", "sm", "")) { "Unarchive" }
                                     }
                                 }
                             }
-                            // BUNYIP-514: this active price shares its currency
-                            // and interval with another active one, so warn right
-                            // here, next to its Archive control.
+                            // This active price shares its currency and
+                            // interval with another active one, so warn
+                            // right here, next to its Archive control.
                             @if let Some(sibs) = dup_siblings.get(pr.id.as_str()) {
                                 (duplicate_price_warning(sibs))
                             }
-                            // BUNYIP-511: change what this plan costs. A replace, not
-                            // an edit (Stripe prices are immutable), so it is offered
-                            // only on an active price.
+                            // Change what this plan costs. A replace, not
+                            // an edit (Stripe prices are immutable), so it
+                            // is offered only on an active price.
                             @if pr.active { (price_replace_details(pr)) }
                         }
                     }
