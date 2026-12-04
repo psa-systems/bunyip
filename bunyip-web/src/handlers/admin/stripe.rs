@@ -214,11 +214,11 @@ fn archive_blocked_by_members(member_count: i64) -> Markup {
 }
 
 // SPEC-12.30.7: product edit disclosure
-/// BUNYIP-511: the inline "edit name / description" disclosure for one product
-/// row. A native `<details>` (no JS, matching the app's other disclosures) whose
+/// The inline "edit name / description" disclosure for one product row. A
+/// native `<details>` (no JS, matching the app's other disclosures) whose
 /// form posts to `/admin/stripe/products/{id}`. The request carries name +
-/// description only, so an edit cannot change lifecycle (BUNYIP-512/513 own
-/// archive/restore) and the Stripe `app_tag` metadata survives.
+/// description only, so an edit cannot change lifecycle (archive / restore
+/// are their own actions) and the Stripe `app_tag` metadata survives.
 fn product_edit_details(p: &crate::api::types::StripeProduct) -> Markup {
     let desc = p.description.as_deref().unwrap_or_default();
     html! {
@@ -240,11 +240,12 @@ fn product_edit_details(p: &crate::api::types::StripeProduct) -> Markup {
 }
 
 // SPEC-12.31.8: price replace disclosure
-/// BUNYIP-511: the inline "replace" disclosure for one active price row. Stripe
-/// prices are immutable, so this posts the NEW amount/currency/interval to
-/// `/admin/stripe/prices/{id}/replace`, which creates a new price on the same
-/// product, repoints bunyip's references, and archives this one. The confirm
-/// names what is NOT migrated (existing subscriptions, locked-in prices).
+/// The inline "replace" disclosure for one active price row. Stripe prices
+/// are immutable, so this posts the NEW amount/currency/interval to
+/// `/admin/stripe/prices/{id}/replace`, which creates a new price on the
+/// same product, repoints bunyip's references, and archives this one. The
+/// confirm names what is NOT migrated (existing subscriptions, locked-in
+/// prices).
 fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
     let amount = format!("{:.2}", pr.unit_amount.unwrap_or(0) as f64 / 100.0);
     let cur = pr.currency.to_lowercase();
@@ -253,7 +254,7 @@ fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
         details {
             summary class=(button_class("outline", "sm", "cursor-pointer list-none [&::-webkit-details-marker]:hidden")) { "Replace" }
             form method="post" action=(format!("/admin/stripe/prices/{}/replace", pr.id)) data-confirm="Replace this price? A new price is created and this one is archived. The catalog mapping and product entitlements move to the new price. Existing subscriptions keep billing on the old price, and anyone on a grandfathered price stays on theirs." class="mt-3 w-full max-w-xl rounded-md border p-3 space-y-3 text-sm" {
-                // BUNYIP-511: explain WHY this is a replace, not an edit, so the
+                // Explain WHY this is a replace, not an edit, so the
                 // create-then-archive is understood rather than surprising.
                 div class="space-y-1 text-xs text-muted-foreground" {
                     p {
@@ -290,21 +291,24 @@ fn price_replace_details(pr: &crate::api::types::StripePrice) -> Markup {
 /// products; amount in dollars, zero allowed for a lifetime plan) plus the
 /// price list, each active price with a Replace and an Archive action.
 ///
-/// BUNYIP-511: a Stripe price is immutable in amount, currency and interval, so
-/// changing what a plan costs is a REPLACE, not an edit: the Replace control
-/// creates a new price on the same product, moves the catalog mapping and the
-/// product entitlements onto it, and archives the old price. Existing Stripe
-/// subscriptions and grandfathered (locked) prices are deliberately left on the
-/// old price; the control's confirm and the block caption say so.
-/// BUNYIP-514: `(product_id, currency, interval, interval_count)` - the tuple
-/// form of the api's `ActivePriceKey`, used to group the rendered price rows.
+/// A Stripe price is immutable in amount, currency and interval, so
+/// changing what a plan costs is a REPLACE, not an edit: the Replace
+/// control creates a new price on the same product, moves the catalog
+/// mapping and the product entitlements onto it, and archives the old
+/// price. Existing Stripe subscriptions and grandfathered (locked) prices
+/// are deliberately left on the old price; the control's confirm and the
+/// block caption say so.
+///
+/// `(product_id, currency, interval, interval_count)` is the tuple form of
+/// the api's `ActivePriceKey`, used to group the rendered price rows.
 type PriceDupKey = (String, String, Option<String>, Option<i64>);
 
 // SPEC-12.31.9: duplicate key mirrors the api
-/// BUNYIP-514: the uniqueness key two active prices on one product must not
-/// share, mirroring the api's `ActivePriceKey`. A one-time price
-/// (`recurring_interval = None`) buckets separately; a recurring price's missing
-/// interval count normalizes to 1 so a monthly and a `count = 1` monthly match.
+/// The uniqueness key two active prices on one product must not share,
+/// mirroring the api's `ActivePriceKey`. A one-time price
+/// (`recurring_interval = None`) buckets separately; a recurring price's
+/// missing interval count normalizes to 1 so a monthly and a `count = 1`
+/// monthly match.
 fn price_dup_key(p: &crate::api::types::StripePrice) -> PriceDupKey {
     let interval = p.recurring_interval.clone();
     let interval_count = interval
@@ -319,8 +323,8 @@ fn price_dup_key(p: &crate::api::types::StripePrice) -> PriceDupKey {
 }
 
 // SPEC-12.31.9: active siblings per duplicate price
-/// BUNYIP-514: for each ACTIVE price that shares its key with another active
-/// price, the ids of its conflicting siblings. Prices not in a duplicate group
+/// For each ACTIVE price that shares its key with another active price,
+/// the ids of its conflicting siblings. Prices not in a duplicate group
 /// are absent from the map. Archived prices never take part.
 fn duplicate_price_siblings<'a>(
     prices: &'a [crate::api::types::StripePrice],
@@ -340,8 +344,8 @@ fn duplicate_price_siblings<'a>(
 }
 
 // SPEC-12.31.9: duplicate warning
-/// BUNYIP-514: the inline warning shown next to a price that shares its currency
-/// and interval with another active price on the same product. Names the
+/// The inline warning shown next to a price that shares its currency and
+/// interval with another active price on the same product. Names the
 /// conflicting sibling ids and states only one should stay active.
 fn duplicate_price_warning(siblings: &[&str]) -> Markup {
     let label = if siblings.len() == 1 {
@@ -367,10 +371,10 @@ pub(super) fn stripe_prices_block(
     prices: Loaded<'_, crate::api::types::StripePrice>,
     products: Loaded<'_, crate::api::types::StripeProduct>,
 ) -> Markup {
-    // BUNYIP-516: an unreadable product list would otherwise leave the dropdown
-    // with nothing in it, which reads as "this account has no products". The
-    // Products block states the cause; the caption below says why the picker is
-    // empty so the form is not silently unusable.
+    // An unreadable product list would otherwise leave the dropdown with
+    // nothing in it, which reads as "this account has no products". The
+    // Products block states the cause; the caption below says why the
+    // picker is empty so the form is not silently unusable.
     let product_list = products.unwrap_or(&[]);
     let name_of = |pid: &str| {
         product_list
@@ -413,8 +417,8 @@ pub(super) fn stripe_prices_block(
                 )),
                 Ok([]) => (empty_state("banknote", "No prices yet. Create one to get started.", None)),
                 Ok(list) => {
-                  // BUNYIP-514: which active prices share a currency+interval key,
-                  // so each such row can warn next to its own Archive control.
+                  // Which active prices share a currency+interval key, so
+                  // each such row can warn next to its own Archive control.
                   @let dup_siblings = duplicate_price_siblings(list);
                   div class="divide-y" {
                     @for pr in list {
@@ -438,21 +442,21 @@ pub(super) fn stripe_prices_block(
                                         }
                                     }
                                 } @else {
-                                    // BUNYIP-513: restore an archived price.
+                                    // Restore an archived price.
                                     form method="post" action=(format!("/admin/stripe/prices/{}/unarchive", pr.id)) data-confirm="Restore this price? It becomes purchasable again." {
                                         button type="submit" class=(button_class("outline", "sm", "")) { "Unarchive" }
                                     }
                                 }
                             }
-                            // BUNYIP-514: this active price shares its currency
-                            // and interval with another active one, so warn right
-                            // here, next to its Archive control.
+                            // This active price shares its currency and
+                            // interval with another active one, so warn
+                            // right here, next to its Archive control.
                             @if let Some(sibs) = dup_siblings.get(pr.id.as_str()) {
                                 (duplicate_price_warning(sibs))
                             }
-                            // BUNYIP-511: change what this plan costs. A replace, not
-                            // an edit (Stripe prices are immutable), so it is offered
-                            // only on an active price.
+                            // Change what this plan costs. A replace, not
+                            // an edit (Stripe prices are immutable), so it
+                            // is offered only on an active price.
                             @if pr.active { (price_replace_details(pr)) }
                         }
                     }
@@ -464,13 +468,15 @@ pub(super) fn stripe_prices_block(
 }
 
 // SPEC-12.32.5: default event set
-/// The tier -> Stripe catalog mapping (BUNYIP-417, moved here from Tier
-/// Settings). Wires each tier to its Stripe price / product IDs. Its own form
-/// (separate from the keys/checkout config) posting to `/admin/stripe/catalog`,
-/// which partial-updates the tier config (blank = keep). `tier == None` renders
-/// a load-error note.
-/// DEV-518: events pre-filled into the create-endpoint form - the set bunyip's
-/// webhook processor actually handles. The admin can edit them before creating.
+/// The tier -> Stripe catalog mapping (moved here from Tier Settings).
+/// Wires each tier to its Stripe price / product IDs. Its own form
+/// (separate from the keys/checkout config) posting to
+/// `/admin/stripe/catalog`, which partial-updates the tier config (blank
+/// = keep). `tier == None` renders a load-error note.
+///
+/// Events pre-filled into the create-endpoint form - the set bunyip's
+/// webhook processor actually handles. The admin can edit them before
+/// creating.
 const RECOMMENDED_WEBHOOK_EVENTS: &[&str] = &[
     "checkout.session.completed",
     "customer.subscription.created",
@@ -481,10 +487,10 @@ const RECOMMENDED_WEBHOOK_EVENTS: &[&str] = &[
 ];
 
 // SPEC-12.32.1: webhook path is under /v1
-/// BUNYIP-510: the webhook URL an admin must register in Stripe.
-/// `webhook::configure` mounts `/webhooks/stripe` INSIDE the `/v1` scope
-/// (`bunyip-api/src/routes/mod.rs`), so the path is `/v1/webhooks/stripe`; a
-/// registration without `/v1` 404s in Stripe and every event is lost.
+/// The webhook URL an admin must register in Stripe. `webhook::configure`
+/// mounts `/webhooks/stripe` INSIDE the `/v1` scope
+/// (`bunyip-api/src/routes/mod.rs`), so the path is `/v1/webhooks/stripe`;
+/// a registration without `/v1` 404s in Stripe and every event is lost.
 pub(super) fn stripe_webhook_url(api_public_origin: &str) -> String {
     format!(
         "{}/v1/webhooks/stripe",
@@ -493,7 +499,7 @@ pub(super) fn stripe_webhook_url(api_public_origin: &str) -> String {
 }
 
 // SPEC-12.32.2: only a public https origin is reachable by Stripe
-/// BUNYIP-510: whether the derived origin is one Stripe can actually reach.
+/// Whether the derived origin is one Stripe can actually reach.
 /// `Config::api_public_origin` falls back to the internal `api_url` when
 /// `BUNYIP_API_PUBLIC_ORIGIN` is unset, which prefills an unreachable Docker
 /// hostname; the caption warns instead of presenting that value as correct.
@@ -510,16 +516,18 @@ pub(super) fn is_public_https_origin(origin: &str) -> bool {
 }
 
 // SPEC-12.27.7: failed create hands its entries back to the form
-/// DEV-518: the Webhook Endpoints block - a create form (endpoint URL + enabled
+/// The Webhook Endpoints block - a create form (endpoint URL + enabled
 /// events, pre-filled with the events bunyip processes) plus the list of
-/// registered endpoints, each with a Delete action. Fills the admin-UI gap the
-/// backend already had (list / create / delete_webhook_endpoint); the a8n-tools
-/// React admin already exposed this.
-/// BUNYIP-510: the URL is prefilled from the deployment's public API origin and
-/// the block states whether processing is live (`has_webhook_secret`).
-/// BUNYIP-516: what a failed create hands back to the form, so fixing the key
-/// and pressing the button again does not mean retyping the URL and the event
-/// list. All-`None` on a normal page load.
+/// registered endpoints, each with a Delete action. Fills the admin-UI gap
+/// the backend already had (list / create / delete_webhook_endpoint); the
+/// a8n-tools React admin already exposed this.
+///
+/// The URL is prefilled from the deployment's public API origin and the
+/// block states whether processing is live (`has_webhook_secret`).
+///
+/// A failed create hands its submitted values back to the form, so fixing
+/// the key and pressing the button again does not mean retyping the URL
+/// and the event list. All-`None` on a normal page load.
 #[derive(Default)]
 pub(super) struct WebhookRetry<'a> {
     /// The user-facing reason the create failed.
@@ -540,8 +548,8 @@ pub(super) fn stripe_webhooks_block(
     retry: &WebhookRetry<'_>,
 ) -> Markup {
     let derived_url = stripe_webhook_url(api_public_origin);
-    // BUNYIP-516: a failed attempt keeps what the admin typed; otherwise the
-    // form falls back to the derived URL and the recommended event set.
+    // A failed attempt keeps what the admin typed; otherwise the form
+    // falls back to the derived URL and the recommended event set.
     let url = retry.url.unwrap_or(&derived_url);
     let default_events = RECOMMENDED_WEBHOOK_EVENTS.join(", ");
     let events = retry.events.unwrap_or(&default_events);
@@ -550,9 +558,9 @@ pub(super) fn stripe_webhooks_block(
         "Webhook endpoints",
         Some("Receives information from Stripe about checkout, subscription, and payment events. bunyip uses it to activate a membership after checkout, keep subscription status and tier in step with the subscription, grant or revoke product entitlements, and send payment receipt and failure emails. Create the endpoint here and bunyip saves its signing secret for you."),
         html! {
-            // BUNYIP-510 / BUNYIP-203: `stripe_webhook` rejects every delivery
-            // until a real signing secret is stored, so say so on the page
-            // rather than only in the api log.
+            // `stripe_webhook` rejects every delivery until a real signing
+            // secret is stored, so say so on the page rather than only in
+            // the api log.
             div class="mb-4" {
                 @if has_webhook_secret {
                     (success_box("Webhook processing is active: a signing secret is saved, so bunyip verifies and processes incoming Stripe events."))
@@ -560,8 +568,8 @@ pub(super) fn stripe_webhooks_block(
                     (error_box("Webhook processing is not active: bunyip rejects every incoming Stripe event until a signing secret is saved. Creating an endpoint below saves one automatically."))
                 }
             }
-            // BUNYIP-516: a failed create is reported here, next to the button
-            // that failed and the values it was given, rather than as a toast
+            // A failed create is reported here, next to the button that
+            // failed and the values it was given, rather than as a toast
             // that has faded by the time the admin looks.
             @if let Some(err) = retry.error {
                 div class="mb-4" {
@@ -615,12 +623,12 @@ pub(super) fn stripe_webhooks_block(
 }
 
 // SPEC-12.33.8: what /pricing is doing and why
-/// BUNYIP-524: what `/pricing` is doing right now, in plain words, next to the
-/// switch that controls it. Published tiers in a success box; every reason it is
-/// not publishing in its own error box, quoting the tier, the price id and (for
-/// the app-tag filter) the fix. Without this the admin has several causes that
-/// all look like a 404. Moved here from the Pricing tiers page (BUNYIP-515) so
-/// the switch and its feedback sit together.
+/// What `/pricing` is doing right now, in plain words, next to the switch
+/// that controls it. Published tiers in a success box; every reason it is
+/// not publishing in its own error box, quoting the tier, the price id and
+/// (for the app-tag filter) the fix. Without this the admin has several
+/// causes that all look like a 404. Moved here from the Pricing tiers page
+/// so the switch and its feedback sit together.
 fn pricing_status_block(status: Result<&crate::api::types::PricingStatus, &str>) -> Markup {
     let s = match status {
         Err(msg) => {
@@ -651,23 +659,25 @@ fn pricing_status_block(status: Result<&crate::api::types::PricingStatus, &str>)
 }
 
 // SPEC-12.33.3, SPEC-12.33.4, SPEC-12.33.5, SPEC-12.33.6, SPEC-12.33.7: catalog section
-/// BUNYIP-517: the tier catalog mapping. The admin picks the Stripe PRICE per
-/// tier; bunyip derives and stores the product it needs for webhook tier
-/// classification from that price on save, so the two can never disagree. Only
-/// price fields are asked for; the derived product is shown read-only.
-/// BUNYIP-524: the publish switch for the public `/pricing` page lives here too,
-/// in the same form, so one Save maps the prices and decides whether the page is
-/// live. `status` is the live diagnosis shown under the switch.
+/// The tier catalog mapping. The admin picks the Stripe PRICE per tier;
+/// bunyip derives and stores the product it needs for webhook tier
+/// classification from that price on save, so the two can never disagree.
+/// Only price fields are asked for; the derived product is shown
+/// read-only.
+///
+/// The publish switch for the public `/pricing` page lives here too, in
+/// the same form, so one Save maps the prices and decides whether the page
+/// is live. `status` is the live diagnosis shown under the switch.
 pub(super) fn stripe_catalog_section(
     tier: Result<&crate::api::types::TierConfigResponse, &ApiError>,
     prices: Option<&[crate::api::types::StripePrice]>,
     status: Result<&crate::api::types::PricingStatus, &str>,
     submitted: Option<&CatalogFormValues>,
 ) -> Markup {
-    // BUNYIP-616: the value each control renders is the submitted one when a
-    // rejected save redisplayed it, else the stored row. A price rides back
-    // verbatim (empty = a submitted "(none)"); a flag is three-state, so only a
-    // field the query actually carries overrides the stored value.
+    // The value each control renders is the submitted one when a rejected
+    // save redisplayed it, else the stored row. A price rides back
+    // verbatim (empty = a submitted "(none)"); a flag is three-state, so
+    // only a field the query actually carries overrides the stored value.
     let eff_price = |sub: Option<&String>, stored: &Option<String>| -> Option<String> {
         match sub {
             Some(v) => {
@@ -741,8 +751,9 @@ pub(super) fn stripe_catalog_section(
                         " no longer matches the mapped price's product. Save to re-derive it."
                     }
                 }
-                // BUNYIP-527: per-tier visibility. Hidden tiers are dropped from
-                // the public page even when mapped, under the global switch above.
+                // Per-tier visibility. Hidden tiers are dropped from the
+                // public page even when mapped, under the global switch
+                // above.
                 div class="flex items-center gap-2 pt-1 text-sm font-medium" {
                     (toggle_switch_field(visible_name, visible_name, visible, "Show this tier on the pricing page"))
                     label for=(visible_name) class="text-sm font-medium" { "Show this tier on the pricing page" }
@@ -761,7 +772,7 @@ pub(super) fn stripe_catalog_section(
             @match tier {
                 Err(e) => (error_box_detailed("Could not load the tier catalog mapping.", Some(&e.user_message()), e.request_id.as_deref())),
                 Ok(t) => {
-                    // BUNYIP-616: resolve each control's value once, submitted over stored.
+                    // Resolve each control's value once, submitted over stored.
                     @let free_price = eff_price(submitted.and_then(|s| s.free_price_id.as_ref()), &t.free_price_id);
                     @let early_adopter_price = eff_price(submitted.and_then(|s| s.early_adopter_price_id.as_ref()), &t.early_adopter_price_id);
                     @let standard_price = eff_price(submitted.and_then(|s| s.standard_price_id.as_ref()), &t.standard_price_id);
@@ -770,10 +781,11 @@ pub(super) fn stripe_catalog_section(
                     @let early_adopter_visible = eff_flag(submitted.and_then(|s| s.early_adopter_visible.as_ref()), t.early_adopter_visible);
                     @let standard_visible = eff_flag(submitted.and_then(|s| s.standard_visible.as_ref()), t.standard_visible);
                     form method="post" action="/admin/tier-settings/catalog" class="space-y-6" {
-                        // BUNYIP-524: the publish switch sits with the price mapping
-                        // it depends on. Ticking it advertises these prices; the
-                        // status line says whether /pricing actually publishes and,
-                        // if not, which tier's price is the reason.
+                        // The publish switch sits with the price mapping
+                        // it depends on. Ticking it advertises these prices;
+                        // the status line says whether /pricing actually
+                        // publishes and, if not, which tier's price is the
+                        // reason.
                         (admin_block(
                             "Public pricing page",
                             Some("Off by default. While this is off (or no tier resolves to a usable Stripe price) /pricing returns 404 and every link to it stays hidden."),
@@ -807,8 +819,8 @@ pub(super) fn stripe_catalog_section(
 }
 
 // SPEC-12.27.5, SPEC-12.27.7: stripe page query
-/// BUNYIP-516: the query a failed webhook create redirects back with, so the
-/// Webhook endpoints block can restate the failure and redisplay the submitted
+/// The query a failed webhook create redirects back with, so the Webhook
+/// endpoints block can restate the failure and redisplay the submitted
 /// values. Every field is optional; a plain page load leaves them empty.
 #[derive(Debug, Default, Deserialize)]
 pub struct StripePageQuery {
@@ -820,8 +832,8 @@ pub struct StripePageQuery {
     pub webhook_events: String,
     #[serde(default)]
     pub webhook_ref: String,
-    /// BUNYIP-532: `check=permissions` runs the key permission self-test and
-    /// renders its results. Absent on a plain page load, so the probe reads only
+    /// `check=permissions` runs the key permission self-test and renders
+    /// its results. Absent on a plain page load, so the probe reads only
     /// happen when the admin clicks Test.
     #[serde(default)]
     pub check: String,
@@ -834,11 +846,11 @@ fn present(s: &str) -> Option<&str> {
 }
 
 // SPEC-12.33.4: submitted catalog values over the stored row
-/// BUNYIP-616: the catalog form's submitted values, carried on the `toast_err`
-/// redirect after a rejected save so the re-rendered form shows what the admin
-/// submitted rather than the stored `tier_config` row (BUNYIP-609 made that
-/// discard easy to hit: a tier ticked visible with no price is now refused, and
-/// the redirect used to drop every selection back to the stored values).
+/// The catalog form's submitted values, carried on the `toast_err`
+/// redirect after a rejected save so the re-rendered form shows what the
+/// admin submitted rather than the stored `tier_config` row. (The server-
+/// side "visible without a price" refusal made that discard easy to hit:
+/// the redirect used to drop every selection back to the stored values.)
 ///
 /// Every field is optional and a field ABSENT from the query keeps the stored
 /// value, so a plain page load (no query parameters) renders entirely from the
@@ -866,11 +878,11 @@ pub struct CatalogFormValues {
 }
 
 // SPEC-12.33.2: submitted values ride the failure redirect
-/// BUNYIP-616: the submitted catalog values as query parameters for the
-/// `toast_err` redirect. Prices go back verbatim (an empty one is a real
-/// "(none)" selection); the four checkbox flags go back as `"0"` / `"1"` so an
-/// unticked box is carried as a submitted value the page redisplays, not an
-/// absence it would fill from the stored row.
+/// The submitted catalog values as query parameters for the `toast_err`
+/// redirect. Prices go back verbatim (an empty one is a real "(none)"
+/// selection); the four checkbox flags go back as `"0"` / `"1"` so an
+/// unticked box is carried as a submitted value the page redisplays, not
+/// an absence it would fill from the stored row.
 pub(super) fn catalog_form_query(f: &StripeCatalogForm) -> String {
     let flag = |o: &Option<String>| if o.is_some() { "1" } else { "0" };
     format!(
@@ -887,9 +899,9 @@ pub(super) fn catalog_form_query(f: &StripeCatalogForm) -> String {
 }
 
 // SPEC-12.29.4: permission status badge
-/// BUNYIP-532: the status pill for one probed permission. Colour and wording are
-/// bunyip's, keyed off the machine `status` string so an unrecognised value reads
-/// as a neutral "Unknown" rather than a panic.
+/// The status pill for one probed permission. Colour and wording are
+/// bunyip's, keyed off the machine `status` string so an unrecognised
+/// value reads as a neutral "Unknown" rather than a panic.
 fn permission_status_badge(status: &str) -> Markup {
     match status {
         "granted" => badge("success", "Granted"),
