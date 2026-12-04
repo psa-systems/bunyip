@@ -1480,7 +1480,7 @@ impl OidcProvider {
     // SPEC-5.33.2: never revives a revoked row
     /// Grant entitlement for a user to a client (used during JIT provisioning or admin grant).
     ///
-    /// BUNYIP-261: refuse to revive a revoked row. The previous
+    /// Refuse to revive a revoked row. The previous
     /// implementation cleared `revoked_at` via `ON CONFLICT DO UPDATE`,
     /// so the JIT baseline path at the next /authorize silently
     /// re-granted any entitlement an admin had explicitly revoked. Skip
@@ -1513,7 +1513,7 @@ impl OidcProvider {
     }
 
     // SPEC-5.33.4
-    /// BUNYIP-140: load the granted_scopes set for an (user, client) pair.
+    /// Load the granted_scopes set for an (user, client) pair.
     /// Returns an empty Vec if no row exists yet OR the row is revoked. The
     /// authorize handler computes `requested - granted` and renders the
     /// consent screen when that delta is non-empty.
@@ -1541,12 +1541,12 @@ impl OidcProvider {
     }
 
     // SPEC-5.33.3: never revives a revoked row
-    /// BUNYIP-140: persist the consent grant. If the row exists, the new
+    /// Persist the consent grant. If the row exists, the new
     /// scopes are unioned into the existing `granted_scopes` set; if not,
     /// a new row is inserted with the supplied scopes. Idempotent for any
     /// (user, client) pair.
     ///
-    /// BUNYIP-261: refuse to revive a revoked row. The previous
+    /// Refuse to revive a revoked row. The previous
     /// implementation cleared `revoked_at` via `ON CONFLICT DO UPDATE`,
     /// so an attacker who got the user to click "Allow" on a consent
     /// screen would silently undo an admin-driven revocation. Keep the
@@ -1608,7 +1608,7 @@ impl OidcProvider {
         let abs_exp = now + Duration::seconds(client.refresh_token_ttl_seconds as i64);
         let ip_str: Option<String> = ip.map(|a| a.to_string());
 
-        // Runtime query (BUNYIP-63 added selected_tenant_id; keep this
+        // Runtime query (`selected_tenant_id` landed later; keep this
         // off the workspace `.sqlx/` regen path).
         let token_id: Uuid = sqlx::query_scalar(
             r#"
