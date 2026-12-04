@@ -16,7 +16,7 @@ def main [scripts_dir: string = "scripts"] {
 
     for file in (^git ls-files $scripts_dir | lines) {
         if ($file | path parse | get extension) == "sh" {
-            print --stderr $"error: ($file): scripts/ is Nushell-only \; write a .nu script with a '#!/usr/bin/env nu' shebang."
+            print --stderr $"error: ($file): scripts/ is Nushell-only; write a .nu script with a '#!/usr/bin/env nu' shebang."
             $failed = 1
             continue
         }
@@ -24,7 +24,7 @@ def main [scripts_dir: string = "scripts"] {
         let lines = (try { open --raw $file | decode utf-8 | lines } catch { [] })
         let shebang = (if ($lines | is-empty) { "" } else { $lines | first })
         if ($shebang =~ '^#!.*\b(sh|bash|dash|zsh|ksh)\b') {
-            print --stderr $"error: ($file):1: '($shebang)' - scripts/ is Nushell-only \; use '#!/usr/bin/env nu'."
+            print --stderr $"error: ($file):1: '($shebang)' - scripts/ is Nushell-only; use '#!/usr/bin/env nu'."
             $failed = 1
         }
     }

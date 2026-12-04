@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Runner-label gate (,, #CLAUDE-203, #GOV-43, #DEV-769).
+# Runner-label gate (#CLAUDE-203, #GOV-43, #DEV-769).
 #
 # The principle: the runner image provides the job's runtime dependencies, and a
 # job requests the label of an image that has them. Installing them in a workflow
@@ -78,7 +78,7 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         | drop-comments
     )
     for hit in $toolchain_hits {
-        print --stderr $"error: ($hit.file):($hit.line):($hit.text): installs a C toolchain / OpenSSL headers at run time; request RUNS_ON_OPENSUSE_HEAVY instead \"
+        print --stderr $"error: ($hit.file):($hit.line):($hit.text): installs a C toolchain / OpenSSL headers at run time; request RUNS_ON_OPENSUSE_HEAVY instead"
         $status = 1
     }
 
@@ -91,7 +91,7 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         | drop-comments
     )
     for hit in $browser_hits {
-        print --stderr $"error: ($hit.file):($hit.line):($hit.text): installs the Playwright browser system libraries at run time; request RUNS_ON_OPENSUSE_HEAVY instead, its image pre-bakes them \"
+        print --stderr $"error: ($hit.file):($hit.line):($hit.text): installs the Playwright browser system libraries at run time; request RUNS_ON_OPENSUSE_HEAVY instead, its image pre-bakes them"
         $status = 1
     }
 
@@ -106,7 +106,7 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         )
         let prev = (if ($above | is-empty) { "" } else { $above | first })
         if not ($prev | str trim | str starts-with "#") {
-            print --stderr $"error: ($hit.file):($hit.line): 'runs-on' has no comment above it stating why this runner label is correct \"
+            print --stderr $"error: ($hit.file):($hit.line): 'runs-on' has no comment above it stating why this runner label is correct"
             $status = 1
         }
     }

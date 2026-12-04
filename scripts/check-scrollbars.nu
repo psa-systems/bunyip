@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Scrollbar contract gate (, superseding 's always-visible rule): thumb-only
+# Scrollbar contract gate (superseding the earlier always-visible rule): thumb-only
 # webkit bars in a 14px zone, `scrollbar-*` in the Firefox block only, and the app.js idle hold.
 #
 # Usage:

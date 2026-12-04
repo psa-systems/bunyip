@@ -166,7 +166,7 @@ check-no-bash:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate the auto-hiding scrollbar contract in the authored and built CSS plus the
-# app.js idle hold (, superseding 's always-visible rule).
+# app.js idle hold (superseding the earlier always-visible rule).
 [group: 'checks']
 check-scrollbars:
     ./scripts/check-scrollbars.nu --self-test
@@ -233,7 +233,7 @@ check-theme-colors:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that ENV_INVENTORY, SYSTEM_LEVEL_ENV_KEYS and GovernedSecret::ALL each
 # name the same set of variables as their table in docs/configuration.md
-# (, absorbing 's system-level-only check-system-level-keys.nu).
+# (absorbing the system-level-only check-system-level-keys.nu).
 [group: 'checks']
 check-doc-surface:
     ./scripts/check-doc-surface.nu --self-test

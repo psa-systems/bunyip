@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Compose env-parity gate (, extended by).
+# Compose env-parity gate (extended by).
 #
 # `crates/bunyip-domain/src/config.rs` falls back to CORS_ORIGIN's first entry
 # when APP_URL / BUNYIP_WEB_ORIGIN are unset - a reasonable default for a

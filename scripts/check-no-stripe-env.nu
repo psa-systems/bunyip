@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Stripe-config-env gate (, amended by).
+# Stripe-config-env gate (amended by).
 #
 # Stripe configuration (app tag, checkout URLs, $0 price id) lives ONLY in the
 # `stripe_config` / `tier_config` DB rows, edited on the admin Stripe and
@@ -82,7 +82,7 @@ def main [] {
             # the two governed Stripe secrets, which
             # SECRETS_STORAGE=environment reads through {NAME}_FILE.
             if ($hit.text in $GOVERNED) { continue }
-            print --stderr $"error: ($file):($hit.line): '($hit.text)' - Stripe config is DB-only \; at-rest key material is APP_ENCRYPTION_KEY \; only STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are governed secrets \."
+            print --stderr $"error: ($file):($hit.line): '($hit.text)' - Stripe config is DB-only; at-rest key material is APP_ENCRYPTION_KEY; only STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are governed secrets."
             $failed = 1
         }
     }

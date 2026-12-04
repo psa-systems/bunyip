@@ -152,7 +152,7 @@ async function probeHub(url, { soft = false } = {}) {
 await probe(healthUrl);
 // Hub /healthz: hard + body-validating, except the prod apex stays soft until
 // psa.systems serves it OR the caller sets E2E_HUB_SOFT=true
-// (: set by e2e-pr.yml so a broken staging deploy does not deadlock
+// (set by e2e-pr.yml so a broken staging deploy does not deadlock
 // outage-fix PRs). See probeHub docstring for the full contract.
 const hubSoft = hubIsProdApex || process.env.E2E_HUB_SOFT === 'true';
 await probeHub(hubHealthzUrl, { soft: hubSoft });

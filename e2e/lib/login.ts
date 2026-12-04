@@ -342,7 +342,7 @@ async function fillTotpStep(page: Page): Promise<void> {
 
 // Browser-driven logout: submits the profile menu's POST /logout form, which
 // clears the access_token / refresh_token / bunyip_2fa cookies and redirects.
-// Logout is a POST (, CSRF under SameSite=Lax), so this opens the
+// Logout is a POST (CSRF under SameSite=Lax), so this opens the
 // profile menu and clicks "Log out" rather than navigating directly. The button
 // is looked up inside that menu and by its exact name: a page-wide
 // substring match also finds the dashboard's "Log out all other devices", which

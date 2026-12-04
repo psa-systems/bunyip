@@ -220,7 +220,7 @@ def self-test []: nothing -> nothing {
 
     let cases = [
         [name, body, expect_ok];
-        ["a resolving link and anchor", "- [Rule one](docs/invariants/t.md#rule-one-bunyip-1): do it.\n", true]
+        ["a resolving link and anchor", "- [Rule one](docs/invariants/t.md#rule-one): do it.\n", true]
         ["a missing file", "- [x](docs/invariants/nope.md#a): x.\n", false]
         ["a missing anchor", "- [x](docs/invariants/t.md#rule-two): x.\n", false]
         ["a long line", $"(1..401 | each { 'a' } | str join)\n", false]

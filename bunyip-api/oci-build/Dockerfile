@@ -88,7 +88,7 @@ RUN --mount=type=secret,id=dunite_token \
 # Build metadata (passed from CI; build.rs reads these env vars instead of git).
 # MUST stay BELOW the cook: a RUN's buildkit cache key includes its exec env, and
 # CI passes a fresh BUILD_DATE every build, so an ENV above the cook made that
-# layer uncacheable on all 20 runs measured (, governance CI.md
+# layer uncacheable on all 20 runs measured (governance CI.md
 # "Version stamping"). scripts/check-build-cache-keys.nu gates the ordering.
 # SPEC-14.32.6: must stay below the cook
 ARG GIT_COMMIT=unknown

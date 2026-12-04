@@ -96,7 +96,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     # HEAVY: native cargo fmt + clippy on the host; the dev image carries the
     # C toolchain crate build scripts need, and classify-diff may deepen the
-    # shallow checkout (, DEV-769).
+    # shallow checkout (DEV-769).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -182,8 +182,7 @@ jobs:
     # dependency-scan); the heavy leg lands when the change is about to ship.
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
     # HEAVY: native cargo build/test plus a docker build; the dev image carries
-    # the C toolchain and OpenSSL headers crate build scripts need (,
-    # DEV-769).
+    # the C toolchain and OpenSSL headers crate build scripts need (# DEV-769).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -386,7 +385,7 @@ jobs:
       # SPEC-3.5.4
       - name: Check runner labels
         # Keep the native cargo job on the HEAVY (dev image) label, every label
-        # annotated, and no run-time toolchain install (, DEV-769).
+        # annotated, and no run-time toolchain install (DEV-769).
         run: ./scripts/check-runner-labels.nu
 
       - name: Check security invariants
@@ -466,7 +465,7 @@ jobs:
       - name: Check user-facing copy stays on one glyph and one voice
         # No three-dot ellipsis, no emoticon and no internal issue key in any
         # string literal under bunyip-web/src: the ellipsis is the
-        # single-character glyph everywhere (, closed for copy in
+        # single-character glyph everywhere (closed for copy in
         # ), the empty states are terse noun phrases, and a tracker id
         # stays in the code and its comments rather than on screen.
         # --self-test first, so a gate that stopped detecting anything fails the
@@ -540,8 +539,7 @@ jobs:
         # and SYSTEM_LEVEL_ENV_KEYS (crates/bunyip-domain/src/sys_config.rs) are
         # hand-written copies of docs/configuration.md's tables, and nothing
         # compared them: five consecutive doc-drift audits found the doc's
-        # "machine-generated" claim unchanged while the gap widened (,
-        # absorbing 's system-level-only check). --self-test first, so
+        # "machine-generated" claim unchanged while the gap widened (# absorbing a system-level-only check). --self-test first, so
         # a gate that stopped detecting anything fails the build instead of
         # passing vacuously.
         run: |
