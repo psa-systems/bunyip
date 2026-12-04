@@ -13,7 +13,7 @@ use uuid::Uuid;
 // SPEC-7.2.5: shared vocabulary so string values cannot drift.
 pub use dunite_user_core::{MembershipStatus, UserRole};
 
-// BUNYIP-488: dunite still names the enum `SubscriptionTier`; DUNITE-7 renames it.
+// dunite still names the enum `SubscriptionTier`; a cross-repo rename is pending.
 // Bridge here so bunyip reads `MembershipTier` now, and delete this alias when the
 // dunite `rev` is bumped.
 pub use dunite_user_core::SubscriptionTier as MembershipTier;
@@ -40,11 +40,11 @@ pub struct User {
     pub updated_at: DateTime<Utc>,
     pub two_factor_enabled: bool,
     pub last_login_at: Option<DateTime<Utc>>,
-    /// BUNYIP-366: ISO 3166-1 alpha-2 country of the user's last geolocatable
+    /// ISO 3166-1 alpha-2 country of the user's last geolocatable
     /// login, or `None` until the first one. Compared against the current login's
     /// country to detect a significant location change.
     pub last_login_country: Option<String>,
-    /// BUNYIP-366: per-user opt-out for the new-login-location email alert
+    /// Per-user opt-out for the new-login-location email alert
     /// (default TRUE).
     pub login_location_alerts: bool,
     pub deleted_at: Option<DateTime<Utc>>,
@@ -57,30 +57,30 @@ pub struct User {
     pub lifetime_member: bool,
     /// Set when an admin manually granted lifetime membership
     pub membership_override_by: Option<Uuid>,
-    /// BUNYIP-139: optional given name. Nullable in the DB (legacy rows have no
-    /// source). Flowed as the OIDC `given_name` claim under the `profile` scope
-    /// by BUNYIP-140.
+    /// Optional given name. Nullable in the DB (legacy rows have no source).
+    /// Flowed as the OIDC `given_name` claim under the `profile` scope by the
+    /// consent plumbing.
     pub first_name: Option<String>,
-    /// BUNYIP-139: optional family name. Flowed as `family_name` under the
-    /// `profile` scope by BUNYIP-140.
+    /// Optional family name. Flowed as `family_name` under the `profile`
+    /// scope by the consent plumbing.
     pub last_name: Option<String>,
-    /// BUNYIP-139: optional phone number. Flowed as `phone_number` under the
-    /// `phone` scope by BUNYIP-140. No format normalization at the DB layer;
+    /// Optional phone number. Flowed as `phone_number` under the `phone`
+    /// scope by the consent plumbing. No format normalization at the DB layer;
     /// the Settings form trims whitespace but otherwise stores verbatim.
     pub phone: Option<String>,
-    /// BUNYIP-209: TRUE once the user has been issued a Stripe Checkout session
+    /// TRUE once the user has been issued a Stripe Checkout session
     /// that carried the signup free trial (flipped by the
     /// `checkout.session.completed` webhook). Trial-eligibility is `!has_used_trial`,
     /// so a returning user never re-triggers the trial.
     pub has_used_trial: bool,
-    /// BUNYIP-408: timestamp of the user's most recent avatar upload, or `None`
+    /// Timestamp of the user's most recent avatar upload, or `None`
     /// when no avatar is set. The bytes live in the separate `user_avatars`
     /// table; this column is the cheap "an avatar exists" marker (so the hot
     /// user-fetch path never loads the BYTEA) and doubles as a cache-busting
     /// version for the avatar `<img>` URL. Set/cleared in the same transaction
     /// that writes/deletes the `user_avatars` row.
     pub avatar_updated_at: Option<DateTime<Utc>>,
-    /// BUNYIP-413: the "first setup account" flag. Set on the bootstrap admin
+    /// The "first setup account" flag. Set on the bootstrap admin
     /// when it is promoted (and backfilled onto the earliest-created admin by
     /// the migration). Gates the rate-limit and IP-ban management surfaces,
     /// which can lock the platform out for everybody.
@@ -122,7 +122,7 @@ impl User {
 
     // SPEC-7.2.149: one trial per user.
     /// Whether a new checkout should carry the one-time signup free trial
-    /// (BUNYIP-209 / BUNYIP-225). Eligible only until the trial has been used:
+    /// (first-signup trial gate). Eligible only until the trial has been used:
     /// a returning member who cancels and resubscribes has `has_used_trial =
     /// true`, so they bill immediately with no second free trial.
     pub fn trial_eligible(&self) -> bool {
@@ -149,7 +149,7 @@ impl User {
                 return true;
             }
         }
-        // BUNYIP-719: `grace_period` grants access only while the stored
+        // `grace_period` grants access only while the stored
         // deadline is still in the future. A `grace_period` row with no
         // stored deadline is treated as expired: every write of that status
         // sets the end date in the same transaction.
@@ -163,7 +163,7 @@ impl User {
 }
 
 // SPEC-7.2.151: lowercase only, matching the LOWER() lookups.
-/// Normalize an email address for storage (BUNYIP-325).
+/// Normalize an email address for storage.
 ///
 /// The address stored on the user row must never diverge in case from the
 /// address a lookup or an outbound verification / welcome mail resolves to. A
@@ -209,21 +209,21 @@ pub struct UserResponse {
     pub membership_tier: String,
     pub trial_ends_at: Option<DateTime<Utc>>,
     pub lifetime_member: bool,
-    /// BUNYIP-139: see [`User::first_name`].
+    /// See [`User::first_name`].
     pub first_name: Option<String>,
-    /// BUNYIP-139: see [`User::last_name`].
+    /// See [`User::last_name`].
     pub last_name: Option<String>,
-    /// BUNYIP-139: see [`User::phone`].
+    /// See [`User::phone`].
     pub phone: Option<String>,
-    /// BUNYIP-408: see [`User::avatar_updated_at`]. Surfaced so bunyip-web can
+    /// See [`User::avatar_updated_at`]. Surfaced so bunyip-web can
     /// decide whether to render the avatar `<img>` (and with what cache-busting
     /// version) or fall back to initials.
     pub avatar_updated_at: Option<DateTime<Utc>>,
-    /// BUNYIP-410 overhaul: whether this account is soft-deleted (suspended).
+    /// Whether this account is soft-deleted (suspended).
     /// Lets the admin users list distinguish suspended rows on the combined
     /// "All" view, where active and suspended users are interleaved.
     pub suspended: bool,
-    /// BUNYIP-413: see [`User::is_super_admin`]. Surfaced so bunyip-web can
+    /// See [`User::is_super_admin`]. Surfaced so bunyip-web can
     /// render (or hide) the super-admin-only rate-limit / IP-ban controls.
     pub is_super_admin: bool,
 }
@@ -261,7 +261,7 @@ mod tests {
     use super::*;
     use chrono::Utc;
 
-    /// BUNYIP-325: every email is stored lowercased so a mixed-case signup
+    /// Every email is stored lowercased so a mixed-case signup
     /// cannot diverge from case-insensitive lookups and its verification mail.
     #[test]
     fn normalize_email_lowercases_mixed_case() {
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn returning_member_is_not_eligible_for_a_second_trial() {
-        // BUNYIP-291 AC5 (regression on BUNYIP-225): a first-timer gets the
+        // A first-timer gets the
         // signup trial; once has_used_trial is set (a prior trial checkout
         // completed), resubscribing after a cancel grants no new free trial.
         let mut u = test_user();
