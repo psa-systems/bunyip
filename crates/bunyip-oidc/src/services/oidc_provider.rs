@@ -1000,14 +1000,14 @@ impl OidcProvider {
             .map_err(|e| AppError::internal(format!("Failed to set isolation level: {e}")))?;
 
         // Load the old token with a row-level lock. Runtime query so
-        // the BUNYIP-63 `selected_tenant_id` column addition does not
-        // force a `.sqlx/` cache regen. `RefreshTokenRow` is an ad-hoc
-        // struct local to this rotation; mapped via FromRow below.
-        // BUNYIP-262: JOIN the family to read the persisted `auth_time`.
-        // BUNYIP-257: also read `acr` / `amr` from the same family row.
-        // BUNYIP-636 PR 2: JOIN `op_sessions` so a rotation refuses (below)
-        // when the OP session is dead by any of its three arms - revoked,
-        // past absolute deadline, past idle deadline - and the same row is
+        // the `selected_tenant_id` column addition does not force a
+        // `.sqlx/` cache regen. `RefreshTokenRow` is an ad-hoc struct
+        // local to this rotation; mapped via FromRow below.
+        // JOIN the family to read the persisted `auth_time`, `acr` and
+        // `amr` from the family row.
+        // Also JOIN `op_sessions` so a rotation refuses (below) when the
+        // OP session is dead by any of its three arms - revoked, past
+        // absolute deadline, past idle deadline - and the same row is
         // locked with `FOR UPDATE OF rt, ops` so the successful path's slide
         // of `last_active_at` / `idle_expires_at` cannot race a concurrent
         // rotation on another family under the same session.
@@ -1046,12 +1046,12 @@ impl OidcProvider {
             .execute(&mut *tx)
             .await
             {
-                // BUNYIP-1043: a reuse-detection family revocation failure
-                // used to be swallowed by `.ok()`, so a replayed token left
-                // the family live with only `invalid_grant` as the trace.
-                // Warn with the family id; the primary invalid_grant
-                // return stays, matching the "don't mask the primary error"
-                // intent of the original code.
+                // A reuse-detection family revocation failure used to be
+                // swallowed by `.ok()`, so a replayed token left the family
+                // live with only `invalid_grant` as the trace. Warn with the
+                // family id; the primary invalid_grant return stays, matching
+                // the "don't mask the primary error" intent of the original
+                // code.
                 tracing::warn!(
                     family_id = %old.family_id,
                     error = %e,
@@ -1066,12 +1066,11 @@ impl OidcProvider {
                 );
             }
 
-            // BUNYIP-88: emit a Critical audit-log row for the replay so
-            // the security event is queryable through /admin/audit-logs
-            // instead of only living in stdout. Best-effort: if the
-            // insert fails we still return the InvalidGrant to the
-            // caller; a tracing::warn! gives ops a single line to
-            // correlate against.
+            // Emit a Critical audit-log row for the replay so the security
+            // event is queryable through /admin/audit-logs instead of only
+            // living in stdout. Best-effort: if the insert fails we still
+            // return the InvalidGrant to the caller; a tracing::warn! gives
+            // ops a single line to correlate against.
             // Set actor_id directly so /admin/audit-logs?actor_id=... can
             // surface the affected user; do not look up the email + role
             // (an extra DB hit in a security-event hot path), the metadata
@@ -1129,21 +1128,21 @@ impl OidcProvider {
             return Err(AppError::OidcInvalidGrant("token family revoked".into()));
         }
 
-        // BUNYIP-636 PR 2: refuse the rotation when the OP session is dead
-        // by any of the three arms `OpSession::is_alive` covers. Reads the
-        // deadlines the JOINed op_sessions row carried in through the
+        // Refuse the rotation when the OP session is dead by any of the
+        // three arms `OpSession::is_alive` covers. Reads the deadlines the
+        // JOINed op_sessions row carried in through the
         // `SELECT ... FOR UPDATE OF rt, ops` above, so the check runs on
         // the same instant as the slide below and cannot race a concurrent
-        // revoke. The `invalid_grant` here is what BUNYIP-636 promises: an
-        // OP session that has expired stops every RP renewal for that user
-        // rather than only refusing the hub. `check_op_session_alive` is a
-        // pure function of the four inputs so the three refusal arms are
-        // unit-testable without a live database.
-        // DUNITE-26: the kernel's `check_op_session_alive` returns a
-        // classified `OpSessionError` (revoked / absolute-expired /
-        // idle-expired). Collapse all three to one `invalid_grant` on the
-        // wire so the client cannot distinguish them; the variant stays
-        // in the operator-facing log line via `e.to_string()`.
+        // revoke. The `invalid_grant` here is the whole point of the
+        // single-session gate: an OP session that has expired stops every
+        // RP renewal for that user rather than only refusing the hub.
+        // `check_op_session_alive` is a pure function of the four inputs
+        // so the three refusal arms are unit-testable without a live
+        // database. The kernel's helper returns a classified
+        // `OpSessionError` (revoked / absolute-expired / idle-expired).
+        // Collapse all three to one `invalid_grant` on the wire so the
+        // client cannot distinguish them; the variant stays in the
+        // operator-facing log line via `e.to_string()`.
         check_op_session_alive(
             old.op_session_revoked_at,
             old.op_session_expires_at,
