@@ -1,4 +1,4 @@
-//! BUNYIP-672: organizations + teams + team members, flag-gated on `orgs_enabled`.
+//! Organizations + teams + team members, flag-gated on `orgs_enabled`.
 //!
 //! Needs a migrated PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or the
 //! `RLS_TEST_DATABASE_URL` fallback). Skips when neither is set.
@@ -52,7 +52,7 @@ fn is_conflict(err: &AppError) -> bool {
 }
 
 /// Flag off, every service method returns `NotFound("Organizations feature is
-/// disabled")` so the HTTP surface serves a 404 (BUNYIP-493 pattern).
+/// disabled")` so the HTTP surface serves a 404 (feature-flag pattern).
 #[actix_rt::test]
 async fn flag_off_hides_every_service_method() {
     let Some(pool) = test_pool().await else {
