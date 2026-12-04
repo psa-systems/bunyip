@@ -1,4 +1,4 @@
-//! The feature-toggle registry (BUNYIP-840): one [`Feature`] variant per switch,
+//! The feature-toggle registry: one [`Feature`] variant per switch,
 //! one `feature_toggles` row per stored state. See `docs/feature-toggles.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -8,17 +8,16 @@ use std::sync::{Arc, Mutex, RwLock};
 /// One admin-managed feature switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Feature {
-    /// Pricing surface (BUNYIP-841). The registry entry is the public
-    /// read surface; the DB column `tier_config.pricing_enabled` is the
-    /// current writer and still drives `GET /v1/pricing`'s 200-unpublished
-    /// branch. A follow-up migration (per the ticket's second AC) will
-    /// move the state here and drop the column.
+    /// Pricing surface. The registry entry is the public read surface; the
+    /// DB column `tier_config.pricing_enabled` is the current writer and
+    /// still drives `GET /v1/pricing`'s 200-unpublished branch. A follow-up
+    /// migration moves the state here and drops the column.
     Pricing,
-    /// Tenant hostnames (BUNYIP-591). Gates nothing yet; the routing writer lands with BUNYIP-679.
+    /// Tenant hostnames. Gates nothing yet; a follow-up adds the routing writer.
     TenantHostnames,
-    /// Application URL health worker (BUNYIP-1089). When off the worker is a
-    /// no-op; the migration and the admin "Last check" column are present either
-    /// way. Flip on to start probing; flip off during an incident to stop writes.
+    /// Application URL health worker. When off the worker is a no-op; the
+    /// migration and the admin "Last check" column are present either way.
+    /// Flip on to start probing; flip off during an incident to stop writes.
     UrlHealth,
 }
 
@@ -65,16 +64,6 @@ impl Feature {
             Feature::UrlHealth => {
                 "Periodic URL health probes of every hosted application entry. The worker writes one history row per probe and never fetches a private, loopback or link-local address. Off keeps the admin Last-check column empty."
             }
-        }
-    }
-
-    // SPEC-7.1.127: code and logs only
-    /// The owning issue, for code and logs only (never user-facing copy).
-    pub const fn issue(self) -> &'static str {
-        match self {
-            Feature::Pricing => "BUNYIP-841",
-            Feature::TenantHostnames => "BUNYIP-591",
-            Feature::UrlHealth => "BUNYIP-1089",
         }
     }
 
@@ -162,7 +151,6 @@ mod tests {
             );
             assert_eq!(Feature::from_key(key), Some(*feature));
             assert!(!feature.label().is_empty() && !feature.help().is_empty());
-            assert!(feature.issue().starts_with("BUNYIP-"));
         }
     }
 
