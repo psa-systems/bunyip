@@ -864,7 +864,7 @@ impl OidcProvider {
     /// `at_hash` is computed from the bound access token.
     /// `selected_tenant_id` is mirrored from the matching at+jwt so an
     /// SPA reading only the id_token can display tenant context
-    /// without an extra round-trip (BUNYIP-63).
+    /// without an extra round-trip.
     #[allow(clippy::too_many_arguments)]
     pub fn mint_id_token(
         &self,
@@ -908,16 +908,16 @@ impl OidcProvider {
 
     // SPEC-5.20.4
     /// Issue the first refresh token in a new family (called after code exchange).
-    /// BUNYIP-63: `selected_tenant_id` is carried on every row in the family
+    /// `selected_tenant_id` is carried on every row in the family
     /// so the rotated at+jwt always emits the original tenant claim.
     ///
-    /// BUNYIP-262: `auth_time` is persisted on the family row and read by
+    /// `auth_time` is persisted on the family row and read by
     /// every subsequent rotation so the rotated at+jwt carries the
     /// authentication time of the ORIGINAL login, not the time of the
     /// last refresh. This matches OIDC Core §2 and lets RPs do honest
     /// step-up auth on `auth_time` deltas.
     ///
-    /// BUNYIP-257: `acr` and `amr` are persisted on the family row so
+    /// `acr` and `amr` are persisted on the family row so
     /// every rotation carries the ORIGINAL login's authentication
     /// method-reference set forward instead of the hardcoded `pwd`
     /// default. Without this the rotated at+jwt lies about MFA / OTP
@@ -936,9 +936,9 @@ impl OidcProvider {
         user_agent: Option<&str>,
         selected_tenant_id: Option<Uuid>,
     ) -> Result<(String, Uuid), AppError> {
-        // Create the family. Runtime query so the BUNYIP-262 `auth_time`
-        // and BUNYIP-257 `acr` / `amr` column additions do not force a
-        // `.sqlx/` offline-cache regeneration.
+        // Create the family. Runtime query so the `auth_time` and
+        // `acr` / `amr` column additions do not force a `.sqlx/`
+        // offline-cache regeneration.
         let family_id: Uuid = sqlx::query_scalar(
             r#"
             INSERT INTO refresh_token_families (client_id, user_id, op_session_id, auth_time, acr, amr)
