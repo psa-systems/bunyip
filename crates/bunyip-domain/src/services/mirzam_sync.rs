@@ -1,4 +1,4 @@
-//! Keeping account holders on Mirzam's two lists (BUNYIP-998).
+//! Keeping account holders on Mirzam's two lists.
 //!
 //! When the Mirzam integration is switched on and fully configured (address,
 //! both list slugs, API token), bunyip mirrors three account events onto the
@@ -221,7 +221,7 @@ impl MirzamClient {
             }
         };
         let status = response.status().as_u16();
-        // BUNYIP-1048: a body-read failure used to degrade to an empty string
+        // A body-read failure used to degrade to an empty string
         // with no log, so the caller's 409 classifier and failure-detail
         // formatter would see nothing. Log the read failure at warn so the
         // empty-body fallback is attributable; the empty body itself is
