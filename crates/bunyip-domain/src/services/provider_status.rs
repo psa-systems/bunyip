@@ -1,7 +1,7 @@
-//! BUNYIP-634: the suite provider-status contract, and the aggregator that
+//! The suite provider-status contract, and the aggregator that
 //! reads it from every application in the suite (Bunyip's own included).
 //!
-//! Mokosh (PMS-989) and Drillmark (DMARC-41) each ship a collector that
+//! Mokosh and Drillmark each ship a collector that
 //! answers "which providers is this process using, right now" and render it
 //! as one schema-versioned JSON envelope. This module is the Bunyip-side type
 //! for that envelope (the contract this issue defines) plus the aggregator
@@ -18,7 +18,7 @@
 //! an application on an older or newer contract version reports what it has,
 //! and a field it does not know about is simply absent rather than a parse
 //! failure. `KeyReport::providers` is a Bunyip-side EXTENSION over the single
-//! `recorded_served_by` PMS-989/DMARC-41 ship: a reporting application that
+//! `recorded_served_by` the sibling apps ship: a reporting application that
 //! tracks full per-key provider membership (Bunyip's own secrets and
 //! configuration surveys both do) fills it in, and one that does not leaves
 //! it empty; the aggregator degrades its discrepancy detection accordingly
@@ -324,7 +324,7 @@ pub fn discrepancies_for(app: &str, report: &ProviderStatusReport) -> Vec<Provid
 
         // SPEC-8.32.10
         // Kind-level approximation: an application that does not track full
-        // per-key provider membership (PMS-989/DMARC-41's shape) still names
+        // per-key provider membership (the sibling apps' shape) still names
         // more than one enabled provider only when a second one is actually
         // holding something, so this reads as the same fact at coarser grain.
         if !any_key_tracks_providers && kind.enabled.len() > 1 {
@@ -378,7 +378,7 @@ pub fn aggregate(apps: Vec<AppStatusRow>) -> AggregatedProviderStatus {
 // ---------------------------------------------------------------------------
 
 /// One remote application's provider-status endpoint and the machine
-/// credential Bunyip presents to it (BUNYIP-602's mailer-relay shape,
+/// credential Bunyip presents to it (the mailer-relay shape,
 /// reversed: here Bunyip is the caller). `credential` is `None` when no
 /// machine credential is configured, which is itself reported as
 /// [`AppProviderStatus::Unreachable`] rather than silently skipped.
@@ -455,7 +455,7 @@ pub async fn fetch_remote(app: &RemoteProviderApp) -> AppProviderStatus {
         }
     };
 
-    // SPEC-8.33.7, SPEC-8.33.8: BUNYIP-1048 reordering - parse only the
+    // SPEC-8.33.7, SPEC-8.33.8: Reordered parse - parse only the
     // schema_version field first, so a future-version envelope whose shape
     // has evolved is classified as VersionMismatch (what the module doc
     // promises) rather than Unreachable("did not parse as a status
@@ -606,7 +606,7 @@ mod tests {
 
     #[test]
     fn present_in_more_than_one_provider_falls_back_to_kind_level_when_untracked() {
-        // PMS-989/DMARC-41 shape: no key tracks `providers`, but `enabled`
+        // Sibling-app shape: no key tracks `providers`, but `enabled`
         // names a second provider only when it actually holds something.
         let report = ProviderStatusReport {
             kinds: vec![ProviderKindReport {
