@@ -2119,7 +2119,7 @@ mod tests {
         )
     }
 
-    // BUNYIP-66: the at+jwt carries the user's Bunyip system role verbatim,
+    // The at+jwt carries the user's Bunyip system role verbatim,
     // on every mint, regardless of requested scope.
     #[test]
     fn at_claims_carry_admin_bunyip_role() {
@@ -2152,14 +2152,14 @@ mod tests {
     }
 
     // The claim must serialize under the literal key `bunyip_role` so the
-    // mokosh RS parses it (PMS-172).
+    // mokosh RS parses it.
     #[test]
     fn bunyip_role_serializes_under_expected_key() {
         let json = serde_json::to_value(build_claims_for("admin")).unwrap();
         assert_eq!(json["bunyip_role"], "admin");
     }
 
-    // Backward compatibility: an at+jwt minted by a pre-BUNYIP-66 build has no
+    // Backward compatibility: an at+jwt minted by an earlier build has no
     // `bunyip_role` claim; verifying it must still deserialize (default "")
     // rather than fail, so a rolling deploy does not 401 in-flight tokens.
     #[test]
@@ -2179,10 +2179,10 @@ mod tests {
         assert_eq!(claims.bunyip_role, "");
     }
 
-    // BUNYIP-636 PR 4: the `sid` claim is emitted verbatim on the at+jwt
-    // when the caller passes one, and its wire key is exactly `sid` so
-    // the OIDC-shape verifiers (Front- and Back-Channel Logout, PMS-998)
-    // read it without a translation step.
+    // The `sid` claim is emitted verbatim on the at+jwt when the caller
+    // passes one, and its wire key is exactly `sid` so the OIDC-shape
+    // verifiers (Front- and Back-Channel Logout) read it without a
+    // translation step.
     #[test]
     fn at_claims_emit_sid_when_the_caller_passes_one() {
         let now = Utc::now();
@@ -2236,10 +2236,10 @@ mod tests {
         assert_eq!(claims.sid, None);
     }
 
-    // BUNYIP-879: the at+jwt emits `given_name` and `family_name` under the
+    // The at+jwt emits `given_name` and `family_name` under the
     // `profile` scope (same gate as the id_token side) so a resource server
-    // verifying only the at+jwt (mokosh's PMS-713 fast path) sees a profile
-    // edit on bunyip without the `/oauth2/userinfo` round-trip.
+    // verifying only the at+jwt (mokosh's fast path) sees a profile edit
+    // on bunyip without the `/oauth2/userinfo` round-trip.
     fn user_with_names(first: Option<&str>, last: Option<&str>) -> User {
         let mut u = test_user("subscriber");
         u.first_name = first.map(str::to_string);
@@ -2341,8 +2341,8 @@ mod tests {
         assert_eq!(json["bunyip_role"], "admin");
     }
 
-    // BUNYIP-352: `at_hash` for EdDSA ID tokens is base64url(left 32 bytes of
-    // SHA-512(access_token)), matching menkent (MKT-60). The old RS256/ES256
+    // `at_hash` for EdDSA ID tokens is base64url(left 32 bytes of
+    // SHA-512(access_token)), matching menkent. The old RS256/ES256
     // construction (SHA-256 left 16) would be rejected by a conformant EdDSA RP.
     #[test]
     fn at_hash_eddsa_is_sha512_left_32() {
@@ -2385,7 +2385,7 @@ mod tests {
         assert_eq!(claims.bunyip_role, None);
     }
 
-    // BUNYIP-636 PR 4: id_token mirrors the at+jwt's `sid` shape.
+    // id_token mirrors the at+jwt's `sid` shape.
     #[test]
     fn id_token_emits_sid_when_the_caller_passes_one() {
         let now = Utc::now();
@@ -2430,7 +2430,7 @@ mod tests {
         assert_eq!(claims.sid, None);
     }
 
-    // BUNYIP-636: `OpSession::is_alive` is one definition of "this session
+    // `OpSession::is_alive` is one definition of "this session
     // is alive" and the WHERE clauses of `load_op_session` /
     // `revoke_op_session_by_sid` are its SQL twin. This test scans this file
     // for the load-bearing predicate fragment `AND idle_expires_at > NOW()`
@@ -2473,11 +2473,11 @@ mod tests {
         );
     }
 
-    // BUNYIP-636 PR 2 / DUNITE-26: `check_op_session_alive` is the tri-arm
-    // gate `rotate_refresh_token` runs on every rotation. The three variants
-    // of the dunite `OpSessionError` are classified so the operator-facing
-    // log can name which arm fired; on the wire the consumer still collapses
-    // them to one `invalid_grant`. The ok path proves a live session passes.
+    // `check_op_session_alive` is the tri-arm gate `rotate_refresh_token`
+    // runs on every rotation. The three variants of the dunite
+    // `OpSessionError` are classified so the operator-facing log can name
+    // which arm fired; on the wire the consumer still collapses them
+    // to one `invalid_grant`. The ok path proves a live session passes.
     #[test]
     fn check_op_session_alive_refuses_a_revoked_session() {
         let now = Utc::now();
@@ -2529,9 +2529,9 @@ mod tests {
         .expect("a live session passes the gate");
     }
 
-    // BUNYIP-852: `check_op_session_alive`'s doc comment claims "same
-    // semantics as the negation of `OpSession::is_alive`", but the two used
-    // different comparison directions at the boundary `now == expires_at` /
+    // `check_op_session_alive`'s doc comment claims "same semantics as
+    // the negation of `OpSession::is_alive`", but the two used different
+    // comparison directions at the boundary `now == expires_at` /
     // `now == idle_expires_at`. These two pin the exact instant: both must
     // refuse, matching `is_alive`'s strict `>` on the "still alive" side.
     #[test]
@@ -2582,7 +2582,7 @@ mod tests {
         .is_alive(now));
     }
 
-    // BUNYIP-852: property-style check of the doc comment's equivalence
+    // Property-style check of the doc comment's equivalence
     // claim across a set of boundary and non-boundary `now` values, so a
     // future edit to either predicate that reintroduces drift fails here.
     #[test]
@@ -2625,10 +2625,10 @@ mod tests {
         }
     }
 
-    // BUNYIP-947 F16: `rotate_refresh_token`'s own expiry check used `>`
-    // (still valid at `now == deadline`) while `check_op_session_alive`, a
-    // few lines later in the same function, uses `>=` (expired at the
-    // instant). These pin the refresh-token check to the same convention.
+    // `rotate_refresh_token`'s own expiry check used `>` (still valid at
+    // `now == deadline`) while `check_op_session_alive`, a few lines later
+    // in the same function, uses `>=` (expired at the instant). These pin
+    // the refresh-token check to the same convention.
     #[test]
     fn refresh_token_expired_at_the_idle_deadline_instant() {
         let now = Utc::now();
@@ -2659,7 +2659,7 @@ mod tests {
         assert!(!refresh_token_expired(now, idle_exp, abs_exp));
     }
 
-    // BUNYIP-947 F16: `consume_authorization_code`'s own expiry check had the
+    // `consume_authorization_code`'s own expiry check had the
     // same "equality still valid" direction as the refresh-token check above.
     #[test]
     fn auth_code_expired_at_the_deadline_instant() {
@@ -2676,9 +2676,9 @@ mod tests {
         assert!(!auth_code_expired(now, now + Duration::seconds(1)));
     }
 
-    // BUNYIP-636 PR 3: the rotated refresh token's deadlines are capped at
-    // both the client's configured TTLs and the owning op-session's clock,
-    // so a rotated token can never live past either. `rotated_refresh_deadlines`
+    // The rotated refresh token's deadlines are capped at both the
+    // client's configured TTLs and the owning op-session's clock, so a
+    // rotated token can never live past either. `rotated_refresh_deadlines`
     // is the pure function that runs those caps; the two tests below pin
     // one arm each.
 
@@ -2743,7 +2743,7 @@ mod tests {
         assert_eq!(deadlines.absolute_expires_at, now + Duration::days(3));
     }
 
-    // BUNYIP-636: `OpSession::is_alive` is a pure function of the row and the
+    // `OpSession::is_alive` is a pure function of the row and the
     // "now" instant. Pins the three arms the SQL twin also refuses: revoked,
     // past absolute deadline, past idle deadline.
     #[test]
@@ -2817,7 +2817,7 @@ mod tests {
         assert!(!expired_idle.is_alive(base_now));
     }
 
-    /// BUNYIP-864: a logout token signed by `sign_logout_token` must verify
+    /// A logout token signed by `sign_logout_token` must verify
     /// against the published JWKS the way an RP does: kid lookup against the
     /// key set, EdDSA signature, `typ=logout+jwt`. Catches a signing-vs-JWKS
     /// mismatch before it goes out on the wire.
