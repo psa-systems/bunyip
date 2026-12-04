@@ -12,7 +12,7 @@ use crate::models::RateLimitConfig;
 use crate::repositories::{RateLimitConfigRepository, RateLimitRepository, TotpRepository};
 use crate::services::TotpService;
 
-/// BUNYIP-482: the `$0` Stripe price id, read from the LIVE tier config rather
+/// The `$0` Stripe price id, read from the LIVE tier config rather
 /// than the startup-baked `StripeConfig`, so an admin edit on the tier-settings
 /// page takes effect without a restart. `None` means no price is configured and
 /// the caller skips the $0 subscription.
@@ -45,7 +45,7 @@ pub(crate) fn live_free_price_id(tier_config: &std::sync::RwLock<TierConfig>) ->
 /// monotonically on every attempt within the window, so later over-limit
 /// requests are silent. This keeps a credential-stuffing burst from flooding
 /// the admin error log and evicting other diagnostics from the shared ring
-/// (BUNYIP-327 review). The counter resets when the window rolls over, so each
+/// The counter resets when the window rolls over, so each
 /// new window logs its first trip again. Pure + unit-tested.
 fn should_log_rate_limit_trip(count: i32, max_requests: i32) -> bool {
     count == max_requests + 1
@@ -57,14 +57,14 @@ pub(crate) async fn check_rate_limit(
     key: &str,
     config: &RateLimitConfig,
 ) -> Result<(), AppError> {
-    // BUNYIP-413: resolve the cap actually in force (const -> env -> persisted
+    // Resolve the cap actually in force (const -> env -> persisted
     // override) before anything compares against it, so the log-once gate below
     // matches the cap the counter was judged against.
     let config = &RateLimitConfigRepository::effective(pool, config).await?;
     let (count, exceeded) = RateLimitRepository::check_and_increment(pool, key, config).await?;
     if exceeded {
         let retry_after = RateLimitRepository::get_retry_after(pool, key, config).await?;
-        // BUNYIP-327: surface the trip at ERROR with the affected client so it
+        // Surface the trip at ERROR with the affected client so it
         // lands in the admin error-log view and is attributable. `key` is the
         // client identity for this action (IP or email, per the caller). Logged
         // once per window (see `should_log_rate_limit_trip`) so a burst does not
@@ -84,11 +84,11 @@ pub(crate) async fn check_rate_limit(
 }
 
 /// Require a fresh TOTP (or recovery) code for a sensitive operation when the
-/// account has 2FA enabled (BUNYIP-138). A no-op for accounts without a
+/// account has 2FA enabled. A no-op for accounts without a
 /// verified TOTP. A trusted-device cookie never satisfies this; only a live
 /// code does. Shared by password change and email change.
 /// Whether a sensitive operation must demand a fresh TOTP code, given whether
-/// the account has a verified TOTP. Pure decision (BUNYIP-138, unit-tested): a
+/// the account has a verified TOTP. Pure decision (unit-tested): a
 /// trusted-device cookie never enters this; only a live code satisfies the
 /// gate.
 fn totp_reprompt_required(has_verified_totp: bool) -> bool {
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn totp_reprompt_required_only_when_2fa_enabled() {
         // A trusted-device cookie does not enter this decision; only whether a
-        // verified TOTP exists does (BUNYIP-138).
+        // verified TOTP exists does.
         assert!(totp_reprompt_required(true));
         assert!(!totp_reprompt_required(false));
     }
@@ -141,7 +141,7 @@ mod tests {
     fn rate_limit_trip_logs_only_the_first_over_limit_request() {
         // Config allowing 5/window: counts 1..=5 are within cap (not even a
         // trip); count 6 is the first over-limit request and is the only one
-        // logged; counts 7+ in the same window stay silent (BUNYIP-327).
+        // logged; counts 7+ in the same window stay silent.
         let max = 5;
         assert!(
             !should_log_rate_limit_trip(5, max),

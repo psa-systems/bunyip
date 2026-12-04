@@ -1,4 +1,4 @@
-//! Admin branding configuration (BUNYIP-561).
+//! Admin branding configuration.
 //!
 //! Modelled on the email-config pair: a singleton row read and replaced whole.
 //! A save writes the row AND refreshes the api-side cache in the same request,
@@ -47,7 +47,7 @@ pub async fn get_branding(
 ///
 /// Validation failures are `AppError::validation`, i.e. a 400 carrying the
 /// field and an admin-facing message. A 5xx here would be collapsed by
-/// bunyip-web into the generic error line (BUNYIP-506), so the admin would
+/// bunyip-web into the generic error line, so the admin would
 /// never learn which field was wrong.
 pub async fn update_branding(
     req: HttpRequest,
@@ -115,7 +115,7 @@ pub async fn update_branding(
 }
 
 // SPEC-10.15.5: slot parsed to a fixed enum before storage is touched.
-/// BUNYIP-560: the slot named in the path, or a 400 that names the legal set.
+/// The slot named in the path, or a 400 that names the legal set.
 /// Parsed before anything is read, so an unknown slot never reaches storage.
 fn parse_slot(raw: &str) -> Result<BrandingAssetSlot, AppError> {
     BrandingAssetSlot::parse(raw).ok_or_else(|| {
@@ -182,7 +182,7 @@ async fn read_upload(payload: &mut Multipart, policy: &ImagePolicy) -> Result<Ve
 /// Nothing is written until the bytes validate AND the slot's derived set
 /// encodes: the slot is replaced as one transaction, so a failure leaves the
 /// previous brand intact rather than half-replaced, and the reason reaches the
-/// admin form as a 400 rather than a 500 (BUNYIP-506).
+/// admin form as a 400 rather than a 500.
 pub async fn upload_branding_asset(
     req: HttpRequest,
     admin: AdminUser,
@@ -200,9 +200,9 @@ pub async fn upload_branding_asset(
     let bytes = read_upload(&mut payload, &policy).await?;
     let mime = validate_image(&bytes, &policy).map_err(asset_err)?;
 
-    // BUNYIP-744: every slot now derives its stored bytes rather than storing
+    // Every slot now derives its stored bytes rather than storing
     // the upload verbatim (mark to 64px, mascot to its 448/896 `srcset` pair,
-    // favicon to its whole icon set). BUNYIP-553: decoding and resizing are CPU
+    // favicon to its whole icon set). Decoding and resizing are CPU
     // work, and actix never migrates a connection's futures off its arbiter, so
     // every slot's derivation runs on the blocking pool. A JoinError is logged
     // and surfaced, never collapsed into "that image was invalid".
@@ -337,7 +337,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-560: the path parameter reaches a fixed enum, never storage. An
+    /// The path parameter reaches a fixed enum, never storage. An
     /// unknown slot is a 400 the form can render, not a 500 and not a query.
     #[test]
     fn an_unknown_asset_slot_is_a_renderable_rejection() {
