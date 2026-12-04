@@ -605,8 +605,7 @@ pub async fn revoke_session(
 
 /// POST /v1/users/me/sessions/revoke-others
 /// Revoke every active session for the current user except the one the
-/// presented refresh-token cookie belongs to ("log out all other devices",
-///
+/// presented refresh-token cookie belongs to ("log out all other devices").
 // SPEC-10.24.17, SPEC-10.24.18: nil keep-id revokes all when current is unknown
 pub async fn revoke_other_sessions(
     req: HttpRequest,
@@ -808,7 +807,7 @@ pub async fn confirm_email_verification(
 
     // Create $0 Stripe subscription for lifetime members so they receive
     // invoices. Only fires when the verify itself was the side that closed
-    // the dual gate (email + name) AND the grant landed on Lifetime; the same
+    // the dual gate AND the grant landed on Lifetime; the same
     // side-effect fires from `update_current_user_profile` when the name
     // save is the closer instead.
     if tier == Some(MembershipTier::Lifetime) {
