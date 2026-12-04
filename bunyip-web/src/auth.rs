@@ -6,7 +6,7 @@
 //! returned for relay to the browser, and `forward` is the cookie string to use
 //! for any further API calls in the same request (so they see the fresh token).
 //!
-//! BUNYIP-308: after `/users/me` returns 200, compare the DB role reported
+//! After `/users/me` returns 200, compare the DB role reported
 //! there with the `role` claim decoded (unverified) from the cookie's at+jwt.
 //! If they differ (freshly promoted or demoted user, tokens minted before the
 //! `AdminUser` extractor gate flipped), force a refresh so the rotated at+jwt
@@ -40,7 +40,7 @@ pub struct AuthCtx {
     pub set_cookies: Vec<String>,
     /// Cookie header to forward on further API calls this request.
     pub forward: Option<String>,
-    /// BUNYIP-919: the admin sidebar's Feedback badge, set by `admin_guard` on
+    /// Admin sidebar's Feedback badge, set by `admin_guard` on
     /// an admin page render and read by `admin_response`. `None` on every
     /// non-admin context (and before the admin fetch runs).
     pub feedback_badge: Option<NavBadge>,
@@ -67,7 +67,7 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
 
     match api::auth::me(api, Some(cookie)).await {
         Ok(user) => {
-            // BUNYIP-308: /users/me returned a fresh DB view. If the DB role
+            // /users/me returned a fresh DB view. If the DB role
             // no longer matches the cookie's at+jwt role claim, the user was
             // just promoted / demoted and their in-flight token is stale.
             // Force one refresh so the rotated at+jwt carries the current
@@ -85,11 +85,11 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
                         // from the DB before minting, so the two agree by
                         // construction; the extra call is defensive against a
                         // parallel DB write racing our compare).
-                        // BUNYIP-1053: the re-read failure used to be dropped
-                        // silently via `unwrap_or(user)`; still falls back to
-                        // the earlier `user` so the request keeps serving,
-                        // but log the cause so an operator can see why the
-                        // defensive re-read failed.
+                        // The re-read failure used to be dropped silently
+                        // via `unwrap_or(user)`; still falls back to the
+                        // earlier `user` so the request keeps serving,
+                        // but log the cause so an operator can see why
+                        // the defensive re-read failed.
                         let user_after = match api::auth::me(api, Some(&merged)).await {
                             Ok(u) => u,
                             Err(e) => {
@@ -117,11 +117,11 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
             match api::auth::refresh(api, Some(cookie)).await {
                 Ok(set) => {
                     let merged = merge_cookies(Some(cookie), &set);
-                    // BUNYIP-1053: the re-read failure after a SUCCESSFUL refresh
-                    // used to be dropped by `.ok()`, so the visitor saw a phantom
-                    // sign-out with no trace. Log the cause before falling through
-                    // to `None` (keeps the anonymous-user shape so the shell
-                    // still renders).
+                    // The re-read failure after a SUCCESSFUL refresh used
+                    // to be dropped by `.ok()`, so the visitor saw a
+                    // phantom sign-out with no trace. Log the cause
+                    // before falling through to `None` (keeps the
+                    // anonymous-user shape so the shell still renders).
                     let user = match api::auth::me(api, Some(&merged)).await {
                         Ok(u) => Some(u),
                         Err(me_err) => {
@@ -151,10 +151,10 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
             }
         }
         Err(e) => {
-            // BUNYIP-1053: a non-401 /users/me failure (5xx or transport) used
-            // to produce an anonymous visitor silently; only Api::send logs
-            // the transport part. Surface status and request_id here so the
-            // phantom sign-out is attributable.
+            // A non-401 /users/me failure (5xx or transport) used to
+            // produce an anonymous visitor silently; only Api::send logs
+            // the transport part. Surface status and request_id here so
+            // the phantom sign-out is attributable.
             tracing::warn!(
                 status = e.status,
                 request_id = ?e.request_id,
@@ -171,7 +171,7 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
 }
 
 // SPEC-11.4.7: unverified decode, only to detect a stale role; the API still validates.
-/// BUNYIP-308: unverified decode of the `role` claim from an `access_token`
+/// Unverified decode of the `role` claim from an `access_token`
 /// cookie's JWT payload. Returns `None` when the cookie has no `access_token`
 /// entry, the token is not a well-formed three-segment JWT, the middle
 /// segment does not base64url-decode, or the JSON does not carry a string
@@ -181,7 +181,7 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
 /// `/users/me` call that ran BEFORE this decode already validated the token
 /// against its keys; we only decode the payload to compare `role` for the
 /// stale-token detection. A `None` return simply skips the mismatch check
-/// and preserves the pre-BUNYIP-308 behaviour, so a malformed cookie is safe
+/// and preserves the pre-check behaviour, so a malformed cookie is safe
 /// (bunyip-api will still reject it on the next call if invalid).
 fn access_token_role_claim(cookie_header: &str) -> Option<String> {
     let token = cookie_value_from_header(cookie_header, "access_token")?;
@@ -210,8 +210,9 @@ fn cookie_value_from_header(header: &str, name: &str) -> Option<String> {
 /// role, false otherwise (including for an unknown JWT string, so the
 /// mismatch path treats "we cannot make sense of this claim" as "rotate").
 fn role_matches(user_role: &UserRole, jwt_role: &str) -> bool {
-    // BUNYIP-506: a role this build does not recognise matches nothing, so the
-    // caller treats it as a mismatch and rotates rather than trusting it.
+    // A role this build does not recognise matches nothing, so the
+    // caller treats it as a mismatch and rotates rather than trusting
+    // it.
     if matches!(user_role, UserRole::Unknown) {
         return false;
     }
@@ -321,8 +322,8 @@ mod tests {
 
     #[test]
     fn role_matches_flags_promotion_mismatch() {
-        // The scenario BUNYIP-308 exists to catch: DB says admin, JWT says
-        // subscriber -> mismatch -> authenticate rotates.
+        // The scenario this check exists to catch: DB says admin, JWT
+        // says subscriber -> mismatch -> authenticate rotates.
         assert!(!role_matches(&UserRole::Admin, "subscriber"));
     }
 
