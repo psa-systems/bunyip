@@ -33,7 +33,7 @@ fn push_audit_filters<'a>(
         qb.push(sep).push("action = ").push_bind(action);
         sep = " AND ";
     }
-    // BUNYIP-936: severity is stored as the enum's string form; the caller
+    // Severity is stored as the enum's string form; the caller
     // validates against AuditSeverity::parse before passing it in.
     if let Some(severity) = severity {
         qb.push(sep).push("severity = ").push_bind(severity);
@@ -51,7 +51,7 @@ fn push_audit_filters<'a>(
         qb.push(sep).push("created_at <= ").push_bind(end_date);
         sep = " AND ";
     }
-    // BUNYIP-937: text search over the two columns operators filter on in
+    // Text search over the two columns operators filter on in
     // practice. ILIKE because actor_email is case-insensitive by convention
     // and resource_id::text covers UUID fragments. The caller caps `search`
     // at 128 chars so the LIKE operand is bounded.
@@ -114,7 +114,7 @@ impl AuditLogRepository {
 
     /// List audit logs with pagination and filters.
     ///
-    /// BUNYIP-936 / BUNYIP-937 added `severity` and `search`; the caller
+    /// Added `severity` and `search` filters; the caller
     /// validates severity against `AuditSeverity::parse` and caps search
     /// at 128 chars before passing them in.
     // SPEC-7.3.65, SPEC-7.3.66
@@ -131,8 +131,8 @@ impl AuditLogRepository {
         end_date: Option<DateTime<Utc>>,
         search: Option<&str>,
     ) -> Result<(Vec<AuditLog>, i64), AppError> {
-        // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-        // BUNYIP-946 F14, so a page value large enough to overflow an i32
+        // Compute the offset in i64 and saturate, so a page value large
+        // enough to overflow an i32
         // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
         // SPEC-7.3.3
         let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);

@@ -1,4 +1,4 @@
-//! BUNYIP-661: the integration registry.
+//! The integration registry.
 //!
 //! Payment and accounting connections are added one at a time, and each supports
 //! a different subset of capabilities: QuickBooks and Stripe do both payments and
@@ -10,7 +10,7 @@
 //!
 //! It is metadata ONLY: the id, the display name and the declared capability set.
 //! Provider CREDENTIALS are deliberately not here; they resolve through the
-//! configured secret provider (`SECRETS_STORAGE`, BUNYIP-542). Keeping secrets
+//! configured secret provider (`SECRETS_STORAGE`). Keeping secrets
 //! out is what lets the registry be a compile-time constant with nothing
 //! sensitive in it.
 //!
@@ -18,8 +18,8 @@
 //! ([`integrations_with`]) iterates the table and matches on the capability,
 //! never on the provider id, so a payment or invoicing screen that filters by
 //! capability needs no change when the fourth or fifth provider is added
-//! (BUNYIP-661 AC4). Credential state, health and the admin screens that consume
-//! this are the follow-ups (BUNYIP-660 payments, BUNYIP-662 invoicing sync).
+//! when the fourth or fifth provider is added. Credential state, health
+//! and the admin screens that consume this are the follow-ups.
 
 use serde::Serialize;
 
@@ -69,7 +69,7 @@ impl RegisteredIntegration {
 use IntegrationCapability::{Invoicing, Payment};
 
 // SPEC-8.20.1
-/// The seeded registry (BUNYIP-661). Add a provider here and every
+/// The seeded registry. Add a provider here and every
 /// capability-filtered screen picks it up with no call-site change.
 pub static INTEGRATION_REGISTRY: &[RegisteredIntegration] = &[
     RegisteredIntegration {

@@ -76,7 +76,7 @@ impl InviteRepository {
         Ok(invite)
     }
 
-    /// Mark an invite as accepted. BUNYIP-1046: guarded single-use claim.
+    /// Mark an invite as accepted. Uses a guarded single-use claim.
     /// Returns `true` when this caller is the one that transitioned the row
     /// from pending to accepted, `false` when the row was already accepted
     /// (so a racing accept can be refused by the caller).
@@ -139,7 +139,7 @@ impl InviteRepository {
         Self::list_filtered(pool, page, per_page, None, None).await
     }
 
-    /// BUNYIP-939: paginated list with `status` (pending / accepted /
+    /// Paginated list with `status` (pending / accepted /
     /// revoked / expired) and `email` substring. The caller validates
     /// `status` against the closed set and caps `email` at 128 chars
     /// before passing them in.
@@ -153,8 +153,8 @@ impl InviteRepository {
     ) -> Result<(Vec<AdminInvite>, i64), AppError> {
         use sqlx::QueryBuilder;
 
-        // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-        // BUNYIP-946 F14, so a page value large enough to overflow an i32
+        // Compute the offset in i64 and saturate, so a page value large
+        // enough to overflow an i32
         // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
         // SPEC-7.3.3
         let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);
@@ -165,7 +165,7 @@ impl InviteRepository {
         //   revoked  = revoked
         //   expired  = not accepted, not revoked, past expires_at
         //
-        // BUNYIP-1046: the predicates referenced a non-existent column
+        // The predicates referenced a non-existent column
         // `used_at`; the `admin_invites` table uses `accepted_at` (migration
         // 20260318000023), so pending/accepted/expired all failed at runtime
         // with a DB error. Only `revoked` worked. Column name is now
