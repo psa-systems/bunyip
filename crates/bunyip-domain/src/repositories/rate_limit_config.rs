@@ -1,4 +1,4 @@
-//! Persisted rate-limit configuration (BUNYIP-413).
+//! Persisted rate-limit configuration.
 //!
 //! One optional `rate_limit_configs` row per known [`RateLimitConfig`] action.
 //! Absent means "use the built-in default"; present overrides the cap and window
@@ -6,16 +6,16 @@
 //! effective config through [`RateLimitConfigRepository::effective`], so a change
 //! lands on the next request with no restart.
 //!
-//! BUNYIP-645: this table is the DATABASE PROVIDER for the
+//! This table is the DATABASE PROVIDER for the
 //! `RATE_LIMIT_{ACTION}_*` keys, and nothing more. The caps used to resolve
 //! through a const-then-environment-then-row order that existed only as the body
-//! of `effective`, which is the same defect BUNYIP-643 removed for the three
+//! of `effective`, which is the same defect the provider rework removed for the three
 //! admin-managed configuration rows: an operator could not ask which of the
 //! three sources was in force. Now the rows build a [`DatabaseProvider`], the
 //! declared order in [`crate::config_providers`] decides, and
 //! `bunyip-api config-status` reports the per-action provenance.
 //!
-//! BUNYIP-556: that resolution reads a process-wide TTL snapshot of the whole
+//! That resolution reads a process-wide TTL snapshot of the whole
 //! table ([`RateLimitConfigCache`]), not a row per decision. The table holds at
 //! most one row per action and is written only by a super admin, but the
 //! rate-limit floor runs underneath every route, so the uncached read cost one
@@ -53,11 +53,11 @@ pub struct RateLimitConfigRow {
 pub type RateLimitOverrides = Arc<RateLimitSnapshot>;
 
 /// One TTL window's view of `rate_limit_configs`: the rows, the provider stack
-/// they build, and what every preset resolves to through it (BUNYIP-645).
+/// they build, and what every preset resolves to through it.
 ///
 /// The resolution happens HERE, once per snapshot, rather than per decision. The
 /// precedence is still the declared provider order - this is a memo of a
-/// [`ConfigStack`] walk, not a second ordering - and it keeps the BUNYIP-556
+/// [`ConfigStack`] walk, not a second ordering - and it keeps the cached-snapshot
 /// property that the rate-limit floor adds no per-request cost.
 #[derive(Debug)]
 pub struct RateLimitSnapshot {
@@ -110,7 +110,7 @@ impl RateLimitSnapshot {
     }
 }
 
-/// The `rate_limit_configs` rows as a configuration provider (BUNYIP-645).
+/// The `rate_limit_configs` rows as a configuration provider.
 ///
 /// Public because `bunyip-api config-status` surveys the same provider the
 /// enforcement path resolves through, rather than a second reading of the table.
@@ -164,7 +164,7 @@ pub fn database_provider(rows: &[RateLimitConfigRow]) -> DatabaseProvider {
 // SPEC-7.3.203
 pub const RATE_LIMIT_CONFIG_CACHE_TTL_SECS: u64 = 30;
 
-/// Single-slot TTL cache for the whole `rate_limit_configs` table (BUNYIP-556).
+/// Single-slot TTL cache for the whole `rate_limit_configs` table.
 ///
 /// Shaped on `PricingCache`: a TTL slot with an explicit [`invalidate`] for the
 /// admin write path. One `list` refreshes every action at once, so the snapshot
@@ -257,7 +257,7 @@ pub struct RateLimitConfigRepository;
 
 impl RateLimitConfigRepository {
     /// Drop the shared snapshot so the next enforcement site reloads it.
-    /// External callers (e.g. the BUNYIP-715 settings-archive apply, which
+    /// External callers (e.g. the settings-archive apply, which
     /// writes rows outside `upsert`/`delete`) use this to flush the cache
     /// without needing a repository write.
     // SPEC-7.3.198: public invalidation surface for bulk writers
@@ -340,7 +340,7 @@ impl RateLimitConfigRepository {
         Ok(result.rows_affected() > 0)
     }
 
-    /// The cached snapshot of the whole table (BUNYIP-556), reloaded at most
+    /// The cached snapshot of the whole table, reloaded at most
     /// once per TTL and on every write.
     pub async fn overrides(pool: &PgPool) -> Result<RateLimitOverrides, AppError> {
         cache().get_or_load(|| Self::list(pool)).await
@@ -348,7 +348,7 @@ impl RateLimitConfigRepository {
 
     /// The config actually enforced for `base`: this preset resolved through the
     /// declared configuration providers, whose database layer is these rows
-    /// (BUNYIP-645). Every enforcement entry point resolves through here, so an
+    /// Every enforcement entry point resolves through here, so an
     /// override takes effect at every call site for that action.
     ///
     /// Reads the cached snapshot, never a per-decision `SELECT`: the resolution
@@ -380,7 +380,7 @@ mod tests {
         }
     }
 
-    /// The whole point of BUNYIP-556: N rate-limit decisions inside one TTL
+    /// The whole point of the cache: N rate-limit decisions inside one TTL
     /// window read the table ONCE, not N times.
     #[tokio::test]
     async fn ten_decisions_load_the_table_once() {
@@ -397,7 +397,7 @@ mod tests {
                 .unwrap();
             assert_eq!(snapshot.row("login").unwrap().max_requests, 2);
             // And the decision itself is a lookup in the snapshot, not a walk
-            // of the providers (BUNYIP-645 keeps the BUNYIP-556 property).
+            // of the providers (the provider rework keeps the single-load property).
             let login = snapshot.effective(&RateLimitConfig::LOGIN);
             assert_eq!((login.max_requests, login.window_seconds), (2, 120));
         }
@@ -405,7 +405,7 @@ mod tests {
         assert_eq!(loads.load(Ordering::Relaxed), 1);
     }
 
-    /// AC1/AC5 (BUNYIP-645): the row is the database provider, so it still wins
+    /// The row is the database provider, so it still wins
     /// over the built-in default, and an action with no row resolves to its
     /// const exactly as before.
     #[tokio::test]
@@ -552,7 +552,7 @@ mod tests {
         rest[..end].to_string()
     }
 
-    /// Regression guard (BUNYIP-556): the enforcement path resolves from the
+    /// Regression guard: the enforcement path resolves from the
     /// cached snapshot. A reinstated per-decision `Self::get` would put one
     /// extra query back under every request and six back on every login.
     #[test]
