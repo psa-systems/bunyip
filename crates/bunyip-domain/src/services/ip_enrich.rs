@@ -1,4 +1,4 @@
-//! IP -> ASN / VPN enrichment via an IP2Proxy PX database (BUNYIP-437).
+//! IP -> ASN / VPN enrichment via an IP2Proxy PX database.
 //!
 //! The abuse-signal counterpart to [`crate::services::geoip`]. The
 //! implementation lives in the shared `dunite-ipenrich` crate (which mokosh
@@ -18,7 +18,7 @@
 //! only caller logs it via `Display`, so nothing needs converting.
 //!
 //! Advisory only: [`VpnLikelihood`] describes an address, it never decides that
-//! a request is abuse. BUNYIP-437 was explicit that a VPN must not auto-classify
+//! a request is abuse. A VPN must not auto-classify
 //! a submission as spam.
 
 // SPEC-8.22.1, SPEC-8.22.2: seam only; advisory types, no verdict

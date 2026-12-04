@@ -1,5 +1,5 @@
 //! Organization and team services, flag-gated on `TierConfig::orgs_enabled`
-//! (BUNYIP-493, BUNYIP-626 child 1).
+//! (feature-flag registry, orgs child 1).
 //!
 //! Every method takes the live flag value from the caller. Flag-off returns
 //! `AppError::not_found("Organizations feature is disabled")` so the HTTP

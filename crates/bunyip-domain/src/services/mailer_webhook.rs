@@ -1,9 +1,9 @@
-//! Inbound bounce/complaint feedback ingestion for the mailer relay (BUNYIP-603).
+//! Inbound bounce/complaint feedback ingestion for the mailer relay.
 //!
 //! The SMTP provider (or a thin shim that normalizes its payload) POSTs a signed
 //! feedback event whenever a relayed message hard-bounces or is marked as spam.
 //! Bunyip verifies the signature, then records the recipient on the shared
-//! suppression list so the relay (BUNYIP-602) stops sending to it.
+//! suppression list so the relay stops sending to it.
 //!
 //! The signature scheme is the same HMAC-SHA256-hex over the exact body bytes
 //! that `dunite_webhook` uses for OUTBOUND dispatches, carried in
@@ -25,7 +25,7 @@ use crate::errors::AppError;
 // SPEC-8.26.1
 /// Re-export the header name from the shared dunite leaf so this crate and
 /// the handler reading `req.headers().get(...)` reference one source of
-/// truth (DUNITE-22). The value is still `"X-Webhook-Signature"`.
+/// truth. The value is still `"X-Webhook-Signature"`.
 pub use dunite_webhook::SIGNATURE_HEADER;
 
 /// A normalized bounce/complaint feedback event. `event` is `bounce` or
@@ -52,13 +52,13 @@ pub struct FeedbackOutcome {
 /// bytes, in constant time.
 ///
 /// Thin AppError-shaped shim around `dunite_webhook::inbound::verify_signature`
-/// (DUNITE-22). The three classified refusal arms the leaf returns
+/// in the shared leaf. The three classified refusal arms the leaf returns
 /// (`Missing`, `Malformed`, `Mismatch`) all collapse to
 /// [`AppError::Unauthorized`] here so the HTTP response wording stays
 /// uniform and the server leaks nothing about which branch tripped.
 pub fn verify_signature(secret: &str, body: &[u8], signature_hex: &str) -> Result<(), AppError> {
     dunite_webhook::inbound::verify_signature(secret.as_bytes(), body, signature_hex).map_err(|e| {
-        // BUNYIP-1048: the three classified refusal arms (`Missing`,
+        // The three classified refusal arms (`Missing`,
         // `Malformed`, `Mismatch`) still collapse to `Unauthorized` so
         // the HTTP response wording stays uniform and no branch leaks to
         // the client; the cause is logged server-side at warn so an
