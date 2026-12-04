@@ -1,4 +1,4 @@
-//! Admin panel: Email / SMTP config (BUNYIP-351).
+//! Admin panel: Email / SMTP config.
 
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -21,7 +21,7 @@ use crate::web::{redirect_cookies, AppState};
 
 /// Email form values, kept as strings (numerics) so a failed save echoes back
 /// exactly what the admin typed instead of re-reading the stored record
-/// (BUNYIP-731). The four secret fields are the deliberate exception: they
+/// The four secret fields are the deliberate exception: they
 /// post empty for "leave unchanged" and are re-rendered empty regardless of
 /// what was submitted, so they carry no field here.
 #[derive(Default)]
@@ -90,7 +90,7 @@ pub(super) fn email_settings_content(
             div { h1 class="text-3xl font-bold" { "Email" } p class="mt-2 text-muted-foreground" { "Configure the SMTP relay for transactional email. Changes apply immediately without a restart." } }
             @match cfg {
                 Err(e) => (error_box_for("Could not reach the API to load the email config.", e)),
-                // BUNYIP-415: two-column block layout. The SMTP transport
+                // Two-column block layout. The SMTP transport
                 // settings and the sender/notification settings sit in
                 // side-by-side blocks (one column below lg), inside one form so
                 // a single Save persists everything.
@@ -117,12 +117,12 @@ pub(super) fn email_settings_content(
                                         }
                                     }
                                     div class="space-y-2" { label for="smtp_username" class="text-sm font-medium" { "SMTP username" } input id="smtp_username" name="smtp_username" value=(values.smtp_username) autocomplete="off" class=(dashboard_input()); }
-                                    // BUNYIP-432: the placeholder is a fixed-length mask driven only
+                                    // The placeholder is a fixed-length mask driven only
                                     // by has_smtp_password; the real password (and its length) never
                                     // reaches the browser. Leave blank to keep the current one.
-                                    // BUNYIP-542: in SECRETS_STORAGE=environment there is no writable
+                                    // In SECRETS_STORAGE=environment there is no writable
                                     // store, so the field is read-only and names the file to edit.
-                                    // BUNYIP-811: editable means the admin can type a new value here,
+                                    // Editable means the admin can type a new value here,
                                     // so it gets the same reveal toggle as every other typed password.
                                     @if e.smtp_password_editable {
                                         (password_field("smtp_password", "smtp_password", "SMTP password", PwRole::New, PwField {
@@ -154,8 +154,8 @@ pub(super) fn email_settings_content(
                                     div class="space-y-2" { label for="imap_host" class="text-sm font-medium" { "IMAP host" } input id="imap_host" name="imap_host" value=(values.imap_host) placeholder="imap.example.com" class=(dashboard_input()); }
                                     div class="space-y-2" { label for="imap_port" class="text-sm font-medium" { "IMAP port" } input id="imap_port" name="imap_port" type="number" min="1" max="65535" value=(values.imap_port) class=(dashboard_input()); }
                                     div class="space-y-2" { label for="imap_username" class="text-sm font-medium" { "IMAP username" } input id="imap_username" name="imap_username" value=(values.imap_username) autocomplete="off" class=(dashboard_input()); }
-                                    // Write-only, same rules as the SMTP password (BUNYIP-432/542).
-                                    // BUNYIP-811: editable gets the same reveal toggle as SMTP password.
+                                    // Write-only, same rules as the SMTP password.
+                                    // Editable gets the same reveal toggle as SMTP password.
                                     @if e.imap_password_editable {
                                         (password_field("imap_password", "imap_password", "IMAP password", PwRole::New, PwField {
                                             autocomplete: Some("new-password"),
@@ -189,21 +189,21 @@ pub(super) fn email_settings_content(
                     ]))
                     button type="submit" class=(button_class("default", "default", "")) { (icon("save", "mr-2 h-4 w-4")) "Save" }
                     }
-                    // BUNYIP-433: Test connection lives in its own form so it
+                    // Test connection lives in its own form so it
                     // submits no fields - it always tests the SAVED settings,
                     // never the unsaved edits in the form above.
                     form method="post" action="/admin/email/test" class="flex flex-wrap items-center gap-3 border-t border-border/50 pt-4" {
                         button type="submit" class=(button_class("outline", "default", "")) { (icon("mail", "mr-2 h-4 w-4")) "Test connection" }
                         p class="text-xs text-muted-foreground" { "Opens a connection to the saved SMTP server and signs in, without sending an email. Save changes first to test them." }
                     }
-                    // BUNYIP-508: proving delivery needs a real send. Its own
+                    // Proving delivery needs a real send. Its own
                     // form for the same reason: it submits no fields, so it
                     // always uses the SAVED settings.
                     form method="post" action="/admin/email/test-send" class="flex flex-wrap items-center gap-3" {
                         button type="submit" class=(button_class("outline", "default", "")) { (icon("mail", "mr-2 h-4 w-4")) "Test email" }
                         p class="text-xs text-muted-foreground" { "Sends a real test message to your own address using the saved SMTP settings. Save changes first." }
                     }
-                    // BUNYIP-811: without the controller the reveal toggles on the
+                    // Without the controller the reveal toggles on the
                     // editable secret fields above are dead markup.
                     (crate::views::password::script())
                 },
@@ -296,7 +296,7 @@ pub(super) fn email_update_body(f: &EmailSettingsForm) -> Result<serde_json::Val
         body.insert("imap_port".into(), json!(n));
     }
 
-    // BUNYIP-1055: an unknown smtp_tls used to be silently omitted from the
+    // An unknown smtp_tls used to be silently omitted from the
     // update. Accept the empty string as "leave unchanged" and reject
     // anything that is not one of the two known modes.
     let tls = f.smtp_tls.trim();
@@ -356,14 +356,14 @@ pub async fn email_save(
     };
 
     // Re-render with the submitted values plus the inline error; only the
-    // record's non-form info (source, secret flags) needs a re-fetch (BUNYIP-731).
+    // record's non-form info (source, secret flags) needs a re-fetch.
     let cfg = admin_api::email_config(&st.api, c.forward.as_deref()).await;
     let content = email_settings_content(cfg.as_ref(), &values, Some(&error));
     admin_response(&c, &user, "/admin/email", "Email", content)
 }
 
 // SPEC-12.14.5
-/// POST /admin/email/test - BUNYIP-433. Run the SMTP "Test connection" probe
+/// POST /admin/email/test. Run the SMTP "Test connection" probe
 /// against the saved settings and re-render the email page with a banner naming
 /// the outcome (and, on failure, the stage that failed). No mail is sent.
 pub async fn email_test(State(st): State<AppState>, headers: HeaderMap) -> Response {
@@ -396,7 +396,7 @@ pub async fn email_test(State(st): State<AppState>, headers: HeaderMap) -> Respo
 }
 
 // SPEC-12.14.6
-/// BUNYIP-508: the banner for a "Test email" attempt. Pure so both outcomes
+/// Banner for a "Test email" attempt. Pure so both outcomes
 /// (including a failed send arriving as a 200 with `ok: false`) are testable
 /// without an API. A rate-limit (429) or transport error arrives as `Err` and
 /// renders through `ApiError::user_message`.
@@ -411,7 +411,7 @@ pub(super) fn test_send_banner(
 }
 
 // SPEC-12.14.6
-/// POST /admin/email/test-send - BUNYIP-508. Send a real test message to the
+/// POST /admin/email/test-send. Send a real test message to the
 /// signed-in admin's own address through the saved SMTP settings and re-render
 /// the email page with a banner naming the outcome.
 pub async fn email_test_send(State(st): State<AppState>, headers: HeaderMap) -> Response {

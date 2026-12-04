@@ -1,6 +1,6 @@
 //! Admin panel: Pricing tiers (route stays /admin/tier-settings).
 //!
-//! BUNYIP-527: this page owns everything about bunyip's own tiers - slot limits,
+//! This page owns everything about bunyip's own tiers - slot limits,
 //! trial lengths, the checkout trial actually applied, the tier -> Stripe price
 //! catalog mapping (with per-tier visibility), and the public pricing publish
 //! switch. The Stripe page keeps only raw Stripe (connection, products, prices,
@@ -37,12 +37,12 @@ pub(super) struct TierFormValues {
     pub(super) early_adopter_slots: String,
     pub(super) early_adopter_trial_days: String,
     pub(super) standard_trial_days: String,
-    /// BUNYIP-527: the single trial Stripe actually grants at checkout, relocated
-    /// here from the Stripe page. It persists to `stripe_config`, not tier config.
+    /// The single trial Stripe actually grants at checkout, relocated here from
+    /// the Stripe page. It persists to `stripe_config`, not tier config.
     pub(super) trial_period_days: String,
-    /// BUNYIP-493: the organizations and teams switch. A checkbox rather than a
-    /// typed field, so it carries a bool: this form always submits every
-    /// control, which makes an absent value a real "unticked".
+    /// The organizations and teams switch. A checkbox rather than a typed field,
+    /// so it carries a bool: this form always submits every control, which
+    /// makes an absent value a real "unticked".
     pub(super) orgs_enabled: bool,
 }
 
@@ -94,9 +94,9 @@ pub(super) fn tier_settings_content(
     status: Result<&PricingStatus, &str>,
     values: &TierFormValues,
     error: Option<&str>,
-    // BUNYIP-616: the catalog form's submitted values, present only after a
-    // rejected catalog save redirected them back; `None` on a plain load and on
-    // the Tiers & Slots error re-render, which do not touch the catalog form.
+    // The catalog form's submitted values, present only after a rejected
+    // catalog save redirected them back; `None` on a plain load and on the
+    // Tiers & Slots error re-render, which do not touch the catalog form.
     catalog_submitted: Option<&super::CatalogFormValues>,
 ) -> Markup {
     html! {
@@ -119,7 +119,7 @@ pub(super) fn tier_settings_content(
                                 }
                             },
                         ))
-                        // BUNYIP-527: the ONE trial Stripe grants at checkout, moved here
+                        // The ONE trial Stripe grants at checkout, moved here
                         // from the Stripe page and labelled to say what it does versus the
                         // per-tier advertised lengths above.
                         (admin_block(
@@ -132,10 +132,10 @@ pub(super) fn tier_settings_content(
                                 }
                             },
                         ))
-                        // BUNYIP-493: the organizations and teams switch, the
-                        // same shape as the public pricing switch below: off by
-                        // default, and off means the surface is not there at all
-                        // rather than there and empty.
+                        // The organizations and teams switch, the same shape as
+                        // the public pricing switch below: off by default, and
+                        // off means the surface is not there at all rather than
+                        // there and empty.
                         (admin_block(
                             "Organizations and teams",
                             Some("Off by default. While this is off, the Organizations nav entry is hidden and its page returns 404. A change reaches the web app within a minute."),
@@ -148,14 +148,14 @@ pub(super) fn tier_settings_content(
                         ))
                         button type="submit" class=(button_class("default", "default", "")) { (icon("save", "mr-2 h-4 w-4")) "Save" }
                     }
-                    // BUNYIP-527: the catalog mapping (price selects + per-tier
-                    // visibility + publish switch + live status), its own form
-                    // posting to /admin/tier-settings/catalog.
-                    // BUNYIP-1056: an unreadable Stripe price list used to leave
-                    // the catalog selects as "derived from the price on save"
-                    // placeholders with no on-screen notice. Say so explicitly
-                    // above the section so the admin knows why the selects are
-                    // empty and where to look (the Stripe page) to fix it.
+                    // The catalog mapping (price selects + per-tier visibility
+                    // + publish switch + live status), its own form posting to
+                    // /admin/tier-settings/catalog.
+                    // An unreadable Stripe price list used to leave the catalog
+                    // selects as "derived from the price on save" placeholders
+                    // with no on-screen notice. Say so explicitly above the
+                    // section so the admin knows why the selects are empty and
+                    // where to look (the Stripe page) to fix it.
                     @if prices.is_none() {
                         (error_box(
                             "Could not load the Stripe price list, so the catalog selects below are empty. \
@@ -171,8 +171,8 @@ pub(super) fn tier_settings_content(
 
 // SPEC-12.25.2: tier config failure is logged and shown
 /// Tier config for the page. `Err` renders "Could not reach the API to load the tier config." with
-/// the failure's message and request id (BUNYIP-844); the log is what names
-/// its cause for the operator.
+/// the failure's message and request id; the log is what names its cause for
+/// the operator.
 async fn tier_config(st: &AppState, cookie: Option<&str>) -> Result<TierConfigResponse, ApiError> {
     admin_api::tier_config(&st.api, cookie)
         .await
@@ -242,8 +242,8 @@ async fn checkout_trial_days(st: &AppState, cookie: Option<&str>) -> String {
 pub async fn tier_settings(
     State(st): State<AppState>,
     headers: HeaderMap,
-    // BUNYIP-616: after a rejected catalog save, `stripe_catalog_save` redirects
-    // the submitted price ids and checkbox flags back here so the form can
+    // After a rejected catalog save, `stripe_catalog_save` redirects the
+    // submitted price ids and checkbox flags back here so the form can
     // redisplay them. A plain page load carries none, so every field is absent
     // and the form renders from the stored row.
     axum::extract::Query(catalog): axum::extract::Query<super::CatalogFormValues>,
@@ -275,8 +275,8 @@ pub async fn tier_settings(
 
 #[derive(Deserialize)]
 pub struct TierForm {
-    // BUNYIP-111: kept as raw strings so a non-integer submission can be echoed
-    // back and re-validated inline instead of failing Form extraction with a 422.
+    // Kept as raw strings so a non-integer submission can be echoed back and
+    // re-validated inline instead of failing Form extraction with a 422.
     #[serde(default)]
     pub lifetime_slots: String,
     #[serde(default)]
@@ -285,20 +285,20 @@ pub struct TierForm {
     pub early_adopter_trial_days: String,
     #[serde(default)]
     pub standard_trial_days: String,
-    // BUNYIP-527: the checkout trial length, persisted to stripe_config.
+    // The checkout trial length, persisted to stripe_config.
     #[serde(default)]
     pub trial_period_days: String,
-    // BUNYIP-493: the organizations and teams switch. An unticked checkbox is
-    // absent from the submission, which is a real "off" here because this form
-    // always renders and submits the control.
+    // The organizations and teams switch. An unticked checkbox is absent from
+    // the submission, which is a real "off" here because this form always
+    // renders and submits the control.
     #[serde(default)]
     pub orgs_enabled: Option<String>,
 }
 
-// BUNYIP-1056: the earlier BUNYIP-829 `stripe_step_error_message` helper
-// is gone - the tier + stripe writes are now one transaction through
-// `update_tier_settings`, so the "partial failure" message it rendered
-// can no longer happen. The retired-helper test was dropped with it.
+// The earlier `stripe_step_error_message` helper is gone - the tier + stripe
+// writes are now one transaction through `update_tier_settings`, so the
+// "partial failure" message it rendered can no longer happen. The retired-
+// helper test was dropped with it.
 
 // SPEC-12.26.2, SPEC-12.26.3, SPEC-12.26.4, SPEC-12.20.2: validate, one API call
 pub async fn tier_settings_save(
@@ -358,8 +358,8 @@ pub async fn tier_settings_save(
             match admin_api::update_tier_settings(&st.api, fwd, body).await {
                 Ok(()) => return redirect_cookies("/admin/tier-settings", &c.set_cookies),
                 Err(e) => {
-                    // BUNYIP-1056: top-level save failure used to re-render
-                    // with no operator trace; log cause + request_id + admin id.
+                    // Top-level save failure used to re-render with no operator
+                    // trace; log cause + request_id + admin id.
                     tracing::warn!(
                         error = %e.user_message(),
                         request_id = ?e.request_id,
