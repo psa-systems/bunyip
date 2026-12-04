@@ -1,11 +1,11 @@
-# Host secrets and host configuration (BUNYIP-983, BUNYIP-1011)
+# Host secrets and host configuration
 
 A suite product sometimes needs a secret bunyip already holds. `GET /v1/host/secrets/{KEY}` serves one, to a registered
 calling app, read-only, with a per-registration allow-list.
 
 The first and so far only key is `mokosh/google_oauth_client`: the Google OAuth client the hosted Mokosh deployments use
 to sync a customer's contacts. Before this an operator set the pair in bunyip and then pasted it again into Mokosh's own
-secret store (PMS-1430), which is two homes for one value and two chances to rotate only one of them.
+secret store, which is two homes for one value and two chances to rotate only one of them.
 
 ## The route
 
@@ -22,7 +22,7 @@ Authorization: Basic base64(client_id:client_secret)
 both or neither: an id with the previous secret authenticates as nothing.
 
 HTTP Basic, not a bearer, because that is the machine credential this deployment issues. `/oauth2/token` implements
-`authorization_code` and `refresh_token` only, and the mailer relay (BUNYIP-602) authenticates the same way, so one
+`authorization_code` and `refresh_token` only, and the mailer relay authenticates the same way, so one
 `machine-client disable` revokes a calling app everywhere.
 
 ### What it answers
@@ -82,12 +82,12 @@ than one blob in the form.
 Every save writes an `audit_logs` row naming the admin, the client id, whether the secret changed, which provider it
 went to, and the SHA-256 of a changed secret so two saves can be told apart. Never the secret itself.
 
-## The configuration twin (BUNYIP-1011)
+## The configuration twin
 
 Not every suite fact is a secret. `GET /v1/host/config/{KEY}` serves the non-secret ones, with the same
 authentication, the same order of checks and the same answers as the route above, and one difference that is the
 whole reason it is a second route: its entitlement is `oauth_clients.allowed_config_keys`, so a credential that may
-read a suite fact is not thereby allowed to read a secret. BUNYIP-855 D9 settled that, and it means a reading app
+read a suite fact is not thereby allowed to read a secret. D9 settled that, and it means a reading app
 registers twice if it wants both.
 
 ```

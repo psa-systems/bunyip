@@ -8,7 +8,7 @@ The source of truth for the api's variables is `ENV_INVENTORY` in `crates/bunyip
 without an entry there fails `bunyip-api/tests/env_inventory.rs`. The classification tables below, the system-level
 table and the governed-secrets table are the operator-facing rendering of `ENV_INVENTORY`, `SYSTEM_LEVEL_ENV_KEYS` and
 `GovernedSecret::ALL` respectively, and `scripts/check-doc-surface.nu` (in `just check` and CI) fails the build the
-moment any of the three names a variable this document does not, or vice versa (BUNYIP-783). The three sections that
+moment any of the three names a variable this document does not, or vice versa. The three sections that
 follow them are not derivable from the inventory:
 
 - [Which provider a running deployment is using](#which-provider-a-running-deployment-is-using), and what each
@@ -96,7 +96,7 @@ No configuration changes.
 
 <!-- END GENERATED: recently-added -->
 
-## The configuration boundary: system-level vs application-level (BUNYIP-622)
+## The configuration boundary: system-level vs application-level
 
 Every configuration key is on one of two sides of a security-led boundary. A key is **system-level** when modifying it
 grants access to the host, other tenants, or the network boundary. Everything else is **application-level**, including
@@ -134,7 +134,7 @@ The remaining environment variables in the tables below (ports, log level, tunab
 integrations) are application-level operational settings: they are read from the environment for operator convenience,
 but none is API-writable, so none can be used to cross a trust boundary.
 
-## The reporting contract (BUNYIP-537)
+## The reporting contract
 
 | Classification            | At startup                                                                     |
 |---------------------------|--------------------------------------------------------------------------------|
@@ -158,22 +158,22 @@ itself set. `OIDC_JWT_ACTIVE_KID` is required only when `OIDC_ISSUER` is set; `I
 | `DATABASE_URL`                  | -             | the api cannot connect to postgres (required in every environment)                                            |
 | `SECRETS_STORAGE`               | -             | the deployment has not declared where its integration secrets live (required in every environment, see below) |
 | `JWT_SECRET`                    | -             | no signing key for session access/refresh tokens                                                              |
-| `APP_ENCRYPTION_KEY`            | -             | no at-rest key for the TOTP, Stripe and SMTP secrets (BUNYIP-483)                                             |
-| `BUNYIP_WEBHOOK_SIGNING_SECRET` | -             | no HMAC key for outbound webhook dispatches (BUNYIP-332)                                                      |
+| `APP_ENCRYPTION_KEY`            | -             | no at-rest key for the TOTP, Stripe and SMTP secrets                                             |
+| `BUNYIP_WEBHOOK_SIGNING_SECRET` | -             | no HMAC key for outbound webhook dispatches                                                      |
 | `OIDC_JWT_PRIVATE_KEY_PATH`     | `OIDC_ISSUER` | the OIDC provider would sign with the development key path                                                    |
-| `OIDC_JWT_ACTIVE_KID`           | `OIDC_ISSUER` | a `dev-` kid in production is consumed by RPs as legitimate (BUNYIP-258); also value-checked                  |
-| `SMTP_HOST` / `EMAIL_ENABLED`   | -             | email disabled in production would log single-use login/reset tokens instead of sending them (BUNYIP-204)     |
+| `OIDC_JWT_ACTIVE_KID`           | `OIDC_ISSUER` | a `dev-` kid in production is consumed by RPs as legitimate; also value-checked                  |
+| `SMTP_HOST` / `EMAIL_ENABLED`   | -             | email disabled in production would log single-use login/reset tokens instead of sending them     |
 
 Every one except `DATABASE_URL` and `SECRETS_STORAGE` is required only on `ENVIRONMENT=production`; development and
 staging fall back to documented placeholder values.
 
-## `SECRETS_STORAGE`: where the integration secrets live (BUNYIP-542)
+## `SECRETS_STORAGE`: where the integration secrets live
 
 `SECRETS_STORAGE` declares the ONE provider bunyip reads its governed integration secrets from. Legal values:
 `environment`, `database`, `infisical`. Unset or unrecognised logs one `ERROR` naming the legal set and exits 1.
 
 **Why the variable says storage and everything else says provider.** The suite's word for a selectable implementation
-is **provider**, and bunyip's code says `SecretsProvider` (BUNYIP-642). The variable keeps its `SECRETS_STORAGE`
+is **provider**, and bunyip's code says `SecretsProvider`. The variable keeps its `SECRETS_STORAGE`
 spelling and the subcommands keep their `secrets-status` / `secrets-migrate` / `secrets-purge` names, deliberately:
 renaming either breaks every running deployment and every runbook for a vocabulary change with no functional gain. The
 `secrets-status --json` keys and the `secrets_storage` field of the admin API responses are unchanged for the same
@@ -270,10 +270,10 @@ secrets-status`, then `secrets-migrate --to <target>`, then `secrets-status` aga
 soak, and finally `secrets-purge --confirm`. The full runbook is in [ `secrets-infisical.md`](secrets-infisical.md).
 
 Changing the Infisical **instance** (rather than the provider) needs the database as a staging hop, because bunyip-api
-holds one set of `INFISICAL_*` values and can never see both instances at once. That procedure is tracked in BUNYIP-544
+holds one set of `INFISICAL_*` values and can never see both instances at once. That procedure.
 and belongs in the same runbook.
 
-## Configuration providers and their precedence (BUNYIP-643/644)
+## Configuration providers and their precedence
 
 `SECRETS_STORAGE` declares the ONE provider the governed secrets come from. Configuration is different: it comes from
 several providers at once, in a **declared priority order**, and which one served a given value is reportable rather
@@ -286,11 +286,11 @@ than something you have to read the code to work out.
 | 3        | `environment` | the variables in the tables above                                      | no, restart to apply      |
 
 The highest-priority provider that holds a key serves it; when none does, the built-in default stands. The database is
-first because that is where it already was: before BUNYIP-643 the `email_config` / `auto_ban_config` / `tier_config`
+first because that is where it already was: before the `email_config` / `auto_ban_config` / `tier_config`
 rows were applied on top of the environment per field, so an existing deployment resolves exactly the values it
 resolved before. The file layer sits above the environment because a file that could not override a value baked
 into compose would not be editable without a redeploy, which is the reason it exists. It is the ONE file-based layer:
-BUNYIP-644 folded the YAML file that used to sit below the environment into it, and there is no second on-disk shape
+ folded the YAML file that used to sit below the environment into it, and there is no second on-disk shape
 and no second precedence rule.
 
 The registry is the settings with **more than one** possible provider, the same rule the governed secrets follow: a
@@ -305,7 +305,7 @@ four `TIER_*` slot and trial lengths, the four application-level deployment sett
 `crates/bunyip-domain/src/config_providers.rs` is the source of truth, and every entry names a variable
 `ENV_INVENTORY` classifies.
 
-The rate-limit pair is the one part of both registries that is **generated** rather than written down (BUNYIP-645). Its
+The rate-limit pair is the one part of both registries that is **generated** rather than written down. Its
 variable names are built from the action, so there is one pair per entry in `RateLimitConfig::ALL`
 (`crates/bunyip-domain/src/models/rate_limit.rs`) in `CONFIG_KEYS` and in `ENV_INVENTORY` alike: adding an action
 declares its cap in both, and neither registry can drift from the preset list. That is why the caps were the last
@@ -313,7 +313,7 @@ configuration outside this stack, and it is the only exception to "one `spec` pe
 
 ### The file layer
 
-There is **one** file-based configuration layer (BUNYIP-644): a directory, one file per key. `BUNYIP_CONFIG_DIR` names
+There is **one** file-based configuration layer: a directory, one file per key. `BUNYIP_CONFIG_DIR` names
 it and defaults to `/app/config`, which the api image creates writable and `compose.yml` mounts as the named volume
 `bunyip-config-layer`, so an edit outlives the container. A default directory that does not exist means the deployment
 simply has no file layer, and configuration resolves from the database and the environment alone; a directory named
@@ -338,23 +338,23 @@ explicitly that cannot be read is an `ERROR` and reports as unreadable rather th
   application-level setting is meant to be product-managed, and a system-level one still has no file or API write path
   at all.
 - A rate-limit cap can be set here too, one file per key: `RATE_LIMIT_LOGIN_MAX_REQUESTS` sits between an admin-set
-  `rate_limit_configs` row and the compose variable of the same name (BUNYIP-645).
+  `rate_limit_configs` row and the compose variable of the same name.
 - Group-1 startup values (`DATABASE_URL`, `APP_ENCRYPTION_KEY`, `JWT_SECRET`, `SECRETS_STORAGE`, the `INFISICAL_*`
   credentials) are environment-and-file only. The database provider **refuses** one with a startup error naming it and
   exit 1, because the database cannot hold the credential used to reach the database.
 
-### The application-level deployment settings and the admin System page (BUNYIP-579/580/622/644)
+### The application-level deployment settings and the admin System page
 
 Four settings are deployment toggles rather than product data, so they live in the file layer instead of the database:
 `LOGIN_APPROVAL_ENABLED`, `SIGNUP_BOT_GUARD_ENABLED`, `COUNTRY_ALLOW` and `COUNTRY_DENY`. They are ordinary declared
 keys, resolved by the same precedence as everything else: the file layer, then the environment variable of the same
 name, then the built-in default. They have no database provider.
 
-- **Admin screen** (BUNYIP-580): **Admin -> System** (`/admin/system-config`) edits them through a form. It shows the
+- **Admin screen**: **Admin -> System** (`/admin/system-config`) edits them through a form. It shows the
   **effective** values, so what you save is what you were looking at. A save validates the values (country codes are
   2-letter) and writes one file per setting, each atomically; a cleared field removes its file, which is what "absent"
   means in this layer. Changes apply on the next restart.
-- **Provenance on the page** (BUNYIP-648): under each field the page names the provider serving that setting and what
+- **Provenance on the page**: under each field the page names the provider serving that setting and what
   saving will do to the others, so the two cases you would otherwise only find in the boot log or in `config-status`
   are on the screen you are editing. `GET /v1/admin/system-config` carries them per setting as the provider serving it,
   its `use` / `default` / `overridden` / `shadowed` condition and the providers holding it: the same facts
@@ -366,7 +366,7 @@ name, then the built-in default. They have no database provider.
       live again if the file value is cleared;
     - no provider sets it, so the built-in default applies.
 - **Boundary**: the form and the request body have no field for a system-level origin, and neither does the type the
-  handler writes, so the API has no path to persist one (BUNYIP-622). `SYSTEM_LEVEL_ENV_KEYS` in
+  handler writes, so the API has no path to persist one. `SYSTEM_LEVEL_ENV_KEYS` in
   `crates/bunyip-domain/src/sys_config.rs` is the machine-checked list and
   `system_level_keys_never_enter_the_file_layer` fails the build if one ever becomes writable or becomes a declared
   key the file layer could serve.
@@ -424,10 +424,10 @@ logged at boot, one `WARN` per ignored provider, which is the stale-copy case wo
 | `OIDC_ISSUER`                           | -                           | the whole OIDC provider: no RP can log in through bunyip            |
 | `FORGEJO_BASE_URL`                      | -                           | the distribution proxy has no upstream                              |
 | `FORGEJO_API_TOKEN`                     | -                           | downloads cannot authenticate to Forgejo                            |
-| `MOKOSH_PROVIDER_STATUS_URL`            | -                           | the suite provider-status aggregate (BUNYIP-634) cannot reach Mokosh: its admin-page row reads as unreachable rather than being fetched |
-| `DRILLMARK_PROVIDER_STATUS_URL`         | -                           | the suite provider-status aggregate (BUNYIP-634) cannot reach Drillmark: its admin-page row reads as unreachable rather than being fetched |
-| `PROVIDER_STATUS_CLIENT_ID`             | -                           | the suite provider-status aggregate (BUNYIP-634) has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
-| `PROVIDER_STATUS_CLIENT_SECRET`         | -                           | the suite provider-status aggregate (BUNYIP-634) has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
+| `MOKOSH_PROVIDER_STATUS_URL`            | -                           | the suite provider-status aggregate cannot reach Mokosh: its admin-page row reads as unreachable rather than being fetched |
+| `DRILLMARK_PROVIDER_STATUS_URL`         | -                           | the suite provider-status aggregate cannot reach Drillmark: its admin-page row reads as unreachable rather than being fetched |
+| `PROVIDER_STATUS_CLIENT_ID`             | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
+| `PROVIDER_STATUS_CLIENT_SECRET`         | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
 | `OCI_REGISTRY_ENABLED`                  | -                           | the OCI registry endpoint                                           |
 | `OCI_REGISTRY_SERVICE`                  | `OCI_REGISTRY_ENABLED`      | the registry token realm cannot be derived                          |
 | `SMTP_HOST`                             | -                           | transactional email (outside production, where it is required)      |
@@ -445,11 +445,11 @@ logged at boot, one `WARN` per ignored provider, which is the stale-copy case wo
 | `MOKOSH_APPS_REDIRECT_URIS`             | -                           | the mokosh-apps OIDC client keeps the migration-seeded URIs         |
 | `MOKOSH_APPS_AUDIENCE`                  | -                           | the mokosh-apps OIDC client is not reconciled                       |
 | `MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS` | `MOKOSH_APPS_REDIRECT_URIS` | its post-logout redirect list is reconciled empty                   |
-| `MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI`    | `MOKOSH_APPS_REDIRECT_URIS` | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out and the mokosh session outlives the bunyip session for up to the access-token TTL (BUNYIP-858) |
+| `MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI`    | `MOKOSH_APPS_REDIRECT_URIS` | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out and the mokosh session outlives the bunyip session for up to the access-token TTL |
 | `DRILLMARK_REDIRECT_URIS`               | -                           | the drillmark OIDC client keeps the migration-seeded URIs           |
 | `DRILLMARK_AUDIENCE`                    | -                           | the drillmark OIDC client is not reconciled                         |
 | `DRILLMARK_POST_LOGOUT_REDIRECT_URIS`   | `DRILLMARK_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                   |
-| `DRILLMARK_BACKCHANNEL_LOGOUT_URI`      | `DRILLMARK_REDIRECT_URIS`   | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out (BUNYIP-858) |
+| `DRILLMARK_BACKCHANNEL_LOGOUT_URI`      | `DRILLMARK_REDIRECT_URIS`   | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out |
 | `LETS_CHAT_REDIRECT_URIS`               | -                           | the lets-chat OIDC client keeps the migration-seeded URIs           |
 | `LETS_CHAT_AUDIENCE`                    | -                           | the lets-chat OIDC client is not reconciled                         |
 | `LETS_CHAT_POST_LOGOUT_REDIRECT_URIS`   | `LETS_CHAT_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                   |
@@ -462,7 +462,7 @@ logged at boot, one `WARN` per ignored provider, which is the stale-copy case wo
 Every variable below has a working default; set it only to tune the deployment.
 
 - **Configuration providers**: `BUNYIP_CONFIG_DIR` - the directory the file layer reads and the admin System page
-  writes, one file per key (BUNYIP-643/644); default `/app/config`, and a default directory that does not exist means
+  writes, one file per key ; default `/app/config`, and a default directory that does not exist means
   the deployment has no file layer. `BUNYIP_CONFIG_FILE` - the LEGACY YAML file, read once and migrated into that
   directory, then renamed aside. See [configuration providers and their
   precedence](#configuration-providers-and-their-precedence-bunyip-643644).
@@ -471,15 +471,15 @@ Every variable below has a working default; set it only to tune the deployment.
   `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`, `BUNYIP_COOKIE_SHARED_DOMAIN`.
 - **At-rest keys**: `APP_ENCRYPTION_KEY_PREV`, `APP_KEY_VERSION` (see [
   `encryption-key-rotation.md`](encryption-key-rotation.md)).
-- **SMTP fallback transport (BUNYIP-1096)**: `SMTP_FALLBACK_HOST`, `SMTP_FALLBACK_PORT`, `SMTP_FALLBACK_TLS`,
+- **SMTP fallback transport**: `SMTP_FALLBACK_HOST`, `SMTP_FALLBACK_PORT`, `SMTP_FALLBACK_TLS`,
   `SMTP_FALLBACK_USERNAME`, `SMTP_FALLBACK_PASSWORD` (or `SMTP_FALLBACK_PASSWORD_FILE` for a secret-mount deployment),
   `SMTP_FALLBACK_EHLO_NAME`. An operator-only secondary SMTP relay the email service tries when the primary fails to
   deliver. `SMTP_FALLBACK_HOST` unset keeps today's single-transport behaviour. No admin-page surface and no DB row; set
   once at boot, not touched by admin saves of the email settings. The error returned when both relays fail names the
-  fallback (last tried); the primary's error is in the log line BUNYIP-1096 adds at `warn!`.
+  fallback (last tried); the primary's error is in the log line adds at `warn!`.
 - **Email**: `EMAIL_ENABLED`, `EMAIL_LOG_TOKENS`, `SMTP_PORT`, `SMTP_TLS`,
   `SMTP_USERNAME`, `SMTP_EHLO_NAME`, `SMTP_FROM`, `SUPPORT_INBOX_EMAIL` (Reply-To for system mail: the monitored support
-  inbox replies are ingested into, BUNYIP-571), and the inbound IMAP poller settings `SUPPORT_IMAP_HOST`,
+  inbox replies are ingested into), and the inbound IMAP poller settings `SUPPORT_IMAP_HOST`,
   `SUPPORT_IMAP_PORT`, `SUPPORT_IMAP_USERNAME`, `SUPPORT_IMAP_MAILBOX`, `SUPPORT_IMAP_ENABLED`,
   `SUPPORT_IMAP_POLL_SECS`.
 - **Governed secrets** (read only when `SECRETS_STORAGE=environment`, and only as `{NAME}_FILE`): `SMTP_PASSWORD`,
@@ -489,7 +489,7 @@ Every variable below has a working default; set it only to tune the deployment.
   `LOGIN_APPROVAL_ENABLED`, `SIGNUP_BOT_GUARD_ENABLED`, `COUNTRY_ALLOW`, `COUNTRY_DENY`. The last four are also the
   [admin System page's settings](#the-application-level-deployment-settings-and-the-admin-system-page-bunyip-579580622644),
   so a file in the layer directory overrides the variable of the same name.
-- **URL health worker (BUNYIP-1089)**: `URL_HEALTH_CHECK_INTERVAL_SECS` - cadence in seconds for the application URL
+- **URL health worker**: `URL_HEALTH_CHECK_INTERVAL_SECS` - cadence in seconds for the application URL
   health worker; default 300, clamped to [60, 3600]. The `url_health_enabled` feature toggle is the on/off switch;
   this value is the cadence.
 - **Rate limits**: `RATE_LIMIT_{ACTION}_MAX_REQUESTS` and `RATE_LIMIT_{ACTION}_WINDOW_SECONDS`, one pair per action
@@ -506,11 +506,11 @@ Every variable below has a working default; set it only to tune the deployment.
   `OCI_TOKEN_TTL_SECS`.
 - **OIDC**: `OIDC_JWT_PUBLIC_KEYS_DIR`, `OIDC_ACCESS_TOKEN_TTL_SECONDS`, `OIDC_REFRESH_TOKEN_TTL_SECONDS`,
   `OIDC_REFRESH_IDLE_TTL_SECONDS`, `OIDC_CODE_TTL_SECONDS`, `OIDC_LIFECYCLE_EVENT_KEY`, `OIDC_RS_AUDIENCE`.
-- **OP session lifetime** (BUNYIP-636): `SESSION_IDLE_TTL_SECONDS` - the OP session's sliding-idle deadline for
+- **OP session lifetime**: `SESSION_IDLE_TTL_SECONDS` - the OP session's sliding-idle deadline for
   an ordinary sign-in, in seconds; default 28800 (8 h). `SESSION_IDLE_TTL_REMEMBER_SECONDS` - the same, when the
   user opted into "remember me"; default 1209600 (14 d). The absolute deadline pair (1 d / 30 d) is set from
   `remember` at `create_op_session` and matches the refresh-token cookie's max-age. These control the OP session
-  (`op_sessions.expires_at` + `op_sessions.idle_expires_at`) and, from BUNYIP-636 onward, they are the ONLY
+  (`op_sessions.expires_at` + `op_sessions.idle_expires_at`) and, from onward, they are the ONLY
   session clock: every hub refresh and every OIDC refresh grant consults the same `op_sessions` row, refuses
   when it is revoked or past either deadline, and slides the idle deadline forward by
   `SESSION_IDLE_TTL_SECONDS` on any successful rotation. `OIDC_REFRESH_TOKEN_TTL_SECONDS` and
@@ -519,7 +519,7 @@ Every variable below has a working default; set it only to tune the deployment.
   slid idle)`, and its absolute deadline is `min(family's original absolute, now + OIDC_REFRESH_TOKEN_TTL_SECONDS,
   session's absolute)`.
 
-  **Behaviour change to know about** when upgrading past BUNYIP-636: an ordinary (non-remember-me) sign-in now
+  **Behaviour change to know about** when upgrading past: an ordinary (non-remember-me) sign-in now
   ends after 8 h idle where an RP refresh token used to renew on its own 14-day idle clock. A user actively
   clicking around the product will not notice, because activity anywhere under the session (hub or any RP)
   slides the same deadline forward; a tab left idle overnight will hit the shorter deadline and sign the user
@@ -534,17 +534,17 @@ Every variable below has a working default; set it only to tune the deployment.
   it (30 is a sensible value) while investigating database contention. The acquire-timeout counter is collected either
   way; only the periodic line is gated. See
   [`api-performance-measurements.md`](api-performance-measurements.md).
-- **Argon2 concurrency** (BUNYIP-827): `DUNITE_ARGON2_MAX_CONCURRENT` - maximum concurrent in-flight Argon2
+- **Argon2 concurrency**: `DUNITE_ARGON2_MAX_CONCURRENT` - maximum concurrent in-flight Argon2
   hash/verify operations, bounded independently of tokio's default blocking-thread pool; default 32.
   `DUNITE_ARGON2_PERMIT_TIMEOUT_SECS` - seconds a caller waits for a permit before failing closed with an internal
-  error, never a wrong-password result; default 5. These names moved with the DUNITE-20 leaf bump (BUNYIP-875); a
-  deploy manifest still pinning the pre-BUNYIP-875 names has no effect. See
+  error, never a wrong-password result; default 5. These names moved with the leaf bump; a
+  deploy manifest still pinning the pre- names has no effect. See
   `crates/bunyip-domain/src/services/argon2_offload.rs`.
-- **Hosted applications**: `MOKOSH_RELEASE_NOTES_URL`, `DRILLMARK_RELEASE_NOTES_URL` (BUNYIP-862). Overwrite
+- **Hosted applications**: `MOKOSH_RELEASE_NOTES_URL`, `DRILLMARK_RELEASE_NOTES_URL`. Overwrite
   `applications.release_notes_url` on the matching `applications.slug` row at boot. Unset leaves the migration-seeded
   value in place (see migration `20260713000020_add_application_release_notes_url.sql`); an admin can also clear or
   change the value via the admin applications UI without a redeploy.
-  `MOKOSH_SUBDOMAIN`, `DRILLMARK_SUBDOMAIN` (BUNYIP-862). Overwrite `applications.subdomain` on the matching slug at
+  `MOKOSH_SUBDOMAIN`, `DRILLMARK_SUBDOMAIN`. Overwrite `applications.subdomain` on the matching slug at
   boot. Unset clears the a8n-specific seed (`msp` / `drillmark`) so a fresh self-hoster sees no launch tile linking to
   a bogus host; an admin edit to any other value is left alone. The dashboard tile is absent whenever the column is
   NULL, so a self-hoster can leave both unset until their deploy points real hostnames at Mokosh and Drillmark.
@@ -555,7 +555,7 @@ Every variable below has a working default; set it only to tune the deployment.
 The reference `compose.yml` passes every required secret as a `{NAME}_FILE` secret, so `just init-secrets` followed by
 `docker compose up` boots on `ENVIRONMENT=production` with no manual step. `SECRETS_STORAGE`, `OIDC_JWT_PRIVATE_KEY_PATH`,
 `OIDC_JWT_ACTIVE_KID`, `APP_URL` and `BUNYIP_WEB_ORIGIN` are the non-secret variables it passes with **no default**
-(`${VAR:?...}`, BUNYIP-749 for the latter two), so `docker compose up` aborts until the deployment states where its
+(`${VAR:?...}`, for the latter two), so `docker compose up` aborts until the deployment states where its
 integration secrets live, which key signs its OIDC tokens, and what its own public web origin is. `compose.dev.yml` and
 `compose.dev-sso.yml` default `SECRETS_STORAGE` to `database` (what dev has always used) and `APP_URL` /
 `BUNYIP_WEB_ORIGIN` to `http://localhost:4400`, so `just dev` is unchanged. The secret files, their "empty allowed"
@@ -633,14 +633,14 @@ turn a feature on.
 | `lifetime_slots`, `early_adopter_slots`                                             | capacity per tier. Env seeds exist                                        |
 | `early_adopter_trial_days`, `standard_trial_days`                                   | trial length per tier. Env seeds exist                                    |
 
-`PUT /v1/admin/tier-config` refuses a save that would leave a tier it touches visible with no price id (BUNYIP-609),
+`PUT /v1/admin/tier-config` refuses a save that would leave a tier it touches visible with no price id,
 naming every such tier in one message: the public payload is built from the price ids, so a visible tier with no price
 is dropped from `/pricing` silently. A free or lifetime tier is mapped to a real $0.00 Stripe price, so "shown but
 priceless" is never a state the page can render. A request that sends neither half for a tier (the slots and trials
 form) leaves that tier alone, so a row saved in that state before the check existed is corrected by the catalog form,
 not by an unrelated save.
 
-`orgs_enabled` is the organizations and teams switch (BUNYIP-493), saved by the Tiers & Slots form on the same page so
+`orgs_enabled` is the organizations and teams switch, saved by the Tiers & Slots form on the same page so
 it never rides the catalog form's Stripe validation. It is published on the public feature-flags probe
 `GET /v1/auth/setup/status`, answered from the process-wide tier-config snapshot the admin save hot-reloads, so the
 probe still reads no table. bunyip-web reads that probe once before its listener binds and every 60 seconds after, and
@@ -650,7 +650,7 @@ a minute with no restart, and a read that fails leaves the feature off rather th
 ### Branding (`branding`, admin page: Branding)
 
 Singleton row (`id = 1`), the source of truth for every occurrence of the product name and for the sharing metadata
-(BUNYIP-561). It ships EMPTY: a migration is committed code, and the point of the record is that product copy is not
+. It ships EMPTY: a migration is committed code, and the point of the record is that product copy is not
 committed code.
 
 | Column                                                       | Meaning                                                                                                             |
@@ -682,13 +682,13 @@ Resolution, stated once:
   `og:image`, no tagline line, and no title suffix when `brand_name` is empty. No literal is ever substituted.
 - `theme_css`, `theme_color_light` and `theme_color_dark` are the row value when non-empty, otherwise **omitted**: no
   `:root` block and no `theme-color` meta. There is no environment variable and no compiled-in colour behind them; the
-  `#2f4e2e` / `#161a16` defaults bunyip-web used to carry are gone (BUNYIP-560), as are the three bootstrap variables
-  that briefly replaced them (BUNYIP-568).
+  `#2f4e2e` / `#161a16` defaults bunyip-web used to carry are gone, as are the three bootstrap variables
+  that briefly replaced them.
 - The **mark** falls back to a built-in glyph drawn in the theme's own colour (a shape, not artwork). The **favicon**
   falls back to the icon set committed under
   `bunyip-web/assets/`, root `/favicon.ico` included. The **mascot** falls back to the hero illustration committed under
   `bunyip-web/assets/` (`bunyip-hero-448.webp` / `bunyip-hero-718.webp`), the same "committed file, admin upload
-  overrides" shape as the favicon set (BUNYIP-605).
+  overrides" shape as the favicon set.
 - An upload that fails validation (not an image, over 2 MiB, over 4096 px, or a source the icon set cannot be derived
   from) writes **nothing** and renders its reason above the form.
 
@@ -699,9 +699,9 @@ interval. A startup fetch failure logs at
 `error` and serves unbranded chrome; a later refresh failure logs at `warn` and keeps the last good values.
 
 bunyip-web has **no** brand-text and **no** palette environment variables. `APP_NAME` and
-`BRAND_DESCRIPTION` were removed from it (BUNYIP-561). The brand ASSETS (mark, favicon set, mascot art) and the palette
-are columns of this record too (BUNYIP-560), and the three bootstrap variables that briefly backed the palette were
-removed with the plumbing that read them (BUNYIP-568).
+`BRAND_DESCRIPTION` were removed from it. The brand ASSETS (mark, favicon set, mascot art) and the palette
+are columns of this record too, and the three bootstrap variables that briefly backed the palette were
+removed with the plumbing that read them.
 
 ### Email (`email_config`, admin page: Email)
 
@@ -709,14 +709,14 @@ Singleton row; every column is nullable and a NULL column means this row's provi
 provider in the [declared order](#configuration-providers-and-their-precedence-bunyip-643644) (the file provider, then the
 environment) serves it. `smtp_password` and `imap_password` are the exceptions: they are governed secrets and follow
 `SECRETS_STORAGE`, never this stack. There is no column for the EHLO name: `SMTP_EHLO_NAME` is deployment identity, not
-SMTP tuning (BUNYIP-507), so it stays environment-only alongside the base URL and the poll interval.
+SMTP tuning, so it stays environment-only alongside the base URL and the poll interval.
 
 The **Source** the page shows is the highest-priority provider holding any of this section's keys, so it can now read
 `file` as well as `database` or `environment`. Run `bunyip-api config-status` for the per-key answer.
 
 ### Mirzam (`mirzam_config`, admin page: Mirzam)
 
-Singleton row (BUNYIP-997): `enabled`, `base_url` (the Mirzam site, e.g. `https://news.psa.systems`, stored without a
+Singleton row: `enabled`, `base_url` (the Mirzam site, e.g. `https://news.psa.systems`, stored without a
 trailing `/`), `updates_list` and `notices_list` (the slugs of the product-updates `newsletter` list and the required
 account `notices` list). A save replaces all four; a blank address or slug is allowed only while the integration is
 switched off, and switching it on also needs the API token. Slugs follow Mirzam's own rule: lowercase letters and digits,
@@ -734,13 +734,13 @@ list's name and kind, or what is wrong: an unreachable address, a refused token 
 System Status page lists the integration as Unconfigured while it is switched off and as Failing when it is on with the
 address, a slug or the token missing, or when the last sync call failed.
 
-On the admin page (BUNYIP-1014) a save and a check both come back as toasts, through the same `?toast_ok=` /
+On the admin page a save and a check both come back as toasts, through the same `?toast_ok=` /
 `?toast_err=` redirect the other admin pages use: Save shows "Mirzam settings saved", and Check connection shows one
 success toast naming each list that is right and one error toast naming each list that is wrong and why, one line per
 list, with lists that fail for the same reason sharing a line (an error toast stays until dismissed). A failed save is the exception: it re-renders the form with the error above it, so the typed
 values are kept.
 
-**Keeping account holders on the lists** (BUNYIP-998, `bunyip_domain::services::mirzam_sync`). While the integration is
+**Keeping account holders on the lists** (`bunyip_domain::services::mirzam_sync`). While the integration is
 on and complete (address, both slugs, token), bunyip mirrors three account events onto the two lists:
 
 | Event in bunyip | Calls to Mirzam |
@@ -766,7 +766,7 @@ the list, the user id and Mirzam's status and message, never the token or the ad
 under Sync, the System Status page reports the integration as Failing, and the next call that succeeds clears it. These
 two columns are runtime state, left out of the settings archive.
 
-**Backfilling existing accounts** (BUNYIP-999, `bunyip_domain::services::mirzam_backfill`). The events above only
+**Backfilling existing accounts** (`bunyip_domain::services::mirzam_backfill`). The events above only
 cover accounts that change after the integration is switched on. Once, on the day it is switched on and the connection
 check passes, put every account that already exists on the two lists:
 
@@ -798,22 +798,22 @@ request.
 ### Rate limits (`rate_limit_configs`, admin page: Rate Limits)
 
 One row per action, keyed by the action name, with `max_requests` and
-`window_seconds`. Super-admin-only (BUNYIP-413).
+`window_seconds`. Super-admin-only.
 
-This table is the **database provider** for that action's two declared keys (BUNYIP-645), so a present row wins over a
+This table is the **database provider** for that action's two declared keys, so a present row wins over a
 file value, a compose variable and the compile-time cap in the [one declared
 order](#configuration-providers-and-their-precedence-bunyip-643644), and `bunyip-api config-status` answers "which
-provider is serving the login cap" per action. It resolves nothing on its own: before BUNYIP-645 the order lived in the
+provider is serving the login cap" per action. It resolves nothing on its own: before the order lived in the
 body of `RateLimitConfigRepository::effective` and there was no way to ask that question.
 
 The enforcement path reads a process-wide 30-second snapshot of the whole table rather than one row per rate-limit
-decision (BUNYIP-556); the providers are layered and every preset resolved through them once per snapshot, so a
+decision; the providers are layered and every preset resolved through them once per snapshot, so a
 rate-limit decision is a lookup and costs no query and no provider read. A save invalidates the snapshot in the api process that took the write, so the new cap is in
 force on the next request there; another api process picks it up within the 30 seconds. If the table cannot be read, the
 last good snapshot keeps being enforced and the failure is logged at `error`: a refresh failure never silently reverts
 the platform to its compile-time caps.
 
-A `rate_limit_whitelist` row (BUNYIP-933, same admin page) exempts one principal from every action's cap rather than
+A `rate_limit_whitelist` row (same admin page) exempts one principal from every action's cap rather than
 raising it: `RateLimitWhitelistRepository::is_whitelisted` runs first in `check_and_increment` and, on a match, returns
 immediately with no counter increment, no history record and no traffic rollup for that request. A row is a `(kind,
 value)` pair in the same vocabulary as a rate-limit key, with `kind` one of `user`, `email` or `ip`, so an entry can
@@ -829,7 +829,7 @@ removing an exemption takes effect on the writing process immediately and everyw
 ### Feature toggles (`feature_toggles`, admin page: Feature Toggles)
 
 One row per feature, keyed by the `Feature` variant's key in `crates/bunyip-domain/src/feature_toggles.rs`, with
-`enabled`, `updated_at` and `updated_by` (BUNYIP-840). A feature with no row is OFF, and a row whose key no variant
+`enabled`, `updated_at` and `updated_by`. A feature with no row is OFF, and a row whose key no variant
 matches is ignored (logged once at `warn`). Listed to any admin; flipped by the super admin only, and every flip is
 audited (`admin_feature_toggle_updated`). The toggles have no file or environment provider, so nothing but the admin
 page can turn one on.
@@ -850,7 +850,7 @@ the `tier_config` column above, not a toggle. The registry and how to add a togg
 
 `oauth_clients` is also the suite's machine-identity registry: a registration that is confidential, authenticates with
 `client_secret_basic` and lists `client_credentials` in `allowed_grant_types` may call the mailer relay
-(`POST /v1/mailer/send`, BUNYIP-602). `bunyip-api machine-client register` / `rotate` / `disable` / `list` is the
+(`POST /v1/mailer/send`). `bunyip-api machine-client register` / `rotate` / `disable` / `list` is the
 supported way to provision one; it prints the plaintext secret once and stores only the Argon2id hash. That family, the
 two rate-limit actions the relay adds (`mailer_send`, `mailer_auth_failures`) and the SMTP/DNS prerequisites are in
 [`mailer-relay.md`](mailer-relay.md).
@@ -870,12 +870,12 @@ has a working default. It holds no secrets and reads none of the api variables a
 cover it.
 
 It has no `APP_NAME` and no `BRAND_DESCRIPTION`: the product name, tagline, meta description and Open Graph image are
-the admin-managed `branding` record above (BUNYIP-561), fetched from bunyip-api rather than read from the environment.
+the admin-managed `branding` record above, fetched from bunyip-api rather than read from the environment.
 
-It has no palette variables either (BUNYIP-568). The `:root` custom-property block that recolours every in-page token
+It has no palette variables either. The `:root` custom-property block that recolours every in-page token
 and the two `<meta name="theme-color">` values that paint the browser chrome (Android address bar, iOS status bar, PWA
 splash) under `prefers-color-scheme: light` and `dark` are the `theme_css`, `theme_color_light` and `theme_color_dark`
-columns of that same record, so one admin edit moves the page and the chrome together (BUNYIP-549 / BUNYIP-560). There
+columns of that same record, so one admin edit moves the page and the chrome together. There
 is **no compiled-in default** behind them: an empty column means the `:root` block and the `theme-color` metas are
 omitted rather than painted one product's green. Set the palette on the admin Branding page.
 
