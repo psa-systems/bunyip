@@ -13,12 +13,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/stats", web::get().to(handlers::get_dashboard_stats))
             // System health
             .route("/health", web::get().to(handlers::get_system_health))
-            // BUNYIP-623: per-integration Configured / Unconfigured / Failing status
+            // Per-integration Configured / Unconfigured / Failing status
             .route(
                 "/integrations",
                 web::get().to(handlers::get_integration_status),
             )
-            // BUNYIP-634: the suite provider-status aggregate.
+            // The suite provider-status aggregate.
             .route(
                 "/providers/status",
                 web::get().to(handlers::get_provider_status),
@@ -69,13 +69,13 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/users/{user_id}/lifetime/revoke",
                 web::post().to(handlers::revoke_lifetime_membership),
             )
-            // BUNYIP-431: move a member to any configured tier (2FA-gated).
+            // Move a member to any configured tier (2FA-gated).
             .route(
                 "/users/{user_id}/tier",
                 web::post().to(handlers::set_user_tier),
             )
             // SPEC-9.28.3: entitlement routes
-            // Per-product entitlements (BUNYIP-39)
+            // Per-product entitlements
             .route(
                 "/users/{user_id}/entitlements",
                 web::get().to(handlers::list_user_entitlements),
@@ -122,7 +122,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::post().to(handlers::create_application),
             )
             // SPEC-9.27.1, SPEC-9.28.4: literal path must precede {app_id}
-            // BUNYIP-473: batch reorder from an explicit id list. A fixed path,
+            // Batch reorder from an explicit id list. A fixed path,
             // registered BEFORE the `/applications/{app_id}` routes so actix
             // never captures "reorder" as an app_id and fails the UUID parse.
             .route(
@@ -138,7 +138,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::delete_application),
             )
             // SPEC-9.28.5: docs and group routes
-            // BUNYIP-388: per-application documentation (admin authoring).
+            // Per-application documentation (admin authoring).
             .route(
                 "/applications/{app_id}/docs",
                 web::get().to(handlers::list_app_docs_admin),
@@ -159,7 +159,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/applications/{app_id}/group",
                 web::put().to(handlers::set_application_group),
             )
-            // Application groups (BUNYIP-100)
+            // Application groups
             .route(
                 "/application-groups",
                 web::get().to(handlers::list_all_application_groups),
@@ -185,19 +185,19 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::post().to(bunyip_oci::handlers::admin_oci::refresh_oci),
             )
             // SPEC-9.28.6: abuse-control routes follow
-            // Account-delete webhook replay (BUNYIP-211)
+            // Account-delete webhook replay
             .route(
                 "/account-deletes/{user_id}/replay",
                 web::post().to(handlers::replay_account_delete),
             )
-            // Advisory ASN / VPN enrichment for one address (BUNYIP-437)
+            // Advisory ASN / VPN enrichment for one address
             .route("/ip-enrichment", web::get().to(handlers::ip_enrichment))
-            // IP auto-bans (BUNYIP-319)
+            // IP auto-bans
             .route("/ip-bans", web::get().to(handlers::list_ip_bans))
-            // Manual ban, super-admin only (BUNYIP-413)
+            // Manual ban, super-admin only
             .route("/ip-bans", web::post().to(handlers::create_ip_ban))
             .route("/ip-bans/{ip}", web::delete().to(handlers::unban_ip))
-            // Mailer suppression list (BUNYIP-762): list and lift suppressed
+            // Mailer suppression list: list and lift suppressed
             // addresses. The write half that populates the list (the
             // bounce/complaint feedback webhook) lives on /mailer.
             .route(
@@ -209,25 +209,25 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::delete_mailer_suppression),
             )
             // SPEC-9.28.7: rate-limit routes
-            // Active rate limits (BUNYIP-315)
+            // Active rate limits
             .route("/rate-limits", web::get().to(handlers::list_rate_limits))
-            // Past throttle events for the admin page (BUNYIP-893).
+            // Past throttle events for the admin page.
             .route(
                 "/rate-limits/history",
                 web::get().to(handlers::list_rate_limit_history),
             )
             // Traffic + approaching, batched across every action in one
-            // ADMIN_DIAGNOSTICS-budgeted call (BUNYIP-900).
+            // ADMIN_DIAGNOSTICS-budgeted call.
             .route(
                 "/rate-limits/overview",
                 web::get().to(handlers::list_rate_limit_overview),
             )
-            // Reset an active rate limit (BUNYIP-316)
+            // Reset an active rate limit
             .route(
                 "/rate-limits/reset",
                 web::post().to(handlers::reset_rate_limit),
             )
-            // BUNYIP-933: whitelist of principals exempt from rate limits.
+            // Whitelist of principals exempt from rate limits.
             .route(
                 "/rate-limits/whitelist",
                 web::get().to(handlers::list_rate_limit_whitelist),
@@ -241,7 +241,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::delete_rate_limit_whitelist),
             )
             // Rate-limit configuration: read for admins, write for the super
-            // admin only (BUNYIP-413)
+            // super-admin only
             .route(
                 "/rate-limit-configs",
                 web::get().to(handlers::list_rate_limit_configs),
@@ -257,7 +257,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // SPEC-9.28.8: log routes
             // Audit logs
             .route("/audit-logs", web::get().to(handlers::list_audit_logs))
-            // Error log ring buffer (BUNYIP-327)
+            // Error log ring buffer
             .route("/logs", web::get().to(handlers::get_error_logs))
             // SPEC-9.28.10: seed routes
             // Seed data import / export (PSA-52) + template library (PSA-57)
@@ -280,7 +280,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Feedback
             .route("/feedback", web::get().to(handlers::list_feedback))
             // SPEC-9.27.2: literals precede {feedback_id}
-            // BUNYIP-919: literal subpath registered before the `{feedback_id}`
+            // Literal subpath registered before the `{feedback_id}`
             // dynamic route below so it is never captured as an id.
             .route(
                 "/feedback/new-count",
@@ -346,7 +346,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::delete_feedback),
             )
             // SPEC-9.28.13: tenant assignment routes
-            // OIDC per-RP user-tenant assignments (BUNYIP-61).
+            // OIDC per-RP user-tenant assignments.
             .route(
                 "/oauth-clients/{client_id}/user-tenants",
                 web::get().to(handlers::list_client_assignments),
@@ -368,7 +368,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::revoke_admin_invite),
             )
             // SPEC-9.28.1: pricing status route
-            // BUNYIP-515: why /pricing publishes what it publishes. Admin-only
+            // Why /pricing publishes what it publishes. Admin-only
             // (it names price ids and configuration state) and cache-bypassing.
             .route(
                 "/pricing/status",
@@ -387,7 +387,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::put().to(handlers::update_tier_settings),
             )
             // SPEC-9.28.11: feature toggle routes
-            // BUNYIP-840: feature toggles. Listing is open to any admin; a flip is super-admin-only and audited.
+            // Feature toggles. Listing is open to any admin; a flip is super-admin-only and audited.
             .route(
                 "/feature-toggles",
                 web::get().to(handlers::list_feature_toggles),
@@ -396,8 +396,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/feature-toggles/{key}",
                 web::put().to(handlers::update_feature_toggle),
             )
-            // BUNYIP-715: settings archive (export + import) backed by the
-            // BUNYIP-714 core module. Super-admin only; the import's JSON body
+            // Settings archive (export + import) backed by the core module.
+            // Super-admin only; the import's JSON body
             // carries the full archive, so the route widens its own JSON cap
             // from the global 32 KiB up to 34 MiB per the ticket.
             .service(
@@ -415,13 +415,13 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     ),
             )
             // SPEC-9.28.11: branding routes
-            // Branding (BUNYIP-561): the product name, tagline, meta
+            // Branding: the product name, tagline, meta
             // description and Open Graph image, admin-managed rather than
             // compiled in. A PUT refreshes the api-side cache in the same
             // request, so email subjects follow without a restart.
             .route("/branding", web::get().to(handlers::get_branding))
             .route("/branding", web::put().to(handlers::update_branding))
-            // BUNYIP-560: one uploadable image per brand slot (mark, favicon
+            // One uploadable image per brand slot (mark, favicon
             // source, mascot), replaced or cleared whole.
             .route(
                 "/branding/assets/{slot}",
@@ -432,21 +432,21 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::delete_branding_asset),
             )
             // SPEC-9.28.11: email routes
-            // Email config (BUNYIP-351)
+            // Email config
             .route("/email", web::get().to(handlers::get_email_config))
             .route("/email", web::put().to(handlers::update_email_config))
             .route("/email/test", web::post().to(handlers::test_email_config))
             // SPEC-9.27.4, SPEC-9.28.11: replaces the removed test-email route
-            // BUNYIP-508: real send to the signed-in admin's own address.
+            // Real send to the signed-in admin's own address.
             .route(
                 "/email/test-send",
                 web::post().to(handlers::send_test_email_message),
             )
-            // BUNYIP-997: the Mirzam newsletter integration settings, its
+            // The Mirzam newsletter integration settings, its
             // governed API token, and the read-only connection check.
             .route("/mirzam", web::get().to(handlers::get_mirzam_config))
             .route("/mirzam", web::put().to(handlers::update_mirzam_config))
-            // BUNYIP-983: the Mokosh host settings (the Google OAuth client
+            // The Mokosh host settings (the Google OAuth client
             // the host-secrets route serves).
             .route("/mokosh", web::get().to(handlers::get_mokosh_config))
             .route("/mokosh", web::put().to(handlers::update_mokosh_config))
@@ -454,7 +454,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/mirzam/check",
                 web::post().to(handlers::check_mirzam_connection),
             )
-            // Auto-ban config (BUNYIP-351)
+            // Auto-ban config
             .route(
                 "/auto-ban-config",
                 web::get().to(handlers::get_auto_ban_config),
@@ -468,7 +468,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/stripe", web::get().to(handlers::get_stripe_config))
             .route("/stripe", web::put().to(handlers::update_stripe_config))
             // SPEC-9.28.12: stripe administration routes
-            // BUNYIP-532: proactive key permission self-test (read-only).
+            // Proactive key permission self-test (read-only).
             .route(
                 "/stripe/permissions",
                 web::get().to(handlers::check_stripe_permissions),
@@ -511,7 +511,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/stripe/prices/{id}/unarchive",
                 web::post().to(handlers::unarchive_stripe_price),
             )
-            // BUNYIP-511: replace a price (create new + repoint refs + archive old).
+            // Replace a price (create new + repoint refs + archive old).
             .route(
                 "/stripe/prices/{id}/replace",
                 web::post().to(handlers::replace_stripe_price),
@@ -558,7 +558,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
 
 #[cfg(test)]
 mod tests {
-    /// BUNYIP-508: `/admin/test-email` was an orphan send endpoint with no
+    /// `/admin/test-email` was an orphan send endpoint with no
     /// caller, no rate limit and no audit row, mailing the *welcome* template
     /// with a hardcoded price so the "test" told the admin they were charged
     /// $3.00. It was replaced by `/admin/email/test-send`. Scan the sources so
