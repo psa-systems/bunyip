@@ -1,4 +1,4 @@
-//! BUNYIP-374 (PMS-667): the applications catalog ends up with canonical
+//! The applications catalog ends up with canonical
 //! "Mokosh" display names, and vervain-agent is inactive by default, after all
 //! migrations run.
 //!
@@ -31,7 +31,7 @@ async fn applications_catalog_uses_canonical_names_and_disables_vervain() {
         .await
         .expect("run migrations");
 
-    // After the distribution-catalog seed (20260602000050) and the BUNYIP-374
+    // After the distribution-catalog seed (20260602000050) and the catalog
     // correction migration, the mokosh apps carry canonical "Mokosh" display
     // names and vervain-agent is inactive by default.
     let rows = sqlx::query(

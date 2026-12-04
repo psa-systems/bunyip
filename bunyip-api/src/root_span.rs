@@ -1,5 +1,5 @@
 //! Tracing root span whose `http.client_ip` is the resolved external client IP
-//! (BUNYIP-310).
+//!
 //!
 //! `tracing_actix_web::DefaultRootSpanBuilder` records `http.client_ip` from
 //! actix `realip_remote_addr()`, which trusts `X-Forwarded-For`/`Forwarded`
@@ -65,7 +65,7 @@ impl RootSpanBuilder for ClientIpRootSpanBuilder {
             .map(Into::into)
             .unwrap_or_else(|| "default".into());
         let http_method = request.method().as_str();
-        // BUNYIP-516: prefer the `RequestId` the dunite request-id middleware
+        // Prefer the `RequestId` the dunite request-id middleware
         // put in the extensions - that is the value it echoes in the
         // `X-Request-Id` response header, so the id a caller can quote from a
         // failed response is the id that appears on these log lines. The

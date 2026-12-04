@@ -1,5 +1,5 @@
-//! BUNYIP-943 regression test: the lifetime grant/revoke endpoints require the
-//! same TOTP re-confirmation `set_user_tier` requires (BUNYIP-431), since they
+//! Regression test: the lifetime grant/revoke endpoints require the
+//! same TOTP re-confirmation `set_user_tier` requires, since they
 //! have the exact same billing-consequential effect (the `lifetime_member` flip
 //! plus the $0 invoice subscription).
 //!
