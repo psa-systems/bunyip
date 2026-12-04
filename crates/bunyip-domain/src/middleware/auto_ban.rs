@@ -158,7 +158,7 @@ struct BanEntry {
 /// A currently-active IP ban as surfaced by [`AutoBanService::list_bans`].
 ///
 /// Serializes directly as the `GET /v1/admin/ip-bans` response element
-/// (BUNYIP-319): `ip` renders as a string, `banned_at` / `expires_at` as
+/// `ip` renders as a string, `banned_at` / `expires_at` as
 /// RFC 3339 timestamps.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct BanInfo {
@@ -180,7 +180,7 @@ struct StrikeEntry {
 /// Shared auto-ban state: in-memory maps protected by `RwLock` + async DB persistence.
 ///
 /// `config` sits behind a `std::sync::RwLock` so the admin UI can hot-reload the
-/// thresholds without a restart (BUNYIP-351). It is a synchronous lock (not the
+/// thresholds without a restart. It is a synchronous lock (not the
 /// tokio one guarding the maps) because every read is a cheap `Copy`-out with no
 /// `.await` held across the guard.
 pub struct AutoBanService {
@@ -357,7 +357,7 @@ impl AutoBanService {
 
     // SPEC-7.4.28
     /// Ban `ip` manually for `duration_secs` with an operator-supplied `reason`
-    /// (BUNYIP-413). The counterpart to [`unban`](Self::unban): the in-memory
+    /// The counterpart to [`unban`](Self::unban): the in-memory
     /// map (what the request path checks) is updated first so the ban is
     /// effective on the very next request, then the `ip_bans` row is persisted
     /// synchronously so the caller learns about a write failure instead of it
@@ -597,7 +597,7 @@ where
         let service = Rc::clone(&self.service);
 
         // SPEC-7.4.33
-        // BUNYIP-413: the `enabled` flag governs AUTOMATIC banning (strike
+        // The `enabled` flag governs AUTOMATIC banning (strike
         // recording), not enforcement. Existing bans - including the ones an
         // admin adds by hand - are still refused with auto-banning switched
         // off, otherwise a manual ban would silently do nothing.
@@ -948,7 +948,7 @@ mod tests {
             .unwrap();
     }
 
-    /// BUNYIP-319 integration test: a banned IP is 403-ed by the middleware,
+    /// Integration test: a banned IP is 403-ed by the middleware,
     /// an admin lifting the ban via `unban` takes effect on the very next
     /// request through the same middleware, and that request is no longer 403.
     ///
@@ -1063,7 +1063,7 @@ mod tests {
         assert_eq!(config.ban_duration_secs, 7200);
     }
 
-    /// BUNYIP-413: a manual ban lands in the in-memory map (so the request path
+    /// A manual ban lands in the in-memory map (so the request path
     /// refuses the address on its very next request) AND in `ip_bans` (so it
     /// survives a restart), and the existing lift still clears both.
     #[tokio::test]
@@ -1120,7 +1120,7 @@ mod tests {
         assert_eq!(remaining, 0);
     }
 
-    /// BUNYIP-413: with auto-banning switched off the middleware still refuses
+    /// With auto-banning switched off the middleware still refuses
     /// an already-banned address (only strike recording is disabled), otherwise
     /// a manual ban would silently do nothing.
     #[tokio::test]
