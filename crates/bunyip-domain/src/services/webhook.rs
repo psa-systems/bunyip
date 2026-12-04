@@ -12,10 +12,10 @@ use uuid::Uuid;
 use crate::models::Application;
 
 // SPEC-8.39.6
-/// Delivery attempts for an irreversible account-delete dispatch (BUNYIP-211):
-/// the first attempt plus two retries. An account delete cannot be replayed by
-/// re-deleting the user, so the dispatch tries harder than the fire-and-forget
-/// single-shot used for the maintenance / active toggles.
+/// Delivery attempts for an irreversible account-delete dispatch: the
+/// first attempt plus two retries. An account delete cannot be replayed
+/// by re-deleting the user, so the dispatch tries harder than the fire-
+/// and-forget single-shot used for the maintenance / active toggles.
 const ACCOUNT_DELETE_MAX_ATTEMPTS: u32 = 3;
 
 // SPEC-8.39.1
@@ -58,7 +58,7 @@ impl WebhookService {
     }
 
     // SPEC-8.39.5
-    /// Notify a child app that a bunyip account was deleted (BUNYIP-211).
+    /// Notify a child app that a bunyip account was deleted.
     /// Fire-and-forget, mirroring the other notifiers. The delete handler uses
     /// [`Self::dispatch_account_deleted`] instead, which retries and surfaces
     /// the outcome so an exhausted delivery can be persisted for replay; this
@@ -71,8 +71,8 @@ impl WebhookService {
     }
 
     // SPEC-8.39.5, SPEC-8.39.6
-    /// Deliver the `account_deleted` webhook to one app with bounded retries
-    /// (BUNYIP-211). Returns `Ok(())` on the first 2xx response - or when the
+    /// Deliver the `account_deleted` webhook to one app with bounded
+    /// retries. Returns `Ok(())` on the first 2xx response - or when the
     /// app has no `webhook_url`, since there is nothing to notify - or
     /// `Err(last_error)` after [`ACCOUNT_DELETE_MAX_ATTEMPTS`] failed attempts
     /// so the caller can persist a replayable failure row.
@@ -87,7 +87,7 @@ impl WebhookService {
         // Serialize once so every retry attempt carries an identical body and
         // signature (a stable downstream idempotency key).
         //
-        // BUNYIP-1048: `unwrap_or_default()` would have sent and signed an
+        // `unwrap_or_default()` would have sent and signed an
         // EMPTY body on a serialization failure, which the receiver cannot
         // disambiguate from a zero-length payload the sender intentionally
         // chose. Propagate the error to the caller so the retrying dispatcher
@@ -107,7 +107,7 @@ fn webhook_url(app: &Application) -> Option<&str> {
 }
 
 // SPEC-8.39.5
-/// Build the `account_deleted` webhook payload (BUNYIP-211). Shared by the
+/// Build the `account_deleted` webhook payload. Shared by the
 /// fire-and-forget notifier and the retrying dispatch so the wire shape - and
 /// therefore the HMAC the receiver verifies - cannot drift between the two.
 fn account_deleted_payload(user_id: Uuid) -> serde_json::Value {
