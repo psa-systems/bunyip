@@ -2,16 +2,16 @@ import { authenticator } from 'otplib';
 import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 
-// Two-factor (TOTP) enrollment + challenge coverage (BUNYIP-149).
+// Two-factor (TOTP) enrollment + challenge coverage.
 //
-// `test.fixme`: blocked on BUNYIP-152. Exercising the full 2FA ENROLLMENT flow
+// `test.fixme`: blocked on. Exercising the full 2FA ENROLLMENT flow
 // (scan secret -> confirm a code -> enable) needs an account that does NOT
 // already have 2FA on plus a captured secret, and would mutate that account's
 // security posture on every run. The shared E2E account already has 2FA
 // enabled (lib/login.ts drives the /login/2fa challenge from E2E_TOTP_SECRET on
 // every login), so the CHALLENGE leg is already covered indirectly there. A
 // dedicated, disposable account with a known starting state is required to test
-// enrollment without disturbing the shared account. Un-fixme once BUNYIP-152
+// enrollment without disturbing the shared account. Un-fixme once
 // provisions that account + secret.
 //
 // The body sketches the intended enrollment assertion: enroll, confirm a
@@ -22,7 +22,7 @@ test.describe('two-factor authentication', () => {
     //    enrollment; bunyip renders the base32 secret to seed an authenticator.
     await page.goto('/settings');
 
-    // 2. BUNYIP-152: capture the displayed secret, then compute and submit a
+    // 2. capture the displayed secret, then compute and submit a
     //    code from it (otplib defaults match bunyip's RFC 6238 TOTP module).
     const enrolledSecret = 'SECRET_FROM_ENROLLMENT_SCREEN';
     const code = authenticator.generate(enrolledSecret);

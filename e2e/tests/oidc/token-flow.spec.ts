@@ -2,7 +2,7 @@ import { expect, oidcTest as test } from '../../lib/fixtures';
 import { discoverOidc, makePkce, randomToken } from '../../lib/api';
 import { env } from '../../lib/env';
 
-// Full OIDC PKCE token-flow coverage (BUNYIP-149). Runs in the `api` project
+// Full OIDC PKCE token-flow coverage. Runs in the `api` project
 // with the `oidcTest` fixture: a request context that replays the OP session
 // cookies `setup` persisted (notably `bunyip_op_session`), no bearer header.
 // Exercises the complete OP contract end to end:
@@ -53,7 +53,7 @@ test.describe('OIDC token flow', () => {
           `${redirected.origin}${redirected.pathname} ` +
           `(param keys: ${paramKeys}; error=${redirected.searchParams.get('error') ?? 'none'}). ` +
           `A /login target => the bunyip_op_session cookie was not accepted; a /consent target => ` +
-          `the session is valid but a requested scope is not granted for this client (BUNYIP-146).`,
+          `the session is valid but a requested scope is not granted for this client.`,
       );
     }
     expect(redirected.searchParams.get('state'), 'state mismatch').toBe(state);

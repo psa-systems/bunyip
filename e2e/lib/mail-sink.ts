@@ -1,9 +1,9 @@
 // Read token-links out of the staging mail sink via Stalwart's JMAP API
-// (BUNYIP-150).
+//.
 //
 // Staging bunyip-api delivers its outbound mail through the existing Stalwart
 // relay (mail.a8n.run). A mailbox there (currently nate@a8n.run; a dedicated
-// e2e@a8n.run later; tracked in BUNYIP-978) receives the E2E mail; the
+// e2e@a8n.run later; tracked in) receives the E2E mail; the
 // email-driven specs address a unique plus-subaddress per run (e.g.
 // nate+<tag>@a8n.run), which Stalwart delivers into that one mailbox, and
 // read it back over JMAP. Reading by the unique recipient means no mailbox
@@ -134,7 +134,7 @@ interface JmapEmail {
 }
 
 // The sink mailbox may be a shared/personal mailbox (e.g. nate@a8n.run;
-// tracked in BUNYIP-978), so a message is only ever a match - and only ever
+// tracked in), so a message is only ever a match - and only ever
 // destroyed - when its To header carries the EXACT unique plus-subaddress
 // this test used. This guards against a JMAP `to` filter that normalises the
 // subaddress to the base mailbox: real mail addressed to the plain mailbox
@@ -182,7 +182,7 @@ export async function waitForLink(
       // Resolve the session and query inside the loop, under a try/catch: a
       // single transient JMAP/relay hiccup (a session blip, a 5xx) must NOT
       // abort the whole wait - re-poll on the next interval instead, so the mail
-      // still has its full window to land (BUNYIP-267).
+      // still has its full window to land.
       try {
         const { apiUrl, accountId } = await jmapSession(ctx);
         const resp = await jmapCall(ctx, apiUrl, [
@@ -216,7 +216,7 @@ export async function waitForLink(
           const match = linkRe.exec(bodyText(email));
           if (match) {
             // Best-effort cleanup so the shared mailbox does not accumulate.
-            // BUNYIP-1041: a failed destroy used to be swallowed by
+            // a failed destroy used to be swallowed by
             // `.catch(() => {})`; log at warn so a mailbox that stops
             // draining is not invisible.
             await jmapCall(ctx, apiUrl, [
