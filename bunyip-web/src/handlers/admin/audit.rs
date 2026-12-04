@@ -22,26 +22,26 @@ use super::title_case;
 pub struct AuditQuery {
     pub page: Option<u32>,
     pub admin_only: Option<String>,
-    /// BUNYIP-930: narrow the view to one user's actions, from the "View full
-    /// audit log" link on the user detail page.
+    /// Narrow the view to one user's actions, from the "View full audit log"
+    /// link on the user detail page.
     pub user_id: Option<String>,
-    /// BUNYIP-936: action-name filter (closed enum, matches
-    /// `AuditAction::as_str`). Empty treated as unset.
-    pub action: Option<String>,
-    /// BUNYIP-936: severity filter (info / warning / error / critical).
+    /// Action-name filter (closed enum, matches `AuditAction::as_str`).
     /// Empty treated as unset.
+    pub action: Option<String>,
+    /// Severity filter (info / warning / error / critical). Empty treated as
+    /// unset.
     pub severity: Option<String>,
-    /// BUNYIP-936: time-window filter. Accepts `1h`, `24h`, `7d`, `30d`,
-    /// or an RFC3339 timestamp. Empty treated as unset.
+    /// Time-window filter. Accepts `1h`, `24h`, `7d`, `30d`, or an RFC3339
+    /// timestamp. Empty treated as unset.
     pub since: Option<String>,
-    /// BUNYIP-937: free-text search over `actor_email` + `resource_id`.
-    /// Empty treated as unset; the API caps the length.
+    /// Free-text search over `actor_email` + `resource_id`. Empty treated as
+    /// unset; the API caps the length.
     pub q: Option<String>,
 }
 
 // SPEC-12.8.5
-/// BUNYIP-930: public so the user-detail page can render the user's own
-/// activity using the same row shape as the global audit page.
+/// Public so the user-detail page can render the user's own activity using
+/// the same row shape as the global audit page.
 pub fn audit_row(log: &AdminAuditLog) -> Markup {
     let ic = match log.action.as_str() {
         a if a.contains("login") => "log-in",
@@ -74,7 +74,7 @@ pub fn audit_row(log: &AdminAuditLog) -> Markup {
     }
 }
 
-/// BUNYIP-936: the five time-window options the Since chip offers.
+/// The five time-window options the Since chip offers.
 const SINCE_OPTIONS: &[(&str, &str)] = &[
     ("", "All time"),
     ("1h", "Last hour"),
@@ -83,8 +83,8 @@ const SINCE_OPTIONS: &[(&str, &str)] = &[
     ("30d", "Last 30 days"),
 ];
 
-/// BUNYIP-936: the severity values the Severity chip offers; stored
-/// spelling matches `AuditSeverity::as_str`.
+/// The severity values the Severity chip offers; stored spelling matches
+/// `AuditSeverity::as_str`.
 const SEVERITY_OPTIONS: &[(&str, &str)] = &[
     ("", "All severities"),
     ("info", "Info"),
@@ -94,9 +94,9 @@ const SEVERITY_OPTIONS: &[(&str, &str)] = &[
 ];
 
 // SPEC-12.8.4
-/// BUNYIP-936: the action-name values the Action chip offers. Covers the
-/// categories that appear across the admin paths without listing every
-/// enum variant (there are 50+). A free-text search covers the long tail.
+/// The action-name values the Action chip offers. Covers the categories
+/// that appear across the admin paths without listing every enum variant
+/// (there are 50+). A free-text search covers the long tail.
 const ACTION_OPTIONS: &[(&str, &str)] = &[
     ("", "All actions"),
     ("user_login", "User login"),
@@ -116,8 +116,8 @@ const ACTION_OPTIONS: &[(&str, &str)] = &[
 ];
 
 // SPEC-12.8.3
-/// BUNYIP-936: hidden inputs that preserve the filter query string across
-/// the Admin-actions-only toggle link and the pager. Rendered inside the
+/// Hidden inputs that preserve the filter query string across the
+/// Admin-actions-only toggle link and the pager. Rendered inside the
 /// clickable toggle so the toggle doesn't drop the active filters.
 fn preserved_hidden(q: &AuditQuery) -> Markup {
     html! {
@@ -194,11 +194,11 @@ pub async fn audit_logs(
         Some(uid) => match admin_api::get_user(&st.api, c.forward.as_deref(), uid).await {
             Ok(u) => Some(u.email),
             Err(e) => {
-                // BUNYIP-1055: `Err(_) => Some(uid)` used to drop the cause
-                // with no trace, so an audit chip rendering the raw id (not
-                // the email) read as "user not found" with no way to tell
-                // transport failure from a missing user. Log the cause
-                // naming the id, then fall back to the id as before.
+                // `Err(_) => Some(uid)` used to drop the cause with no trace,
+                // so an audit chip rendering the raw id (not the email) read
+                // as "user not found" with no way to tell transport failure
+                // from a missing user. Log the cause naming the id, then
+                // fall back to the id as before.
                 tracing::warn!(user_id = %uid, status = e.status, "audit: get_user for chip failed; falling back to raw id");
                 Some(uid.to_string())
             }
@@ -237,7 +237,7 @@ pub async fn audit_logs(
                         div class="flex items-center gap-3" { (icon("file-text", "h-5 w-5 text-primary-text")) h3 class="text-2xl font-semibold leading-none tracking-tight" { "Recent Activity" } }
                         div class="flex items-center gap-2 text-sm" {
                             @if admin_only {
-                                // BUNYIP-936: clearing admin_only must keep every other filter alive.
+                                // Clearing admin_only must keep every other filter alive.
                                 form method="get" action="/admin/audit-logs" {
                                     (preserved_hidden(&q))
                                     button type="submit" class=(button_class("secondary", "sm", "")) { "Showing: Admin only" }
@@ -266,9 +266,9 @@ pub async fn audit_logs(
                             a href=(clear_user) class=(button_class("ghost", "sm", "")) { "Clear" }
                         }
                     }
-                    // BUNYIP-936 / BUNYIP-937: filter chips + search. One
-                    // form wraps the row so any `onchange` or Enter submit
-                    // carries every chip to the server.
+                    // Filter chips + search. One form wraps the row so any
+                    // `onchange` or Enter submit carries every chip to the
+                    // server.
                     form method="get" action="/admin/audit-logs" class="mt-4 flex flex-wrap items-center gap-2" {
                         @if admin_only { input type="hidden" name="admin_only" value="true"; }
                         @if let Some(uid) = q.user_id.as_deref().filter(|s| !s.is_empty()) {
