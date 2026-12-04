@@ -15,7 +15,7 @@ use crate::repositories::{AuditLogRepository, EntitlementRepository, UserReposit
 use crate::services::{stripe_err, EmailService, StripeService};
 
 /// Re-sync a user's Stripe-sourced product entitlements to match the prices on
-/// their current subscription (BUNYIP-39). Revokes every prior Stripe-sourced
+/// their current subscription. Revokes every prior Stripe-sourced
 /// grant first, then grants the products mapped to the subscription's current
 /// prices, so removing a product from a plan (downgrade) also removes access.
 /// Admin-granted entitlements (source 'admin') are never touched.
@@ -70,7 +70,7 @@ async fn revoke_stripe_entitlements(pool: &PgPool, user_id: uuid::Uuid) -> Resul
     Ok(())
 }
 
-/// Outcome of trying to claim a Stripe webhook event for processing (BUNYIP-210).
+/// Outcome of trying to claim a Stripe webhook event for processing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EventClaim {
     /// This delivery won the claim and must run the handler.
@@ -82,7 +82,7 @@ enum EventClaim {
     InFlight,
 }
 
-/// Pure decision for the idempotency fence (BUNYIP-210): map the claim-insert
+/// Pure decision for the idempotency fence: map the claim-insert
 /// outcome and the current persisted status onto an [`EventClaim`].
 ///
 /// This is the regression-critical invariant the original fence got wrong:
@@ -108,7 +108,7 @@ fn classify_claim(won_claim: bool, existing_status: Option<&str>) -> EventClaim 
     }
 }
 
-/// Atomically claim a Stripe webhook event for processing (BUNYIP-210).
+/// Atomically claim a Stripe webhook event for processing.
 ///
 /// Inserts the event as `processing`, or reclaims an existing row only when it
 /// is not `done` and its claim has gone stale (the previous owner presumably
@@ -164,7 +164,7 @@ async fn claim_webhook_event(
 }
 
 /// Promote a claimed webhook event to `done` after its handler succeeded
-/// (BUNYIP-210). Only now is the event safe to treat as already processed.
+/// (the idempotency fence). Only now is the event safe to treat as already processed.
 // SPEC-10.31.5: done only after the handler succeeded
 async fn finalize_webhook_event(pool: &PgPool, event_id: &str) -> Result<(), AppError> {
     sqlx::query("UPDATE stripe_webhook_events SET status = 'done' WHERE event_id = $1")
@@ -176,7 +176,7 @@ async fn finalize_webhook_event(pool: &PgPool, event_id: &str) -> Result<(), App
 }
 
 /// Release a claimed webhook event after its handler FAILED so Stripe's retry
-/// reprocesses it (BUNYIP-210). Best-effort: if the delete itself fails, the
+/// reprocesses it. Best-effort: if the delete itself fails, the
 /// lease in `claim_webhook_event` still lets a later delivery reclaim the row.
 // SPEC-10.31.5: failed handler releases the claim
 async fn release_webhook_event(pool: &PgPool, event_id: &str) {
@@ -202,7 +202,7 @@ pub async fn stripe_webhook(
     email: web::Data<Arc<EmailService>>,
     tier_config: web::Data<Arc<std::sync::RwLock<TierConfig>>>,
 ) -> Result<HttpResponse, AppError> {
-    // Fail closed when no real webhook secret is configured (BUNYIP-203).
+    // Fail closed when no real webhook secret is configured.
     // An unconfigured deployment carries the public `whsec_placeholder`
     // literal; verifying a signature against that known constant would accept
     // forged events (membership activation, entitlement grants, tier upgrades).
@@ -240,7 +240,7 @@ pub async fn stripe_webhook(
         .as_str()
         .ok_or(AppError::validation("type", "Missing event type"))?;
 
-    // BUNYIP-89 / BUNYIP-210: idempotency on event.id. Stripe delivers
+    // Idempotency on event.id. Stripe delivers
     // at-least-once, so without a fence every retry re-fires emails, audit-log
     // rows, and entitlement syncs. CLAIM the event before running the handler
     // and only mark it `done` AFTER the handler succeeds (see the match at the
@@ -294,7 +294,7 @@ pub async fn stripe_webhook(
     };
 
     // Route to appropriate handler. Capture the result so the idempotency claim
-    // is finalized on success or released on failure (BUNYIP-210).
+    // is finalized on success or released on failure.
     let outcome = match event_type {
         "checkout.session.completed" => {
             handle_checkout_completed(&event, &pool, &email, &stripe).await
@@ -353,12 +353,12 @@ async fn handle_checkout_completed(
         .as_str()
         .ok_or(AppError::validation("id", "Missing checkout session id"))?;
 
-    // Resolve the real purchased price from the Stripe API (BUNYIP-215). Stripe
+    // Resolve the real purchased price from the Stripe API. Stripe
     // omits `line_items` from the `checkout.session.completed` payload, so the
     // price id and amount cannot be read off the event: the old code did that
     // and silently locked the placeholder `"price_default"` with a hardcoded
     // amount. A transient API failure propagates so Stripe retries the delivery
-    // (BUNYIP-210 makes that safe).
+    // (the idempotency fence makes that safe).
     let price = stripe
         .get_checkout_session_price(session_id)
         .await
@@ -369,7 +369,7 @@ async fn handle_checkout_completed(
 
     let amount = match price {
         Some(p) => {
-            // BUNYIP-400: range-check before narrowing i64 cents to the i32 the
+            // Range-check before narrowing i64 cents to the i32 the
             // price columns use; never silently wrap a real price above ~$21.47M.
             match i32::try_from(p.amount) {
                 Ok(amount) => {
@@ -396,7 +396,7 @@ async fn handle_checkout_completed(
                 session_id = %session_id,
                 "Checkout session had no resolvable line-item price; skipping price lock"
             );
-            // BUNYIP-400: range-check the fallback total too; use 0 rather than a
+            // Range-check the fallback total too; use 0 rather than a
             // silently-wrapped amount if it somehow exceeds i32 cents.
             let amount_total_cents = session["amount_total"].as_i64().unwrap_or(0);
             i32::try_from(amount_total_cents).unwrap_or_else(|_| {
@@ -411,7 +411,7 @@ async fn handle_checkout_completed(
         }
     };
 
-    // BUNYIP-209: if this session carried the signup trial (tagged with
+    // If this session carried the signup trial (tagged with
     // `trial=true` metadata at creation time), burn the one-time trial now that
     // the checkout has finalized. Doing it here (not at session creation) means
     // an abandoned checkout never consumes the trial. Idempotent on replay.
@@ -423,7 +423,7 @@ async fn handle_checkout_completed(
     tracing::info!(user_id = %user_id, "Checkout completed, membership activated");
 
     // Send welcome email and audit log.
-    // BUNYIP-1052: the previous `if let Ok(Some(user)) = ...` collapsed
+    // The previous `if let Ok(Some(user)) = ...` collapsed
     // three distinct cases (DB error, absent user, present user) into
     // "silently skip". A lookup error now logs; an absent user also logs
     // since reaching checkout without the row the handler owns is
@@ -482,7 +482,7 @@ async fn handle_subscription_created(
     // A subscription object exists as soon as checkout starts; it does not
     // mean the first payment succeeded (`incomplete` covers 3DS/SCA and
     // failed initial charges). Classify it through the same helper
-    // `handle_subscription_updated` uses (BUNYIP-717/BUNYIP-718) rather than
+    // `handle_subscription_updated` uses rather than
     // assuming Active, or an incomplete subscription would activate
     // membership and consume a tier slot before it ever paid.
     let status = subscription["status"].as_str().ok_or(AppError::validation(
@@ -495,7 +495,7 @@ async fn handle_subscription_created(
         .await?
         .ok_or(AppError::not_found("User"))?;
 
-    // BUNYIP-1052: parse the three optional fields as Option so a missing
+    // Parse the three optional fields as Option so a missing
     // value is written to the audit row as JSON null instead of a
     // fabricated literal (`"unknown"` / `300`). `resolve_tier_for_product`
     // still gets a string via `unwrap_or`, which is a sentinel that
@@ -524,7 +524,7 @@ async fn handle_subscription_created(
     tx.commit().await?;
 
     // Grant per-product entitlements only once the subscription actually
-    // grants access (BUNYIP-39, BUNYIP-718). No `revoke_stripe_entitlements`
+    // grants access. No `revoke_stripe_entitlements`
     // counterpart here: a created event has nothing prior to revoke, and
     // revoking could drop a grant a concurrent active subscription just made.
     if grants_access {
@@ -538,7 +538,7 @@ async fn handle_subscription_created(
         "Subscription created"
     );
 
-    // BUNYIP-1052: missing fields serialize as JSON null, not as a
+    // Missing fields serialize as JSON null, not as a
     // fabricated "unknown"/300.
     let audit_log = CreateAuditLog::new(AuditAction::MembershipCreated)
         .with_actor(user.id, &user.email, &user.role)
@@ -582,7 +582,7 @@ async fn handle_subscription_updated(
         .as_bool()
         .unwrap_or(false);
 
-    // BUNYIP-1052: same Option extraction as handle_subscription_created,
+    // Same Option extraction as handle_subscription_created,
     // so the audit row records a missing price/product as JSON null.
     let price_id_opt = subscription["items"]["data"][0]["price"]["id"].as_str();
     let product_id_opt = subscription["items"]["data"][0]["price"]["product"].as_str();
@@ -592,7 +592,7 @@ async fn handle_subscription_updated(
     if let Some(user) = UserRepository::find_by_stripe_customer_id(pool, customer_id).await? {
         let user_status = membership_status_for(status);
         // Entitlements follow the same classification as membership_status
-        // (BUNYIP-39, BUNYIP-717): a non-paying status (unpaid,
+        // a non-paying status (unpaid,
         // incomplete_expired, paused, ...) revokes the Stripe-sourced grants
         // rather than re-granting product access, and an unrecognised status
         // is never treated as access-granting.
@@ -624,11 +624,11 @@ async fn handle_subscription_updated(
             "Subscription updated"
         );
 
-        // BUNYIP-945 F5: classify through `grants_access`, not a literal
+        // Classify through `grants_access`, not a literal
         // `status == "active"` check (see `subscription_updated_audit_action`).
         let action = subscription_updated_audit_action(cancel_at_period_end, grants_access);
 
-        // BUNYIP-1052: missing fields serialize as JSON null.
+        // Missing fields serialize as JSON null.
         let audit_log = CreateAuditLog::new(action)
             .with_actor(user.id, &user.email, &user.role)
             .with_resource("user", user.id)
@@ -676,7 +676,7 @@ async fn handle_subscription_deleted(
             return Ok(());
         }
 
-        // BUNYIP-225: a user can hold multiple Stripe subscriptions on the
+        // A user can hold multiple Stripe subscriptions on the
         // same customer (cancel-with-period-end + new re-sub; or the
         // multi-subscription edge case where 3 trial subs were created
         // while webhook deliveries were 401ing). Without this check, the
@@ -702,7 +702,7 @@ async fn handle_subscription_deleted(
             Err(e) => {
                 // A Stripe API failure here MUST NOT flip the user to
                 // Canceled on partial data: that is the exact regression
-                // BUNYIP-225 closes. Return Err so the webhook claim is
+                // this fix closes. Return Err so the webhook claim is
                 // released and Stripe re-delivers; the next attempt re-
                 // queries cleanly. The user keeps their prior state until
                 // we have authoritative sibling info.
@@ -724,7 +724,7 @@ async fn handle_subscription_deleted(
         UserRepository::clear_grace_period(&mut *tx, user.id).await?;
         tx.commit().await?;
 
-        // Subscription gone: drop the Stripe-sourced entitlements (BUNYIP-39).
+        // Subscription gone: drop the Stripe-sourced entitlements.
         revoke_stripe_entitlements(pool, user.id).await?;
 
         tracing::info!(
@@ -777,7 +777,7 @@ async fn handle_payment_succeeded(
         }
     };
 
-    // BUNYIP-400: range-check before narrowing i64 cents to i32 rather than
+    // Range-check before narrowing i64 cents to i32 rather than
     // silently wrapping above ~$21.47M.
     let amount_paid_cents = invoice["amount_paid"].as_i64().unwrap_or(0);
     let amount = i32::try_from(amount_paid_cents).unwrap_or_else(|_| {
@@ -856,7 +856,7 @@ async fn handle_payment_failed(
         }
     };
 
-    // BUNYIP-400: range-check before narrowing i64 cents to i32 rather than
+    // Range-check before narrowing i64 cents to i32 rather than
     // silently wrapping above ~$21.47M.
     let amount_due_cents = invoice["amount_due"].as_i64().unwrap_or(0);
     let amount = i32::try_from(amount_due_cents).unwrap_or_else(|_| {
@@ -921,7 +921,7 @@ async fn handle_payment_failed(
 
 /// Maps a raw Stripe subscription status to the `MembershipStatus` it should
 /// produce. This is the ONE classification of Stripe's status vocabulary in
-/// this module (BUNYIP-717): `grants_access` is derived from it rather than
+/// this module: `grants_access` is derived from it rather than
 /// kept as a second, independently-maintained allowlist, so the two cannot
 /// drift apart again. A status that does not pay never maps to an
 /// access-granting variant, and an unrecognised status is treated as
@@ -961,7 +961,7 @@ fn resolve_tier_for_product(product_id: &str, tc: &TierConfig) -> Option<Members
     None
 }
 
-/// BUNYIP-945 F5: audit-action classification for a Stripe
+/// Audit-action classification for a Stripe
 /// `customer.subscription.updated` event. The handler's prior branch used
 /// `status == "active"` as the only "stayed accessible" case, which routed
 /// every other access-granting status (notably `trialing`) to
@@ -988,7 +988,7 @@ fn subscription_updated_audit_action(
 mod tests {
     use super::*;
 
-    // Regression tests for the BUNYIP-210 idempotency-fence ordering bug.
+    // Regression tests for the idempotency-fence ordering bug.
     //
     // The original fence recorded `event.id` as processed BEFORE running the
     // handler, so a handler error on first delivery left a row that made
@@ -1043,7 +1043,7 @@ mod tests {
         assert_eq!(classify_claim(true, Some("done")), EventClaim::Owned);
     }
 
-    /// BUNYIP-517: the webhook tier classification is a pure database read over
+    /// The webhook tier classification is a pure database read over
     /// the stored `*_product_id` columns, unchanged by deriving those columns
     /// from the mapped price on save. A product id matches exactly one tier, and
     /// an unmapped product resolves to no tier.
@@ -1069,7 +1069,7 @@ mod tests {
         assert_eq!(resolve_tier_for_product("prod_unmapped", &tc), None);
     }
 
-    /// BUNYIP-717: every non-paying Stripe status (the ones this repo does not
+    /// Every non-paying Stripe status (the ones this repo does not
     /// already have a named arm for, plus `canceled`) must map to a
     /// `MembershipStatus` whose `has_access()` is false. This is the
     /// regression the catch-all `_ => Active` created: an unhandled status
@@ -1137,7 +1137,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-718: `handle_subscription_created` derives its membership-status
+    /// `handle_subscription_created` derives its membership-status
     /// write and its entitlement-sync/tier-upgrade gate from
     /// `membership_status_for(status).has_access()`, the exact expression at
     /// `:481-482`. A `customer.subscription.created` event carrying
@@ -1157,7 +1157,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-718: the same gate must reproduce today's behaviour unchanged
+    /// The same gate must reproduce today's behaviour unchanged
     /// for the common case, a `created` event that already carries
     /// `status = "active"` (e.g. an off-session renewal): the write is
     /// `Active` and the gate is open, so the tier upgrade and entitlement
@@ -1170,11 +1170,11 @@ mod tests {
         assert_eq!(user_status, MembershipStatus::Active);
         assert!(
             grants_access,
-            "an active created subscription must grant access, matching pre-BUNYIP-718 behaviour"
+            "an active created subscription must grant access, matching the prior behaviour"
         );
     }
 
-    /// BUNYIP-945 F5: a `trialing`, non-`cancel_at_period_end` update grants
+    /// A `trialing`, non-`cancel_at_period_end` update grants
     /// access, so the audit action is `MembershipReactivated`, not
     /// `MembershipCanceled`. The classifier is driven by `grants_access`,
     /// which is `membership_status_for("trialing").has_access()`.
