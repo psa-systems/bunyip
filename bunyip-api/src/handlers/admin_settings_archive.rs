@@ -1,4 +1,4 @@
-//! Settings-archive admin endpoints (BUNYIP-715, backed by BUNYIP-714's
+//! Settings-archive admin endpoints (backed by the settings_archive module's
 //! `settings_archive` module).
 //!
 //! `POST /v1/admin/settings-archive/export`: super admin exports the current
@@ -348,7 +348,7 @@ mod tests {
         ] {
             assert!(
                 SOURCE.contains(needle),
-                "BUNYIP-715: reload call site missing from the apply path: {needle}"
+                "reload call site missing from the apply path: {needle}"
             );
         }
     }
@@ -377,7 +377,7 @@ mod tests {
             let references_passphrase = lower.contains("passphrase");
             let is_log_or_audit = lower.contains("tracing::") || lower.contains("with_metadata");
             if references_passphrase && is_log_or_audit {
-                panic!("BUNYIP-715: a log or audit line references `passphrase`: {line}");
+                panic!("a log or audit line references `passphrase`: {line}");
             }
         }
     }
