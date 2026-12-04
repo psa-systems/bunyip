@@ -36,9 +36,9 @@ pub use dunite_oidc_op::{
 };
 
 // SPEC-5.24.4, SPEC-5.23.3
-/// BUNYIP-947 F16: `now == deadline` is expired, matching
-/// `check_op_session_alive`'s convention (BUNYIP-852) so a refresh-token
-/// rotation and the op-session alive check it calls a few lines later never
+/// `now == deadline` is expired, matching
+/// `check_op_session_alive`'s convention so a refresh-token rotation
+/// and the op-session alive check it calls a few lines later never
 /// disagree at the exact boundary instant. Pure, so unit-tested without a DB.
 fn refresh_token_expired(
     now: DateTime<Utc>,
@@ -49,7 +49,7 @@ fn refresh_token_expired(
 }
 
 // SPEC-5.24.4, SPEC-5.21.3
-/// BUNYIP-947 F16: same equality convention as [`refresh_token_expired`] and
+/// Same equality convention as [`refresh_token_expired`] and
 /// `check_op_session_alive`, applied to an authorization code's single
 /// deadline.
 fn auth_code_expired(now: DateTime<Utc>, expires_at: DateTime<Utc>) -> bool {
@@ -76,31 +76,31 @@ pub struct AtClaims {
     pub amr: Vec<String>,
     /// The user's Bunyip system role (`UserRole::as_str()`: `subscriber` |
     /// `admin`). Identity-level, emitted on every mint regardless of scope.
-    /// Resource servers translate this to their own authorization model
-    /// (BUNYIP-66); Bunyip exposes only its own role, never a consumer's.
+    /// Resource servers translate this to their own authorization model;
+    /// Bunyip exposes only its own role, never a consumer's.
     ///
-    /// `#[serde(default)]` so verifying an at+jwt minted by a pre-BUNYIP-66
+    /// `#[serde(default)]` so verifying an at+jwt minted by an earlier
     /// build (which lacks this claim) does not fail deserialization during a
     /// rolling deploy; mint always populates it, so emission is unaffected.
     #[serde(default)]
     pub bunyip_role: String,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` this at+jwt belongs
+    /// The opaque `op_sessions.sid` this at+jwt belongs
     /// to, so a Resource Server can name the session in an audit trail
-    /// and the OIDC Back-Channel Logout receiver (PMS-998) can correlate
+    /// and the OIDC Back-Channel Logout receiver can correlate
     /// a logout_token's `sid` back to any at+jwt it minted. `#[serde(default)]`
     /// and `skip_serializing_if = "Option::is_none"` together keep the
-    /// wire shape byte-identical to a pre-PR-4 mint when the caller
+    /// wire shape byte-identical to a pre-sid-column mint when the caller
     /// passes `None` (an unknown-shape verifier that ignores the claim
     /// stays happy either way).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sid: Option<String>,
-    /// BUNYIP-63: per-client extension claims. Today this carries the
+    /// Per-client extension claims. Today this carries the
     /// tenant claim emitted under the name configured on
     /// `oauth_clients.tenant_claim_name` (e.g. `mokosh_tenant_id`).
     /// `#[serde(flatten)]` lifts each entry to a top-level claim in
     /// the JWT JSON; `skip_serializing_if = "BTreeMap::is_empty"` keeps
-    /// the wire shape byte-identical to pre-BUNYIP-63 for any client
-    /// whose tenant_claim_name is NULL. Verifiers consume the well-
+    /// the wire shape byte-identical to a pre-extension-claim mint for any
+    /// client whose tenant_claim_name is NULL. Verifiers consume the well-
     /// known fields via the named struct fields and ignore extras
     /// they do not recognise.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -111,11 +111,11 @@ impl AtClaims {
     // SPEC-5.25.2, SPEC-5.25.3
     /// Assemble the RFC 9068 access-token claim set. Pure (no signing, keys, or
     /// DB) so the claim mapping - notably `bunyip_role` from the user's role
-    /// (BUNYIP-66) and the per-client tenant claim (BUNYIP-63) - is
-    /// unit-testable; `mint_access_token` signs the result.
+    /// and the per-client tenant claim - is unit-testable;
+    /// `mint_access_token` signs the result.
     ///
-    /// `selected_tenant_id` is the tenant the user picked at /authorize
-    /// (BUNYIP-62); `client.tenant_claim_name` is the per-client name
+    /// `selected_tenant_id` is the tenant the user picked at /authorize;
+    /// `client.tenant_claim_name` is the per-client name
     /// (e.g. `mokosh_tenant_id`) under which it lands in `extra`.
     /// Both must be Some for the claim to appear; either being None
     /// leaves `extra` empty and the wire shape byte-identical to a
@@ -138,14 +138,14 @@ impl AtClaims {
         if let (Some(name), Some(tid)) = (client.tenant_claim_name.as_deref(), selected_tenant_id) {
             extra.insert(name.to_string(), serde_json::Value::String(tid.to_string()));
         }
-        // BUNYIP-879: standard OIDC profile claims on the at+jwt, mirroring
+        // Standard OIDC profile claims on the at+jwt, mirroring
         // what `IdTokenClaims::build` already emits. A resource server
         // verifying only the at+jwt (mokosh does this on every request)
         // now sees the current first_name / last_name without the
         // `/oauth2/userinfo` round-trip, so a profile edit on bunyip
         // propagates to RPs within one access-token lifetime instead of
         // never (for an RP that skips userinfo on the fast path, mokosh's
-        // PMS-713 case). Same two gates as the id_token: the `profile`
+        // case). Same two gates as the id_token: the `profile`
         // scope must be granted AND the source column must be non-empty.
         // NULL / empty values stay absent so a cleared name does NOT ride
         // as an empty string.
