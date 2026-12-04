@@ -25,7 +25,7 @@ use crate::repositories::{
 use crate::responses::{created, get_request_id, paginated, success};
 use crate::services::EmailService;
 
-/// BUNYIP-934: pull the deployment's registrable domain word out of its
+/// Pull the deployment's registrable domain word out of its
 /// base URL. For `https://psa.systems` returns `Some("psa")`, for a
 /// subdomain like `https://app.psa.systems` still returns `Some("psa")`
 /// by taking the second-to-last dot-separated segment. Returns `None` for
@@ -46,7 +46,7 @@ pub(super) fn deployment_registrable_word(base_url: &str) -> Option<String> {
     parts.get(parts.len() - 2).map(|w| w.to_ascii_lowercase())
 }
 
-/// BUNYIP-934: the deployment's full apex host (`psa.systems` for a
+/// The deployment's full apex host (`psa.systems` for a
 /// deployment serving at `https://app.psa.systems`), used by the
 /// mimicry signal to distinguish a legitimate subdomain of the recipient
 /// from a mimicking sender. For a single-segment host (localhost, raw
@@ -136,13 +136,13 @@ mod registrable_word_tests {
 
 const MAX_ATTACHMENT_SIZE: usize = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS: usize = 3;
-/// BUNYIP-699: cumulative decoded size across every multipart field (file
+/// Cumulative decoded size across every multipart field (file
 /// and non-file alike). A per-field cap alone still lets a request stream
 /// an unbounded number of fields, each individually under the cap, into
 /// unbounded total memory. Reuses the existing 5 MiB constant as the total
 /// request ceiling per the issue's accepted default.
 const MAX_REQUEST_SIZE: usize = MAX_ATTACHMENT_SIZE;
-/// BUNYIP-699: cap on repeated `tags[]` / `tags` occurrences, independent
+/// Cap on repeated `tags[]` / `tags` occurrences, independent
 /// of byte size, so a flood of tiny valid-tag parts can't grow `tags_raw`
 /// unbounded before `normalize_tags` dedups it.
 const MAX_TAG_FIELDS: usize = 20;
@@ -154,12 +154,12 @@ const ALLOWED_MIME_TYPES: &[&str] = &[
     "text/plain",
 ];
 
-/// Filename length cap (BUNYIP-90). Belt-and-suspenders alongside the
+/// Filename length cap. Belt-and-suspenders alongside the
 /// control-character rejection: a 5000-character filename would survive
 /// the basename strip and end up in the DB row + admin UI + log lines.
 const MAX_FILENAME_LEN: usize = 200;
 
-/// Maximum decoded image dimension in pixels (BUNYIP-90). The byte size
+/// Maximum decoded image dimension in pixels. The byte size
 /// cap already rejects most decompression bombs, but a 5 MB PNG can
 /// declare a billion-pixel dimension that blows up the admin browser
 /// when it tries to render the thumbnail. 10000 covers any plausible
@@ -168,7 +168,7 @@ const MAX_FILENAME_LEN: usize = 200;
 const MAX_IMAGE_DIMENSION: usize = 10000;
 
 /// Validate `filename` for length and absence of control characters
-/// (BUNYIP-90). Returns the trimmed-to-basename filename on success.
+///. Returns the trimmed-to-basename filename on success.
 /// NULL bytes and other control characters can break logging, CSV
 /// export, and downstream callers' shell-command boundaries; we reject
 /// at the front door instead of patching every consumer.
@@ -198,7 +198,7 @@ fn validate_filename(fname: &str) -> Result<String, AppError> {
 }
 
 /// Sniff `bytes` for a known file signature and derive the canonical
-/// MIME (BUNYIP-90). For files whose magic bytes are recognised, the
+/// MIME. For files whose magic bytes are recognised, the
 /// returned MIME OVERRIDES whatever the browser sent in the multipart
 /// part's Content-Type - the sniffer is authoritative. For files with
 /// no magic-byte signature (text), the only accepted shape is a UTF-8
@@ -245,7 +245,7 @@ fn derive_canonical_mime(bytes: &[u8], declared_mime: &str) -> Result<String, Ap
 }
 
 /// Reject decompression-bomb images by reading just the header
-/// (BUNYIP-90). `imagesize::blob_size` parses dimensions without
+///. `imagesize::blob_size` parses dimensions without
 /// decoding any pixels, so a billion-pixel "PNG" fails here before any
 /// rendering ever happens. No-op for non-image MIMEs.
 // SPEC-10.33.8: header-only parse blocks decompression bombs
@@ -325,7 +325,7 @@ fn normalize_tags(tags: &[String]) -> Result<Vec<String>, AppError> {
     Ok(normalized)
 }
 
-/// BUNYIP-699: checked after every chunk is appended to a field's buffer,
+/// Checked after every chunk is appended to a field's buffer,
 /// for every field (file or not). `field_bytes_so_far` is the field's own
 /// running length; `request_bytes_so_far` is the cumulative length of every
 /// PRIOR field in this request. Kept pure so the two caps (per-field,
@@ -351,7 +351,7 @@ fn check_multipart_size(
     Ok(())
 }
 
-/// BUNYIP-699: rejects a `tags[]`/`tags` field once the request has already
+/// Rejects a `tags[]`/`tags` field once the request has already
 /// carried `MAX_TAG_FIELDS` occurrences, before the new one is read at all.
 // SPEC-10.33.3: bounds the tag list before dedup
 fn check_tag_field_cap(tags_seen_so_far: usize) -> Result<(), AppError> {
@@ -368,7 +368,7 @@ async fn check_feedback_rate_limit(pool: &PgPool, key: &str) -> Result<(), AppEr
     super::check_rate_limit(pool, key, &RateLimitConfig::FEEDBACK_SUBMIT).await
 }
 
-/// BUNYIP-270: whether a freshly submitted feedback row should raise an
+/// Whether a freshly submitted feedback row should raise an
 /// admin notification + email. The admin Active triage queue is backed by
 /// a list query that filters `is_spam = FALSE`, so a honeypot-flagged spam
 /// row never appears there. Notifying on spam therefore emailed admins
@@ -381,7 +381,7 @@ fn should_notify_admins_of_feedback(is_spam: bool) -> bool {
     !is_spam
 }
 
-/// BUNYIP-806: whether a freshly submitted feedback row should charge the
+/// Whether a freshly submitted feedback row should charge the
 /// per-IP rate-limit budget. Spam (honeypot-flagged) rows do not, so a
 /// burst of junk from one address cannot exhaust the ceiling and lock a
 /// genuine reporter out of the same window. Factored out so the invariant
@@ -391,7 +391,7 @@ fn should_charge_rate_limit_for_feedback(is_spam: bool) -> bool {
     !is_spam
 }
 
-/// BUNYIP-411: normalize a forwarded `User-Agent` before it is persisted and
+/// Normalize a forwarded `User-Agent` before it is persisted and
 /// audited. The BFF already caps the header at 512 chars; we store at most 256
 /// (matching the session-row UA cap) and treat blank / whitespace as absent, so
 /// a missing header does not persist an empty string.
@@ -402,7 +402,7 @@ fn bounded_user_agent(raw: Option<&str>) -> Option<String> {
         .map(|s| s.chars().take(256).collect())
 }
 
-/// BUNYIP-411: the audit-log metadata recorded for a feedback submission. Kept
+/// The audit-log metadata recorded for a feedback submission. Kept
 /// as a pure builder so the recorded shape (crucially, that it carries the
 /// source IP and User-Agent) is unit-testable without a database or the HTTP
 /// layer. Mirrors the request metadata also persisted on the feedback row.
@@ -438,7 +438,7 @@ pub async fn submit_feedback(
     let ip_key = ip_address
         .map(|ip| ip.to_string())
         .unwrap_or_else(|| "unknown".to_string());
-    // BUNYIP-411: the BFF forwards the end-user's browser User-Agent (the
+    // The BFF forwards the end-user's browser User-Agent (the
     // server-to-server call would otherwise carry the HTTP-client UA). Capture
     // it for spam tracing alongside the resolved client IP.
     let user_agent = bounded_user_agent(
@@ -446,7 +446,7 @@ pub async fn submit_feedback(
             .get(actix_web::http::header::USER_AGENT)
             .and_then(|v| v.to_str().ok()),
     );
-    // BUNYIP-806: the rate-limit check moved BELOW multipart parsing so a
+    // The rate-limit check moved BELOW multipart parsing so a
     // honeypot-flagged spam row does not consume the per-IP budget - see the
     // `should_charge_rate_limit_for_feedback(is_spam)` gate after parsing.
     // The multipart body itself is still capped by `check_multipart_size`
@@ -485,7 +485,7 @@ pub async fn submit_feedback(
         }
 
         // Collect field bytes. Every field, file or not, is capped as it
-        // streams (BUNYIP-699); the request is also rejected outright once
+        // streams; the request is also rejected outright once
         // the cumulative decoded size across all fields exceeds
         // MAX_REQUEST_SIZE, so no combination of fields can buffer past it.
         let field_label = if filename.is_some() {
@@ -505,7 +505,7 @@ pub async fn submit_feedback(
         total_bytes += bytes.len();
 
         if let Some(fname) = filename {
-            // File field. BUNYIP-90 hardening: every check runs against
+            // File field. The hardening path: every check runs against
             // file CONTENT, never the declared MIME or claimed filename:
             //  - count + size: see byte-chunk loop above
             //  - filename: length + control-char guard (rejects NULL,
@@ -559,7 +559,7 @@ pub async fn submit_feedback(
         .unwrap_or_default()
         .to_string();
     let honeypot_flagged = !honeypot.is_empty();
-    // BUNYIP-1078: the MX lookup (signal 4) is a live DNS round-trip on a
+    // The MX lookup (signal 4) is a live DNS round-trip on a
     // cold cache entry (up to `MX_LOOKUP_TIMEOUT`), so it and the rest of
     // the composite classifier that depends on it now run in a background
     // task AFTER the response is built (see below), instead of gating this
@@ -592,7 +592,7 @@ pub async fn submit_feedback(
     }
     validate_length("message", &message, 5000)?;
 
-    // BUNYIP-806: charge the per-IP rate-limit budget only for LEGITIMATE
+    // Charge the per-IP rate-limit budget only for LEGITIMATE
     // submissions. A honeypot-flagged row is still persisted and audited
     // (so an operator can see the pattern) but does not increment the
     // counter, so a burst of spam cannot lock a real reporter out of the
@@ -621,7 +621,7 @@ pub async fn submit_feedback(
         FeedbackRepository::save_attachments(&pool, feedback.id, attachment_parts).await?;
     }
 
-    // BUNYIP-411: mirror the request metadata into the audit log so feedback
+    // Mirror the request metadata into the audit log so feedback
     // spam is traceable there too. `actor_ip_address` (INET) carries the
     // resolved external client IP; the User-Agent rides in the metadata JSON
     // (the audit schema has no dedicated UA column).
@@ -640,12 +640,12 @@ pub async fn submit_feedback(
     )
     .await?;
 
-    // BUNYIP-1078: the MX lookup + the rest of the composite classifier run
+    // The MX lookup + the rest of the composite classifier run
     // here, in the background, AFTER the response below is built, so a cold
     // sender domain never makes the submitter wait on DNS. The row was
     // inserted above with the provisional `is_spam = honeypot_flagged`
     // verdict; this task reconciles it against the final classification,
-    // writes the spam-reason row, and (BUNYIP-270/806) only now decides
+    // writes the spam-reason row, and only now decides
     // whether to notify admins, matching the final (not provisional)
     // outcome.
     let pool_bg = pool.get_ref().clone();
@@ -671,7 +671,7 @@ pub async fn submit_feedback(
                 sender_email: feedback_email.as_deref(),
                 message: &feedback_message,
                 tags: &feedback_tags,
-                // BUNYIP-474 enrichment is per-request upstream; the submit
+                // Enrichment is per-request upstream; the submit
                 // path does not have the ASN cheaply here yet. Pass `None`
                 // until that wiring lands (follow-up); the other signals
                 // still fire.
@@ -691,7 +691,7 @@ pub async fn submit_feedback(
             }
         }
 
-        // BUNYIP-934: when the composite classifier flagged, record the
+        // When the composite classifier flagged, record the
         // reason so the admin UI can show WHY. Honeypot-only hits do not
         // get a reason row (the honeypot IS the reason, and the admin UI
         // knows that).
@@ -707,7 +707,7 @@ pub async fn submit_feedback(
             }
         }
 
-        // BUNYIP-270: only ping admins for submissions that actually land in
+        // Only ping admins for submissions that actually land in
         // the Active triage queue. Honeypot-flagged spam (is_spam = TRUE) is
         // filtered out of the Active tab by the list query
         // (`WHERE is_spam = FALSE ...`), so notifying/emailing on it
@@ -741,7 +741,7 @@ pub async fn submit_feedback(
             }
 
             let admin_url = format!("{base_url}/admin/feedback?id={feedback_id}");
-            // BUNYIP-1052: a database failure here used to vanish into an
+            // A database failure here used to vanish into an
             // empty recipient list, so the admin-notification email went
             // to nobody with no trace. Log the cause before falling back
             // to the empty list so the operator sees the degraded state.
@@ -778,24 +778,24 @@ pub async fn submit_feedback(
 pub struct ListFeedbackQuery {
     pub page: Option<i32>,
     pub per_page: Option<i32>,
-    /// BUNYIP-92: tab-aware filtering. Accepts `active` / `closed` /
+    /// Tab-aware filtering. Accepts `active` / `closed` /
     /// `spam`. The repository layer maps each value to a static SQL
     /// predicate; unknown values are refused here (not silently
     /// dropped). The `archive` view has its own endpoint and does not
     /// enter here.
     pub bucket: Option<String>,
-    /// BUNYIP-938: tag filter. One tag at a time; validated against the
+    /// Tag filter. One tag at a time; validated against the
     /// canonical set the submit path accepts (Bug / Feature / Flow /
     /// Idea).
     pub tag: Option<String>,
-    /// BUNYIP-938: `true` keeps only rows with at least one attachment,
+    /// `true` keeps only rows with at least one attachment,
     /// `false` keeps only rows with none, absent means no filter.
     pub has_attachment: Option<bool>,
-    /// BUNYIP-938: `true` keeps only rows with a non-blank admin
+    /// `true` keeps only rows with a non-blank admin
     /// response, `false` keeps only rows without one, absent means no
     /// filter.
     pub has_response: Option<bool>,
-    /// BUNYIP-938: free-text search over subject + message + email.
+    /// Free-text search over subject + message + email.
     /// 128-char cap; longer is a 400.
     pub q: Option<String>,
 }
@@ -809,7 +809,7 @@ pub async fn list_feedback(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
     let page = query.page.unwrap_or(1).max(1);
-    // BUNYIP-1052: clamp low AND high so a client passing 0 or a negative value
+    // Clamp low AND high so a client passing 0 or a negative value
     // does not reach the repository as LIMIT 0.
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
@@ -824,7 +824,7 @@ pub async fn list_feedback(
             }
         }
     }
-    // BUNYIP-938: canonical tag set, same vocabulary submit_feedback
+    // Canonical tag set, same vocabulary submit_feedback
     // accepts (see normalize_tags: Bug / Feature / Flow / Idea).
     if let Some(t) = query
         .tag
@@ -876,7 +876,7 @@ pub async fn list_feedback(
     Ok(paginated(items, total, page, per_page, request_id))
 }
 
-/// BUNYIP-919: the new-items count for the admin sidebar's Feedback badge: rows
+/// The new-items count for the admin sidebar's Feedback badge: rows
 /// with `status = 'new'` and not spam. A dedicated endpoint rather than the
 /// paginated list, which would fetch up to 100 full rows on every admin page to
 /// read one number. `AdminUser` like the sibling feedback routes; a database
@@ -906,7 +906,7 @@ pub async fn get_feedback(
         .ok_or_else(|| AppError::not_found("Feedback"))?;
 
     let attachments = FeedbackRepository::find_attachments(&pool, feedback.id).await?;
-    // BUNYIP-934: the composite classifier records a reason for a flagged
+    // The composite classifier records a reason for a flagged
     // row; the admin UI shows it inline so an admin can see WHY the row
     // was flagged before deciding to reverse. Honeypot-only flags have no
     // reason row and read as `null`.
@@ -982,7 +982,7 @@ pub async fn respond_to_feedback(
     .await?;
 
     if let Some(email) = updated.email.clone() {
-        // BUNYIP-94: await the send instead of fire-and-forget. The
+        // Await the send instead of fire-and-forget. The
         // previous tokio::spawn detached the task so any SMTP / config
         // / template failure ended up in a different tracing span from
         // the surrounding request and was invisible to admins
@@ -995,8 +995,8 @@ pub async fn respond_to_feedback(
             .send_feedback_response(&email, &updated)
             .await
         {
-            // BUNYIP-1052: log the feedback id only; never the raw email
-            // (BUNYIP-265).
+            // Log the feedback id only; never the raw email
+            //.
             tracing::error!(
                 error = %e,
                 feedback_id = %updated.id,
@@ -1106,7 +1106,7 @@ pub async fn mark_feedback_spam(
 /// POST /v1/admin/feedback/{id}/archive
 ///
 /// Move a single feedback row out of `feedback` and into
-/// `feedback_archive` (BUNYIP-93). The same end-state the batch
+/// `feedback_archive`. The same end-state the batch
 /// 90-day `archive_and_purge_closed` job produces, but on demand.
 /// Restore happens through the existing
 /// `POST /admin/feedback/archive/{archive_id}/restore` route.
@@ -1236,7 +1236,7 @@ pub async fn list_feedback_archive(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
     let page = query.page.unwrap_or(1).max(1);
-    // BUNYIP-1052: clamp low AND high so a client passing 0 or a negative value
+    // Clamp low AND high so a client passing 0 or a negative value
     // does not reach the repository as LIMIT 0.
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
@@ -1302,7 +1302,7 @@ pub async fn get_attachment(
 mod tests {
     use super::*;
 
-    // BUNYIP-270: the admin feedback notification + email must fire only for
+    // The admin feedback notification + email must fire only for
     // rows that reach the Active triage queue. The Active tab list query
     // filters `is_spam = FALSE`, so spam is invisible there; pinging admins
     // about it reproduced "received the email, opened /admin/feedback, saw
@@ -1318,7 +1318,7 @@ mod tests {
         assert!(!should_notify_admins_of_feedback(true));
     }
 
-    // BUNYIP-806: the honeypot-flagged submissions are still persisted (so an
+    // The honeypot-flagged submissions are still persisted (so an
     // operator can see the pattern) but do not consume the per-IP rate-limit
     // budget. A pair of pure-predicate tests around
     // `should_charge_rate_limit_for_feedback` mirrors the notify pair above
@@ -1333,7 +1333,7 @@ mod tests {
         assert!(!should_charge_rate_limit_for_feedback(true));
     }
 
-    /// BUNYIP-806: the notify AND charge decisions are BOTH keyed on
+    /// The notify AND charge decisions are BOTH keyed on
     /// `is_spam`. Reading them side-by-side catches a future change that
     /// flipped one without the other (e.g. added a "hard-drop" branch that
     /// still notifies but no longer charges, or vice versa) and would have
@@ -1349,7 +1349,7 @@ mod tests {
         }
     }
 
-    // -- BUNYIP-699: multipart field/request size and tag-count caps --------
+    // -- multipart field/request size and tag-count caps --------
 
     #[test]
     fn rejects_a_single_non_file_field_once_it_exceeds_the_cap() {
@@ -1380,7 +1380,7 @@ mod tests {
         assert!(check_tag_field_cap(MAX_TAG_FIELDS).is_err());
     }
 
-    // -- BUNYIP-411: request metadata capture --------------------------------
+    // -- request metadata capture --------------------------------
 
     use std::net::IpAddr;
 
