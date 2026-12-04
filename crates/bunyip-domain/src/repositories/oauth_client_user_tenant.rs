@@ -1,5 +1,5 @@
 //! Repository for `(oauth_client, user) -> tenant_id` assignments
-//! (BUNYIP-61). Powers the OIDC tenancy work in the BUNYIP-60 umbrella.
+//! Powers the OIDC tenancy work.
 //!
 //! The `assignments_for` lookup is the hot path: it runs on every
 //! `/authorize` for a client whose `tenant_claim_name` is non-null,
@@ -77,7 +77,7 @@ impl OAuthClientUserTenantRepository {
         payload: &CreateUserTenantAssignment,
         created_by: Option<Uuid>,
     ) -> Result<OAuthClientUserTenant, AppError> {
-        // BUNYIP-946 F13: `role` is `Option<String>` with `#[serde(default)]`,
+        // `role` is `Option<String>` with `#[serde(default)]`,
         // so a retried call that omits it binds NULL. The upsert used to
         // overwrite the stored `role` with that NULL, silently clearing a
         // previously-set role; `COALESCE(EXCLUDED.role, ...)` keeps the
@@ -105,7 +105,7 @@ impl OAuthClientUserTenantRepository {
     /// Delete a single assignment. Idempotent: returns `Ok(None)` when
     /// the row is already gone, so a retry after a network hiccup
     /// does not 500. On a real delete it returns the removed row so the
-    /// caller can act on the freed `(user, tenant)` pair (BUNYIP-200:
+    /// caller can act on the freed `(user, tenant)` pair (so the
     /// revoke that user's refresh-token families for the client).
     // SPEC-7.3.153
     pub async fn unassign(
@@ -113,7 +113,7 @@ impl OAuthClientUserTenantRepository {
         oauth_client_id: Uuid,
         assignment_id: Uuid,
     ) -> Result<Option<OAuthClientUserTenant>, AppError> {
-        // BUNYIP-946 F13: scope the DELETE to the path's client as well as
+        // Scope the DELETE to the path's client as well as
         // the assignment id so a mismatch (assignment belongs to a
         // different client) is a no-op rather than a cross-attributed
         // delete that the audit log misreports under the wrong client.

@@ -1,4 +1,4 @@
-//! The singleton `mirzam_config` row (BUNYIP-997).
+//! The singleton `mirzam_config` row.
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -107,7 +107,7 @@ impl MirzamConfigRepository {
         Ok(())
     }
 
-    /// Record a sync call that ran out of attempts (BUNYIP-998). Runtime
+    /// Record a sync call that ran out of attempts. Runtime
     /// state, so `updated_at` / `updated_by` (the operator-edit stamp) stay.
     // SPEC-7.3.144
     pub async fn record_sync_error(pool: &PgPool, error: &str) -> Result<(), AppError> {

@@ -1,4 +1,4 @@
-//! Email configuration repository (singleton, id=1) - BUNYIP-351
+//! Email configuration repository (singleton, id=1).
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -37,7 +37,7 @@ impl EmailConfigRepository {
     }
 
     /// Rewrite the stored SMTP password ciphertext under a new key version,
-    /// touching nothing else (BUNYIP-483 re-encrypt pass). `updated_by` is left
+    /// touching nothing else (the re-encrypt pass). `updated_by` is left
     /// alone: re-encryption is not an operator edit of the configuration.
     // SPEC-7.3.8, SPEC-7.3.85
     pub async fn update_password_encryption(
@@ -125,7 +125,7 @@ impl EmailConfigRepository {
     }
 
     /// Write the encrypted IMAP password (ciphertext + nonce) under
-    /// `key_version` as an operator edit (BUNYIP-571), mirroring how `update`
+    /// `key_version` as an operator edit, mirroring how `update`
     /// writes the SMTP password. Non-password IMAP columns are left untouched.
     // SPEC-7.3.86
     pub async fn update_imap_password(
@@ -157,7 +157,7 @@ impl EmailConfigRepository {
     }
 
     /// Update only the non-secret IMAP settings that are `Some` (COALESCE);
-    /// `None` leaves the existing value (BUNYIP-571). The password is written
+    /// `None` leaves the existing value. The password is written
     /// separately through the governed-secret path.
     // SPEC-7.3.87
     pub async fn update_imap_settings(
