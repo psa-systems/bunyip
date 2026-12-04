@@ -1,11 +1,12 @@
-//! Admin panel: System Status (BUNYIP-623).
+//! Admin panel: System Status.
 //!
-//! A self-hosted deployment starts with every integration switched off and stays
-//! usable; this page lists each integration's Configured / Unconfigured / Failing
-//! state so a degraded capability is visible and named rather than inferred from
-//! a failure. The classification is bunyip-api's (`GET /v1/admin/integrations`,
-//! sourced from the BUNYIP-537 startup inventory and `GovernedSecret::feature`);
-//! this page only renders it, following the admin dashboard's Datasets card.
+//! A self-hosted deployment starts with every integration switched off and
+//! stays usable; this page lists each integration's Configured /
+//! Unconfigured / Failing state so a degraded capability is visible and
+//! named rather than inferred from a failure. The classification is
+//! bunyip-api's (`GET /v1/admin/integrations`, sourced from the startup
+//! inventory and `GovernedSecret::feature`); this page only renders it,
+//! following the admin dashboard's Datasets card.
 
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -52,8 +53,8 @@ fn integration_row(s: &IntegrationStatus) -> Markup {
 }
 
 // SPEC-12.22.7: a failed fetch is stated in the card
-/// The Integrations card. Renders on every load (BUNYIP-546): a failed fetch is
-/// stated inside the card rather than hidden, because hiding it makes a broken
+/// The Integrations card. Renders on every load: a failed fetch is stated
+/// inside the card rather than hidden, because hiding it makes a broken
 /// status page look like a healthy one. The list is never empty (the API always
 /// returns the full set), so only the reachable / list states are drawn.
 fn integrations_card(integrations: &[IntegrationStatus], fetch_error: Option<&ApiError>) -> Markup {
@@ -75,8 +76,8 @@ fn integrations_card(integrations: &[IntegrationStatus], fetch_error: Option<&Ap
 }
 
 // SPEC-12.22.5: build identity card
-/// BUNYIP-931: identity of the running build. Short hash (first 12 chars) plus
-/// the git-describe tag plus the UTC build date, so a hotfix patch between
+/// Identity of the running build. Short hash (first 12 chars) plus the
+/// git-describe tag plus the UTC build date, so a hotfix patch between
 /// tagged releases is distinguishable from the release itself.
 fn build_card(h: &SystemHealth) -> Markup {
     let short_commit: String = h.git_commit.chars().take(12).collect();
@@ -97,8 +98,8 @@ fn build_card(h: &SystemHealth) -> Markup {
 }
 
 // SPEC-12.22.5: process stats card
-/// BUNYIP-931: live process stats. Uptime formatted for a glance; pool numbers
-/// raw so an admin can match them against the configured ceiling.
+/// Live process stats. Uptime formatted for a glance; pool numbers raw
+/// so an admin can match them against the configured ceiling.
 fn stats_card(h: &SystemHealth) -> Markup {
     html! {
         div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
@@ -140,10 +141,10 @@ fn format_uptime(secs: u64) -> String {
 /// elides the rest. An unexpected shape renders nothing rather than guessing.
 fn update_summary(update: Option<&serde_json::Value>) -> Option<String> {
     let obj = update?.as_object()?;
-    // BUNYIP-1056: a missing or non-bool `available` used to silently read as
-    // false, so a payload shape drift could hide an available update. Log and
-    // bail so the operator sees "no update banner" instead of a false "none
-    // available" and gets a log trace to chase the shape in dunite.
+    // A missing or non-bool `available` used to silently read as false,
+    // so a payload shape drift could hide an available update. Log and
+    // bail so the operator sees "no update banner" instead of a false
+    // "none available" and gets a log trace to chase the shape in dunite.
     let available = match obj.get("available") {
         Some(v) => match v.as_bool() {
             Some(b) => b,
@@ -260,15 +261,16 @@ pub async fn system_status(State(st): State<crate::web::AppState>, headers: Head
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-546: keep the reachable flag beside the fallback, so "could not
-    // load" stays distinct from "everything is configured".
-    // BUNYIP-931: build info + stats come from the same /admin/health endpoint
-    // the dashboard's Datasets card already reads. Two reads are tolerated: the
-    // page is admin-only and renders at human cadence, so one extra API call
-    // beats inventing a combined endpoint only this page would use.
-    // Root-level `/version` is unauthenticated, so no cookie is forwarded.
-    // BUNYIP-963: none of the three fetches consumes another's result, so they
-    // run concurrently via `join!`, not `try_join!`: each keeps its own
+    // Keep the reachable flag beside the fallback, so "could not load"
+    // stays distinct from "everything is configured".
+    // Build info + stats come from the same /admin/health endpoint the
+    // dashboard's Datasets card already reads. Two reads are tolerated:
+    // the page is admin-only and renders at human cadence, so one extra
+    // API call beats inventing a combined endpoint only this page would
+    // use. Root-level `/version` is unauthenticated, so no cookie is
+    // forwarded.
+    // None of the three fetches consumes another's result, so they run
+    // concurrently via `join!`, not `try_join!`: each keeps its own
     // fallback below.
     // SPEC-12.22.1: concurrent fetches, each with its own fallback
     let (fetched, fetched_health, fetched_api_version) = tokio::join!(
@@ -276,9 +278,9 @@ pub async fn system_status(State(st): State<crate::web::AppState>, headers: Head
         admin_api::system_health(&st.api, c.forward.as_deref()),
         admin_api::api_version(&st.api)
     );
-    // BUNYIP-1056: each sub-fetch was surfaced on screen but not logged, so
-    // an operator could not correlate a repeated error with an incident. Log
-    // each at warn with its request_id once at the handler boundary.
+    // Each sub-fetch was surfaced on screen but not logged, so an
+    // operator could not correlate a repeated error with an incident.
+    // Log each at warn with its request_id once at the handler boundary.
     let fetch_error = fetched.as_ref().err().cloned();
     if let Some(ref e) = fetch_error {
         tracing::warn!(
@@ -383,8 +385,8 @@ mod tests {
         assert!(!html.contains("Enter key"));
     }
 
-    /// BUNYIP-546: a failed fetch is a distinct, stated state, not an empty card
-    /// that reads as "everything is fine".
+    /// A failed fetch is a distinct, stated state, not an empty card that
+    /// reads as "everything is fine".
     #[test]
     fn an_unreachable_api_is_stated_inside_the_card() {
         let err = load_error();
@@ -408,7 +410,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-931: Build card renders the three identity fields; the commit is
+    /// Build card renders the three identity fields; the commit is
     /// truncated to its first 12 chars so a 40-char SHA does not wrap.
     #[test]
     fn build_card_renders_version_short_commit_tag_and_date() {
@@ -423,8 +425,8 @@ mod tests {
         assert!(html.contains("2026-10-20T12:00:00Z"), "build date: {html}");
     }
 
-    /// BUNYIP-931: Stats card shows the formatted uptime plus idle / open
-    /// counts; the raw numbers match what an operator sees in `psql`.
+    /// Stats card shows the formatted uptime plus idle / open counts;
+    /// the raw numbers match what an operator sees in `psql`.
     #[test]
     fn stats_card_renders_uptime_and_pool_counts() {
         let html = stats_card(&sample_health()).into_string();
