@@ -20,7 +20,7 @@ use super::audit::audit_row;
 use super::rate_limits::rate_limit_row;
 
 // SPEC-12.35.4: real user is 3 of 4 signals
-/// BUNYIP-930: `Real user: Yes` iff three or more of the four signals are
+/// `Real user: Yes` iff three or more of the four signals are
 /// present. Email verification carries no extra weight; the rule stays
 /// inspectable without a hidden weighting table (decision 2026-10-20).
 /// The pure function is what tests call so the boundary cases are pinned
@@ -46,7 +46,7 @@ pub(super) fn is_real_user(
 pub struct UserQuery {
     pub page: Option<u32>,
     pub search: Option<String>,
-    /// Soft-delete segment: `active` (default) / `suspended` / `all` (BUNYIP-410
+    /// Soft-delete segment: `active` (default) / `suspended` / `all` (prior
     /// overhaul; was a bare `suspended` toggle).
     pub status: Option<String>,
     /// Membership-tier filter (`early_adopter` / `standard` / `lifetime` /
@@ -68,7 +68,7 @@ pub struct UserQuery {
 }
 
 // SPEC-12.34.2: verified filter is tri-state
-/// BUNYIP-410 overhaul: map the `verified` filter query value to the API's
+/// Map the `verified` filter query value to the API's
 /// tri-state filter. `verified` -> only verified, `unverified` -> only
 /// unverified, anything else -> no filter (both).
 pub(super) fn parse_verified_filter(s: &str) -> Option<bool> {
@@ -88,12 +88,12 @@ pub(super) fn tier_label(tier: &crate::api::types::MembershipTier) -> &'static s
         Free => "Free",
         EarlyAdopter => "Early Adopter",
         Standard => "Standard",
-        // BUNYIP-506: a tier this build does not know renders neutrally.
+        // A tier this build does not know renders neutrally.
         Unknown => "Unknown",
     }
 }
 
-/// BUNYIP-410 overhaul: the complete filter + sort + page state for the admin
+/// The complete filter + sort + page state for the admin
 /// users list. Every link on the page (dropdown option, segment, sort header,
 /// chip removal, pager, page-size) is derived from this one struct via the
 /// builder methods, so the URL is the single source of truth and stays
@@ -147,7 +147,7 @@ impl UsersQ {
         if self.status != "active" {
             p.push(format!("status={}", self.status));
         }
-        // BUNYIP-1056: `tier`, `verified` and `sort` are user-supplied and
+        // `tier`, `verified` and `sort` are user-supplied and
         // flowed through the href unvalidated and unencoded; a value
         // containing `&` or `?` would corrupt the pagination link.
         // Percent-encode each the same way `search` already is. The API
@@ -245,11 +245,11 @@ impl UsersQ {
 /// stylesheet rebuild. Columns: avatar, email, tier, verification, joined,
 /// action. The `min-width` keeps the fixed columns from crushing on a narrow
 /// viewport; the header + list live in an `overflow-x-auto` wrapper so the grid
-/// scrolls inside its own card instead of the whole admin pane (BUNYIP-472 F26).
+/// scrolls inside its own card instead of the whole admin pane.
 const USERS_GRID: &str =
     "grid-template-columns:2.25rem minmax(0,1fr) auto auto 8.5rem 1.5rem;display:grid;align-items:center;gap:0.75rem;min-width:42rem";
 
-/// BUNYIP-742: htmx is vendored (BUNYIP-424) and served here, the only page
+/// htmx is vendored and served here, the only page
 /// whose `hx-` attributes use it, instead of the shared head. `defer`
 /// preserves execution order the same way it did in the head.
 fn htmx_script() -> Markup {
@@ -293,7 +293,7 @@ pub async fn users(
     let panel = users_panel(&uq, data.as_ref().ok(), total_all, fetch_error.as_ref());
 
     // SPEC-12.34.4: htmx request gets only the panel
-    // BUNYIP-410 overhaul: htmx swaps just the panel (search-as-you-type, sort,
+    // htmx swaps just the panel (search-as-you-type, sort,
     // filter, page) so focus and scroll survive and there is no full reload. A
     // non-htmx request (first load, no-JS, refresh) gets the whole page. The URL
     // is pushed by htmx either way, so refresh / back / shareable links work.
@@ -384,7 +384,7 @@ fn segmented_control(uq: &UsersQ) -> Markup {
 /// A sortable column header. A link (no-JS: navigates; JS: swaps the panel), with
 /// Space-key activation added in `assets/js/admin-users.js`, a direction chevron on the
 /// active column, and a dimmed up/down chevron on inactive columns so their
-/// sortability is cued at rest (BUNYIP-472 F17).
+/// sortability is cued at rest.
 fn sort_header(uq: &UsersQ, col: &str, label: &str) -> Markup {
     let active = uq.sort == col;
     let href = uq.with_sort(col).href();
@@ -396,7 +396,7 @@ fn sort_header(uq: &UsersQ, col: &str, label: &str) -> Markup {
             @if active {
                 @if uq.dir == "asc" { (icon("chevron-up", "h-3.5 w-3.5")) } @else { (icon("chevron-down", "h-3.5 w-3.5")) }
             } @else {
-                // BUNYIP-472 F17: dimmed up/down chevron cues that this column is
+                // Dimmed up/down chevron cues that this column is
                 // sortable even before it becomes the active sort.
                 (icon("chevrons-up-down", "h-3.5 w-3.5 opacity-40"))
             }
@@ -478,7 +478,7 @@ pub(super) fn user_grid_row(u: &crate::api::types::AdminUser) -> Markup {
             // `truncate` must sit on the text span, not on this flex row:
             // ellipsis/nowrap do not apply to a flex container, so a long email
             // took its full width and pushed the badges outside the row's
-            // `overflow:hidden`, clipping them away entirely (BUNYIP-421).
+            // `overflow:hidden`, clipping them away entirely.
             p class="font-medium flex items-center gap-2 min-w-0" {
                 span class="truncate" { @if let Some(n) = &display_name { (n) } @else { (u.email) } }
                 @if is_admin { (badge("default", "Admin")) }
@@ -722,7 +722,7 @@ pub(super) fn users_panel(
             // List. `relative` so the loading overlay can sit on top without
             // changing the container height (no jump).
             div class="relative px-6 pb-2" style="min-height:8rem" {
-                // BUNYIP-472 F26: the header row and the list share a fixed-column
+                // The header row and the list share a fixed-column
                 // grid wider than a phone viewport, so scroll it inside this
                 // wrapper - a narrow screen scrolls the table, not the whole pane.
                 div class="overflow-x-auto" {
@@ -763,7 +763,7 @@ pub(super) fn users_panel(
                         }
                     }
                 }
-                } // end .overflow-x-auto wrapper (BUNYIP-472 F26)
+                } // end .overflow-x-auto wrapper
                 // Loading overlay (skeleton rows). Shown by htmx via the
                 // `htmx-request` class while a swap is in flight; absolutely
                 // positioned so it never changes the panel height.
@@ -778,7 +778,7 @@ pub(super) fn users_panel(
     }
 }
 
-/// BUNYIP-410 overhaul: inline styles for the users-list loading overlay. Kept
+/// Inline styles for the users-list loading overlay. Kept
 /// inline (not in the built stylesheet) so it needs no Tailwind rebuild and can
 /// never be defeated by a stale cached `styles.css`. htmx toggles the
 /// `htmx-request` class on `#users-loading` for the duration of a swap.
@@ -809,8 +809,8 @@ pub async fn user_role(
     }
     // Only the known roles are accepted; reject anything else (the UI uses a
     // dropdown, so an arbitrary role string can only come from a crafted
-    // request) before forwarding it to the API (BUNYIP-114).
-    // BUNYIP-1056: a role outside the dropdown's two values used to redirect
+    // request) before forwarding it to the API.
+    // A role outside the dropdown's two values used to redirect
     // to /admin/users with no indication the request was rejected. Log
     // the attempt and surface it as a toast so the operator sees it.
     if !matches!(f.role.as_str(), "admin" | "subscriber") {
@@ -890,7 +890,7 @@ pub async fn user_suspend(
 
 // SPEC-12.36.5: reactivate user
 /// Reactivate a suspended user, then return to the suspended list so the admin
-/// stays in the same view (BUNYIP-120).
+/// stays in the same view.
 pub async fn user_reactivate(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -950,7 +950,7 @@ pub async fn user_reset_password(
     redirect_cookies(&target, &c.set_cookies)
 }
 
-/// Admin email correction (BUNYIP-119). `verified` is an HTML checkbox, so it
+/// Admin email correction. `verified` is an HTML checkbox, so it
 /// only arrives in the body when ticked; absence means "leave unverified".
 #[derive(Deserialize)]
 pub struct EmailForm {
@@ -960,7 +960,7 @@ pub struct EmailForm {
 }
 
 // SPEC-12.37.1, SPEC-12.37.2: correct email
-/// POST /admin/users/{id}/email - correct a user's email (BUNYIP-119).
+/// POST /admin/users/{id}/email - correct a user's email.
 pub async fn user_email(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -989,7 +989,7 @@ pub async fn user_email(
         {
             Ok(()) => format!("/admin/users/{id}?toast_ok=Email%20updated"),
             Err(e) => {
-                // BUNYIP-1056: log the id + status + code; toast text stays
+                // Log the id + status + code; toast text stays
                 // generic so no raw API message leaks to the admin UI.
                 tracing::warn!(
                     user_id = %id,
@@ -1004,7 +1004,7 @@ pub async fn user_email(
 }
 
 // SPEC-12.37.3: force-verify email
-/// POST /admin/users/{id}/email/verify - force-verify a user's email (BUNYIP-119).
+/// POST /admin/users/{id}/email/verify - force-verify a user's email.
 pub async fn user_verify_email(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1021,7 +1021,7 @@ pub async fn user_verify_email(
     let target = match admin_api::verify_user_email(&st.api, c.forward.as_deref(), &id).await {
         Ok(()) => format!("/admin/users/{id}?toast_ok=Email%20verified"),
         Err(e) => {
-            // BUNYIP-1056: log the id + cause (toast text stays generic).
+            // Log the id + cause (toast text stays generic).
             tracing::warn!(
                 user_id = %id,
                 status = e.status,
@@ -1035,7 +1035,7 @@ pub async fn user_verify_email(
 }
 
 // SPEC-12.37.4: clear two-factor
-/// POST /admin/users/{id}/two-factor/reset - clear a user's 2FA (BUNYIP-119).
+/// POST /admin/users/{id}/two-factor/reset - clear a user's 2FA.
 pub async fn user_reset_2fa(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1052,7 +1052,7 @@ pub async fn user_reset_2fa(
     let target = match admin_api::reset_user_two_factor(&st.api, c.forward.as_deref(), &id).await {
         Ok(()) => format!("/admin/users/{id}?toast_ok=Two-factor%20cleared"),
         Err(e) => {
-            // BUNYIP-1056: log the id + cause (toast text stays generic).
+            // Log the id + cause (toast text stays generic).
             tracing::warn!(
                 user_id = %id,
                 status = e.status,
@@ -1066,7 +1066,7 @@ pub async fn user_reset_2fa(
 }
 
 /// Body for the lifetime grant/revoke forms: the acting admin's 2FA code.
-/// BUNYIP-943: `grant_lifetime_membership`/`revoke_lifetime_membership` have
+/// `grant_lifetime_membership`/`revoke_lifetime_membership` have
 /// the same billing-consequential effect as `set_user_tier`, so they take the
 /// same 2FA re-confirmation.
 #[derive(serde::Deserialize)]
@@ -1140,7 +1140,7 @@ pub async fn user_revoke_lifetime(
     redirect_cookies(&target, &c.set_cookies)
 }
 
-/// Body for the BUNYIP-431 tier-change form: the destination tier plus the
+/// Body for the tier-change form: the destination tier plus the
 /// acting admin's 2FA code.
 #[derive(serde::Deserialize)]
 pub struct TierChangeForm {
@@ -1149,7 +1149,7 @@ pub struct TierChangeForm {
 }
 
 // SPEC-12.38.1, SPEC-12.38.2: 2FA-gated tier move
-/// POST /admin/users/{id}/tier (BUNYIP-431). Relays the destination tier and the
+/// POST /admin/users/{id}/tier. Relays the destination tier and the
 /// admin's 2FA code to the API, which applies the move only on a valid code. On
 /// a bad/absent code the API returns a validation error and nothing changes; we
 /// bounce back to the user page with the message as a toast, so a cancelled 2FA
@@ -1179,7 +1179,7 @@ pub async fn user_set_tier(
     {
         Ok(()) => format!("/admin/users/{id}?toast_ok=Tier%20updated"),
         Err(e) => {
-            // BUNYIP-1056: set_user_tier failures previously showed the API
+            // set_user_tier failures previously showed the API
             // message in a toast but never logged here. Mirror the sibling
             // revoke-lifetime-membership log (above) so operator logs carry
             // a line for every tier-change failure.
@@ -1196,7 +1196,7 @@ pub async fn user_set_tier(
 }
 
 // SPEC-12.35.8: actions card, each prompt names the user
-/// BUNYIP-430: the per-user "Actions" card. Every state-changing control here
+/// The per-user "Actions" card. Every state-changing control here
 /// routes through the one shared confirmation dialog - the `data-confirm`
 /// attribute, handled once in `assets/js/app.js`, which prompts on submit and
 /// cancels the POST when the admin declines. Each prompt names both the action
@@ -1204,7 +1204,7 @@ pub async fn user_set_tier(
 /// told who they are about to affect before anything happens. Extracted from
 /// `user_detail` so the confirmations are unit-testable.
 ///
-/// BUNYIP-1056: the `GET /admin/users/{id}` doc line previously sat here;
+/// The `GET /admin/users/{id}` doc line previously sat here;
 /// moved to `user_detail` below (the actual route handler).
 pub(super) fn user_actions_card(target: &AdminUser, is_admin_target: bool) -> Markup {
     let who = target.email.as_str();
@@ -1223,7 +1223,7 @@ pub(super) fn user_actions_card(target: &AdminUser, is_admin_target: bool) -> Ma
                 form method="post" action=(format!("/admin/users/{}/reset-password", target.id)) data-confirm=(format!("Send a password reset email to {who}?")) {
                     button type="submit" class=(button_class("outline", "default", "")) { "Send password reset" }
                 }
-                // BUNYIP-431: the two lifetime-specific buttons were replaced by
+                // The two lifetime-specific buttons were replaced by
                 // the 2FA-gated tier selector in `tier_change_card` below, which
                 // moves a member to any tier (including to/from lifetime).
                 form method="post" action=(format!("/admin/users/{}/suspend", target.id)) data-confirm=(format!("Suspend (soft-delete) {who}?")) {
@@ -1238,7 +1238,7 @@ pub(super) fn user_actions_card(target: &AdminUser, is_admin_target: bool) -> Ma
 }
 
 // SPEC-12.35.9: any-to-any tier options and 2FA field
-/// BUNYIP-431: move a member to any configured tier. The options never depend on
+/// Move a member to any configured tier. The options never depend on
 /// the member's current tier (any-to-any, including downgrades). Applying a
 /// change requires the acting admin's own 2FA code - a stronger gate than the
 /// shared confirm dialog, because a tier move has billing consequences. The API
@@ -1307,7 +1307,7 @@ pub async fn user_detail(
     let target = match admin_api::get_user(&st.api, c.forward.as_deref(), &id).await {
         Ok(u) => u,
         Err(e) => {
-            // BUNYIP-1056: previously `Err(_)` erased the cause and
+            // Previously `Err(_)` erased the cause and
             // rendered "Could not load user" with no log, so a 404 was
             // indistinguishable from a transport failure. Log the id
             // and the status/code; render a message that names the
@@ -1350,7 +1350,7 @@ pub async fn user_detail(
     let is_admin_target = matches!(target.role, crate::api::types::UserRole::Admin);
 
     // SPEC-12.35.2: card shown only when this user is throttled
-    // This user's currently-active throttles (BUNYIP-317). The active set is
+    // This user's currently-active throttles. The active set is
     // small by design (the API builds it in memory), so a single page of the
     // API max (100) covers every realistic case; filter it to this user.
     let user_throttles_result: Result<Vec<AdminRateLimit>, _> =
@@ -1362,7 +1362,7 @@ pub async fn user_detail(
                     .filter(|rl| rl.user_id.as_deref() == Some(target.id.as_str()))
                     .collect()
             });
-    // BUNYIP-1056: a failed rate-limit fetch used to collapse to an empty
+    // A failed rate-limit fetch used to collapse to an empty
     // list, so the "Active rate limits" card would silently disappear with
     // no log. Log the cause before degrading; the handler below renders an
     // inline error when `throttles_error` is Some.
@@ -1378,7 +1378,7 @@ pub async fn user_detail(
     let user_throttles: Vec<AdminRateLimit> = user_throttles_result.unwrap_or_default();
 
     // SPEC-12.35.3: newest 25 audit entries
-    // BUNYIP-930: the user's own audit log, newest 25 entries. The Real User
+    // The user's own audit log, newest 25 entries. The Real User
     // classifier reads a bool over the same list, so one fetch covers both the
     // badge (used/not) and the User activity section (rendered). A failed
     // fetch degrades to "No" for the badge and shows an error box in the
@@ -1428,7 +1428,7 @@ pub async fn user_detail(
                         @if is_admin_target { (badge("default", "Admin")) }
                         @if target.lifetime_member { (badge("default", "Lifetime")) }
                         @if !target.email_verified { (badge("outline", "Email unverified")) }
-                        // BUNYIP-930: 3-of-4 signal classifier. Success badge for
+                        // 3-of-4 signal classifier. Success badge for
                         // Yes, outline for No, so the chip stays legible beside
                         // the existing Admin/Lifetime badges.
                         @if real_user { (badge("success", "Real user")) }
@@ -1452,7 +1452,7 @@ pub async fn user_detail(
                 div class="p-6 pt-0 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" {
                     div { span class="text-muted-foreground" { "User ID: " } code class="font-mono text-xs" { (target.id) } }
                     div { span class="text-muted-foreground" { "Email: " } (target.email) }
-                    // BUNYIP-930: first + last name, matching the existing row shape.
+                    // First + last name, matching the existing row shape.
                     // An unset name reads as a muted dash so the row still renders.
                     div { span class="text-muted-foreground" { "First name: " } (target.first_name.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("-")) }
                     div { span class="text-muted-foreground" { "Last name: " } (target.last_name.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("-")) }
@@ -1468,7 +1468,7 @@ pub async fn user_detail(
                 }
             }
 
-            // Identity & security card (BUNYIP-119): the email, email-verified,
+            // Identity & security card: the email, email-verified,
             // and two-factor fields are shown read-only above; this card makes
             // them editable so an admin can correct an address, force-verify
             // it, or clear a stuck second factor.
@@ -1506,11 +1506,11 @@ pub async fn user_detail(
                 }
             }
 
-            // Rate limits card (BUNYIP-317): this user's currently-active
+            // Rate limits card: this user's currently-active
             // throttles, each resettable in place. Hidden when the user is not
             // throttled to keep the page uncluttered.
             //
-            // BUNYIP-1056: when the throttles fetch itself failed, show an
+            // When the throttles fetch itself failed, show an
             // inline error box so the admin sees the fetch broke rather
             // than silently assuming "no throttles."
             @if let Some(err) = &throttles_error {
@@ -1534,13 +1534,13 @@ pub async fn user_detail(
                 }
             }
 
-            // Actions card (BUNYIP-430): extracted so every significant control
+            // Actions card: extracted so every significant control
             // shares the one confirmation dialog and names the target user.
             (user_actions_card(&target, is_admin_target))
-            // BUNYIP-431: 2FA-gated any-tier-to-any-tier move.
+            // 2FA-gated any-tier-to-any-tier move.
             (tier_change_card(&target))
 
-            // BUNYIP-930: this user's own audit log, newest 25 inline plus a
+            // This user's own audit log, newest 25 inline plus a
             // "View full audit log" link that opens /admin/audit-logs
             // pre-filtered to this id. An unreachable API renders through the
             // same error-box helper the global audit page uses, so a broken
@@ -1700,8 +1700,8 @@ mod tests {
         );
     }
 
-    /// BUNYIP-742: `/admin/users` is the one page whose `hx-` attributes use
-    /// htmx (BUNYIP-424), so it - and only it - must carry the vendored
+    /// `/admin/users` is the one page whose `hx-` attributes use
+    /// htmx, so it - and only it - must carry the vendored
     /// script; the negative half of this invariant lives in
     /// `views::layout::tests::document_head_loads_only_first_party_scripts`.
     #[test]
@@ -1711,7 +1711,7 @@ mod tests {
         assert!(html.contains("defer"));
     }
 
-    // BUNYIP-930: boundary table over `is_real_user`. The rule is 3-of-4,
+    // Boundary table over `is_real_user`. The rule is 3-of-4,
     // so (0, 1, 2) read as No and (3, 4) read as Yes; the table drives
     // every combination of the four inputs so a flipped operator (e.g.
     // >= 2) fails here instead of in prod.
