@@ -172,8 +172,8 @@ mod request_body_tests {
 
     #[test]
     fn create_body_rejects_junk_slug_and_oversize_name() {
-        // BUNYIP-112: junk slug and over-length name surface as inline edge
-        // errors, not raw 500s on a DB cap or silent acceptance.
+        // Junk slug and over-length name surface as inline edge errors,
+        // not raw 500s on a DB cap or silent acceptance.
         let mut f = CreateAppForm {
             name: "Mokosh".into(),
             slug: " $$$ ".into(),
@@ -202,7 +202,7 @@ mod request_body_tests {
         let body = distribution_update_body(&f);
         assert_eq!(body["description"], json!("A great app"));
         assert_eq!(body["icon_url"], json!("https://example.com/icon.png"));
-        // BUNYIP-343: the release-notes URL is editable and sent trimmed.
+        // The release-notes URL is editable and sent trimmed.
         assert_eq!(
             body["release_notes_url"],
             json!("https://dev.a8n.run/psa-systems/mokosh-server/releases")
@@ -257,8 +257,8 @@ mod error_log_tests {
         }
     }
 
-    // BUNYIP-327 AC: an error event renders with its message, category and the
-    // client it is attributable to, and is always tagged as an error.
+    // An error event renders with its message, category and the client it
+    // is attributable to, and is always tagged as an error.
     #[test]
     fn renders_message_category_client_and_fields() {
         let html = log_row(&entry()).into_string();
@@ -286,8 +286,8 @@ mod ip_ban_tests {
         }
     }
 
-    // BUNYIP-320 AC: a ban row shows the IP, reason and strike count, and
-    // carries an Unban button that POSTs the IP to the lift endpoint.
+    // A ban row shows the IP, reason and strike count, and carries an
+    // Unban button that POSTs the IP to the lift endpoint.
     #[test]
     fn renders_ip_reason_strikes_and_unban_action() {
         let html = ip_ban_row(&ban()).into_string();
@@ -342,8 +342,8 @@ mod rate_limit_tests {
         }
     }
 
-    // BUNYIP-317 AC: a throttle row shows the subject, action, count/cap and a
-    // Reset button that POSTs the (action, key) pair to the reset endpoint.
+    // A throttle row shows the subject, action, count/cap and a Reset
+    // button that POSTs the (action, key) pair to the reset endpoint.
     #[test]
     fn renders_subject_action_countcap_and_reset_action() {
         let html = rate_limit_row(&user_throttle(), None).into_string();
@@ -406,7 +406,7 @@ mod rate_limit_tests {
         assert_eq!(fmt_retry_secs(125), "2m 5s");
     }
 
-    // -- BUNYIP-405: admin users list row --------------------------------------
+    // -- admin users list row --------------------------------------------------
 
     const ROW_UID: &str = "11111111-1111-1111-1111-111111111111";
 
@@ -443,8 +443,8 @@ mod rate_limit_tests {
             "active row links to the detail view"
         );
         assert!(html.contains("Email verified"), "verified indicator shown");
-        // Every management action lives on the detail view (BUNYIP-405): the list
-        // row carries none of them, and no forms at all.
+        // Every management action lives on the detail view: the list row
+        // carries none of them, and no forms at all.
         for action in [
             "/role",
             "/reset-password",
@@ -484,7 +484,7 @@ mod rate_limit_tests {
         );
     }
 
-    // -- BUNYIP-410: users + memberships consolidation --------------------------
+    // -- users + memberships consolidation -------------------------------------
 
     #[test]
     fn user_row_shows_membership_tier() {
@@ -573,7 +573,7 @@ mod rate_limit_tests {
         assert!(panel.contains("Clear all"));
     }
 
-    // BUNYIP-880: a failed list fetch renders the real `ApiError` through
+    // A failed list fetch renders the real `ApiError` through
     // `error_box_for`, not a bare unstyled string.
     #[test]
     fn users_panel_shows_error_box_for_on_fetch_failure() {
@@ -598,10 +598,10 @@ mod rate_limit_tests {
         assert!(panel.contains("req_users123"), "request id surfaced");
     }
 
-    // BUNYIP-912: a failed overview fetch must render the Close to the Limit
-    // card through `error_box_for`, never its empty state, so "nothing is
-    // approaching" and "could not find out" stay distinct (fetched-list-states
-    // invariant BUNYIP-461/546/635).
+    // A failed overview fetch must render the Close to the Limit card
+    // through `error_box_for`, never its empty state, so "nothing is
+    // approaching" and "could not find out" stay distinct (per the
+    // fetched-list-states invariant).
     #[test]
     fn close_to_limit_card_shows_error_box_on_fetch_failure() {
         let err = crate::api::ApiError {
