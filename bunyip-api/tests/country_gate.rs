@@ -1,4 +1,4 @@
-//! BUNYIP-726 country sign-in gate integration test.
+//! Country sign-in gate integration test.
 //!
 //! Proves `register`, `login`, and `verify_magic_link` are all refused by the
 //! same country configuration, not just `login`. The gate resolves a country
@@ -7,7 +7,7 @@
 //! `geoip = None` (the same isolation `login_approval.rs` uses for its device
 //! tests) and sets a non-empty `country_allow`, so the client IP never
 //! resolves to a country and the gate takes its "unresolved country with an
-//! allow list configured" branch (BUNYIP-726 AC2) - refused, exactly like a
+//! allow list configured" branch (AC2) - refused, exactly like a
 //! resolved-but-not-allowed country would be, and the same branch every
 //! caller shares because all three delegate to `AuthService::enforce_country_gate`.
 //!
@@ -103,7 +103,7 @@ async fn cleanup(pool: &PgPool, user_id: Uuid) {
 #[tokio::test]
 async fn country_gate_refuses_register_login_and_magic_link_alike() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-726 country gate test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping country gate test");
         return;
     };
 
@@ -148,7 +148,7 @@ async fn country_gate_refuses_register_login_and_magic_link_alike() {
     }
 
     // verify_magic_link: refused before the single-use token is claimed.
-    // `request_magic_link` is deliberately never gated (BUNYIP-726), so it
+    // `request_magic_link` is deliberately never gated, so it
     // goes through the ungated service; only the redemption is under test.
     let token = ungated
         .request_magic_link(login_email.clone(), Some(ip))

@@ -19,12 +19,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/{slug}/downloads/{asset_name}",
                 web::get().to(handlers::download_asset),
             )
-            // BUNYIP-386: serve a specific recorded historical release, not just the pin.
+            // Serve a specific recorded historical release, not just the pin.
             .route(
                 "/{slug}/downloads/{version}/{asset_name}",
                 web::get().to(handlers::download_asset_versioned),
             )
-            // BUNYIP-388: public per-application documentation.
+            // Public per-application documentation.
             .route("/{slug}/docs", web::get().to(handlers::list_app_docs))
             .route(
                 "/{slug}/docs/{doc_slug}",
@@ -32,14 +32,14 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             ),
     );
     // SPEC-9.24.2: own scope so no segment reads as a slug
-    // BUNYIP-635: which applications carry documentation, for the public /docs
+    // Which applications carry documentation, for the public /docs
     // hub. Its own scope rather than `/applications/...`, so no path segment of
     // it can ever be read as an application slug.
     cfg.service(
         web::scope("/application-docs").route("", web::get().to(handlers::list_documented_apps)),
     );
     // SPEC-9.24.3: group display metadata
-    // Application groups (BUNYIP-100): display metadata for grouping the apps.
+    // Application groups: display metadata for grouping the apps.
     cfg.service(
         web::scope("/application-groups")
             .route("", web::get().to(handlers::list_application_groups)),
