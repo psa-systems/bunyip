@@ -1,4 +1,4 @@
-//! Support queue repository (BUNYIP-571). Storage for mail-sourced support
+//! Support queue repository. Storage for mail-sourced support
 //! tickets and their threaded messages; the inbound poller (slice 3) and the
 //! app-composed reply (slice 4) are the callers.
 
@@ -280,7 +280,7 @@ impl SupportRepository {
         Ok(messages)
     }
 
-    /// Tickets by most recent activity, for the admin queue (BUNYIP-572).
+    /// Tickets by most recent activity, for the admin queue.
     // SPEC-7.3.228
     pub async fn list_tickets(
         pool: &PgPool,
@@ -301,7 +301,7 @@ impl SupportRepository {
         Ok(tickets)
     }
 
-    /// Total ticket count, for paginating the admin queue (BUNYIP-725).
+    /// Total ticket count, for paginating the admin queue.
     // SPEC-7.3.228
     pub async fn count_tickets(pool: &PgPool) -> Result<i64, AppError> {
         let total: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM support_tickets")
