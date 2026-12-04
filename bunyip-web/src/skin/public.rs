@@ -18,10 +18,10 @@ use crate::views::ui::{button_class, icon};
 use crate::web::{html_cookies, html_status, AppState};
 
 // SPEC-11.29.4: a short label, never marketing copy
-/// The landing page's browser-title label. `document()` formats its argument
-/// into `"<page> · <brand>"`, so every call site passes a short navigation
-/// label and never marketing copy. The tagline is admin-managed and drives
-/// the hero caption alone; a sentence compiled in here would carry the old
+/// The landing page's browser-title label. `document()` formats its
+/// argument into `"<page> · <brand>"`, so every call site passes a short
+/// navigation label and never marketing copy. The tagline is admin-managed and
+/// drives the hero caption alone; a sentence compiled in here kept the old
 /// codename in the tab title and in every shared-link preview however the
 /// admin rebranded.
 const LANDING_PAGE_TITLE: &str = "Home";
@@ -44,9 +44,9 @@ struct Feature {
 }
 
 // SPEC-11.29.8
-/// The subject of a marketing sentence. The admin-managed brand name, or a
-/// neutral noun when nothing is branded, so the copy never falls back to a
-/// product name compiled into the binary.
+/// The subject of a marketing sentence. The admin-managed brand
+/// name, or a neutral noun when nothing is branded, so the copy never falls
+/// back to a product name compiled into the binary.
 fn brand_or_platform(brand_name: &str) -> &str {
     if brand_name.is_empty() {
         "The platform"
@@ -66,20 +66,20 @@ fn try_phrase(brand_name: &str) -> String {
 }
 
 // SPEC-11.29.9: icon names must resolve; copy claims only existing features
-/// The six feature cards describe the CAPABILITY without naming the brand.
-/// The hero subhead and the features intro already name the brand once each
-/// on this page, so a repeated name in every card body added no information;
-/// it just turned "single sign-on" into "Acme is the OIDC entry point,
-/// everywhere Acme signs you in, wraps around Acme's Mokosh...". The cards
-/// are still built per render rather than as `const &'static str` so future
-/// copy that legitimately needs the brand can splice it in without bringing
-/// the signature back.
+/// The six feature cards describe the CAPABILITY without naming
+/// the brand. The hero subhead and the features intro already name the brand
+/// once each on this page, so a repeated name in every card body added no
+/// information; it just turned "single sign-on" into "Acme is the OIDC entry
+/// point, everywhere Acme signs you in, wraps around Acme's Mokosh...". The
+/// cards are still built per render rather than as `const &'static str` so
+/// future copy that legitimately needs the brand can splice it in without
+/// bringing the signature back.
 fn features(_brand_name: &str) -> Vec<Feature> {
     vec![
         Feature { icon: "key", title: "Single sign-on", desc: "One OIDC entry point. Your team logs in once and lands in Mokosh.".to_string() },
         Feature { icon: "credit-card", title: "Stripe-ready billing", desc: "Multi-tier memberships, trials, dunning, and an admin override for the cases that don't fit.".to_string() },
-        // Replaces the old "Orgs and members" card: the product has no orgs
-        // table, no invitations, and no role switching, so that copy
+        // Replaced the "Orgs and members" card. The product has no
+        // orgs table, no invitations, and no role switching, so the old copy
         // advertised three features that do not exist.
         Feature { icon: "users", title: "Membership and entitlements", desc: "Tier, trial, and per-application entitlements resolved in one place and honored on every sign-in.".to_string() },
         Feature { icon: "shield", title: "MFA, magic links, trusted devices", desc: "All the SSO niceties out of the box - TOTP, recovery codes, password reset, magic links.".to_string() },
@@ -93,12 +93,12 @@ fn features(_brand_name: &str) -> Vec<Feature> {
 /// The hero illustration, captioned with the admin-managed tagline.
 ///
 /// The mascot is an admin-managed asset, served from the record when the
-/// slot is set. With the slot unset it falls back to the committed artwork,
-/// the same shape the favicon set and the nav mark already use, so an
-/// unbranded install still gets a hero rather than an empty column.
+/// slot is set. With the slot unset it falls back to the
+/// committed artwork, the same shape the favicon set and the nav mark already
+/// use, so an unbranded install still gets a hero rather than an empty column.
 ///
-/// The `alt` text describes the illustration and does not name the product,
-/// and the caption is omitted entirely when the tagline is unset.
+/// The `alt` text describes the illustration and does not name the
+/// product, and the caption is omitted entirely when the tagline is unset.
 fn hero_mascot(branding: &crate::api::types::Branding) -> maud::Markup {
     let src = branding.mascot_src();
     let src_2x = branding.mascot_src_2x();
@@ -110,18 +110,18 @@ fn hero_mascot(branding: &crate::api::types::Branding) -> maud::Markup {
                 // the server knows, and the square `aspect-square` box above already
                 // reserves the space, so the hero text does not reflow when the
                 // image lands. Deliberately NOT lazy - it is the LCP element.
-                // The 448/896 `srcset` pair mirrors the committed fallback
-                // below, so a 2x device pixel ratio does not upscale the
-                // 448px variant a 1x viewport already selects.
+                // The 448/896 `srcset` pair mirrors the committed
+                // fallback below, so a 2x device pixel ratio does not upscale
+                // the 448px variant a 1x viewport already selects.
                 img src=(src)
                     srcset=[src_2x.as_ref().map(|src_2x| format!("{src} 1x, {src_2x} 2x"))]
                     alt="Product illustration"
                     class="relative w-full h-full object-contain drop-shadow-2xl" {}
             } @else {
-                // WebP at the two sizes the layout uses (the 448 candidate
-                // is 50,750 bytes, the 2x 129,248). `width`/`height` reserve
-                // the box, and the image is NOT lazy for the same reason the
-                // uploaded branch is not: it is the LCP element.
+                // WebP at the two sizes the layout uses (the 448
+                // candidate is 50,750 bytes, the 2x 129,248). `width`/`height`
+                // reserve the box, and the image is NOT lazy for the same
+                // reason the uploaded branch is not: it is the LCP element.
                 img src=(asset("/assets/bunyip-hero-448.webp"))
                     srcset=(format!("{} 1x, {} 2x", asset("/assets/bunyip-hero-448.webp"), asset("/assets/bunyip-hero-718.webp")))
                     width="718" height="760"
@@ -138,9 +138,10 @@ fn hero_mascot(branding: &crate::api::types::Branding) -> maud::Markup {
 }
 
 // SPEC-11.29.14: no declared host means no link
-/// The landing page's application cards. Absent with no applications. The
-/// subtitle does not repeat the brand: the section heading already says the
-/// same thing ("Wired into your stack") without needing to name it.
+/// The landing page's application cards. Absent with no applications.
+///
+/// The subtitle no longer repeats the brand. The section heading
+/// says the same thing ("Wired into your stack") without needing to name it.
 fn wired_apps_section(apps: &[Application], domain: &str) -> Markup {
     html! {
         @if !apps.is_empty() {
@@ -180,8 +181,8 @@ fn wired_apps_section(apps: &[Application], domain: &str) -> Markup {
 }
 
 // SPEC-11.29.16
-/// The newsletter blurb names the brand when there is one, like every other
-/// marketing sentence on the page.
+/// MIRZAM-217: the newsletter blurb names the brand when there is one, like
+/// every other marketing sentence on the page.
 fn newsletter_blurb(brand_name: &str) -> String {
     if brand_name.is_empty() {
         "News and release notes, straight to your inbox.".to_string()
@@ -191,14 +192,14 @@ fn newsletter_blurb(brand_name: &str) -> String {
 }
 
 // SPEC-11.29.15: plain form, no script; honeypot kept out of tab order
-/// The newsletter signup, absent while the branding record's `newsletter_url`
-/// (Admin, Branding, Newsletter) is blank. A plain form posting straight to
-/// the Mirzam list's subscribe endpoint, the shape of the list's own embed
-/// snippet: no script and no cookie, and Mirzam answers with its confirmation
-/// email and its thank-you page. `website` is Mirzam's honeypot, kept out of
-/// sight and out of the tab order so only a bot fills it.
-/// When `blog_url` is set, a one-line link under the form invites the visitor
-/// to the blog archive. Unset omits the line.
+/// MIRZAM-217: the newsletter signup, absent while the branding record's
+/// `newsletter_url` (Admin, Branding, Newsletter) is blank. A plain form posting straight to the Mirzam list's subscribe
+/// endpoint, the shape of the list's own embed snippet: no script and no
+/// cookie, and Mirzam answers with its confirmation email and its thank-you
+/// page. `website` is Mirzam's honeypot, kept out of sight and out of the tab
+/// order so only a bot fills it.
+/// When `blog_url` is set, a one-line link under the form invites
+/// the visitor to the blog archive. Unset omits the line.
 fn newsletter_section(url: &str, brand_name: &str, blog_url: &str) -> Markup {
     html! {
         @if !url.is_empty() {
@@ -219,8 +220,8 @@ fn newsletter_section(url: &str, brand_name: &str, blog_url: &str) -> Markup {
                             button type="submit" class=(button_class("brand", "default", "w-full sm:w-auto shrink-0")) { "Subscribe" }
                         }
                         p class="mt-3 text-sm text-muted-foreground" { "We email you a link to confirm. Unsubscribe anytime." }
-                        // The blog archive sits beside the signup so readers
-                        // arriving via the newsletter can browse past posts.
+                        // The blog archive sits beside the signup so
+                        // readers arriving via the newsletter can browse past posts.
                         @if !blog_url.is_empty() {
                             p class="mt-3 text-sm text-muted-foreground" {
                                 "Read past posts on the "
@@ -238,9 +239,8 @@ fn newsletter_section(url: &str, brand_name: &str, blog_url: &str) -> Markup {
 // SPEC-11.29.2, SPEC-11.29.3: restricted apps appear only in the cookie-bearing list
 /// The application list backing the landing page's cards.
 /// `GET /v1/applications` omits a `requires_entitlement` application entirely
-/// for an anonymous caller (the entitlement-filter security fix), so the
-/// shared, cookie-free `AppState::public_applications` cache can never
-/// contain one - an
+/// for an anonymous caller (the entitlement security fix), so the shared,
+/// cookie-free `AppState::public_applications` cache can never contain one - an
 /// entitled, signed-in visitor reading it would still lose the card. A visitor
 /// carrying a session cookie therefore gets a fresh, cookie-bearing,
 /// per-request fetch instead (the same pattern `/dashboard` and
@@ -248,10 +248,10 @@ fn newsletter_section(url: &str, brand_name: &str, blog_url: &str) -> Markup {
 /// shared cache.
 async fn landing_applications(st: &AppState, cookie: Option<&str>) -> Vec<Application> {
     match cookie {
-        // A failed cookie-bearing fetch must not collapse silently to an
-        // empty list: an entitled visitor would lose their application cards
-        // on an API outage with no log. Log and still degrade to empty so the
-        // page renders.
+        // A failed cookie-bearing fetch used to collapse to an
+        // empty list with no log, so an entitled visitor silently lost their
+        // application cards on an API outage. Log and still degrade to empty
+        // so the page renders.
         Some(cookie) => match calls::applications(&st.api, Some(cookie)).await {
             Ok(v) => v,
             Err(e) => {
@@ -288,13 +288,14 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
     } else {
         ("/register", "Start free trial")
     };
-    // Every occurrence of the product name on this page comes from the
-    // admin-managed branding record, never from a literal.
+    // Every occurrence of the product name on this page comes from
+    // the admin-managed branding record, never from a literal.
     let branding = crate::views::layout::branding();
     let brand = brand_or_platform(&branding.brand_name);
     let features = features(&branding.brand_name);
-    // The hero column always has an illustration to fill it (the uploaded
-    // mascot, else the committed artwork), so the grid is always two columns.
+    // The hero column always has an illustration to fill it (the
+    // uploaded mascot, else the committed artwork), so the grid is always two
+    // columns.
     let mascot = hero_mascot(&branding);
     let hero_grid = "container relative grid items-center gap-12 md:grid-cols-2";
 
@@ -323,9 +324,9 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
                         a href=(cta_href) class=(button_class("brand", "lg", "w-full sm:w-auto gap-2 border-0 shadow-lg shadow-primary/25")) {
                             (cta_label) " " (icon("arrow-right", "h-4 w-4"))
                         }
-                        // `/pricing` 404s when pricing is unpublished, so the
-                        // hero button follows the same condition as the nav
-                        // and footer links.
+                        // /pricing 404s when pricing is unpublished,
+                        // so the hero button follows the same condition as the
+                        // nav and footer links.
                         @if pricing.published() { a href="/pricing" class=(button_class("outline", "lg", "w-full sm:w-auto")) { "See pricing" } }
                     }
                     div class="mt-10 flex flex-wrap items-center justify-center md:justify-start gap-x-8 gap-y-2 text-sm text-brand-primary-700 dark:text-brand-primary-300" {
@@ -360,14 +361,14 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
                 }
             }
             // SPEC-11.29.13
-            // Apps wired through the platform. The per-app links inside
-            // would take the visitor to a subdomain the verification gate
-            // would refuse, so hide the whole section when the same bool
-            // that hides the header/footer Applications entry says so. An
-            // anonymous visitor (`app_links_allowed == false`) also loses
-            // the block, which was a deliberate decision: the CTA below
-            // reads better without a section that offers per-app links they
-            // cannot follow yet.
+            // Apps wired through the platform. The per-app
+            // links inside would take the visitor to a subdomain the
+            // verification gate would refuse, so hide the whole section
+            // when the same bool that hides the header/footer Applications
+            // entry says so. An anonymous visitor (`app_links_allowed
+            // == false`) also loses the block, which was a deliberate
+            // decision: the CTA below reads better without a section
+            // that offers per-app links they cannot follow yet.
             @if app_links_allowed {
                 (wired_apps_section(&apps, &st.cfg.app_domain))
             }
@@ -408,9 +409,9 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
 }
 
 // SPEC-11.30.1
-/// The branded 404 body. Shared so a route that decides it has nothing to
-/// serve (for example, `/pricing` when pricing is unpublished) renders the
-/// same page as the router fallback rather than a bespoke near-miss.
+/// The branded 404 body. Shared so a route that decides it has nothing to serve
+/// (`/pricing` when pricing is unpublished) renders the same page as
+/// the router fallback rather than a bespoke near-miss.
 pub fn not_found_content() -> maud::Markup {
     html! {
         div class="flex min-h-[60vh] flex-col items-center justify-center text-center px-6" {
@@ -432,8 +433,8 @@ pub async fn not_found(State(st): State<AppState>, headers: HeaderMap) -> Respon
         false,
         not_found_content(),
     );
-    // A real 404, not a soft-404 200, while still rendering the branded
-    // page.
+    // A real 404, not a soft-404 200, while still rendering the
+    // branded page.
     html_status(document("Not found", body), StatusCode::NOT_FOUND)
 }
 
@@ -447,8 +448,8 @@ pub const UNKNOWN_HOST_HEADER: &str = "x-bunyip-unknown-host";
 const UNKNOWN_HOST_REDIRECT_MS: u32 = 10_000;
 
 // SPEC-11.30.6, SPEC-11.30.7
-/// The 404 body for a host nothing serves. No `public_shell`: its links are
-/// host-relative and would keep the visitor on the unknown host.
+/// The 404 body for a host nothing serves. No `public_shell`: its
+/// links are host-relative and would keep the visitor on the unknown host.
 pub fn unknown_host_content(apex: Option<&str>, domain: &str) -> Markup {
     html! {
         div class="flex min-h-screen flex-col items-center justify-center text-center px-6" {
@@ -470,8 +471,8 @@ pub fn unknown_host_content(apex: Option<&str>, domain: &str) -> Markup {
 }
 
 // SPEC-11.30.4, SPEC-11.30.5, SPEC-11.30.8: takes only config so it can never call /v1
-/// A request carrying [`UNKNOWN_HOST_HEADER`] gets the unknown-host 404
-/// instead of the site, except the assets that page loads itself. Takes only
+/// A request carrying [`UNKNOWN_HOST_HEADER`] gets the unknown-host
+/// 404 instead of the site, except the assets that page loads itself. Takes only
 /// the config, so rendering it can never call `/v1`.
 pub async fn unknown_host_gate(
     State(cfg): State<Arc<Config>>,
@@ -496,8 +497,8 @@ mod copy_tests {
         LANDING_PAGE_TITLE,
     };
 
-    /// The homepage no longer advertises org switching, role management,
-    /// or inviting teammates. None of the three exist.
+    /// The homepage no longer advertises org switching, role
+    /// management, or inviting teammates. None of the three exist.
     #[test]
     fn no_feature_card_claims_orgs_or_invitations() {
         // Whole words, not substrings: "Forgejo" contains "org".
@@ -541,12 +542,12 @@ mod copy_tests {
     }
 
     /// No feature card names the retired codename, whatever the admin has
-    /// branded the deployment as. The six feature-card bodies also no longer
-    /// name the CURRENT brand: the hero subhead and the features intro name
-    /// it once each, so a repeated brand in every card body was noise. The
-    /// helpers this test still covers (`brand_or_platform`, `try_phrase`) do
-    /// name the brand where they still run, at their two remaining call
-    /// sites (the features-intro subhead and the CTA button).
+    /// branded the deployment as. The six feature-card
+    /// bodies also no longer name the CURRENT brand: the hero subhead and
+    /// the features intro name it once each, so a repeated brand in every
+    /// card body was noise. The helpers this test still covers (`brand_or_platform`,
+    /// `try_phrase`) do name the brand where they still run, at their two
+    /// remaining call sites (the features-intro subhead and the CTA button).
     #[test]
     fn feature_cards_never_name_the_codename_or_the_current_brand() {
         for f in features("Acme") {
@@ -557,7 +558,7 @@ mod copy_tests {
             );
             assert!(
                 !f.desc.contains("Acme"),
-                "feature card {:?} names the brand (pruned): {}",
+                "feature card {:?} names the brand (the prune removed it): {}",
                 f.title,
                 f.desc,
             );
@@ -577,10 +578,10 @@ mod copy_tests {
         }
     }
 
-    /// The mascot slot follows the favicon/mark shape: an upload overrides,
+    /// The mascot slot follows the favicon/mark shape - an upload overrides,
     /// an unset slot falls back to the committed artwork. The hero is never
-    /// empty, which is the default first-run appearance that an earlier
-    /// regression had removed by deleting the fallback outright.
+    /// empty, which is the default first-run appearance that an earlier change
+    /// regressed by deleting the fallback outright.
     #[test]
     fn an_unset_mascot_slot_falls_back_to_the_committed_illustration() {
         let fallback = hero_mascot(&branding("Surfaces what matters.", "")).into_string();
@@ -603,8 +604,9 @@ mod copy_tests {
         );
     }
 
-    /// The uploaded branch carries a 1x/2x `srcset`, matching the committed
-    /// fallback's shape, and stays eager: it is still the LCP element.
+    /// The uploaded branch carries a 1x/2x `srcset`, matching the
+    /// committed fallback's shape, and stays eager - it is still the LCP
+    /// element.
     #[test]
     fn an_uploaded_mascot_carries_a_1x_2x_srcset_and_stays_eager() {
         let uploaded = hero_mascot(&branding("", "1755500000000")).into_string();
@@ -620,9 +622,9 @@ mod copy_tests {
         );
     }
 
-    /// The hero caption is the record's tagline, dropped entirely when
-    /// unset, and the mascot `alt` describes the picture without naming the
-    /// product.
+    /// The hero caption is the record's tagline, dropped entirely
+    /// when unset, and the mascot `alt` describes the picture without naming
+    /// the product.
     #[test]
     fn the_hero_caption_is_the_tagline_and_the_alt_names_no_product() {
         let with = hero_mascot(&branding("Surfaces what matters.", "1")).into_string();
@@ -644,10 +646,10 @@ mod copy_tests {
     /// The hero is the LCP element, so it stays eager -
     /// `loading="lazy"` here would make the metric worse, not better. The
     /// `aspect-square` box reserves the space an uploaded image will fill,
-    /// which is what stops the hero text reflowing when it lands (the
-    /// intrinsic `width`/`height` is absent: the server does not know an
-    /// uploaded image's dimensions). The committed fallback is the LCP
-    /// element on an unbranded install, so it takes the same rule.
+    /// which is what stops the hero text reflowing when it lands (an earlier
+    /// change dropped the intrinsic `width`/`height`: the server does not know
+    /// an uploaded image's dimensions). The committed fallback is the
+    /// LCP element on an unbranded install, so it takes the same rule.
     #[test]
     fn the_hero_reserves_its_box_and_stays_eager() {
         for markup in [
@@ -663,16 +665,16 @@ mod copy_tests {
     }
 
     /// The feature cards name their glyph through a struct field, so the
-    /// literal icon-name scan in `views::ui` cannot see them. An unknown name
-    /// renders an empty `<svg>`, which is how a retired Font Awesome class
-    /// string would ship as a blank card.
-    /// The landing page's `<title>` / `og:title` / `twitter:title` is the
-    /// fixed page label, never the tagline. The tagline is an admin-managed
-    /// field that drives the hero caption; a marketing sentence passed to
-    /// `document()` here is copy compiled into the binary, so it would show
-    /// the wording in the tab and in every shared-link preview whatever the
-    /// admin set. The scan covers this file's production half, so the literal
-    /// cannot return as a page-title argument.
+    /// literal icon-name scan in `views::ui` cannot see them. An unknown
+    /// name renders an empty `<svg>`, which is how a retired Font Awesome
+    /// class string would ship as a blank card.
+    /// The landing page's `<title>` / `og:title` / `twitter:title`
+    /// is the fixed page label, never the tagline. The tagline is an
+    /// admin-managed field that drives the hero caption; a marketing sentence
+    /// passed to `document()` here is copy compiled into the binary, so it
+    /// showed the old wording in the tab and in every shared-link preview
+    /// whatever the admin set. The scan covers this file's production half, so
+    /// the literal cannot return as a page-title argument.
     #[test]
     fn the_landing_page_title_is_a_fixed_label_and_never_the_tagline() {
         let tagline = "Surfaces what matters.";
@@ -781,8 +783,8 @@ mod unknown_host_tests {
         (status, String::from_utf8_lossy(&bytes).into_owned())
     }
 
-    /// Any path on an unknown host is the branded 404, which sends the
-    /// visitor to the main domain and never links back to the unknown host.
+    /// Any path on an unknown host is the branded 404, which sends
+    /// the visitor to the main domain and never links back to the unknown host.
     #[tokio::test]
     async fn an_unknown_host_gets_the_404_that_sends_it_to_the_main_domain() {
         for path in ["/", "/login", "/pricing"] {
@@ -880,8 +882,7 @@ mod wired_apps_tests {
     }
 
     /// "Learn more" renders only for a declared subdomain. The live
-    /// catalog's slug-guessed hosts (e.g. `backup.a8n.systems`) all answer
-    /// 404.
+    /// catalog's slug-guessed hosts (e.g. `backup.a8n.systems`) all answer 404.
     #[test]
     fn learn_more_links_only_a_declared_subdomain() {
         let apps = [
@@ -918,10 +919,10 @@ mod landing_entitlement_tests {
     use crate::web::AppState;
 
     /// A minimal stand-in for bunyip-api, answering the three calls a
-    /// landing-page render makes. `/v1/applications` mirrors the entitlement
-    /// filter: the restricted row is present only when the request carries a
-    /// `Cookie` header, exactly as an anonymous caller gets it omitted
-    /// outright while an entitled, signed-in caller gets it back.
+    /// landing-page render makes. `/v1/applications` mirrors the entitlement filter's
+    /// entitlement filter: the restricted row is present only when the
+    /// request carries a `Cookie` header, exactly as an anonymous caller gets
+    /// it omitted outright while an entitled, signed-in caller gets it back.
     async fn mock_bunyip_api() -> String {
         async fn me() -> Json<Value> {
             Json(json!({
@@ -1010,8 +1011,8 @@ mod landing_entitlement_tests {
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
-    /// An entitled, signed-in visitor's landing-page render shows the
-    /// restricted application's card; an anonymous visitor's render never
+    /// An entitled, signed-in visitor's landing-page render shows
+    /// the restricted application's card; an anonymous visitor's render never
     /// does, because the anonymous, cookie-free list bunyip-web fetches for
     /// them never carries the restricted app's name/icon/subdomain at all.
     #[tokio::test]
