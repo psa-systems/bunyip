@@ -168,7 +168,7 @@ const MAX_FILENAME_LEN: usize = 200;
 const MAX_IMAGE_DIMENSION: usize = 10000;
 
 /// Validate `filename` for length and absence of control characters
-///. Returns the trimmed-to-basename filename on success.
+/// (filename-hardening pass). Returns the trimmed-to-basename filename on success.
 /// NULL bytes and other control characters can break logging, CSV
 /// export, and downstream callers' shell-command boundaries; we reject
 /// at the front door instead of patching every consumer.
@@ -245,7 +245,7 @@ fn derive_canonical_mime(bytes: &[u8], declared_mime: &str) -> Result<String, Ap
 }
 
 /// Reject decompression-bomb images by reading just the header
-///. `imagesize::blob_size` parses dimensions without
+/// (same attachment-hardening pass). `imagesize::blob_size` parses dimensions without
 /// decoding any pixels, so a billion-pixel "PNG" fails here before any
 /// rendering ever happens. No-op for non-image MIMEs.
 // SPEC-10.33.8: header-only parse blocks decompression bombs
@@ -446,7 +446,7 @@ pub async fn submit_feedback(
             .get(actix_web::http::header::USER_AGENT)
             .and_then(|v| v.to_str().ok()),
     );
-    // The rate-limit check moved BELOW multipart parsing so a
+    // The rate-limit check runs BELOW multipart parsing so a
     // honeypot-flagged spam row does not consume the per-IP budget - see the
     // `should_charge_rate_limit_for_feedback(is_spam)` gate after parsing.
     // The multipart body itself is still capped by `check_multipart_size`
@@ -505,7 +505,7 @@ pub async fn submit_feedback(
         total_bytes += bytes.len();
 
         if let Some(fname) = filename {
-            // File field. The hardening path: every check runs against
+            // File field. Attachment-hardening pass: every check runs against
             // file CONTENT, never the declared MIME or claimed filename:
             //  - count + size: see byte-chunk loop above
             //  - filename: length + control-char guard (rejects NULL,
@@ -640,13 +640,13 @@ pub async fn submit_feedback(
     )
     .await?;
 
-    // The MX lookup + the rest of the composite classifier run
-    // here, in the background, AFTER the response below is built, so a cold
-    // sender domain never makes the submitter wait on DNS. The row was
-    // inserted above with the provisional `is_spam = honeypot_flagged`
-    // verdict; this task reconciles it against the final classification,
-    // writes the spam-reason row, and only now decides
-    // whether to notify admins, matching the final (not provisional)
+    // The MX lookup + the rest of the composite classifier run here, in
+    // the background, AFTER the response below is built, so a cold sender
+    // domain never makes the submitter wait on DNS. The row was inserted
+    // above with the provisional `is_spam = honeypot_flagged` verdict; this
+    // task reconciles it against the final classification, writes the
+    // spam-reason row, and only now decides whether to notify admins /
+    // charge the rate-limit budget, matching the final (not provisional)
     // outcome.
     let pool_bg = pool.get_ref().clone();
     let mx_resolver_bg = mx_resolver.get_ref().clone();
@@ -671,7 +671,7 @@ pub async fn submit_feedback(
                 sender_email: feedback_email.as_deref(),
                 message: &feedback_message,
                 tags: &feedback_tags,
-                // Enrichment is per-request upstream; the submit
+                // ASN enrichment is per-request upstream; the submit
                 // path does not have the ASN cheaply here yet. Pass `None`
                 // until that wiring lands (follow-up); the other signals
                 // still fire.
@@ -809,8 +809,8 @@ pub async fn list_feedback(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
     let page = query.page.unwrap_or(1).max(1);
-    // Clamp low AND high so a client passing 0 or a negative value
-    // does not reach the repository as LIMIT 0.
+    // Clamp low AND high so a client passing 0 or a negative value does
+    // not reach the repository as LIMIT 0.
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
     if let Some(b) = query.bucket.as_deref() {
@@ -995,8 +995,7 @@ pub async fn respond_to_feedback(
             .send_feedback_response(&email, &updated)
             .await
         {
-            // Log the feedback id only; never the raw email
-            //.
+            // Log the feedback id only; never the raw email (PII).
             tracing::error!(
                 error = %e,
                 feedback_id = %updated.id,
@@ -1236,8 +1235,8 @@ pub async fn list_feedback_archive(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
     let page = query.page.unwrap_or(1).max(1);
-    // Clamp low AND high so a client passing 0 or a negative value
-    // does not reach the repository as LIMIT 0.
+    // Clamp low AND high so a client passing 0 or a negative value does
+    // not reach the repository as LIMIT 0.
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
     let (items, total) = FeedbackRepository::list_archived(&pool, page, per_page).await?;
@@ -1349,7 +1348,7 @@ mod tests {
         }
     }
 
-    // -- multipart field/request size and tag-count caps --------
+    // -- Multipart field/request size and tag-count caps --------
 
     #[test]
     fn rejects_a_single_non_file_field_once_it_exceeds_the_cap() {
@@ -1380,7 +1379,7 @@ mod tests {
         assert!(check_tag_field_cap(MAX_TAG_FIELDS).is_err());
     }
 
-    // -- request metadata capture --------------------------------
+    // -- Request metadata capture --------------------------------
 
     use std::net::IpAddr;
 
