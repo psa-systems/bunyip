@@ -648,9 +648,9 @@ impl OidcProvider {
     ) -> Result<AuthCodeRow, AppError> {
         let code_hash = sha256_bytes(raw_code.as_bytes());
 
-        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend
-        // BUNYIP-199: redemption must be atomic so two concurrent token
-        // requests bearing the same code cannot both succeed (double-spend /
+        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend.
+        // Redemption must be atomic so two concurrent token requests
+        // bearing the same code cannot both succeed (double-spend /
         // code-replay race). Load the row under a row-level lock inside a
         // SERIALIZABLE transaction, verify, then mark consumed and commit,
         // exactly as `rotate_refresh_token` does. The `FOR UPDATE` lock plus
@@ -668,10 +668,10 @@ impl OidcProvider {
             .await
             .map_err(|e| AppError::internal(format!("Failed to set isolation level: {e}")))?;
 
-        // Load the row with a row-level lock. Runtime query so the BUNYIP-62
+        // Load the row with a row-level lock. Runtime query so the
         // `selected_tenant_id` column does not force a `.sqlx/` cache regen here.
-        // BUNYIP-636 PR 4: also JOIN the owning `op_sessions.sid` so the mint
-        // path emits it as the `sid` claim without a second query. The JOIN
+        // Also JOIN the owning `op_sessions.sid` so the mint path emits
+        // it as the `sid` claim without a second query. The JOIN
         // is INNER because `op_session_id` is NOT NULL and the FK cascades
         // on op_session delete, so a code row without an op-session cannot
         // exist here.
@@ -717,7 +717,7 @@ impl OidcProvider {
             .execute(&mut *tx)
             .await
             .map_err(|e| {
-                // BUNYIP-1043: previously `.ok()` dropped this; the primary
+                // Previously `.ok()` dropped this; the primary
                 // error (invalid_grant) still takes priority, but the
                 // family-revocation failure now surfaces at warn so a
                 // partial-replay leaves a trace.
@@ -759,7 +759,7 @@ impl OidcProvider {
             return Err(AppError::OidcInvalidGrant("redirect_uri mismatch".into()));
         }
 
-        // PKCE S256: SHA-256(verifier) == code_challenge. BUNYIP-263:
+        // PKCE S256: SHA-256(verifier) == code_challenge. Use a
         // constant-time compare so a timing oracle cannot leak the stored
         // code_challenge byte-by-byte to an attacker who can submit many
         // forged code_verifiers. Both sides are same-length base64url so
@@ -784,7 +784,7 @@ impl OidcProvider {
         // Mark consumed under the held lock. Guard on `consumed_at IS NULL` as
         // defence-in-depth: if a concurrent transaction slipped through, the
         // zero-rows-affected result is treated as a lost race. Runtime query to
-        // keep the BUNYIP-62 column addition off the `.sqlx/` regen path.
+        // keep the `selected_tenant_id` column addition off the `.sqlx/` regen path.
         let consumed = sqlx::query(
             "UPDATE oauth_authorization_codes SET consumed_at = NOW() WHERE code_hash = $1 AND consumed_at IS NULL",
         )
@@ -810,12 +810,12 @@ impl OidcProvider {
 
     // SPEC-5.25.1
     /// Mint a signed RFC 9068 JWT access token. `selected_tenant_id` is
-    /// the tenant the user picked at /authorize (BUNYIP-62), carried
-    /// forward on the auth-code row and through refresh-token
-    /// rotation. When both this AND `client.tenant_claim_name` are
-    /// Some, the at+jwt carries the tenant under that claim name
-    /// (BUNYIP-63). Either being None leaves the claim off and the
-    /// wire shape unchanged from pre-BUNYIP-63.
+    /// the tenant the user picked at /authorize, carried forward on
+    /// the auth-code row and through refresh-token rotation. When
+    /// both this AND `client.tenant_claim_name` are Some, the at+jwt
+    /// carries the tenant under that claim name. Either being None
+    /// leaves the claim off and the wire shape unchanged from a
+    /// pre-extension-claim mint.
     #[allow(clippy::too_many_arguments)]
     pub fn mint_access_token(
         &self,
