@@ -13,7 +13,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 
 use bunyip_api::{
     config::{secret_env, AutoBanConfig, Config, EmailConfig, TierConfig},
-    // BUNYIP-643: the declared configuration provider stack the three
+    // the declared configuration provider stack the three
     // admin-managed configurations resolve through.
     config_providers::ConfigStack,
     middleware::{
@@ -50,17 +50,17 @@ type AppBlobCache = BlobCache<OciBlobCacheRepository>;
 use bunyip_oidc::services::{oidc_keys::OidcKeySet, oidc_provider::OidcProvider};
 
 // SPEC-9.6.11: branding refresh period
-/// BUNYIP-561: how often each api process re-reads the branding row. A `PUT`
+/// how often each api process re-reads the branding row. A `PUT`
 /// refreshes the replica that served it in the same request; this is what makes
 /// the change reach the others.
 const BRANDING_REFRESH_SECS: u64 = 60;
 
 // SPEC-9.6.6: feature-toggle refresh period
-/// BUNYIP-840: how often each api process re-reads `feature_toggles`.
+/// how often each api process re-reads `feature_toggles`.
 const FEATURE_TOGGLE_REFRESH_SECS: u64 = 60;
 
 // SPEC-9.3.5, SPEC-9.3.6: fixed pool size, not tied to worker count
-/// Connections in each database pool (BUNYIP-559 F10).
+/// Connections in each database pool.
 ///
 /// Deliberately NOT a function of the actix worker count. actix opens one
 /// arbiter per logical CPU, and 32 arbiters multiplexing onto 10 connections
@@ -87,7 +87,7 @@ async fn main() -> anyhow::Result<()> {
     // Load a local .env if present (dev convenience; no-op in containers that
     // inject real environment). Must run before Config::from_env().
     // SPEC-9.3.1: local .env loaded before any config read
-    // BUNYIP-1052: a missing `.env` is the normal production case and stays
+    // a missing `.env` is the normal production case and stays
     // silent; a parse error is a real operator mistake and now reaches stderr
     // (tracing is not initialized yet, hence eprintln).
     if let Err(e) = dotenvy::dotenv() {
@@ -96,7 +96,7 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Initialize tracing/logging BEFORE the config loads (BUNYIP-537), so a
+    // Initialize tracing/logging BEFORE the config loads, so a
     // configuration failure is reported as operator-facing log lines instead of
     // vanishing: every warn/error raised while parsing the environment (missing
     // required variables, invalid TRUSTED_PROXY_CIDR entries) predates the
@@ -104,7 +104,7 @@ async fn main() -> anyhow::Result<()> {
     // does not exist yet; it is the same read.
     // SPEC-9.3.2: subscriber is up before config so config errors are logged
     let log_level = std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string());
-    // The error-log buffer (BUNYIP-327) is created first so the capture layer
+    // The error-log buffer is created first so the capture layer
     // can be wired into the subscriber; the same buffer is registered as app
     // data below so the admin log view can read it.
     let error_log =
@@ -113,7 +113,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Load configuration. A missing or malformed required variable is reported
     // as one error! line per variable (all of them, in this one run) and exits
-    // non-zero: an operator message, not a panic and a backtrace (BUNYIP-537).
+    // non-zero: an operator message, not a panic and a backtrace.
     // SPEC-2.2.1: configuration loads before any listener binds or database
     // connection opens.
     // SPEC-9.3.3: one error line per failing variable, then exit 1
@@ -137,7 +137,7 @@ async fn main() -> anyhow::Result<()> {
     // the same inventory. Variables with a working default log nothing.
     bunyip_domain::config::log_feature_gaps();
 
-    // BUNYIP-476: make the trusted-proxy posture visible at boot. With no
+    // make the trusted-proxy posture visible at boot. With no
     // trusted proxy, X-Forwarded-For is ignored and the socket peer is used - on
     // the two-hop BFF path that is the bunyip-web container, so audited-login
     // actor_ip_address, the access-log IP, and the per-IP rate-limit key are all
@@ -167,10 +167,9 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Database connection pool established");
 
-    // BUNYIP-483: `bunyip-api reencrypt-secrets` rewrites every at-rest secret
+    // `bunyip-api reencrypt-secrets` rewrites every at-rest secret
     // under the current APP_ENCRYPTION_KEY and exits, so an operator decides
-    // when the pass runs and can take a database backup first. BUNYIP-542 adds
-    // the `secrets-*` pre-flight family. Migrations stay owned by the server
+    // when the pass runs and can take a database backup first, paired with the `secrets-*` pre-flight family. Migrations stay owned by the server
     // path below, so a subcommand runs against the schema a running deployment
     // already has.
     // SPEC-2.2.2: a first positional argument is dispatched as a maintenance
@@ -181,7 +180,7 @@ async fn main() -> anyhow::Result<()> {
         return run_subcommand(subcommand, &args[1..], &pool, &config).await;
     }
 
-    // BUNYIP-79: heal the in-place-edited migration checksums before the
+    // heal the in-place-edited migration checksums before the
     // migrator's immutability check would abort on databases that applied the
     // pre-edit bodies. No-op on fresh and already-healed databases.
     // SPEC-9.4.1: fixed pre-migration order; any failure aborts
@@ -192,7 +191,7 @@ async fn main() -> anyhow::Result<()> {
             e
         })?;
 
-    // BUNYIP-457: deliver the application_entitlements_source_check guard that
+    // deliver the application_entitlements_source_check guard that
     // 20260605000010's in-place edit added but the reconcile above never
     // retro-applies, so 20260802000010's bare DROP CONSTRAINT does not abort
     // startup on databases that applied the pre-edit body. No-op elsewhere.
@@ -203,7 +202,7 @@ async fn main() -> anyhow::Result<()> {
             e
         })?;
 
-    // BUNYIP-899: create the `bunyip_app` role shell BEFORE migrations so a
+    // create the `bunyip_app` role shell BEFORE migrations so a
     // migration GRANT that names it finds the role. The full-provisioning step
     // below is gated on BUNYIP_APP_PASSWORD and runs AFTER migrations, so a
     // deployment that leaves the password unset (staging c-01, prod nc-01)
@@ -230,8 +229,8 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Database migrations completed successfully");
 
-    // BUNYIP-360: provision the unprivileged `bunyip_app` (NOSUPERUSER
-    // NOBYPASSRLS) role that activates the per-user RLS policies (BUNYIP-344).
+    // provision the unprivileged `bunyip_app` (NOSUPERUSER
+    // NOBYPASSRLS) role that activates the per-user RLS policies.
     // Runs AFTER migrations so the GRANT-on-all-tables covers every table the
     // migrations just created; idempotent, so it is safe to run every boot. The
     // primary `pool` connects as the DB owner/superuser (`bunyip`), which can
@@ -250,7 +249,7 @@ async fn main() -> anyhow::Result<()> {
         info!("BUNYIP_APP_PASSWORD unset; skipping bunyip_app role provisioning");
     }
 
-    // BUNYIP-344: the self-service pool for per-user row level security. When
+    // the self-service pool for per-user row level security. When
     // APP_DATABASE_URL is set it connects as the unprivileged NOBYPASSRLS
     // `bunyip_app` role so the `user_isolation` policy actually constrains
     // self-service reads; when unset it reuses the primary pool (RLS is then a
@@ -275,11 +274,11 @@ async fn main() -> anyhow::Result<()> {
         }
         None => {
             // The reason and the remedy come from the env inventory warning
-            // emitted at boot (BUNYIP-537), so this branch stays silent.
+            // emitted at boot, so this branch stays silent.
             pool.clone()
         }
     };
-    // BUNYIP-559 F10: opt-in pool sampling for a load run. The RLS pool is only
+    // opt-in pool sampling for a load run. The RLS pool is only
     // sampled when it is a pool of its own; when APP_DATABASE_URL is unset it
     // is a clone of the primary and a second line would double-count it.
     // SPEC-9.4.13: a shared pool is sampled once
@@ -313,7 +312,7 @@ async fn main() -> anyhow::Result<()> {
             let email = email.trim();
             let password = password.trim();
 
-            // Exempt from the argon2_offload rule (BUNYIP-553): this runs once
+            // Exempt from the argon2_offload rule: this runs once
             // at startup, before the server binds, so there is no worker
             // arbiter to block.
             let password_service = PasswordService::new();
@@ -329,7 +328,7 @@ async fn main() -> anyhow::Result<()> {
             )
             .await?;
 
-            // BUNYIP-413: this IS the first setup account, so it carries the
+            // this IS the first setup account, so it carries the
             // super-admin flag. Without it a deployment seeded this way would
             // have no account able to manage rate limits or IP bans (the
             // migration backfill runs before any user exists, and the
@@ -343,7 +342,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     // Register the browser SPA OIDC clients with redirect/post-logout/audience
-    // values correct for THIS environment (BUNYIP-57). The static migration
+    // values correct for THIS environment. The static migration
     // 20260603000010 seeds env-blind staging (a8n.systems) URIs that break the
     // PKCE flow on every other host; this env-driven startup upsert is
     // authoritative and self-healing, correcting the stale row in place. Each
@@ -385,12 +384,12 @@ async fn main() -> anyhow::Result<()> {
     // Reconcile the lets-chat confidential RP for THIS environment (LC-448).
     // The static migration 20260618032217 seeds env-blind staging
     // (chat.a8n.systems) redirect/audience that break the auth-code flow on
-    // every other host - the same class BUNYIP-57 fixed for the SPA clients
+    // every other host - the same class the earlier SPA client fix addressed
     // above, which lets-chat was never added to. Confidential variant so each
     // environment can also pin a dedicated client secret.
     upsert_lets_chat_oidc_client(&pool).await?;
 
-    // BUNYIP-336: populate `applications.webhook_url` for the mokosh row from
+    // populate `applications.webhook_url` for the mokosh row from
     // env. The seed migration 20260603000020_seed_mokosh_hosted_application
     // inserted the row without a webhook_url, so `fan_out_account_deleted`
     // (bunyip-api/src/handlers/user.rs:713) skipped every dispatch to mokosh
@@ -400,13 +399,13 @@ async fn main() -> anyhow::Result<()> {
     // same pattern the OIDC-client upserts above use for their per-env values.
     upsert_mokosh_webhook_url(&pool).await?;
 
-    // BUNYIP-862 first slice: let the per-deployment release-notes URLs for
+    // First slice: let the per-deployment release-notes URLs for
     // the two hosted applications be set from env, so the seeded Forgejo
     // links in migration 20260713000020 do not force a fork of that
     // migration for a self-hoster whose releases live elsewhere.
     upsert_application_release_notes_urls(&pool).await?;
 
-    // BUNYIP-862 second slice: the hosted-application `subdomain` column
+    // Second slice: the hosted-application `subdomain` column
     // (migrations 20260603000020 / 20260604000010 seed 'msp' / 'drillmark',
     // both a8n.systems defaults). Overwrite from env when set; otherwise NULL
     // the row when it still matches the a8n seed, so a fresh self-hoster boots
@@ -428,7 +427,7 @@ async fn main() -> anyhow::Result<()> {
     // SPEC-9.6.1: production requires the secret; dev uses a placeholder
     let jwt_secret = secret_env("JWT_SECRET").unwrap_or_else(|| {
         if config.is_production() {
-            // Unreachable in practice: the startup audit (BUNYIP-537) already
+            // Unreachable in practice: the startup audit already
             // refused to build this Config. Kept as the defence in depth, and
             // reported the same way: an operator message, not a panic.
             fatal_config_error(
@@ -440,7 +439,7 @@ async fn main() -> anyhow::Result<()> {
         "development-secret-key-min-32-chars-long!".to_string()
     });
     let mut jwt_config = JwtConfig::from_secret(&jwt_secret, &config.app_name);
-    // BUNYIP-381: cookie-session token lifetimes. Access token 30 min. The
+    // cookie-session token lifetimes. Access token 30 min. The
     // refresh JWT exp is set to the longest cap (30 days) so it never expires
     // before the DB/cookie deadline, which is what enforces the real 1-day /
     // 30-day-"remember me" lifetime (see AuthService::refresh_absolute_ttl).
@@ -450,7 +449,7 @@ async fn main() -> anyhow::Result<()> {
 
     info!("JWT service initialized");
 
-    // BUNYIP-332: dedicated HMAC-SHA256 signing secret for outbound webhook
+    // dedicated HMAC-SHA256 signing secret for outbound webhook
     // dispatches (account_deleted, maintenance_change, active_change). Before
     // this the WebhookService reused JWT_SECRET, which forced every RP that
     // verifies a bunyip webhook to hold bunyip's access-token signing key -
@@ -477,7 +476,7 @@ async fn main() -> anyhow::Result<()> {
         "development-webhook-signing-secret-change-in-production".to_string()
     });
 
-    // BUNYIP-643: resolve the tier configuration through the declared provider
+    // resolve the tier configuration through the declared provider
     // stack (database, then file, then environment). The old
     // `has_db_overrides` branch is gone: an empty database provider resolves to
     // exactly what the deployment providers alone resolve, so the branch decided
@@ -504,7 +503,7 @@ async fn main() -> anyhow::Result<()> {
     };
     let tier_config = Arc::new(std::sync::RwLock::new(tier_config));
 
-    // BUNYIP-840: a failed first read leaves every feature OFF; the refresh task retries.
+    // a failed first read leaves every feature OFF; the refresh task retries.
     // SPEC-9.6.5: failed first read leaves every feature off
     let feature_toggles: bunyip_api::feature_toggles::FeatureToggleSnapshot = Arc::default();
     match bunyip_api::repositories::FeatureToggleRepository::load(&pool).await {
@@ -533,7 +532,7 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
-    // BUNYIP-1089: the URL health worker. Flag-gated inside the worker on
+    // the URL health worker. Flag-gated inside the worker on
     // `url_health_enabled`; off means the ticker fires and does nothing.
     {
         let interval_secs = std::env::var("URL_HEALTH_CHECK_INTERVAL_SECS")
@@ -553,12 +552,12 @@ async fn main() -> anyhow::Result<()> {
         );
     }
 
-    // BUNYIP-483: ONE at-rest key set (APP_ENCRYPTION_KEY, plus any
+    // ONE at-rest key set (APP_ENCRYPTION_KEY, plus any
     // APP_ENCRYPTION_KEY_PREV entries for the rotation / consolidation window)
     // guards the TOTP secrets, the Stripe secrets and the SMTP password.
     let app_key_set = config.app_key_set();
 
-    // BUNYIP-542: read every governed integration secret from the ONE provider
+    // read every governed integration secret from the ONE provider
     // SECRETS_STORAGE declares, and enforce that declaration. The old
     // three-level precedence chain (DB row, then the env slot, then a
     // conditional Infisical fetch that filled the slot only when it was empty)
@@ -596,7 +595,7 @@ async fn main() -> anyhow::Result<()> {
         .map(str::to_string);
     config.email.smtp_password = smtp_password.clone().unwrap_or_default();
 
-    // BUNYIP-561: the admin-managed branding record, cached process-wide.
+    // the admin-managed branding record, cached process-wide.
     // `APP_NAME` is only the bootstrap default for a database that has never
     // been branded. A read failure is logged with its cause and leaves the
     // bootstrap default in place (the api must still boot without a brand); the
@@ -645,16 +644,16 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
-    // BUNYIP-571: poll the support IMAP mailbox and ingest replies into the
+    // poll the support IMAP mailbox and ingest replies into the
     // support queue. Always spawned; it re-reads the config each tick and
     // no-ops while IMAP is disabled or unconfigured.
     // SPEC-9.7.18: always spawned; no-ops while IMAP is off
     bunyip_api::support_ingest::spawn(pool.clone(), config.clone(), app_key_set.clone());
 
     // Initialize Email service: non-secret settings prefer the DB row (admin
-    // UI) and fall back to the environment (BUNYIP-351); the SMTP password
-    // comes from the declared provider alone (BUNYIP-542). The auth service (built
-    // below) also holds the email service for BUNYIP-366 login-location alerts,
+    // UI) and fall back to the environment; the SMTP password
+    // comes from the declared provider alone. The auth service (built
+    // below) also holds the email service for login-location alerts,
     // so email is wired ahead of auth.
     // SPEC-9.6.3: same provider stack as tier config
     let email_config = {
@@ -674,7 +673,7 @@ async fn main() -> anyhow::Result<()> {
         stack.log_shadowed_providers();
         EmailConfig::resolve(&stack, smtp_password, config.is_production())
     };
-    // BUNYIP-204/351: a production deployment must not run with email disabled,
+    // a production deployment must not run with email disabled,
     // even when the effective config is resolved from the DB. The disabled path
     // suppresses transactional mail (magic links, resets), breaking auth flows.
     // SPEC-9.6.9: production must be able to send mail
@@ -682,21 +681,20 @@ async fn main() -> anyhow::Result<()> {
         fatal_config_error(
             "SMTP_HOST",
             "email is disabled in a production deployment (resolved from the DB email_config row \
-             plus the environment), so magic links and password resets are never delivered \
-             (BUNYIP-204)",
+             plus the environment), so magic links and password resets are never delivered",
             "Configure SMTP on the admin Email page, or set SMTP_HOST / EMAIL_ENABLED in the api \
              environment.",
         );
     }
     let email_enabled = email_config.enabled;
-    // BUNYIP-1052: in production, a failed EmailService::new used to fall
+    // in production, a failed EmailService::new used to fall
     // through to new_dev() and ship a silent-mail server; the sibling
     // `email_config.enabled` check above is already fatal on disabled
     // email, so a construction failure must be fatal for the same reason.
     // Dev / staging keep the new_dev() fallback so a local box without a
     // real SMTP still boots.
     let is_prod = config.is_production();
-    // BUNYIP-1096: load the optional operator-set secondary SMTP transport
+    // load the optional operator-set secondary SMTP transport
     // from `SMTP_FALLBACK_*`. `None` is the normal "no fallback configured"
     // state and keeps today's single-transport behaviour.
     let smtp_fallback = bunyip_domain::config::SmtpFallbackConfig::from_env().unwrap_or_else(|e| {
@@ -704,7 +702,7 @@ async fn main() -> anyhow::Result<()> {
         None
     });
     if smtp_fallback.is_some() {
-        tracing::info!("SMTP fallback transport is configured (BUNYIP-1096)");
+        tracing::info!("SMTP fallback transport is configured");
     }
     // SPEC-9.7.1: suppression list guards every send path
     let email_service = Arc::new(
@@ -723,13 +721,13 @@ async fn main() -> anyhow::Result<()> {
         }),
     );
 
-    // BUNYIP-561: subjects and the template `app_name` follow the branding
+    // subjects and the template `app_name` follow the branding
     // record from here on, so an admin rename lands without a restart.
     email_service.set_branding_cache(Arc::clone(&branding_cache));
 
     info!(enabled = email_enabled, "Email service initialized");
 
-    // BUNYIP-925: shared MX-record resolver for the feedback spam gate.
+    // shared MX-record resolver for the feedback spam gate.
     // One instance per worker arena; the internal cache lives for the process
     // lifetime and amortizes repeat lookups during a spam burst. The lookup
     // itself has a short per-call timeout and fails open, so a transient DNS
@@ -738,12 +736,12 @@ async fn main() -> anyhow::Result<()> {
     let mx_resolver: Arc<dyn bunyip_api::handlers::mx_check::MxResolver> =
         Arc::new(bunyip_api::handlers::mx_check::HickoryMxResolver::new());
 
-    // BUNYIP-602 / BUNYIP-603: the send-only relay other apps in the suite call,
+    // the send-only relay other apps in the suite call,
     // reading the shared `mailer_suppressions` table before every send. The same
     // store is handed to the feedback-webhook handler below, so the read on the
     // send path and the write on the bounce/complaint path share one list.
     let suppression: Arc<dyn SuppressionList> = Arc::new(DbSuppressionList::new(pool.clone()));
-    // BUNYIP-762: the same list the relay's own pre-check reads is attached to
+    // the same list the relay's own pre-check reads is attached to
     // EmailService's shared send choke point, so every OTHER send path (magic
     // links, password resets, receipts, ...) is guarded too, not only the
     // mailer relay.
@@ -753,13 +751,13 @@ async fn main() -> anyhow::Result<()> {
         Arc::clone(&suppression),
     ));
 
-    // BUNYIP-603: the shared HMAC secret the bounce/complaint feedback webhook is
+    // the shared HMAC secret the bounce/complaint feedback webhook is
     // signed with. Absent means the endpoint fails closed (it cannot verify a
     // signature, so it trusts nothing); `log_feature_gaps` warns once at boot.
     // SPEC-9.7.2: absent secret makes the feedback webhook fail closed
     let mailer_webhook_secret = secret_env("MAILER_WEBHOOK_SECRET");
 
-    // BUNYIP-366: IP -> country resolver for login-location alerts. Optional:
+    // IP -> country resolver for login-location alerts. Optional:
     // when IP2LOCATION_DB_PATH is unset or the .BIN fails to load, geoip stays
     // None and the alerts silently disable. Login is never blocked either way.
     // SPEC-9.7.3: optional dataset; load failure never blocks login
@@ -780,7 +778,7 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    // BUNYIP-437: IP -> ASN / VPN enrichment for the admin abuse surfaces.
+    // IP -> ASN / VPN enrichment for the admin abuse surfaces.
     // Optional and independent of geoip: when IP2PROXY_DB_PATH is unset or the
     // .BIN fails to load, ip_enrich stays None and the admin enrichment endpoint
     // reports "no enrichment". The signal is advisory only and never gates a
@@ -802,7 +800,7 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    // BUNYIP-998: keeps account holders on Mirzam's lists, off the request
+    // keeps account holders on Mirzam's lists, off the request
     // path. Inert while the integration is off or incomplete.
     // SPEC-9.7.4: sync handle shared with auth and handlers
     let mirzam_sync =
@@ -827,7 +825,7 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Auth service initialized");
 
-    // BUNYIP-542: the non-secret Stripe settings (app tag, checkout URLs, trial
+    // the non-secret Stripe settings (app tag, checkout URLs, trial
     // length) still come from the `stripe_config` row, but the two secrets come
     // from the declared provider alone.
     // SPEC-9.7.6: non-secret columns from row, secrets from provider
@@ -872,7 +870,7 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Stripe service initialized");
 
-    // BUNYIP-203: warn loudly when Stripe is wired (real secret key) but no
+    // warn loudly when Stripe is wired (real secret key) but no
     // webhook signing secret is configured. The webhook handler fails closed
     // in this state, so events will be rejected until a real webhook signing
     // secret is saved.
@@ -882,7 +880,7 @@ async fn main() -> anyhow::Result<()> {
             "Stripe secret key is configured but the webhook signing secret is unset or the \
              placeholder; the Stripe webhook endpoint will REJECT all events until a real \
              webhook signing secret is saved on the admin Stripe page. Forged-event protection \
-             is fail-closed (BUNYIP-203)."
+             is fail-closed."
         );
     }
 
@@ -903,7 +901,7 @@ async fn main() -> anyhow::Result<()> {
         .clone()
         .map(|c| Arc::new(ReleaseCache::new(c, config.download.release_cache_ttl_secs)));
 
-    // BUNYIP-487: keeps the public /v1/pricing page off Stripe's API on every
+    // keeps the public /v1/pricing page off Stripe's API on every
     // visit. Invalidated whenever an admin saves tier config.
     let pricing_cache = Arc::new(bunyip_api::handlers::PricingCache::new(
         bunyip_api::handlers::PRICING_CACHE_TTL_SECS,
@@ -1006,7 +1004,7 @@ async fn main() -> anyhow::Result<()> {
         pool.clone(),
     ));
 
-    // BUNYIP-561: new enrolments are stamped with the branded issuer. Existing
+    // new enrolments are stamped with the branded issuer. Existing
     // `user_totp` rows keep the label they were created with and are not
     // migrated: the issuer is part of the QR payload only, never of the code.
     totp_service.set_branding_cache(Arc::clone(&branding_cache));
@@ -1014,7 +1012,7 @@ async fn main() -> anyhow::Result<()> {
     info!("TOTP service initialized");
 
     // Initialize webhook service
-    // BUNYIP-332: signed with the dedicated `BUNYIP_WEBHOOK_SIGNING_SECRET`
+    // signed with the dedicated `BUNYIP_WEBHOOK_SIGNING_SECRET`
     // loaded above, NOT with `JWT_SECRET`. Rotating JWT_SECRET no longer
     // breaks webhook verification on the receiving RP, and a compromised
     // webhook secret does not let an attacker mint bunyip access tokens.
@@ -1022,7 +1020,7 @@ async fn main() -> anyhow::Result<()> {
 
     info!("Webhook service initialized");
 
-    // BUNYIP-145: in-process event bus for SSE fan-out. Mutation handlers
+    // in-process event bus for SSE fan-out. Mutation handlers
     // publish; the /v1/events SSE handler subscribes per-user. Eliminates
     // the hard-refresh-after-admin-grant UX (Brendon@netcal.com triage).
     let event_bus = Arc::new(bunyip_domain::services::EventBus::new());
@@ -1031,8 +1029,8 @@ async fn main() -> anyhow::Result<()> {
     // Initialize OIDC provider (optional - only when OIDC_ISSUER is set)
     // SPEC-9.7.12: OIDC only when OIDC_ISSUER is set
     let oidc_provider: Option<Arc<OidcProvider>> = if config.oidc.enabled() {
-        // BUNYIP-258's dev-kid guard is part of the startup audit in
-        // `Config::from_env` (BUNYIP-537), so a `dev-` kid in production never
+        // the dev-kid guard is part of the startup audit in
+        // `Config::from_env`, so a `dev-` kid in production never
         // reaches this point.
         let key_set = OidcKeySet::load(
             &config.oidc.jwt_private_key_path,
@@ -1063,17 +1061,17 @@ async fn main() -> anyhow::Result<()> {
     // Register the OIDC provider as an `AtJwtVerifier` so the auth
     // extractors (`AuthenticatedUser`, `AdminUser`, `MemberUser`,
     // `OptionalUser`) accept OIDC at+jwt tokens in addition to legacy
-    // HS256 access tokens (BUNYIP-55). The extractor peeks at the JWT
+    // HS256 access tokens. The extractor peeks at the JWT
     // header's `typ` claim and routes to whichever verifier matches;
     // when OIDC is disabled, `None` here means the extractor falls
-    // back to HS256-only, preserving the pre-BUNYIP-55 behaviour.
+    // back to HS256-only, preserving the earlier HS256-only behaviour.
     // SPEC-9.7.13: extractors accept at+jwt only when OIDC is on
     let at_jwt_verifier: Option<Arc<bunyip_domain::middleware::auth::BunyipAtJwtVerifier>> =
         oidc_provider
             .as_ref()
             .map(|p| Arc::clone(p) as Arc<bunyip_domain::middleware::auth::BunyipAtJwtVerifier>);
 
-    // BUNYIP-643: the same declared provider stack as the tier and email
+    // the same declared provider stack as the tier and email
     // configurations above.
     // SPEC-9.6.3: same provider stack as tier config
     let auto_ban_config = {
@@ -1098,7 +1096,7 @@ async fn main() -> anyhow::Result<()> {
         AutoBanConfig::resolve(&stack)
     };
 
-    // BUNYIP-645: the rate-limit rows are a configuration provider too, so a
+    // the rate-limit rows are a configuration provider too, so a
     // cap set in compose that an admin row has made dead is reported at boot
     // exactly like a dead SMTP_HOST. The caps themselves are resolved per TTL
     // snapshot by RateLimitConfigRepository::effective, not here.
@@ -1113,7 +1111,7 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Initialize account backup/restore service (BUNYIP-353 / BUNYIP-356). One
+    // Initialize account backup/restore service. One
     // adapter per entitled app. When Mokosh is configured (MOKOSH_BACKUP_API_URL
     // + the OIDC provider + the Mokosh OAuth client all present) the real HTTP
     // adapter calls Mokosh's tenant data export/import; otherwise the domain's
@@ -1133,8 +1131,8 @@ async fn main() -> anyhow::Result<()> {
                         .expect("static mokosh-apps client id");
                 match provider.load_client(mokosh_client_id).await? {
                     Some(client) => {
-                        info!("Mokosh backup adapter enabled (BUNYIP-356)");
-                        // BUNYIP-1052: the previous `reqwest::Client::new()`
+                        info!("Mokosh backup adapter enabled");
+                        // the previous `reqwest::Client::new()`
                         // had no timeout, so a hung mokosh-apps endpoint
                         // tied up the request slot indefinitely. Match the
                         // 5-second bound the back-channel client already
@@ -1222,7 +1220,7 @@ async fn main() -> anyhow::Result<()> {
         .map(str::to_string)
         .collect();
 
-    // The CSRF guard (BUNYIP-423) reuses the same allow-list: an origin trusted
+    // The CSRF guard reuses the same allow-list: an origin trusted
     // to read responses is the same set trusted to originate a cookie write.
     // The guard itself lives in dunite-core (DEV-526); bunyip supplies its
     // app-specific exempt prefixes and ambient-cookie names. /oauth2/* and
@@ -1352,7 +1350,7 @@ async fn main() -> anyhow::Result<()> {
         }
     });
 
-    // BUNYIP-719: grace-period sweep (hourly). The access predicates
+    // grace-period sweep (hourly). The access predicates
     // (`AccessTokenClaims::has_member_access_static`, `User::is_access_allowed`)
     // already deny access once `grace_period_end` passes, so this sweep is not
     // what closes access; it is what keeps `membership_status` (the admin
@@ -1392,7 +1390,7 @@ async fn main() -> anyhow::Result<()> {
         }
     });
 
-    // BUNYIP-246: e2e disposable-account reaper (non-production safety net).
+    // e2e disposable-account reaper (non-production safety net).
     // Catches disposable test accounts a crashed e2e run created but never
     // self-deleted (its per-test `DELETE /v1/users/me?purge` never ran). Spawned
     // ONLY when hard-purge is permitted (non-production environment +
@@ -1428,7 +1426,7 @@ async fn main() -> anyhow::Result<()> {
                                 "Reaped stale e2e disposable accounts"
                             );
                         }
-                        // BUNYIP-998: a reaped account leaves Mirzam's lists
+                        // a reaped account leaves Mirzam's lists
                         // like any deleted one. A row already soft-deleted
                         // left them when it was deleted.
                         for (user_id, email, was_verified, soft_deleted) in reaped {
@@ -1469,7 +1467,7 @@ async fn main() -> anyhow::Result<()> {
     let server_start = std::time::Instant::now();
 
     // Single shared reqwest client for OIDC backchannel-logout delivery
-    // (BUNYIP-74). Built once at startup so a builder error fails fast instead
+    // Built once at startup so a builder error fails fast instead
     // of being silently swallowed per request; cloned per worker (reqwest
     // clones share one connection pool).
     // SPEC-9.7.17: built once so a builder error fails at boot
@@ -1492,8 +1490,8 @@ async fn main() -> anyhow::Result<()> {
         // bare `ends_with(".{apex}")`) reflects credentialed CORS to
         // attacker-controlled hosts (`http://localhost.attacker.com`, any
         // `*.{apex}` subdomain). For local dev, enumerate the dev origin (e.g.
-        // `http://localhost:4400`) in CORS_ORIGIN instead. (BUNYIP-124)
-        // SPEC-9.9.2, SPEC-9.9.3: no allowed_origin_fn (BUNYIP-124)
+        // `http://localhost:4400`) in CORS_ORIGIN instead.
+        // SPEC-9.9.2, SPEC-9.9.3: no allowed_origin_fn
         let mut cors = Cors::default();
         for o in &cors_origins {
             cors = cors.allowed_origin(o);
@@ -1515,7 +1513,7 @@ async fn main() -> anyhow::Result<()> {
         // distinct from the serving origin). Those are exactly the configured
         // CORS_ORIGIN entries, so widen only `connect-src` / `form-action` of
         // the dunite CSP to allowlist them instead of relaxing the whole
-        // policy or hardcoding a brand origin in the generic crate (BUNYIP-244).
+        // policy or hardcoding a brand origin in the generic crate.
         // SPEC-9.9.5: only RP origins widen connect-src and form-action
         let csp = CspConfig {
             connect_src: cors_origins.clone(),
@@ -1523,7 +1521,7 @@ async fn main() -> anyhow::Result<()> {
         };
 
         App::new()
-            // BUNYIP-559 F12: gzip /v1 responses. Measured on the three largest
+            // gzip /v1 responses. Measured on the three largest
             // real payloads, the admin lists compress ~10:1 (users?per_page=100:
             // 56,974 -> 5,391 bytes; audit-logs: 31,974 -> 4,919), far past the
             // 10 KB threshold the issue set. Innermost of the middleware stack
@@ -1532,22 +1530,22 @@ async fn main() -> anyhow::Result<()> {
             .wrap(actix_web::middleware::Compress::default())
             // Add middleware (order matters - executed in reverse order)
             // Root span records the trusted external client IP in
-            // `http.client_ip` (BUNYIP-310), not the spoofable actix realip.
+            // `http.client_ip`, not the spoofable actix realip.
             .wrap(TracingLogger::<
                 bunyip_api::root_span::ClientIpRootSpanBuilder,
             >::new())
             // Log the external client IP (trusted XFF behind Traefik), not the
-            // proxy's socket peer, so request lines are attributable (BUNYIP-328).
+            // proxy's socket peer, so request lines are attributable.
             .wrap(bunyip_api::access_log::access_logger())
             .wrap(SecurityHeaders::with_csp(csp))
             .wrap(RequestIdMiddleware)
-            // CSRF guard for cookie-authenticated writes (BUNYIP-423). Wrapped
+            // CSRF guard for cookie-authenticated writes. Wrapped
             // before `cors` so it runs INSIDE it: CORS answers the preflight,
             // this rejects a state-changing cookie request whose Origin /
             // Referer is not a CORS_ORIGIN entry.
             .wrap(csrf_guard.clone())
             .wrap(cors)
-            // BUNYIP-426 F7: default per-IP / per-user cap under every route, so
+            // default per-IP / per-user cap under every route, so
             // an endpoint added without its own `check_rate_limit` is still
             // throttled. Inside AutoBanMiddleware, so a banned IP is rejected
             // before it costs a rate-limit row.
@@ -1556,7 +1554,7 @@ async fn main() -> anyhow::Result<()> {
             ))
             // Auto-ban runs outermost - rejects banned IPs before CORS processing
             .wrap(AutoBanMiddleware::new(auto_ban_service.clone()))
-            // Generic extractor errors (BUNYIP-481): malformed body / path /
+            // Generic extractor errors: malformed body / path /
             // query / form parameters return the AppError envelope with a
             // generic message instead of actix's raw parse text. JSON keeps its
             // 32 KB limit.
@@ -1566,20 +1564,20 @@ async fn main() -> anyhow::Result<()> {
             .app_data(bunyip_api::extractors::form_config())
             // Add database pool to app state
             .app_data(web::Data::new(pool.clone()))
-            // Self-service NOBYPASSRLS pool for per-user RLS reads (BUNYIP-344).
+            // Self-service NOBYPASSRLS pool for per-user RLS reads.
             .app_data(web::Data::new(app_pool.clone()))
             // Share the auto-ban service with the admin IP-ban handlers so they
             // can list/lift bans against the same in-memory map the middleware
-            // enforces (BUNYIP-319). `Data::from` reuses the existing Arc
+            // enforces. `Data::from` reuses the existing Arc
             // instead of double-wrapping it.
             .app_data(web::Data::from(auto_ban_service.clone()))
             // Server start instant for uptime reporting
             .app_data(web::Data::new(server_start))
-            // In-memory error-log buffer for the admin log view (BUNYIP-327).
+            // In-memory error-log buffer for the admin log view.
             .app_data(web::Data::new(error_log.clone()))
             // Add services to app state
             .app_data(jwt_service.clone())
-            // Register the at+jwt verifier (BUNYIP-55) as an
+            // Register the at+jwt verifier as an
             // `Arc<BunyipAtJwtVerifier>` so the auth extractors can
             // accept OIDC at+jwt tokens. Cloned per worker; the
             // underlying `OidcProvider` is shared (it owns `Arc`s
@@ -1625,8 +1623,8 @@ async fn main() -> anyhow::Result<()> {
             // Update checker for the root-level /version endpoint
             .app_data(web::Data::new(update_checker.clone()))
             .app_data(web::Data::new(ip_enrich.clone()))
-            // BUNYIP-925: shared MX-record resolver for the feedback spam gate.
-            // BUNYIP-1078: `Data::from(Arc<T>)` yields `Data<T>` (here
+            // shared MX-record resolver for the feedback spam gate.
+            // `Data::from(Arc<T>)` yields `Data<T>` (here
             // `Data<dyn MxResolver>`), not `Data<Arc<T>>`; the handler extracts
             // `Data<Arc<dyn MxResolver>>`, a different type, so this lookup has
             // always missed and every /v1/feedback submission 500ed. `Data::new`
@@ -1687,12 +1685,12 @@ async fn main() -> anyhow::Result<()> {
         let oci = HttpServer::new(move || {
             App::new()
                 // Same external-client-IP attribution in the root span as the
-                // primary app (BUNYIP-310).
+                // primary app.
                 .wrap(TracingLogger::<
                     bunyip_api::root_span::ClientIpRootSpanBuilder,
                 >::new())
                 // Same external-client-IP attribution as the primary app
-                // (BUNYIP-328). The OCI server registers no `Config`, so no
+                //. The OCI server registers no `Config`, so no
                 // proxy is trusted and this logs the socket peer, matching the
                 // prior `%a` behaviour until trusted proxies are wired here.
                 .wrap(bunyip_api::access_log::access_logger())
@@ -1700,7 +1698,7 @@ async fn main() -> anyhow::Result<()> {
                 // (no extra allowlist origins) is correct here.
                 .wrap(SecurityHeaders::new())
                 .wrap(RequestIdMiddleware)
-                // DUNITE-21: generic WWW-Authenticate middleware, driven
+                // generic WWW-Authenticate middleware, driven
                 // directly off OciConfig's two interpolated strings.
                 .wrap(WwwAuthenticate::new(
                     cfg_oci.realm_url(),
@@ -1736,7 +1734,7 @@ async fn main() -> anyhow::Result<()> {
 }
 
 // SPEC-9.11.1: closed set of subcommand names
-/// Maintenance subcommands (BUNYIP-483, BUNYIP-542). Anything but a known
+/// Maintenance subcommands. Anything but a known
 /// subcommand is an error rather than a silently-ignored argument.
 async fn run_subcommand(
     subcommand: &str,
@@ -1747,7 +1745,7 @@ async fn run_subcommand(
     use bunyip_api::config::SecretsProvider;
     use bunyip_api::secrets;
 
-    // BUNYIP-542: the `secrets-*` family is the non-destructive pre-flight the
+    // the `secrets-*` family is the non-destructive pre-flight the
     // operator runs on a HEALTHY deployment, before a cutover, instead of
     // discovering a mistake as a crash loop after the old configuration stopped
     // serving. Infisical is inspected when the deployment has it enabled, which
@@ -1790,7 +1788,7 @@ async fn run_subcommand(
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let dry_run = args.iter().any(|arg| arg == "--dry-run");
             // A governed secret with no value in any provider fails the run rather
-            // than migrating to a blank (BUNYIP-621); --allow-missing skips it
+            // than migrating to a blank; --allow-missing skips it
             // explicitly for a deployment that does not use that feature.
             let allow_missing = args.iter().any(|arg| arg == "--allow-missing");
             let summary = secrets::run_migration(
@@ -1809,7 +1807,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.6
         "config-status" => {
-            // BUNYIP-643: the configuration twin of `secrets-status`. Reads the
+            // the configuration twin of `secrets-status`. Reads the
             // three admin-managed rows and reports, per key, which provider is
             // serving it and which providers hold a value that is ignored.
             let stack = bunyip_api::config_status::survey(pool).await?;
@@ -1826,7 +1824,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.8: plaintext secret is printed here only
         "machine-client" => {
-            // BUNYIP-604: register / rotate / disable / list the `oauth_clients`
+            // register / rotate / disable / list the `oauth_clients`
             // credential a calling app presents to the mailer relay. The module
             // returns the report rather than printing it, so the plaintext
             // secret is written to stdout here and nowhere else.
@@ -1845,10 +1843,10 @@ async fn run_subcommand(
         }
         // SPEC-9.11.9: read-only unless --apply
         "reconcile-duplicate-prices" => {
-            // BUNYIP-562: clean up duplicate active prices left by a partially
-            // failed BUNYIP-511 replace. Read-only unless `--apply`. A CLI, not a
+            // clean up duplicate active prices left by a partially
+            // failed replace. Read-only unless `--apply`. A CLI, not a
             // background job or a button, so an operator stays in the loop for an
-            // archive (the silent withdrawal BUNYIP-512's guard exists to prevent).
+            // archive (the silent withdrawal the archive guard exists to prevent).
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let stripe = build_stripe_service(pool, &survey).await;
             let apply = args.iter().any(|arg| arg == "--apply");
@@ -1856,7 +1854,7 @@ async fn run_subcommand(
             print!("{report}");
             Ok(())
         }
-        // BUNYIP-714: the settings archive. Both halves take the passphrase from
+        // the settings archive. Both halves take the passphrase from
         // a FILE (or stdin), never from a flag: an argument is visible in `ps`
         // and in `docker inspect`, and this one unlocks every integration secret
         // at once.
@@ -1936,7 +1934,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.12: counts print first, then failure fails the run
         "mirzam-backfill" => {
-            // BUNYIP-999: put the accounts that predate the Mirzam integration
+            // put the accounts that predate the Mirzam integration
             // on its two lists. Safe to re-run: an address already on a list,
             // or one that left product updates, is left as it is. The counts
             // print first, then any failure fails the run.
@@ -1965,7 +1963,7 @@ async fn run_subcommand(
             }
             Ok(())
         }
-        // BUNYIP-1096 Option E: break-glass password reset. Mints a one-time
+        // The break-glass option: break-glass password reset. Mints a one-time
         // password-reset token OUT OF BAND of SMTP, prints the URL to stdout,
         // and audits the action. The SMTP-outage escape hatch when
         // SMTP_FALLBACK_* is unavailable (or also down); shared with the user
@@ -1975,7 +1973,7 @@ async fn run_subcommand(
     }
 }
 
-/// BUNYIP-1096 Option E: the break-glass password-reset subcommand body.
+/// The break-glass option: the break-glass password-reset subcommand body.
 ///
 /// Takes `--email <user>` and `--i-understand`. The latter is the "yes, I
 /// mean it" opt-in: the subcommand prints a bearer-shaped URL to stdout,
@@ -2035,7 +2033,7 @@ fn flag_value(args: &[String], flag: &str) -> Option<String> {
 }
 
 // SPEC-9.11.9: mirrors the startup construction
-/// BUNYIP-562: build a `StripeService` for a CLI subcommand the same way startup
+/// build a `StripeService` for a CLI subcommand the same way startup
 /// does - non-secret settings from the `stripe_config` row, the secret key and
 /// webhook secret from the declared secrets provider (the survey). An unreadable row
 /// or a missing secret key yields the disabled service, so the caller can report
@@ -2069,7 +2067,7 @@ async fn build_stripe_service(
     std::sync::Arc::new(StripeService::new(cfg))
 }
 
-/// The BUNYIP-483 re-encryption pass, split out so the subcommand table above
+/// The re-encryption pass, split out so the subcommand table above
 /// reads as one match.
 async fn run_reencrypt_subcommand(
     subcommand: &str,
@@ -2106,7 +2104,7 @@ async fn run_reencrypt_subcommand(
 }
 
 // SPEC-9.5.5, SPEC-9.5.6, SPEC-9.5.7
-/// Env-driven, idempotent upsert of a browser SPA OIDC client (BUNYIP-57).
+/// Env-driven, idempotent upsert of a browser SPA OIDC client.
 ///
 /// Reads the per-client env vars (via `secret_env`, so the `{NAME}_FILE`
 /// compose-secret convention works and empty counts as unset). Registration is
@@ -2138,7 +2136,7 @@ async fn upsert_spa_oidc_client(
     let (Some(redirect_uris), Some(audience)) =
         (secret_env(redirect_uris_var), secret_env(audience_var))
     else {
-        // BUNYIP-862: no env override for this client in this environment. The
+        // no env override for this client in this environment. The
         // migration seed is a8n-specific, so for a self-hoster it points at
         // hosts they do not control. Delete the row ONLY if it still matches
         // the known migration seed on every URL-ish column; an admin edit on
@@ -2179,7 +2177,7 @@ async fn upsert_spa_oidc_client(
     };
     // Optional: a client with no post-logout URIs upserts an empty array.
     let post_logout = secret_env(post_logout_var).unwrap_or_default();
-    // BUNYIP-858: an unset back-channel logout URI writes NULL so a wrongly
+    // an unset back-channel logout URI writes NULL so a wrongly
     // configured environment sends nothing rather than inheriting whatever
     // the migration seeded. The non-empty case is upserted as the string.
     let backchannel_logout = secret_env(backchannel_logout_var).filter(|v| !v.is_empty());
@@ -2272,7 +2270,7 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
         secret_env("LETS_CHAT_REDIRECT_URIS"),
         secret_env("LETS_CHAT_AUDIENCE"),
     ) else {
-        // BUNYIP-862: no env override in this environment. The migration seed
+        // no env override in this environment. The migration seed
         // points at `chat.a8n.systems` and uses a known-shared client_secret
         // hash; a self-hoster who never set the env vars is left with a stale
         // client row that would both accept the known secret and redirect
@@ -2364,7 +2362,7 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
 }
 
 // SPEC-9.5.11
-/// BUNYIP-336: populate `applications.webhook_url` for `slug='mokosh'` from
+/// populate `applications.webhook_url` for `slug='mokosh'` from
 /// the `MOKOSH_WEBHOOK_URL` env var, so `fan_out_account_deleted`
 /// (bunyip-api/src/handlers/user.rs:694) actually POSTs the
 /// `account_deleted` event to mokosh-server's receiver at
@@ -2382,7 +2380,7 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
 /// does not fail boot on that either, so an operator does not lose the
 /// hub on a bad seed.
 // SPEC-9.5.15: env-driven override of the applications table's release-notes URLs
-/// BUNYIP-862 first slice: overwrite `applications.release_notes_url` on the
+/// First slice: overwrite `applications.release_notes_url` on the
 /// hosted `mokosh` and `drillmark` rows from env, so the seeded Forgejo URLs
 /// in migration `20260713000020_add_application_release_notes_url.sql` are
 /// not forced on a self-hoster whose releases live elsewhere. Each env var
@@ -2395,7 +2393,7 @@ async fn upsert_application_release_notes_urls(pool: &sqlx::PgPool) -> anyhow::R
     ] {
         let Some(url) = secret_env(env_var) else {
             // Silent here: the env inventory warns once at boot
-            // (BUNYIP-537), and these are optional per-deployment overrides.
+            //, and these are optional per-deployment overrides.
             continue;
         };
 
@@ -2431,7 +2429,7 @@ async fn upsert_application_release_notes_urls(pool: &sqlx::PgPool) -> anyhow::R
     Ok(())
 }
 
-/// BUNYIP-862 second slice: `applications.subdomain` for the two hosted apps
+/// Second slice: `applications.subdomain` for the two hosted apps
 /// (Mokosh and Drillmark) is set per environment from `MOKOSH_SUBDOMAIN` /
 /// `DRILLMARK_SUBDOMAIN`. When the env var is unset AND the stored subdomain
 /// still matches the migration's a8n-specific seed, the column is set to
@@ -2496,7 +2494,7 @@ async fn upsert_hosted_application_subdomains(pool: &sqlx::PgPool) -> anyhow::Re
                         slug,
                         seed,
                         "applications.subdomain cleared from the a8n-specific \
-                         seed (BUNYIP-862); the launch tile is invisible until \
+                         seed; the launch tile is invisible until \
                          an admin or an env var sets a real subdomain"
                     );
                 }
@@ -2508,7 +2506,7 @@ async fn upsert_hosted_application_subdomains(pool: &sqlx::PgPool) -> anyhow::Re
 
 async fn upsert_mokosh_webhook_url(pool: &sqlx::PgPool) -> anyhow::Result<()> {
     let Some(url) = secret_env("MOKOSH_WEBHOOK_URL") else {
-        // Silent here: the env inventory warns once at boot (BUNYIP-537).
+        // Silent here: the env inventory warns once at boot.
         return Ok(());
     };
 
@@ -2544,7 +2542,7 @@ async fn upsert_mokosh_webhook_url(pool: &sqlx::PgPool) -> anyhow::Result<()> {
 // SPEC-9.5.4: operator message and exit 1, never a panic
 /// Report a configuration error that only surfaces after the config has loaded
 /// (a malformed value, or a feature resolved from the database), then exit
-/// non-zero (BUNYIP-537).
+/// non-zero.
 ///
 /// Same operator-facing shape as [`ConfigError::log_startup_report`]: one
 /// `tracing::error!` naming the variable, the reason and the remedy. Never a
@@ -2561,7 +2559,7 @@ fn fatal_config_error(env_var: &str, reason: &str, remedy: &str) -> ! {
 
 // SPEC-9.3.2
 /// Initialize tracing subscriber with compact human-readable output, plus the
-/// BUNYIP-327 error-log capture layer that copies ERROR-level events into the
+/// error-log capture layer that copies ERROR-level events into the
 /// in-memory buffer backing the admin log view. The capture layer filters to
 /// ERROR internally; ERROR outranks the usual `info`/`warn` verbosities, so the
 /// shared `EnvFilter` admits those events to it in any normal configuration.
@@ -2573,7 +2571,7 @@ fn init_tracing(log_level: &str, error_log: bunyip_api::error_log::ErrorLogBuffe
         .with(env_filter)
         .with(tracing_subscriber::fmt::layer().compact())
         .with(bunyip_api::error_log::ErrorLogLayer::new(error_log))
-        // BUNYIP-559 F10: count pool acquire timeouts as they cross the error
+        // count pool acquire timeouts as they cross the error
         // path, so exhaustion is a number rather than a scroll through logs.
         .with(bunyip_api::db_metrics::AcquireTimeoutLayer)
         .init();
