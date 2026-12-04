@@ -76,7 +76,7 @@ fn html_escape(s: &str) -> String {
 
 // SPEC-5.15.1
 /// Render the tenant picker for the multi-tenant `/authorize` branch
-///. Returns an HTML page with one radio per assignment;
+/// Returns an HTML page with one radio per assignment;
 /// the form re-submits to `/oauth2/authorize` (GET) with every
 /// original `AuthorizeQuery` field preserved as a hidden input plus
 /// the chosen `selected_tenant_id`. The handler then re-enters its
@@ -327,7 +327,7 @@ pub async fn authorize(
     //   2. Access token gone, `refresh_token` cookie (30 days) still valid -
     //      run the same rotation `/v1/auth/refresh` does, set the rotated
     //      access + refresh cookies on the response, mint op_session. Covers
-    //      cleanly: a returning user whose browser auto-expired the
+    //      DMARC-21 cleanly: a returning user whose browser auto-expired the
     //      15-min access_token but still has a live refresh_token gets
     //      silent SSO without ever seeing the bunyip login form.
     //
@@ -593,8 +593,8 @@ pub async fn authorize(
         } else {
             // SPEC-5.13.4
             // Third-party client: hand control to bunyip-web's consent page,
-            // now carrying the client's display name and, when set,
-            // its logo URL so the screen can name and picture the
+            // now carrying the client's display name and, when set, its
+            // logo URL so the screen can name and picture the
             // requesting application. The page reads every authorize parameter
             // back from the URL so a successful Allow can issue a fresh
             // /oauth2/authorize redirect with the same state / nonce /
@@ -630,7 +630,7 @@ pub async fn authorize(
     // on submit the same handler re-runs with `selected_tenant_id` set.
     //
     // Clients with `tenant_claim_name = NULL` (existing seeded clients
-    // old flow) skip this block entirely and behave exactly as
+    // the pre-tenant era) skip this block entirely and behave exactly as
     // before: no tenant claim, no picker, no assignment check. The
     // gate is opt-in per client.
     // SPEC-5.14.1, SPEC-5.14.2
@@ -730,7 +730,7 @@ pub async fn authorize(
 ///      refresh tokens are emitted as Set-Cookie alongside the new
 ///      op_session cookie so the browser is left in the same state as if
 ///      the user had hit `/v1/auth/refresh` themselves. Catches the
-///      case where the user came back days later: the 15-min
+///      DMARC-21 case where the user came back days later: the 15-min
 ///      access_token cookie was deleted by the browser but the 30-day
 ///      refresh_token is still good.
 ///
@@ -757,7 +757,7 @@ async fn try_silent_sso(
     let device_info = crate::middleware::auth::extract_device_info(req);
     let secure = config.cookies_secure(req);
     let cookie_domain = config.shared_cookie_domain();
-    // Op_session cookie is host-only unless the operator
+    // op_session cookie is host-only unless the operator
     // explicitly opted into cross-subdomain sharing. access/refresh
     // cookies continue to honour `cookie_domain` (tightening those is a
     // separate ticket).
@@ -1041,7 +1041,7 @@ async fn handle_authorization_code_grant(
         ));
     }
 
-    // Mint tokens. Pass `selected_tenant_id` so the at+jwt
+    // Mint tokens: pass `selected_tenant_id` so the at+jwt
     // and id_token carry the per-client tenant claim. The refresh row
     // takes the same value so the next rotation mints the same
     // tenant. Pass `op_session_sid` so the at+jwt and
@@ -1442,7 +1442,7 @@ async fn do_revoke(
 
 #[derive(Debug, Deserialize)]
 pub struct LogoutQuery {
-    /// OIDC RP-Initiated Logout 1.0 §3: the id_token the OP
+    /// Per OIDC RP-Initiated Logout 1.0 §3: the id_token the OP
     /// previously issued to the calling RP. When provided, the OP uses
     /// it to identify the calling client and scopes
     /// `post_logout_redirect_uri` to that client's allowlist only.
@@ -1473,7 +1473,7 @@ pub async fn logout(
         None => return Ok(HttpResponse::NotFound().finish()),
     };
 
-    // OIDC RP-Initiated Logout 1.0 §3 + audit finding:
+    // Per OIDC RP-Initiated Logout 1.0 §3 + audit finding:
     // `post_logout_redirect_uri` is honoured ONLY when it belongs to the
     // client the `id_token_hint` was issued to. The previous lookup
     // matched the URI against ANY client's allowlist, which let RP-A
