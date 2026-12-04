@@ -23,7 +23,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/seed/export", get(admin::seed_export))
         .route("/admin/seed/import", post(admin::seed_import))
         .route("/admin/seed/template", post(admin::seed_load_template))
-        // BUNYIP-760: admin invites (send / list / revoke).
+        // Admin invites (send / list / revoke).
         .route(
             "/admin/invites",
             get(admin::invites).post(admin::invite_create),
@@ -45,7 +45,7 @@ pub fn routes() -> Router<AppState> {
             "/admin/rate-limits/config/reset",
             post(admin::rate_limit_config_reset),
         )
-        // BUNYIP-933: whitelist CRUD. Add + remove each audit on the API.
+        // Whitelist CRUD. Add + remove each audit on the API.
         .route(
             "/admin/rate-limits/whitelist/add",
             post(admin::rate_limit_whitelist_add),
@@ -152,7 +152,7 @@ pub fn routes() -> Router<AppState> {
             "/admin/applications/reorder",
             post(admin::application_reorder),
         )
-        // BUNYIP-388: per-application documentation manager (admin authoring).
+        // Per-application documentation manager (admin authoring).
         .route(
             "/admin/applications/:id/docs",
             get(admin::application_docs).post(admin::application_doc_create),
@@ -165,7 +165,7 @@ pub fn routes() -> Router<AppState> {
             "/admin/applications/:id/docs/:doc_id/delete",
             post(admin::application_doc_delete),
         )
-        // Application groups (BUNYIP-100)
+        // Application groups
         .route(
             "/admin/application-groups",
             get(admin::application_groups).post(admin::application_group_create),
@@ -208,19 +208,19 @@ pub fn routes() -> Router<AppState> {
             "/admin/tier-settings",
             get(admin::tier_settings).post(admin::tier_settings_save),
         )
-        // BUNYIP-840: the feature-toggle registry, one form per toggle.
+        // The feature-toggle registry, one form per toggle.
         .route(
             "/admin/features",
             get(admin::feature_toggles).post(admin::feature_toggle_save),
         )
-        // BUNYIP-527: the tier -> Stripe price catalog mapping moved back here
+        // The tier -> Stripe price catalog mapping moved back here
         // from the Stripe page (its own form + save, alongside slots/trials).
         .route(
             "/admin/tier-settings/catalog",
             post(admin::stripe_catalog_save),
         )
-        // BUNYIP-561: the product name, tagline and sharing metadata.
-        // BUNYIP-560: plus the palette (same form) and the brand images (one
+        // The product name, tagline and sharing metadata.
+        // Plus the palette (same form) and the brand images (one
         // multipart form per slot).
         .route(
             "/admin/branding",
@@ -241,7 +241,7 @@ pub fn routes() -> Router<AppState> {
             post(admin::branding_asset_clear),
         )
         .route("/admin/email", get(admin::email).post(admin::email_save))
-        // BUNYIP-834: mailer suppression list (view / remove).
+        // Mailer suppression list (view / remove).
         .route(
             "/admin/mailer-suppressions",
             get(admin::mailer_suppressions),
@@ -254,7 +254,7 @@ pub fn routes() -> Router<AppState> {
             "/admin/system-config",
             get(admin::system_config).post(admin::system_config_save),
         )
-        // BUNYIP-715: settings archive admin page. Export is a form-driven
+        // Settings archive admin page. Export is a form-driven
         // streaming download; import is a multipart upload parsed here and
         // forwarded as JSON. The 33 MiB cap matches the api-side JSON limit.
         .route("/admin/settings-archive", get(admin::settings_archive_page))
@@ -269,10 +269,10 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/admin/email/test", post(admin::email_test))
         .route("/admin/email/test-send", post(admin::email_test_send))
-        // BUNYIP-997: the Mirzam integration settings and connection check.
+        // The Mirzam integration settings and connection check.
         .route("/admin/mirzam", get(admin::mirzam).post(admin::mirzam_save))
         .route("/admin/mirzam/check", post(admin::mirzam_check))
-        // BUNYIP-983: the Mokosh host settings (the Google OAuth client the
+        // The Mokosh host settings (the Google OAuth client the
         // host-secrets route serves).
         .route("/admin/mokosh", get(admin::mokosh).post(admin::mokosh_save))
         .route(
@@ -280,10 +280,10 @@ pub fn routes() -> Router<AppState> {
             get(admin::auto_ban_settings).post(admin::auto_ban_settings_save),
         )
         .route("/admin/stripe", get(admin::stripe).post(admin::stripe_save))
-        // BUNYIP-416: Stripe product + price management (create + archive).
-        // BUNYIP-513: plus the reverse (unarchive) for both.
+        // Stripe product + price management (create + archive).
+        // Plus the reverse (unarchive) for both.
         .route("/admin/stripe/products", post(admin::stripe_product_create))
-        // BUNYIP-511: edit a product's name/description in place.
+        // Edit a product's name/description in place.
         .route(
             "/admin/stripe/products/:id",
             post(admin::stripe_product_edit),
@@ -297,7 +297,7 @@ pub fn routes() -> Router<AppState> {
             post(admin::stripe_product_unarchive),
         )
         .route("/admin/stripe/prices", post(admin::stripe_price_create))
-        // BUNYIP-511: replace a price (create new + repoint refs + archive old).
+        // Replace a price (create new + repoint refs + archive old).
         .route(
             "/admin/stripe/prices/:id/replace",
             post(admin::stripe_price_replace),
@@ -316,8 +316,8 @@ pub fn routes() -> Router<AppState> {
             "/admin/stripe/webhooks/:id/delete",
             post(admin::stripe_webhook_delete),
         )
-        // BUNYIP-417: tier -> Stripe price/product mapping moved from the Pricing tiers page.
-        // BUNYIP-353: account backup & restore, reached from the Backup add-on
+        // Tier -> Stripe price/product mapping moved from the Pricing tiers page.
+        // Account backup & restore, reached from the Backup add-on
         // tile on /applications.
         // SPEC-11.19.8: restore upload is capped at 9 MiB.
         .route("/integrations/backup", get(admin::backup_settings))
