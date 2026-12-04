@@ -1,7 +1,7 @@
-//! BUNYIP-643: configuration providers with declared precedence.
+//! Configuration providers with declared precedence.
 //!
 //! Secrets already come from ONE store the deployment declares (`SECRETS_STORAGE`,
-//! BUNYIP-542). Configuration did not: `EmailConfig::from_db_row` /
+//! prior work). Configuration did not: `EmailConfig::from_db_row` /
 //! `has_db_overrides` (and the same pair on [`AutoBanConfig`] and [`TierConfig`])
 //! applied database values on top of the environment, and the precedence existed
 //! only as the order two functions happened to be called in. This module makes
@@ -26,7 +26,7 @@
 //! into compose would not be editable-without-a-redeploy, which is the whole
 //! reason it exists.
 //!
-//! BUNYIP-644 made the file provider the ONE file-based layer: the YAML file
+//! The file provider is the ONE file-based layer now: the YAML file
 //! [`crate::sys_config`] used to keep at `BUNYIP_CONFIG_FILE`, with the opposite
 //! precedence and its own on-disk shape, is migrated into this directory once
 //! and is no longer read as configuration. Nothing else writes this directory:
@@ -45,7 +45,7 @@
 //! secrets: a setting with exactly one source needs no declaration, because the
 //! declaration would be a no-op. So the Stripe price ids, `pricing_enabled` and
 //! `orgs_enabled` stay database-only columns and are read straight from their
-//! row, the feature toggles (BUNYIP-840) are database-only rows of their own,
+//! row, the feature toggles are database-only rows of their own,
 //! and `SMTP_EHLO_NAME` and `APP_URL` stay environment reads.
 //!
 //! [`ENV_INVENTORY`](crate::config::ENV_INVENTORY) remains the declared registry
@@ -55,7 +55,7 @@
 //! Most of the registry is written down one `spec` per line. The
 //! `RATE_LIMIT_{ACTION}_*` family is not: its names are built from the action,
 //! so it is GENERATED, one pair per [`RateLimitConfig::ALL`] entry, by
-//! [`rate_limit_vars`] (BUNYIP-645). That is why [`CONFIG_KEYS`] is materialized
+//! [`rate_limit_vars`]. That is why [`CONFIG_KEYS`] is materialized
 //! at first use rather than being a plain `static` slice.
 //!
 //! [`RateLimitConfig::ALL`]: crate::models::RateLimitConfig::ALL
@@ -83,7 +83,7 @@
 //!
 //! The one deliberate difference is severity, not shape. `Misplaced` is FATAL
 //! for secrets because the deployment declared ONE store, so reading another is
-//! the silent precedence BUNYIP-542 removed. Configuration declares an ORDER, so
+//! the silent precedence a prior pass removed. Configuration declares an ORDER, so
 //! a lower provider serving a key is how an override is meant to work:
 //! [`ConfigVerdict::Shadowed`] is reported in the status contract, never fatal
 //! and not logged at boot (it is the ordinary case for every environment-only
@@ -309,7 +309,7 @@ static WRITTEN_CONFIG_KEYS: &[ConfigKeySpec] = &[
         "the early-adopter trial length",
     ),
     spec("TIER_STANDARD_TRIAL_DAYS", "the standard trial length"),
-    // ---- System settings (the admin System page, BUNYIP-644) ---------------
+    // ---- System settings (the admin System page) ----------------------------
     // The application-level deployment toggles the YAML layer used to carry.
     // They have no database row: their providers are the file layer (which the
     // admin page writes) and the environment.
@@ -333,7 +333,7 @@ static WRITTEN_CONFIG_KEYS: &[ConfigKeySpec] = &[
 
 // SPEC-7.1.86: generated from the preset list so it cannot drift
 /// The generated `RATE_LIMIT_{ACTION}_{MAX_REQUESTS,WINDOW_SECONDS}` family
-/// (BUNYIP-645), one pair per rate-limit preset.
+/// (the declared keys list), one pair per rate-limit preset.
 ///
 /// The caps were the one configuration left resolving through a precedence
 /// chain that existed only as the body of one function
@@ -419,7 +419,7 @@ pub const TIER_KEYS: &[&str] = &[
 ];
 
 // SPEC-7.1.89: the only keys anything writes into the file layer
-/// The keys the admin System settings page reads and writes (BUNYIP-644): the
+/// The keys the admin System settings page reads and writes: the
 /// application-level deployment toggles that were the YAML layer's whole
 /// content. They are the ONLY keys anything in bunyip writes into the file
 /// layer; see [`SystemSettings`](crate::sys_config::SystemSettings) for why
@@ -432,7 +432,7 @@ pub const SYSTEM_SETTINGS_KEYS: &[&str] = &[
 ];
 
 // SPEC-7.1.89: generated section key list
-/// The keys of the `rate_limit_configs` section (BUNYIP-645), generated like
+/// The keys of the `rate_limit_configs` section, generated like
 /// the specs themselves so the section can never lag the preset list.
 pub static RATE_LIMIT_KEYS: LazyLock<Vec<&'static str>> =
     LazyLock::new(|| RATE_LIMIT_CONFIG_KEYS.iter().map(|spec| spec.key).collect());
@@ -513,7 +513,7 @@ pub const CONFIG_DIR_ENV: &str = "BUNYIP_CONFIG_DIR";
 // SPEC-7.1.92: where the legacy YAML file already sat
 /// Where the file layer lives when `BUNYIP_CONFIG_DIR` is unset. It is the
 /// directory the legacy YAML file already sat in, so an existing deployment's
-/// volume is already the right one (BUNYIP-644).
+/// volume is already the right one.
 pub const DEFAULT_CONFIG_DIR: &str = "/app/config";
 
 // SPEC-7.1.92: override, else the default
@@ -538,7 +538,7 @@ fn config_dir_override() -> Option<PathBuf> {
 }
 
 /// A directory of one file per key, the shape Traefik's file provider and
-/// PMS-987 use, so the two repositories take the same shape.
+/// another project's config layout uses, so the two repositories take the same shape.
 ///
 /// A file is named for the key (`SMTP_HOST`) or for the variable that carries it
 /// (`SMTP_FROM`), and its trimmed contents are the value; an empty file counts
@@ -556,7 +556,7 @@ pub struct FileProvider {
 impl FileProvider {
     // SPEC-7.1.93: no file layer when nothing is there
     /// Load [`file_layer_dir`], migrating a legacy YAML file into it first
-    /// (BUNYIP-644). `None` when the directory is the default one, is absent,
+    /// (migrating a legacy YAML file into it first). `None` when the directory is the default one, is absent,
     /// and has no legacy file to migrate: this deployment has no file layer, so
     /// the provider is left out of the stack entirely rather than joining it as
     /// one that holds nothing.
@@ -615,7 +615,7 @@ impl FileProvider {
                 continue;
             };
             // The legacy YAML file and its renamed-aside form live here by
-            // construction (BUNYIP-644): they are migration state, not a typo.
+            // construction: they are migration state, not a typo.
             if crate::sys_config::is_legacy_file_name(name) {
                 continue;
             }
@@ -855,7 +855,7 @@ impl ConfigStack {
     ///
     /// The file provider reads a directory, so a caller on a hot path must not
     /// rebuild it: the rate-limit caps resolve underneath every request, which
-    /// is the same reason their database layer is a TTL snapshot (BUNYIP-556).
+    /// is the same reason their database layer is a TTL snapshot.
     /// The values it serves cannot go stale within a process anyway: a file
     /// provider edit and an environment change both need a restart to apply.
     pub fn deployment_cached() -> &'static Self {
@@ -1036,7 +1036,7 @@ pub enum ConfigVerdict {
         ignored: Vec<ConfigProviderKind>,
     },
     /// The highest-priority provider does not hold it, a lower one does. Normal
-    /// for configuration, and the flag BUNYIP-634 surfaces.
+    /// for configuration, and the flag the provider-status report surfaces.
     ///
     /// `ignored` carries the still-lower providers that also hold it, so the
     /// held-by-several fact is never lost when the top provider is not one of
@@ -1108,7 +1108,7 @@ pub fn classify(top: Option<ConfigProviderKind>, holders: &[ConfigProviderKind])
 /// The `config-status` report: per-key provenance and provider membership.
 ///
 /// Carries no VALUE, for the same reason the secrets report carries none: the
-/// report is what an operator (and, once BUNYIP-634 lands, another application)
+/// report is what an operator (and, once the provider-status surface is live, another application)
 /// reads to answer "which provider is serving this", and a value in it would put
 /// configuration into a channel sized for membership.
 #[derive(Debug, serde::Serialize)]
@@ -1343,7 +1343,7 @@ mod tests {
         );
     }
 
-    /// AC4 (BUNYIP-645): `config-status` reports the per-action provenance
+    /// `config-status` reports the per-action provenance
     /// alongside every other key, so an operator can ask which provider is
     /// serving one action's cap.
     #[test]
@@ -1390,7 +1390,7 @@ mod tests {
         );
     }
 
-    /// AC2 (BUNYIP-645): the rate-limit family is declared, one pair per
+    /// The rate-limit family is declared, one pair per
     /// preset, so `config-status` reports every action and no action's cap looks
     /// like a setting with no environment source.
     #[test]
@@ -1436,7 +1436,7 @@ mod tests {
                 scanned += 1;
                 // Everything from `#[cfg(test)]` on is test scaffolding, which
                 // is where this guard's own message lives. Same cut the
-                // BUNYIP-537 inventory guard makes, for the same reason.
+                // env-inventory guard makes, for the same reason.
                 let production = match source.find("#[cfg(test)]") {
                     Some(idx) => &source[..idx],
                     None => source.as_str(),
@@ -1457,7 +1457,7 @@ mod tests {
         assert!(scanned > 50, "the source scan found only {scanned} files");
         assert!(
             offenders.is_empty(),
-            "the database override path is a ConfigProvider now (BUNYIP-643): build the row into \
+            "the database override path is a ConfigProvider now: build the row into \
              a DatabaseProvider and resolve through a ConfigStack instead of reintroducing \
              from_db_row / has_db_overrides: {offenders:#?}"
         );
