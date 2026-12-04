@@ -1653,7 +1653,7 @@ pub struct OAuthClient {
     pub client_secret_hash: Option<String>,
     pub client_type: String,
     pub name: String,
-    /// BUNYIP-406: optional icon/logo URL shown next to the client name on the
+    /// Optional icon/logo URL shown next to the client name on the
     /// consent screen. NULL degrades to a name-initial badge in bunyip-web.
     pub logo_uri: Option<String>,
     pub redirect_uris: Vec<String>,
@@ -1662,7 +1662,7 @@ pub struct OAuthClient {
     pub lifecycle_event_uri: Option<String>,
     pub allowed_scopes: Vec<String>,
     // SPEC-5.34.2
-    /// BUNYIP-983: host-secret keys this registration may read at
+    /// Host-secret keys this registration may read at
     /// `GET /v1/host/secrets/{KEY}`. Empty for every registration that does
     /// not name one, which is the default-deny the route depends on.
     ///
@@ -1671,11 +1671,10 @@ pub struct OAuthClient {
     /// credential, and sharing one column would let a consent screen widen a
     /// secret entitlement.
     pub allowed_secret_keys: Vec<String>,
-    /// BUNYIP-1011: host-CONFIG keys this registration may read at
+    /// Host-CONFIG keys this registration may read at
     /// `GET /v1/host/config/{KEY}`. Separate from
-    /// [`Self::allowed_secret_keys`] because BUNYIP-855 D9 settled that the
-    /// two credentials stay apart: reading a non-secret suite fact does not
-    /// entitle a caller to a secret.
+    /// [`Self::allowed_secret_keys`] because the two credentials stay apart:
+    /// reading a non-secret suite fact does not entitle a caller to a secret.
     pub allowed_config_keys: Vec<String>,
     pub access_token_ttl_seconds: i32,
     pub refresh_token_ttl_seconds: i32,
@@ -1683,24 +1682,24 @@ pub struct OAuthClient {
     pub audience: String,
     pub created_at: DateTime<Utc>,
     pub disabled_at: Option<DateTime<Utc>>,
-    /// BUNYIP-342: first-party apps under the Bunyip platform (e.g. Mokosh).
+    /// First-party apps under the Bunyip platform (e.g. Mokosh).
     /// `/oauth2/authorize` skips the consent screen for these and silently
     /// grants the requested scopes; third-party clients (`false`) still get a
     /// named consent screen. Mirrors Google not re-prompting for its core apps.
     pub first_party: bool,
-    /// BUNYIP-61: when non-null, /authorize gates on
+    /// When non-null, /authorize gates on
     /// `oauth_client_user_tenants` for this client and /token emits
     /// the selected tenant_id on the at+jwt and id_token under this
     /// claim name. NULL = legacy single-tenant behaviour: no claim, no
     /// gate, no picker. Per-client so multi-RP OPs can keep claim
     /// namespaces from colliding (mokosh_tenant_id vs. letschat_tenant_id).
     pub tenant_claim_name: Option<String>,
-    /// BUNYIP-254: which grant types this client is registered for.
+    /// Which grant types this client is registered for.
     /// `/oauth2/token` rejects a grant_type not in this list with
     /// `unauthorized_client` per RFC 6749 §5.2. Values: any of
     /// `authorization_code`, `refresh_token`, `client_credentials`.
     pub allowed_grant_types: Vec<String>,
-    /// BUNYIP-254: how the client authenticates at `/oauth2/token`.
+    /// How the client authenticates at `/oauth2/token`.
     /// Schema-constrained to `none` / `client_secret_basic` /
     /// `private_key_jwt`. The runtime gates `authenticate_client` on
     /// this value so a confidential client mis-registered as `public`
@@ -1711,11 +1710,11 @@ pub struct OAuthClient {
 /// Authorization code row (consumed view). `sqlx::FromRow` so
 /// `consume_authorization_code` can pull every column with a runtime
 /// query without re-registering the struct in the workspace `.sqlx/`
-/// cache every time the table grows (BUNYIP-62 added
-/// `selected_tenant_id`; future per-RP fields land the same way).
+/// cache every time the table grows (`selected_tenant_id` was the first
+/// such addition; future per-RP fields land the same way).
 ///
-/// BUNYIP-1043: an earlier comment block here described an `OpSession`
-/// struct that was never defined in this file (the type and its
+/// An earlier comment block here described an `OpSession` struct that
+/// was never defined in this file (the type and its
 /// `op_session_is_alive` predicate moved into dunite-oidc-op); removed so
 /// the doc describes the item it precedes rather than a sibling that
 /// isn't here.
@@ -1725,7 +1724,7 @@ pub struct AuthCodeRow {
     pub client_id: Uuid,
     pub user_id: Uuid,
     pub op_session_id: Uuid,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` value the auth code's
+    /// The opaque `op_sessions.sid` value the auth code's
     /// row belongs to, JOINed on redemption so `handle_authorization_code_grant`
     /// can emit it as the `sid` claim on the minted at+jwt and id_token
     /// without a second query.
@@ -1741,10 +1740,10 @@ pub struct AuthCodeRow {
     pub expires_at: DateTime<Utc>,
     pub consumed_at: Option<DateTime<Utc>>,
     pub revoked_at: Option<DateTime<Utc>>,
-    /// BUNYIP-62: the tenant the user picked at /authorize (or
+    /// The tenant the user picked at /authorize (or
     /// auto-selected for single-assignment users). NULL for clients
     /// whose `oauth_clients.tenant_claim_name` is NULL. /token reads
-    /// this in BUNYIP-63 to emit the tenant claim on at+jwt + id_token.
+    /// this to emit the tenant claim on at+jwt + id_token.
     pub selected_tenant_id: Option<Uuid>,
 }
 
@@ -1755,23 +1754,23 @@ pub struct RotatedTokens {
     pub user_id: Uuid,
     pub scope: Vec<String>,
     pub client: OAuthClient,
-    /// BUNYIP-63: the tenant the user picked at the original
+    /// The tenant the user picked at the original
     /// `/authorize`, carried forward on every refresh-token rotation.
     /// `handle_refresh_grant` feeds this into the next at+jwt mint so
     /// the rotated token emits the same tenant claim.
     pub selected_tenant_id: Option<Uuid>,
-    /// BUNYIP-262: original-login auth_time, persisted on the family
+    /// Original-login auth_time, persisted on the family
     /// row and carried forward on every rotation so the rotated at+jwt
     /// reports the truthful "when did the user authenticate?" value
     /// per OIDC Core §2.
     pub auth_time: DateTime<Utc>,
-    /// BUNYIP-257: original-login acr + amr, persisted on the family
+    /// Original-login acr + amr, persisted on the family
     /// row and carried forward on every rotation so the rotated at+jwt
     /// reports the truthful auth-method-reference set per OIDC Core
     /// §3.1.3.7 instead of the hardcoded `pwd` default.
     pub acr: String,
     pub amr: Vec<String>,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` the family was
+    /// The opaque `op_sessions.sid` the family was
     /// authorised by, carried out so `handle_refresh_grant` emits it as
     /// the `sid` claim on the rotated at+jwt / id_token.
     pub op_session_sid: String,
@@ -1794,16 +1793,16 @@ struct RefreshTokenRotationRow {
     idle_expires_at: DateTime<Utc>,
     absolute_expires_at: DateTime<Utc>,
     selected_tenant_id: Option<Uuid>,
-    /// BUNYIP-262: persisted on `refresh_token_families` at the initial
+    /// Persisted on `refresh_token_families` at the initial
     /// token issue. Joined into this row so the rotation carries the
     /// original login's auth_time forward to the next at+jwt mint.
     auth_time: DateTime<Utc>,
-    /// BUNYIP-257: persisted on `refresh_token_families` at the initial
+    /// Persisted on `refresh_token_families` at the initial
     /// token issue. Joined into this row so the rotation carries the
     /// original login's acr/amr forward to the next at+jwt mint.
     acr: String,
     amr: Vec<String>,
-    /// BUNYIP-636 PR 2: the op-session this family belongs to, plus its
+    /// The op-session this family belongs to, plus its
     /// live deadlines. The `op_session_alive` predicate below refuses the
     /// rotation when the session is dead by any of its three arms, and
     /// the successful path slides `last_active_at` + `idle_expires_at`
@@ -1813,7 +1812,7 @@ struct RefreshTokenRotationRow {
     op_session_idle_expires_at: DateTime<Utc>,
     op_session_revoked_at: Option<DateTime<Utc>>,
     op_session_idle_ttl_seconds: i32,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` string, JOINed in
+    /// The opaque `op_sessions.sid` string, JOINed in
     /// beside the deadlines above so the rotation's minted at+jwt and
     /// id_token carry it as the `sid` claim without a second query.
     op_session_sid: String,
@@ -1822,8 +1821,8 @@ struct RefreshTokenRotationRow {
 // ── Crypto helpers ────────────────────────────────────────────────────────────
 //
 // `generate_opaque_token` and `at_hash_eddsa` moved upstream to
-// `dunite_oidc_op` (DUNITE-27). This crate re-exports them at the module
-// top so the ~10 call sites below (sid generation, auth-code raw, refresh
+// `dunite_oidc_op`. This crate re-exports them at the module top so
+// the ~10 call sites below (sid generation, auth-code raw, refresh
 // raw, machine-client secret, id_token `at_hash`) resolve unchanged.
 // `sha256_bytes` stays here because it is `&[u8] -> Vec<u8>`; the
 // dunite leaf's counterpart (`sha256_token_hash`) is `&str`-shaped for
@@ -1836,7 +1835,7 @@ pub(crate) fn sha256_bytes(input: &[u8]) -> Vec<u8> {
     h.finalize().to_vec()
 }
 
-// ── at+jwt verification (BUNYIP-55) ──────────────────────────────────────────
+// ── at+jwt verification ──────────────────────────────────────────────────────
 
 impl OidcProvider {
     // SPEC-5.27.2
