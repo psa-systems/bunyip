@@ -23,7 +23,7 @@ use crate::web::{redirect_cookies, status_cookies, AppState};
 use super::application_groups::group_assignment_form;
 
 // SPEC-12.3.1, SPEC-12.3.2, SPEC-12.3.6
-/// One row of the admin Applications list (BUNYIP-473).
+/// One row of the admin Applications list.
 ///
 /// `data-reorder-item` + `data-app-id` mark the row for the reorder script, and
 /// `draggable` makes it a native drag source; the script only starts a drag from
@@ -45,20 +45,20 @@ pub(super) fn app_admin_row(app: &AdminApplication) -> Markup {
                     // ellipsis/nowrap do not apply to a block container, so a long
                     // display_name or slug stretched the row and pushed the
                     // Active/Maintenance toggles and Edit button off-row, the same
-                    // failure `user_grid_row` was hardened against (BUNYIP-421).
+                    // failure `user_grid_row` was hardened against.
                     p class="font-medium truncate" { (app.display_name) }
                     p class="text-xs text-muted-foreground truncate" { (app.slug) }
                     (surface_tags(&SurfaceVisibility::of(app)))
                 }
             }
             div class="flex items-center gap-6" {
-                // BUNYIP-420: toggle switches (color + knob position convey state,
+                // Toggle switches (color + knob position convey state,
                 // single click applies). Each switch is its form's submit control,
                 // posting the flipped value through the /field path.
                 form method="post" action=(format!("/admin/applications/{}/field", app.id)) class="flex items-center gap-2" {
                     input type="hidden" name="field" value="is_active";
                     input type="hidden" name="value" value=(if app.is_active { "false" } else { "true" });
-                    // BUNYIP-552: the switch is a button carrying its own aria-label,
+                    // The switch is a button carrying its own aria-label,
                     // so this visible text is a span, not an unassociated label.
                     span class="text-sm text-muted-foreground" { "Active" }
                     (toggle_switch(app.is_active, "Toggle active"))
@@ -75,7 +75,7 @@ pub(super) fn app_admin_row(app: &AdminApplication) -> Markup {
                     span class="text-sm text-muted-foreground" { "Coming soon" }
                     (toggle_switch(app.coming_soon, "Toggle coming soon"))
                 }
-                // BUNYIP-1089: last URL health check result. Empty when the
+                // Last URL health check result. Empty when the
                 // worker has not written a row yet (flag off, or nothing has
                 // ticked since bootstrap).
                 (last_check_pill(app))
@@ -85,7 +85,7 @@ pub(super) fn app_admin_row(app: &AdminApplication) -> Markup {
     }
 }
 
-/// BUNYIP-1089: one admin-row pill summarising the most recent URL probe.
+/// One admin-row pill summarising the most recent URL probe.
 /// Empty when the worker has not run yet.
 fn last_check_pill(app: &AdminApplication) -> Markup {
     let Some(status) = app.last_check_status.as_deref() else {
@@ -119,9 +119,9 @@ fn last_check_pill(app: &AdminApplication) -> Markup {
 fn pill_class(variant: &str) -> &'static str {
     match variant {
         "success" => "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-        // BUNYIP-548 amber-text AA floor: amber-700 under the 10% wash is
+        // Amber-text AA floor: amber-700 under the 10% wash is
         // 4.34:1 on `--background`, below 4.5:1 AA; amber-800 clears every
-        // surface (BUNYIP-1091 CI failure).
+        // surface (prior CI failure).
         "warning" => "bg-amber-500/10 text-amber-800 dark:text-amber-300",
         "destructive" => "bg-rose-500/10 text-rose-700 dark:text-rose-300",
         _ => "bg-muted text-muted-foreground",
@@ -129,7 +129,7 @@ fn pill_class(variant: &str) -> &'static str {
 }
 
 // SPEC-12.3.6
-/// BUNYIP-742: app-reorder.js's only consumer is this page's
+/// app-reorder.js's only consumer is this page's
 /// `[data-reorder-list]`, so it ships here instead of the shared head.
 fn reorder_script() -> Markup {
     html! { script src=(crate::views::layout::asset("/assets/js/app-reorder.js")) defer {} }
@@ -137,7 +137,7 @@ fn reorder_script() -> Markup {
 
 // SPEC-12.3.8: failures use the server-rendered error channel so they show without JavaScript
 /// Query params on the applications list. `error` is set when a field toggle
-/// (archive/unarchive, maintenance mode) bounces back (BUNYIP-812: matches the
+/// (archive/unarchive, maintenance mode) bounces back (matches the
 /// server-rendered `?error=` shape used everywhere else in this file, so a
 /// failure reports the same way with or without JavaScript).
 #[derive(Deserialize)]
@@ -174,7 +174,7 @@ pub async fn applications(
                     } @else if apps.is_empty() {
                         (empty_state("app-window", "No applications.", None))
                     } @else {
-                        // BUNYIP-473: drag-and-drop reorder. `data-reorder-list`
+                        // Drag-and-drop reorder. `data-reorder-list`
                         // + `data-reorder-action` are read by assets/js/app-reorder.js,
                         // which moves rows on drag (or ArrowUp/ArrowDown on a focused
                         // handle) and POSTs the new id order to the action.
@@ -284,7 +284,7 @@ fn details_fields(v: &DetailsView) -> Markup {
 
 fn distribution_fields(v: &DistView) -> Markup {
     html! {
-        // BUNYIP-460: subsection subheads (smaller, muted, uppercase) so
+        // Subsection subheads (smaller, muted, uppercase) so
         // "Binary (Forgejo)" / "Container (OCI)" read as nested groups under the
         // "Distribution" card title instead of competing with it.
         h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground" { "Binary (Forgejo)" }
@@ -401,7 +401,7 @@ pub(super) fn application_form(
                 p class="mt-2 text-muted-foreground" { (blurb) }
                 @if let Some(s) = surfaces { div class="mt-3" { (surface_tags(s)) } }
             }
-            // BUNYIP-435: the same two-column block layout as Email/Tier
+            // The same two-column block layout as Email/Tier
             // Settings. Details and Distribution sit side by side (one column
             // below lg) inside one form, so a single Save persists everything.
             // On create the Identity fields lead as a full-width block (they
@@ -425,7 +425,7 @@ pub(super) fn application_form(
                                 (toggle_switch_field("is_hosted", "is_hosted", is_hosted, "Hosted app"))
                                 div { label for="is_hosted" class="text-sm font-medium" { "Hosted app" } p class="text-xs font-normal text-muted-foreground" { "On: shows as a launchable hub tile. Off: catalog-only distribution product (downloads / OCI pulls only)." } }
                             }
-                            // BUNYIP-797: coming-soon toggle; keeps the tile visible with a pill and a disabled launch button.
+                            // Coming-soon toggle; keeps the tile visible with a pill and a disabled launch button.
                             div class="flex items-start gap-3" {
                                 (toggle_switch_field("coming_soon", "coming_soon", coming_soon, "Coming soon"))
                                 div { label for="coming_soon" class="text-sm font-medium" { "Coming soon" } p class="text-xs font-normal text-muted-foreground" { "On: the tile shows a Coming Soon pill and the launch button is disabled, regardless of reachability." } }
@@ -437,7 +437,7 @@ pub(super) fn application_form(
                         div class="space-y-4" { (distribution_fields(v)) }
                     }),
                 ]))
-                // BUNYIP-460: a full-width bordered footer under the grid so the
+                // Full-width bordered footer under the grid so the
                 // primary actions clearly terminate (and belong to) the whole
                 // Details + Distribution form, not the separate Group card below.
                 div class="flex items-center gap-2 border-t pt-6" {
@@ -537,7 +537,7 @@ pub(super) fn distribution_update_body(f: &DistributionForm) -> serde_json::Valu
     };
     m.insert("forgejo_package".into(), json!(package));
     m.insert("is_hosted".into(), json!(checkbox_on(&f.is_hosted)));
-    // BUNYIP-797: coming-soon toggle. Always included so unchecking it clears
+    // Coming-soon toggle. Always included so unchecking it clears
     // the flag (the unchecked checkbox value is "", which `checkbox_on` reads
     // as false).
     m.insert("coming_soon".into(), json!(checkbox_on(&f.coming_soon)));
@@ -588,7 +588,7 @@ pub struct DistributionForm {
     pub pinned_image_tag: String,
     #[serde(default)]
     pub is_hosted: String,
-    /// BUNYIP-797: coming-soon toggle. An unchecked checkbox serialises as "",
+    /// Coming-soon toggle. An unchecked checkbox serialises as "",
     /// which `checkbox_on` reads as false.
     #[serde(default)]
     pub coming_soon: String,
@@ -634,7 +634,7 @@ pub async fn application_edit(
         }
     };
     // Groups for the assignment selector. A failed fetch degrades to no groups
-    // and a disabled selector (BUNYIP-948: a degraded fetch must never let a
+    // and a disabled selector (a degraded fetch must never let a
     // "Save group" submission silently clear a real group assignment) rather
     // than blocking the edit.
     let groups_result = admin_api::application_groups(&st.api, c.forward.as_deref()).await;
@@ -681,7 +681,7 @@ pub async fn application_edit(
                     Some(&surfaces),
                     None,
                 ))
-                // BUNYIP-460: match the Danger Zone's `mt-8` so the trailing
+                // Match the Danger Zone's `mt-8` so the trailing
                 // full-width sections keep one consistent vertical rhythm below
                 // the form.
                 div class="mt-8" { (group_assignment_form(&id, app.group_id.as_deref(), &groups, groups_fetch_failed)) }
@@ -773,7 +773,7 @@ pub struct ReorderForm {
 // SPEC-12.3.5: bare status because the client script calls it with fetch
 /// POST /admin/applications/reorder
 /// Persist a new application display order from the drag-and-drop / keyboard
-/// reorder control (BUNYIP-473). Called by `fetch`, so it returns a bare status
+/// reorder control. Called by `fetch`, so it returns a bare status
 /// rather than a redirect: the page has already moved the rows, and a redirect
 /// would reload the list at the top - the "jump" this ticket removes. A failed
 /// upstream call surfaces as a non-2xx the client turns into a toast + reload.
@@ -789,7 +789,7 @@ pub async fn application_reorder(
     match admin_api::reorder_applications(&st.api, c.forward.as_deref(), &f.ordered_ids).await {
         Ok(()) => status_cookies(StatusCode::NO_CONTENT, &c.set_cookies),
         Err(e) => {
-            // BUNYIP-1055: previously `Err(_)` returned 502 with no trace.
+            // Previously `Err(_)` returned 502 with no trace.
             // Log the status, cause and request_id so a failed reorder is
             // attributable in the operator log.
             tracing::warn!(
@@ -891,7 +891,7 @@ pub struct CreateAppForm {
     pub pinned_image_tag: String,
     #[serde(default)]
     pub is_hosted: String,
-    /// BUNYIP-797: coming-soon toggle on new entries. An unchecked checkbox
+    /// Coming-soon toggle on new entries. An unchecked checkbox
     /// serialises as "", read as false.
     #[serde(default)]
     pub coming_soon: String,
@@ -906,7 +906,7 @@ pub struct CreateAppForm {
 /// catalog-only product (unchecked) is not forced to the DB default of hosted.
 pub(super) fn create_app_body(f: &CreateAppForm) -> Result<serde_json::Value, String> {
     use crate::handlers::validate;
-    // BUNYIP-112: identity fields are bounded + slug-checked at the edge.
+    // Identity fields are bounded + slug-checked at the edge.
     // `slug` is load-bearing for OCI repo paths in
     // `Application::oci_pull_image`, so an unconstrained value would
     // silently end up in pull URLs.
@@ -920,7 +920,7 @@ pub(super) fn create_app_body(f: &CreateAppForm) -> Result<serde_json::Value, St
     m.insert("display_name".into(), json!(display_name));
     m.insert("container_name".into(), json!(container_name));
     m.insert("is_hosted".into(), json!(checkbox_on(&f.is_hosted)));
-    // BUNYIP-797: coming-soon on create. Empty = false (the DB default anyway);
+    // Coming-soon on create. Empty = false (the DB default anyway);
     // sending it explicitly lets a brand-new entry be queued as coming-soon.
     m.insert("coming_soon".into(), json!(checkbox_on(&f.coming_soon)));
     insert_detail_fields(
@@ -1014,7 +1014,7 @@ pub async fn application_create(
         Err(r) => return r,
     };
     // Render helper so the validation-error and API-error paths share the
-    // identical reconstruction of the form view (BUNYIP-112).
+    // identical reconstruction of the form view.
     let render_form_error = |err: &str| -> Response {
         let id = IdentityView {
             name: &f.name,
@@ -1065,7 +1065,7 @@ pub async fn application_create(
     }
 }
 
-// --- application documentation (BUNYIP-388) ---------------------------------
+// --- application documentation ---------------------------------------------
 
 /// Add/edit form fields for one documentation page.
 #[derive(Debug, Deserialize)]
@@ -1083,7 +1083,7 @@ pub struct DocForm {
 /// The four docs-editor fields, shared by the per-page edit form and the add
 /// form (`None` renders the empty add form).
 ///
-/// BUNYIP-552: the app-wide field shape, `div class="space-y-2"` wrapping a
+/// The app-wide field shape, `div class="space-y-2"` wrapping a
 /// `label for` + `input id`, instead of the implicit label these eight fields
 /// used to wrap their input in. `prefix` keeps the ids unique, since every
 /// page's edit form and the add form render together.
@@ -1115,7 +1115,7 @@ fn doc_fields(prefix: &str, d: Option<&AppDoc>) -> Markup {
 }
 
 /// Query params on the docs manager. `error` is set when a page create /
-/// update / delete bounces back (BUNYIP-812: the server-rendered `?error=`
+/// update / delete bounces back (the server-rendered `?error=`
 /// shape used everywhere else in this file, so a failure reports the same way
 /// with or without JavaScript).
 #[derive(Deserialize)]
@@ -1157,7 +1157,7 @@ pub async fn application_docs(
             );
         }
     };
-    // BUNYIP-546: an unreadable page list is not an app with no pages. Saying
+    // An unreadable page list is not an app with no pages. Saying
     // "No pages yet" over a failed fetch invites the admin to re-add pages that
     // already exist.
     let docs_data = admin_api::app_docs(&st.api, c.forward.as_deref(), &id).await;
@@ -1343,7 +1343,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-742: `/admin/applications` is the one page rendering
+    /// `/admin/applications` is the one page rendering
     /// `[data-reorder-list]`, so it - and only it - must carry
     /// app-reorder.js; the negative half of this invariant lives in
     /// `views::layout::tests::document_head_loads_only_first_party_scripts`.
@@ -1354,7 +1354,7 @@ mod tests {
         assert!(html.contains("defer"));
     }
 
-    /// BUNYIP-597: the admin confirms a hard delete by typing their password,
+    /// The admin confirms a hard delete by typing their password,
     /// so that input gets the reveal toggle, and this page is its own document
     /// so it ships the controller itself.
     #[test]
@@ -1370,7 +1370,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-812: every action in this file reports failure through the
+    /// Every action in this file reports failure through the
     /// server-rendered `?error=` channel, the one that still renders with
     /// JavaScript disabled (`error_box` in `applications`/`application_docs`),
     /// never the client-drained toast overlay - so an archive/create/edit
@@ -1390,7 +1390,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-948 (F18): `parse_i32`'s `Err` for a non-numeric/out-of-range
+    /// `parse_i32`'s `Err` for a non-numeric/out-of-range
     /// sort order must propagate as a validation error, not collapse to a
     /// silently-substituted `0` (`.unwrap_or(0)`) that then reports success.
     /// Scans the source rather than calling the handler directly, since
@@ -1439,7 +1439,7 @@ mod tests {
             .collect()
     }
 
-    /// BUNYIP-552: every docs-editor label is explicitly associated with its
+    /// Every docs-editor label is explicitly associated with its
     /// control, and the ids stay unique when both edit forms and the add form
     /// render on one page.
     #[test]
@@ -1473,7 +1473,7 @@ mod tests {
         assert!(page.contains(r#"value="3""#) && page.contains(r#"value="0""#));
     }
 
-    /// BUNYIP-552: no label in this file goes back to implicit association.
+    /// No label in this file goes back to implicit association.
     /// Every `<label>` opens with its `for`, so a label written without one
     /// fails here rather than shipping a second field idiom.
     #[test]
