@@ -3,7 +3,7 @@
 //! This module provides JWT-based authentication middleware and extractors
 //! for securing API endpoints.
 //!
-//! Two access-token shapes are accepted (BUNYIP-55):
+//! Two access-token shapes are accepted:
 //!
 //! 1. Legacy HS256 access tokens issued by `bunyip-api`'s password-login
 //!    path and stored in the `access_token` cookie. Verified by
@@ -20,12 +20,12 @@
 //! HS256 verifier (sync path). Both paths produce the same
 //! [`AccessTokenClaims`] so downstream handlers cannot tell which one
 //! authenticated the caller. The HS256 path is unchanged from before
-//! BUNYIP-55 landed.
+//! the dual-path extractor landed.
 //!
 //! Endpoints that do not (or cannot) register an `AtJwtVerifier` keep
 //! the legacy HS256-only behaviour: an `at+jwt` token presented at such
 //! an endpoint is rejected with `AppError::Unauthorized`, identical to
-//! the pre-BUNYIP-55 behaviour.
+//! the pre-dual-path behaviour.
 
 use crate::errors::{AppError, ErrorDetails, ErrorMeta, ErrorResponse};
 use crate::models::User;
@@ -46,7 +46,7 @@ use uuid::Uuid;
 
 /// Verifier for OIDC EdDSA `at+jwt` access tokens.
 ///
-/// Re-exported from `dunite_core::middleware::at_jwt` (DUNITE-25), where
+/// Re-exported from `dunite_core::middleware::at_jwt`, where
 /// the trait is generic over the consumer's claim shape `C` and resolved
 /// user row shape `U`. Bunyip pins both parameters to its own
 /// `(AccessTokenClaims, User)` pair at impl and registration sites.
@@ -76,7 +76,7 @@ impl AccessTokenClaims {
     /// at+jwt's standard claims plus a `User` row fetched from the DB.
     /// Used by [`AtJwtVerifier`] implementations to bridge between
     /// RFC 9068 minimal at+jwt and bunyip's richer per-handler claim
-    /// view. BUNYIP-55.
+    /// view.
     pub fn from_atjwt_and_user(
         token_iss: &str,
         token_iat: i64,
@@ -123,7 +123,7 @@ type ExtractorFuture<T> = Pin<Box<dyn Future<Output = Result<T, AppError>>>>;
 
 // SPEC-7.4.7
 /// A successfully verified access token, plus the caller's `users` row when
-/// the verifying path had to read it (BUNYIP-557).
+/// the verifying path had to read it.
 ///
 /// `user` is `Some` only on the at+jwt path, whose verification reads the row
 /// to fill in the RFC 9068 claims it does not carry. The HS256 cookie path
@@ -136,11 +136,11 @@ pub struct VerifiedIdentity {
 }
 
 // SPEC-7.4.3, SPEC-7.4.6: failures are not cached so no error needs replaying
-/// Verify `token` at most once per request (BUNYIP-557).
+/// Verify `token` at most once per request.
 ///
 /// Thin wrapper around `dunite_core::middleware::at_jwt::verify_once`
-/// (DUNITE-25) that supplies bunyip's two-path dispatcher
-/// ([`verify_either`]) as the closure the kernel helper memoizes.
+/// that supplies bunyip's two-path dispatcher ([`verify_either`]) as the
+/// closure the kernel helper memoizes.
 /// Scope and semantics are unchanged: the rate-limit floor resolves the
 /// caller's identity underneath every non-exempt route and the handler's
 /// extractor resolves it again; this helper caches the first success in
@@ -159,11 +159,11 @@ pub async fn verify_once(req: &HttpRequest, token: &str) -> Result<VerifiedIdent
 
 // SPEC-7.4.7
 /// The caller's `users` row when a verification earlier in THIS request
-/// already read it, else `None` (BUNYIP-557).
+/// already read it, else `None`.
 ///
-/// Thin wrapper around `dunite_core::middleware::at_jwt::request_memo`
-/// (DUNITE-25). Does not weaken the BUNYIP-229 freshness guarantee: the
-/// row is still read from the database on every request; the reader is
+/// Thin wrapper around `dunite_core::middleware::at_jwt::request_memo`.
+/// Does not weaken the per-request freshness guarantee: the row is still
+/// read from the database on every request; the reader is
 /// just served the copy this request read microseconds earlier instead
 /// of issuing an identical `SELECT`. Nothing is carried across requests:
 /// actix clears the extensions when the request ends.
@@ -250,8 +250,8 @@ impl FromRequest for AdminUser {
 }
 
 // SPEC-7.4.14
-/// BUNYIP-732: the message a refused verification-gated API call answers with.
-/// Wording is pinned identical to bunyip-web's `VERIFICATION_REQUIRED_MESSAGE`
+/// The message a refused verification-gated API call answers with. Wording
+/// is pinned identical to bunyip-web's `VERIFICATION_REQUIRED_MESSAGE`
 /// (`bunyip-web/src/handlers/mod.rs`) by a source-scan test in
 /// `bunyip-api/src/handlers/admin.rs`, since the two binaries share no crate a
 /// Rust constant could live in.
@@ -259,8 +259,8 @@ pub const VERIFICATION_REQUIRED_MESSAGE: &str =
     "Verify your email before performing this action. Use the resend link on your settings page.";
 
 // SPEC-7.4.13
-/// BUNYIP-732: a principal is verification-complete once their name is present
-/// AND their email is verified. Mirrors bunyip-web's `is_verified`
+/// A principal is verification-complete once their name is present AND
+/// their email is verified. Mirrors bunyip-web's `is_verified`
 /// (`bunyip-web/src/handlers/mod.rs`), which is the property a privileged
 /// admin action requires on the browser path; this is the same property
 /// enforced at the API layer so the requirement holds for every caller.
@@ -316,11 +316,11 @@ impl actix_web::ResponseError for VerifiedAdminError {
 
 // SPEC-7.4.14
 /// Extractor for a verified admin - the [`AdminUser`] check PLUS
-/// [`is_verified`] (BUNYIP-732). Refuses a non-admin exactly as `AdminUser`
-/// does, then refuses an admin whose `users` row is not verification-complete
-/// with a 403 naming verification as the reason, so the actions BUNYIP-619
-/// gated in bunyip-web are also refused at the endpoint that performs them -
-/// for every caller, not only the browser going through bunyip-web.
+/// [`is_verified`]. Refuses a non-admin exactly as `AdminUser` does, then
+/// refuses an admin whose `users` row is not verification-complete with a
+/// 403 naming verification as the reason, so the admin actions the browser
+/// path gates in bunyip-web are also refused at the endpoint that performs
+/// them - for every caller, not only the browser going through bunyip-web.
 #[derive(Debug, Clone)]
 pub struct VerifiedAdminUser(pub AccessTokenClaims);
 
@@ -341,9 +341,9 @@ impl FromRequest for VerifiedAdminUser {
             if claims.role != "admin" {
                 return Err(AppError::Forbidden.into());
             }
-            // BUNYIP-557: on the at+jwt path the verification read this row
-            // microseconds ago in THIS request; the HS256 cookie path reads no
-            // row while verifying, so it still queries here.
+            // On the at+jwt path the verification read this row microseconds
+            // ago in THIS request; the HS256 cookie path reads no row while
+            // verifying, so it still queries here.
             let user = match identity.user {
                 Some(user) => user,
                 None => {
@@ -363,16 +363,16 @@ impl FromRequest for VerifiedAdminUser {
 }
 
 // SPEC-7.4.15
-/// Whether a request may use a super-admin-only surface (BUNYIP-413): the
-/// caller must hold the admin role AND the persisted `is_super_admin` flag.
+/// Whether a request may use a super-admin-only surface: the caller must
+/// hold the admin role AND the persisted `is_super_admin` flag.
 /// Pure so the gate is unit-testable without a request or a database.
 pub fn super_admin_allowed(role: &str, is_super_admin: bool) -> bool {
     role == "admin" && is_super_admin
 }
 
 // SPEC-7.4.15: flag read per request so revocation is immediate
-/// Extractor for the super admin (the first setup account) - returns 403 for
-/// every other caller, including ordinary admins (BUNYIP-413).
+/// Extractor for the super admin (the first setup account) - returns 403
+/// for every other caller, including ordinary admins.
 ///
 /// The flag lives on `users.is_super_admin` rather than in the JWT, so it is
 /// read per request: revoking it takes effect immediately instead of at the
@@ -396,22 +396,21 @@ impl FromRequest for SuperAdminUser {
             let token = extract_token(&req).ok_or(AppError::Unauthorized)?;
             let identity = verify_once(&req, &token).await?;
             let claims = identity.claims;
-            // BUNYIP-557: on the at+jwt path the verification read this row
-            // microseconds ago in THIS request, so the flag is exactly as fresh
-            // as a second `SELECT` would make it. The HS256 cookie path reads
-            // no row while verifying, so it still queries here.
+            // On the at+jwt path the verification read this row microseconds
+            // ago in THIS request, so the flag is exactly as fresh as a
+            // second `SELECT` would make it. The HS256 cookie path reads no
+            // row while verifying, so it still queries here.
             let is_super_admin = match identity.user {
                 Some(user) => user.is_super_admin,
                 None => {
                     let pool =
                         pool.ok_or_else(|| AppError::internal("Database pool not available"))?;
-                    // BUNYIP-1043: a missing user row used to map to
-                    // `is_super_admin = false` and then `Forbidden`, which
-                    // hid the "the user was deleted but their cookie is
-                    // still presented" case under a permission denial.
-                    // Other extractors answer `Unauthorized` for a
-                    // deleted-user cookie; align here so the client gets
-                    // the same remediation.
+                    // A missing user row must not map to `is_super_admin =
+                    // false` and then `Forbidden`: that hid the "user was
+                    // deleted but their cookie is still presented" case
+                    // under a permission denial. Other extractors answer
+                    // `Unauthorized` for a deleted-user cookie; align here
+                    // so the client gets the same remediation.
                     match UserRepository::find_by_id(&pool, claims.sub).await? {
                         Some(u) => u.is_super_admin,
                         None => return Err(AppError::Unauthorized),
@@ -465,7 +464,7 @@ impl FromRequest for MemberUser {
 ///
 /// When `at_jwt_verifier` is `None` (the OIDC vertical is disabled or
 /// the binary did not register one), an `at+jwt` token is rejected
-/// with `AppError::Unauthorized`, identical to the pre-BUNYIP-55
+/// with `AppError::Unauthorized`, identical to the pre-dual-path
 /// behaviour where the HS256 verifier would reject it.
 async fn verify_either(
     token: &str,
@@ -506,23 +505,23 @@ async fn verify_either(
 }
 
 // SPEC-7.4.16
-/// BUNYIP-426 F7: the verified subject of `req`, if it carries a usable access
-/// token by either scheme.
+/// The verified subject of `req`, if it carries a usable access token by
+/// either scheme.
 ///
 /// Shares [`extract_token`] and [`verify_once`] with the extractors, so the
 /// rate-limit floor keys on exactly the identity the handler will later see.
 /// `None` means anonymous (no token) or unverifiable, and the caller must fall
 /// back to the tighter per-IP budget rather than trusting the token.
 ///
-/// BUNYIP-557: going through [`verify_once`] means the extractor that runs
-/// next reuses this verification instead of repeating it. An unverifiable
+/// Going through [`verify_once`] means the extractor that runs next
+/// reuses this verification instead of repeating it. An unverifiable
 /// token caches nothing, so it buys neither the larger budget here nor a
 /// skipped check later.
 pub async fn resolve_rate_limit_subject(req: &HttpRequest) -> Option<Uuid> {
     let token = extract_token(req)?;
 
-    // BUNYIP-1043: `.ok()` dropped the verification cause silently, so a
-    // caller moved to the per-IP budget with no trace. Log at debug so an
+    // Do not drop the verification cause silently (`.ok()` would move the
+    // caller to the per-IP budget with no trace). Log at debug so an
     // operator can grep for the reason when token-authed calls unexpectedly
     // hit the tighter cap; the behaviour (fall back to per-IP) is unchanged.
     match verify_once(req, &token).await {
@@ -567,7 +566,7 @@ impl AuthCookies {
             .http_only(true)
             .secure(secure)
             .same_site(SameSite::Lax)
-            // BUNYIP-381: access token lives 30 minutes.
+            // Access token lives 30 minutes.
             .max_age(actix_web::cookie::time::Duration::minutes(30));
 
         if let Some(domain) = cookie_domain {
@@ -585,7 +584,7 @@ impl AuthCookies {
         remember: bool,
         cookie_domain: Option<&str>,
     ) -> Cookie<'static> {
-        // BUNYIP-381: refresh cookie lives 30 days with "remember me", else 1 day.
+        // Refresh cookie lives 30 days with "remember me", else 1 day.
         let max_age = if remember {
             actix_web::cookie::time::Duration::days(30)
         } else {
@@ -607,7 +606,7 @@ impl AuthCookies {
     }
 
     // SPEC-7.4.17
-    /// Name of the trusted-device cookie (BUNYIP-138). Holds the opaque secret
+    /// Name of the trusted-device cookie. Holds the opaque secret
     /// matched (hashed) against `trusted_devices.token_hash` to skip the login
     /// TOTP prompt for a remembered device.
     pub const TRUSTED_DEVICE_COOKIE: &'static str = "bunyip_trusted_device";
@@ -640,10 +639,9 @@ impl AuthCookies {
 
     /// Create the OP session cookie carrying the opaque `sid`.
     ///
-    /// BUNYIP-1043: an earlier doc here claimed Max-Age mirrored a 7-day
-    /// `op_sessions.expires_at`, but `create_op_session` has set that
-    /// deadline to 1 day (non-remember) or 30 days (remember, BUNYIP-381)
-    /// for a long time. The cookie Max-Age is 30 days: that keeps a
+    /// `create_op_session` has set `op_sessions.expires_at` to 1 day
+    /// (non-remember) or 30 days (remember) for a long time. The cookie
+    /// Max-Age is 30 days: that keeps a
     /// "remember me" session's sid reaching the server up to its own
     /// absolute ceiling, and a non-remember session's sid is still a dead
     /// value after one day because the server's `op_sessions.expires_at`
@@ -674,7 +672,7 @@ impl AuthCookies {
     /// configured is host-only (scoped to the exact OP host). Browsers send the
     /// more-specific host-only cookie first, so a stale host-only sid shadows
     /// the freshly-set domain-scoped one and `/oauth2/authorize` keeps reading
-    /// the dead value and bouncing to `/login` (BUNYIP-146). Pairing the
+    /// the dead value and bouncing to `/login`. Pairing the
     /// domain-scoped `Set-Cookie` with a no-domain Max-Age 0 clear forces the
     /// browser to delete the host-only straggler so the domain-scoped cookie
     /// wins. Mirrors the dual-emit shape of [`clear_op_session_only`], but on
@@ -826,7 +824,7 @@ impl AuthCookies {
 /// registered in app data - the real socket address is used. This keeps client
 /// IPs correct behind the real ingress while closing the spoofing vector that
 /// let any client evade the auto-ban or ban a victim by forging their IP.
-// DEV-529: the trusted-proxy resolution moved to `dunite_core::middleware`
+// The trusted-proxy resolution lives in `dunite_core::middleware`
 // (`resolve_client_ip` + the actix `client_ip` reader). bunyip keeps this thin
 // wrapper because it supplies the app-specific trusted-proxy config; every
 // `crate::middleware::extract_client_ip` call site is unchanged.
@@ -851,8 +849,8 @@ pub fn extract_device_info(req: &HttpRequest) -> Option<String> {
         .map(|s| {
             // Truncate to reasonable length.
             //
-            // BUNYIP-1043: previously `s[..256]` was a byte-index slice that
-            // panicked when byte 256 landed inside a multi-byte UTF-8
+            // A naive `s[..256]` was a byte-index slice that panicked when
+            // byte 256 landed inside a multi-byte UTF-8
             // sequence (a non-ASCII User-Agent would crash the request).
             // `floor_char_boundary` falls back to the nearest grapheme-safe
             // byte at or before 256, keeping the output valid UTF-8 and
@@ -874,9 +872,9 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
 
-    /// BUNYIP-413: the super-admin gate needs BOTH the admin role and the
-    /// persisted flag. An ordinary admin, a flagged non-admin (a demoted super
-    /// admin whose flag was not cleared) and a plain subscriber are all refused.
+    /// The super-admin gate needs BOTH the admin role and the persisted
+    /// flag. An ordinary admin, a flagged non-admin (a demoted super admin
+    /// whose flag was not cleared) and a plain subscriber are all refused.
     #[test]
     fn super_admin_gate_requires_admin_role_and_flag() {
         assert!(super_admin_allowed("admin", true));
@@ -979,9 +977,9 @@ mod tests {
         assert!(cookie.http_only().unwrap_or(false));
         assert!(cookie.secure().unwrap_or(false));
         assert_eq!(cookie.domain(), Some(".example.com"));
-        // BUNYIP-1043: cookie Max-Age is 30 days, sized to the longest
-        // remembered session (BUNYIP-381); the server's op_sessions row
-        // stays the authoritative deadline for non-remember sessions.
+        // Cookie Max-Age is 30 days, sized to the longest remembered
+        // session; the server's op_sessions row stays the authoritative
+        // deadline for non-remember sessions.
         assert_eq!(
             cookie.max_age(),
             Some(actix_web::cookie::time::Duration::days(30))
@@ -1001,9 +999,9 @@ mod tests {
 
     #[test]
     fn test_op_session_set_with_domain_clears_stale_host_only() {
-        // Domain deployment: domain-scoped set PLUS a no-domain Max-Age 0 clear
-        // that deletes a stale host-only sibling so it cannot shadow the live
-        // cookie (BUNYIP-146).
+        // Domain deployment: domain-scoped set PLUS a no-domain Max-Age 0
+        // clear that deletes a stale host-only sibling so it cannot shadow
+        // the live cookie.
         let cookies = AuthCookies::op_session_set("sid123", true, Some(".mokosh.systems"));
         assert_eq!(cookies.len(), 2);
         assert!(cookies
@@ -1015,7 +1013,7 @@ mod tests {
             .find(|c| c.domain() == Some(".mokosh.systems"))
             .expect("domain-scoped set cookie present");
         assert_eq!(set.value(), "sid123");
-        // BUNYIP-1043: Max-Age is 30 days (see op_session_cookie_properties).
+        // Max-Age is 30 days (see test_op_session_cookie_properties).
         assert_eq!(
             set.max_age(),
             Some(actix_web::cookie::time::Duration::days(30))
@@ -1092,7 +1090,7 @@ mod tests {
         assert_eq!(cookie.domain(), Some(".a8n.run"));
     }
 
-    // ── BUNYIP-55: dual-path token verification ────────────────────────────
+    // ── Dual-path token verification ───────────────────────────────────────
 
     /// Craft a JWT shell with the given header `typ` value. The body
     /// and signature segments are filler; only the header is decoded
@@ -1164,7 +1162,7 @@ mod tests {
         /// verification AND one `SELECT ... FROM users` in the real
         /// implementation (`OidcProvider::verify_and_resolve` ->
         /// `resolve_user_for_atjwt`), so this counter is the statement count
-        /// BUNYIP-557 is about.
+        /// the one-verification-per-request guarantee is about.
         fn call_count(&self) -> u32 {
             *self.calls.lock().unwrap()
         }
@@ -1258,7 +1256,7 @@ mod tests {
         assert_eq!(identity.claims.role, "admin");
         assert!(
             identity.user.is_some(),
-            "the at+jwt path read a users row and must hand it back (BUNYIP-557)"
+            "the at+jwt path read a users row and must hand it back"
         );
         assert_eq!(
             recording.call_count(),
@@ -1289,7 +1287,7 @@ mod tests {
         let err = verify_either(&token, None, None)
             .await
             .expect_err("legacy token with no JwtService must error");
-        // The pre-BUNYIP-55 message; pinning the exact text keeps the
+        // The pre-dual-path message; pinning the exact text keeps the
         // operator-facing diagnostic stable across this refactor.
         assert!(
             format!("{err:?}").contains("Authentication service not available"),
@@ -1369,7 +1367,7 @@ mod tests {
         assert_eq!(claims.jti, "jti-99");
     }
 
-    // ── BUNYIP-557: one verification, one user row read, per request ───────
+    // ── One verification, one user row read, per request ──────────────────
 
     /// The floor and the extractor both resolve the caller. On the at+jwt path
     /// each resolution is an EdDSA verification plus a `SELECT ... FROM users`,
@@ -1403,8 +1401,8 @@ mod tests {
         );
     }
 
-    /// The freshness guarantee BUNYIP-229 added: the row is cached for the
-    /// request, never beyond it. Two requests verify twice and read twice.
+    /// The freshness guarantee: the row is cached for the request, never
+    /// beyond it. Two requests verify twice and read twice.
     #[actix_rt::test]
     async fn the_verified_identity_is_never_carried_across_requests() {
         let recording = Arc::new(RecordingOkVerifier::new(stub_claims("member")));
@@ -1517,7 +1515,7 @@ mod tests {
             body.matches("verify_either(").count(),
             2,
             "verify_either must have exactly two mentions: its definition and \
-             the single call inside verify_once (BUNYIP-557)"
+             the single call inside verify_once"
         );
     }
 
