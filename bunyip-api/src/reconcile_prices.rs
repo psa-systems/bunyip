@@ -1,12 +1,12 @@
-//! BUNYIP-562: reconcile duplicate active Stripe prices left by a partially
-//! failed BUNYIP-511 replace.
+//! Reconcile duplicate active Stripe prices left by a partially
+//! failed replace.
 //!
 //! A replace runs create-new, repoint references, archive-old, in that order on
 //! purpose: a stranded reference breaks checkout while a duplicate does not, so
 //! the old price is archived last. If that final archive fails, the product is
-//! left with two active prices sharing the BUNYIP-514 key - the new price (which
+//! left with two active prices sharing the duplicate-price key - the new price (which
 //! the tier columns and entitlements now point at) and the old price (still
-//! active, no longer pointed at). BUNYIP-514 refuses creating that state and its
+//! active, no longer pointed at). The duplicate-price guard refuses creating that state and its
 //! `/admin/stripe` warning surfaces it, but nothing cleans it. This does.
 //!
 //! The rule is cause-agnostic and safe. Active prices are grouped by the

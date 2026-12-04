@@ -1,7 +1,7 @@
-//! Admin Mokosh host settings (BUNYIP-983).
+//! Admin Mokosh host settings.
 //!
 //! The Google OAuth client a hosted Mokosh uses for contact sync. Modelled on
-//! the Mirzam pair (BUNYIP-997): the public half is the singleton
+//! the Mirzam pair: the public half is the singleton
 //! `mokosh_config` row and the secret half is the governed secret
 //! `MOKOSH_GOOGLE_CLIENT_SECRET`, read from and written to the ONE provider
 //! `SECRETS_STORAGE` declares and never sent back.
@@ -11,7 +11,7 @@
 //! refresh tokens were issued to the OLD client, so contact sync stops for all
 //! of them until each one reconnects. So a changed id is refused once, with the
 //! consequence spelled out, and accepted on a second request that carries
-//! `confirm_client_id_change` (BUNYIP-855 D10). The secret can be rotated
+//! `confirm_client_id_change`. The secret can be rotated
 //! freely, which is the point of having it separate: a leaked secret is
 //! replaced without touching anybody's grant.
 
@@ -127,7 +127,7 @@ pub async fn update_mokosh_config(
     let row = MokoshConfigRepository::get(&pool).await?;
     let previous_id = row.google_client_id.trim().to_string();
     let id_changed = client_id != previous_id;
-    // BUNYIP-855 D10. Only a change away from an id that was already set
+    // Only a change away from an id that was already set
     // warns: the first time one is set there is no grant to invalidate, and
     // asking twice for the initial setup would be ceremony.
     if id_changed && !previous_id.is_empty() && !body.confirm_client_id_change {
