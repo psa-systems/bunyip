@@ -26,7 +26,7 @@ use crate::services::{
 };
 
 // =============================================================================
-// BUNYIP-512: plan archive guard + cascade
+// Plan archive guard + cascade
 //
 // A "plan" is a Stripe product plus its prices, wired to one or more membership
 // tiers in `tier_config`. Two rules hold on the admin archive path:
@@ -37,7 +37,7 @@ use crate::services::{
 //
 // The guard lives HERE, in the archive handlers, not in `StripeService`: the
 // member model is bunyip domain state and `dunite-stripe` stays domain-free.
-// A future price-replace endpoint (BUNYIP-511) that archives the old price on
+// A future price-replace endpoint that archives the old price on
 // purpose must call `StripeService::archive_price` DIRECTLY and NOT route
 // through `archive_stripe_price`, so it is not subject to this member guard.
 // =============================================================================
@@ -52,9 +52,9 @@ pub(crate) struct PlanScope {
 
 // SPEC-10.19.2: lifetime matches by product id only.
 /// Every `tier_config` mapping as `(tier name, price-id column, product-id
-/// column)`. Reads every price/product column bunyip stores (BUNYIP-512 AC), so
+/// column)`. Reads every price/product column bunyip stores, so
 /// tier resolution is not limited to the columns the admin catalog form exposes.
-/// `free` and `lifetime` share the $0 `free_price_id` (BUNYIP-517), so `lifetime`
+/// `free` and `lifetime` share the $0 `free_price_id`, so `lifetime`
 /// carries no dedicated price column; it is matched by its derived product id.
 fn tier_mappings(t: &TierConfigRow) -> [(&'static str, Option<&str>, Option<&str>); 4] {
     [
@@ -126,14 +126,14 @@ fn refuse_archive(kind: &str, members: i64) -> AppError {
 }
 
 // =============================================================================
-// BUNYIP-514: refuse a second active price with the same currency and interval
+// Refuse a second active price with the same currency and interval
 //
 // An active price is keyed by (product_id, currency, recurring_interval,
 // recurring_interval_count). Two ACTIVE prices sharing that key are the case
 // with no answer to "which one is charged", so creating or restoring one is
 // refused. Currency stays in the key (a multi-currency catalog is legitimate);
 // interval_count separates monthly from an externally created quarterly. The
-// check runs on the create and unarchive paths; the BUNYIP-511 replace path is
+// check runs on the create and unarchive paths; the replace path is
 // exempt because it archives the price it supersedes in the same operation.
 // =============================================================================
 
@@ -217,7 +217,7 @@ fn refuse_duplicate_price(existing: &StripePriceResponse) -> AppError {
     ))
 }
 
-/// BUNYIP-512: a Stripe product plus the members-on-its-plan count the admin
+/// A Stripe product plus the members-on-its-plan count the admin
 /// list renders. `#[serde(flatten)]` keeps the wire shape the shared
 /// `StripeProductResponse` with one field added.
 #[derive(Serialize)]
@@ -227,7 +227,7 @@ struct AdminStripeProduct {
     member_count: i64,
 }
 
-/// BUNYIP-512: a Stripe price plus its members-on-plan count (see
+/// A Stripe price plus its members-on-plan count (see
 /// [`AdminStripeProduct`]).
 #[derive(Serialize)]
 struct AdminStripePrice {
@@ -263,7 +263,7 @@ pub struct CreateStripePriceRequest {
     pub interval: String,
 }
 
-/// BUNYIP-511: the body of a price replace. Only the three fields Stripe will
+/// The body of a price replace. Only the three fields Stripe will
 /// not let you change on an existing price (amount, currency, interval), which is
 /// exactly why a change to any of them is a create-plus-archive.
 #[derive(Debug, Deserialize)]
@@ -286,7 +286,7 @@ pub struct CreateStripeWebhookRequest {
 // SPEC-10.19.1, SPEC-10.19.3: one grouped member-count query for the page.
 /// GET /v1/admin/stripe/products
 ///
-/// BUNYIP-512: each product carries a `member_count` (members on its plan),
+/// Each product carries a `member_count` (members on its plan),
 /// computed with one grouped query for the whole page
 /// (`UserRepository::plan_member_index`), never one query per row.
 pub async fn list_stripe_products(
@@ -300,7 +300,7 @@ pub async fn list_stripe_products(
         .list_products()
         .await
         .map_err(stripe_err_for(StripePermission::Products))?;
-    // BUNYIP-512: one list of all app-tagged prices groups the product -> price
+    // One list of all app-tagged prices groups the product -> price
     // sets without an extra Stripe round trip per product.
     let all_prices = stripe
         .list_prices(None)
@@ -375,7 +375,7 @@ pub async fn update_stripe_product(
 // SPEC-10.19.6, SPEC-10.19.7, SPEC-10.19.8, SPEC-10.19.19: member guard, prices first, audit, cache drop.
 /// DELETE /v1/admin/stripe/products/{id}
 ///
-/// BUNYIP-512: archiving a product is all-or-nothing. Refused with 409 while the
+/// Archiving a product is all-or-nothing. Refused with 409 while the
 /// plan has members (no Stripe call made); otherwise every active price of the
 /// product is archived FIRST, then the product, so no active price is ever left
 /// under an archived product. A partial price failure is returned and logged,
@@ -423,7 +423,7 @@ pub async fn archive_stripe_product(
                 failed_price_id = %pid,
                 archived_price_ids = ?archived,
                 error = %mapped,
-                "BUNYIP-512: partial plan archive - a price failed to archive; product left active"
+                "partial plan archive - a price failed to archive; product left active"
             );
             return Err(AppError::internal(format!(
                 "Archive incomplete: archived price(s) [{}] but failed on {pid}; the product was left active. Retry the archive.",
@@ -457,10 +457,10 @@ pub async fn archive_stripe_product(
 // SPEC-10.19.9, SPEC-10.19.19: restore the product only; prices are restored one by one.
 /// POST /v1/admin/stripe/products/{id}/unarchive
 ///
-/// BUNYIP-513: the reverse of archive - set the Stripe product `active = true`.
+/// The reverse of archive - set the Stripe product `active = true`.
 /// `metadata` is deliberately not sent (passing `None`), so `update_product`
 /// leaves the existing metadata map intact and the app tag survives. There is no
-/// cascade to prices on purpose (BUNYIP-513): the set of prices a given archive
+/// cascade to prices on purpose: the set of prices a given archive
 /// cascade touched is not recorded, and a blanket restore would resurrect prices
 /// archived for unrelated reasons (e.g. a superseded price). Each price is
 /// restored explicitly via [`unarchive_stripe_price`]. Not member-guarded:
@@ -499,7 +499,7 @@ pub async fn unarchive_stripe_product(
 // SPEC-10.19.4: one grouped member-count query for the page.
 /// GET /v1/admin/stripe/prices
 ///
-/// BUNYIP-512: each price carries a `member_count` (members on the tier that
+/// Each price carries a `member_count` (members on the tier that
 /// price maps to, plus anyone who locked that price), computed once for the page.
 pub async fn list_stripe_prices(
     req: HttpRequest,
@@ -540,7 +540,7 @@ pub async fn create_stripe_price(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
 
-    // BUNYIP-514: refuse a second active price with the same currency and
+    // Refuse a second active price with the same currency and
     // interval on this product BEFORE calling Stripe. bunyip's create form only
     // makes recurring month/year prices, so the requested key is always
     // `interval = Some(..)`, `interval_count = Some(1)`.
@@ -567,7 +567,7 @@ pub async fn create_stripe_price(
         )
         .await
         .map_err(stripe_err_for(StripePermission::Prices))?;
-    // BUNYIP-515: the new price can be the one a tier maps to, so the public
+    // The new price can be the one a tier maps to, so the public
     // payload must not stay stale for up to the TTL after an admin fixes it.
     pricing_cache.invalidate();
     Ok(success(price, request_id))
@@ -576,8 +576,8 @@ pub async fn create_stripe_price(
 // SPEC-10.19.13, SPEC-10.19.19: member guard, audit, cache drop.
 /// DELETE /v1/admin/stripe/prices/{id}
 ///
-/// BUNYIP-512: refused with 409 (no Stripe call) while the price's plan has
-/// members. A lone price has nothing to cascade to. The BUNYIP-511 replace flow
+/// Refused with 409 (no Stripe call) while the price's plan has
+/// members. A lone price has nothing to cascade to. The replace flow
 /// must NOT reach this handler - it archives the old price via
 /// `StripeService::archive_price` directly, bypassing this guard on purpose.
 pub async fn archive_stripe_price(
@@ -613,7 +613,7 @@ pub async fn archive_stripe_price(
         }));
     AuditLogRepository::create(&pool, audit).await?;
 
-    // BUNYIP-515: archiving the mapped price unpublishes its tier at once
+    // Archiving the mapped price unpublishes its tier at once
     // rather than advertising a price nobody can buy for another TTL.
     pricing_cache.invalidate();
     Ok(success_no_data(request_id))
@@ -622,7 +622,7 @@ pub async fn archive_stripe_price(
 // SPEC-10.19.14, SPEC-10.19.19: restoring runs the same duplicate check as create.
 /// POST /v1/admin/stripe/prices/{id}/unarchive
 ///
-/// BUNYIP-513: restore a single archived price (`active = true`) via
+/// Restore a single archived price (`active = true`) via
 /// `StripeService::unarchive_price`. Not member-guarded (restoring withdraws
 /// nothing). Republishing a mapped price changes what `/pricing` resolves, so
 /// the pricing cache is dropped.
@@ -637,7 +637,7 @@ pub async fn unarchive_stripe_price(
     let request_id = get_request_id(&req);
     let price_id = path.into_inner();
 
-    // BUNYIP-514: restoring an archived price can recreate a same-currency,
+    // Restoring an archived price can recreate a same-currency,
     // same-interval conflict, so it runs the same check as create. Recover the
     // price's key from the catalog (list_prices returns active AND archived),
     // then refuse if another ACTIVE price already holds it. Ignore the price's
@@ -672,7 +672,7 @@ pub async fn unarchive_stripe_price(
 // SPEC-10.19.15, SPEC-10.19.16, SPEC-10.19.17, SPEC-10.19.18, SPEC-10.19.19: references move first.
 /// POST /v1/admin/stripe/prices/{id}/replace
 ///
-/// BUNYIP-511: change what a plan costs. A Stripe price is immutable in amount,
+/// Change what a plan costs. A Stripe price is immutable in amount,
 /// currency and interval, so "edit price" is a REPLACE: create a new price on the
 /// same product, repoint bunyip's own references, then archive the old price.
 ///
@@ -682,7 +682,7 @@ pub async fn unarchive_stripe_price(
 /// archived price: if the final archive fails, checkout already runs on the new
 /// (active) price and the old price is only a harmless still-active duplicate.
 /// The old price is archived with `StripeService::archive_price` DIRECTLY,
-/// bypassing the member guard on `archive_stripe_price` on purpose (BUNYIP-512):
+/// bypassing the member guard on `archive_stripe_price` on purpose:
 /// a replace does not withdraw the plan, so it must succeed even with members.
 ///
 /// `users.locked_price_id` (grandfathered pricing) and
@@ -744,7 +744,7 @@ pub async fn replace_stripe_price(
             product_id = %product_id,
             failed_step = step,
             error = %err,
-            "BUNYIP-511: price replace incomplete after creating the new price"
+            "price replace incomplete after creating the new price"
         );
         AppError::internal(format!(
             "Price replace incomplete: created the new price {new_price_id}, but {step} failed: {err}. \
@@ -788,11 +788,11 @@ pub async fn replace_stripe_price(
             None,
             None,
             None,
-            // BUNYIP-527: visibility flags unchanged by a price replace.
+            // Visibility flags unchanged by a price replace.
             None,
             None,
             None,
-            // BUNYIP-493: the organizations switch has nothing to do with a
+            // The organizations switch has nothing to do with a
             // price replace either.
             None,
             admin.0.sub,
@@ -800,7 +800,7 @@ pub async fn replace_stripe_price(
         .await
         .map_err(|e| incomplete("repointing the tier catalog mapping", e.to_string()))?;
 
-        // BUNYIP-724: the row just written is the source of the process-wide
+        // The row just written is the source of the process-wide
         // `TierConfig` snapshot every reader (`pricing.rs`, `user.rs`, the
         // `live_free_price_id` admin lookups) reads instead of the database, so a
         // replace that repoints a price column must leave that snapshot equal to
@@ -878,7 +878,7 @@ pub async fn list_stripe_webhooks(
 /// POST /v1/admin/stripe/webhooks
 ///
 /// Creates a Stripe webhook endpoint and auto-saves the returned signing secret
-/// to the provider `SECRETS_STORAGE` declares (BUNYIP-542), then reloads the
+/// to the provider `SECRETS_STORAGE` declares, then reloads the
 /// StripeService. In `environment` mode there is no writable provider, so the
 /// endpoint is created and the secret is reported for the operator to file,
 /// rather than saved somewhere nothing reads.
@@ -958,9 +958,9 @@ pub async fn delete_stripe_webhook(
 }
 
 // =============================================================================
-// BUNYIP-532: proactive Stripe key permission self-test
+// Proactive Stripe key permission self-test
 //
-// BUNYIP-516 explains a permission failure reactively, at the moment the admin
+// The reactive explainer handles a permission failure at the moment the admin
 // attempts the operation that needs it. This endpoint lets the admin check the
 // saved key up front: it makes the harmless list reads whose errors the shared
 // crate classifies (products, prices, webhook endpoints - the last gained HTTP
@@ -1078,10 +1078,10 @@ pub async fn check_stripe_permissions(
 
 #[cfg(test)]
 mod tests {
-    /// BUNYIP-515: every handler here that MUTATES a Stripe price can change
+    /// Every handler here that MUTATES a Stripe price can change
     /// what `/pricing` resolves, so each must drop the pricing cache. Scanning
     /// the source (rather than listing today's handlers) is what makes the next
-    /// price mutation - the BUNYIP-511 replace endpoint, say - fail the build
+    /// price mutation - the replace endpoint, say - fail the build
     /// instead of silently serving a stale payload for up to the TTL.
     #[test]
     fn every_price_mutating_handler_invalidates_the_pricing_cache() {
@@ -1114,7 +1114,7 @@ mod tests {
         assert!(checked >= 2, "the scan matched the price handlers");
     }
 
-    /// BUNYIP-724: a handler that writes `tier_config` through
+    /// A handler that writes `tier_config` through
     /// `TierConfigRepository::update` must also reload the process-wide
     /// `TierConfig` snapshot (`AuthService::reload_tier_config`), or every
     /// reader that trusts the snapshot instead of the database - `/pricing`,
@@ -1145,7 +1145,7 @@ mod tests {
         );
     }
 
-    // -- BUNYIP-514: duplicate active price guard --
+    // -- duplicate active price guard --
 
     use super::{
         find_active_conflict, refuse_duplicate_price, ActivePriceKey, StripePriceResponse,
@@ -1317,7 +1317,7 @@ mod tests {
         assert!(msg.contains("Replace"), "points at Replace: {msg}");
     }
 
-    // -- BUNYIP-532: permission report assembly --
+    // -- permission report assembly --
 
     use super::{build_permission_report, ProbeStatus, REQUIRED_PERMISSIONS};
 
@@ -1402,7 +1402,7 @@ mod tests {
         assert_eq!(admin_tested, 3);
     }
 
-    // -- BUNYIP-512: plan resolution + archive-refusal message --
+    // -- plan resolution + archive-refusal message --
 
     use super::{plan_for_price, plan_for_product, refuse_archive};
     use crate::models::tier::TierConfigRow;
@@ -1453,7 +1453,7 @@ mod tests {
 
     #[test]
     fn plan_for_product_matches_lifetime_by_its_derived_product() {
-        // BUNYIP-517: free and lifetime share the $0 free price, so lifetime has
+        // Free and lifetime share the $0 free price, so lifetime has
         // no dedicated price column; it is matched by its derived product id.
         let t = tier_row();
         let plan = plan_for_product(&t, "prod_life", &[]);
@@ -1479,7 +1479,7 @@ mod tests {
         assert!(many.to_string().contains("12 members are on it"), "{many}");
     }
 
-    // -- BUNYIP-513: unarchive --
+    // -- unarchive --
 
     /// Return the source body of `pub async fn <name>` (up to the next
     /// column-0 `\n}`), for asserting a handler's shape without a live Stripe.
@@ -1490,7 +1490,7 @@ mod tests {
         after.split_once("\n}").expect("handler body").0.to_string()
     }
 
-    /// BUNYIP-513 AC: unarchiving a product sets `active = true` and sends NO
+    /// Unarchiving a product sets `active = true` and sends NO
     /// metadata (so `update_product` leaves the map intact and the app tag
     /// survives). The metadata argument to `update_product` must be `None`.
     #[test]
@@ -1502,7 +1502,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-513 AC: unarchiving a product issues no price mutation - the
+    /// Unarchiving a product issues no price mutation - the
     /// restore is product-only and each price is restored explicitly.
     #[test]
     fn unarchive_product_issues_no_price_update() {
@@ -1515,7 +1515,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-513: the single-price unarchive restores exactly that price.
+    /// The single-price unarchive restores exactly that price.
     #[test]
     fn unarchive_price_restores_the_one_price() {
         let body = handler_body("unarchive_stripe_price");
