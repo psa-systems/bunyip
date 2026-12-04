@@ -14,8 +14,8 @@ use super::{ok_data, parse, parse_bare, Api, ApiError};
 
 // SPEC-11.16.1
 /// The public display identity (name + logo) of the OAuth client `client_id`
-/// names, resolved server-side (BUNYIP-697) so the consent screen never
-/// trusts a query-string-supplied `client_name`/`logo_uri`.
+/// names, resolved server-side so the consent screen never trusts a
+/// query-string-supplied `client_name`/`logo_uri`.
 pub async fn client_identity(
     api: &Api,
     cookie: Option<&str>,
@@ -31,7 +31,7 @@ pub async fn client_identity(
 // --- sessions ---------------------------------------------------------------
 
 // SPEC-11.16.2
-/// A page of the signed-in user's active sessions (BUNYIP-137 / BUNYIP-177).
+/// A page of the signed-in user's active sessions.
 /// The API returns a `PaginatedResponse<SessionInfo>` inside the data envelope.
 pub async fn list_sessions(
     api: &Api,
@@ -72,11 +72,11 @@ pub async fn revoke_other_sessions(api: &Api, cookie: Option<&str>) -> Result<()
 // --- pricing ----------------------------------------------------------------
 
 // SPEC-11.16.3
-/// BUNYIP-487: the public pricing payload. Unauthenticated: it is what the
-/// marketing pages render, and the admin Pricing tiers page is its only source.
-/// BUNYIP-515: the one endpoint that answers with a bare body, hence
-/// `parse_bare` - `parse` looked for a `data` key that is never there and
-/// failed every decode.
+/// The public pricing payload. Unauthenticated: it is what the marketing
+/// pages render, and the admin Pricing tiers page is its only source.
+/// The one endpoint that answers with a bare body, hence `parse_bare` -
+/// `parse` looked for a `data` key that is never there and failed every
+/// decode.
 pub async fn pricing(api: &Api) -> Result<PricingResponse, ApiError> {
     parse_bare(api.get("/pricing", None).await?)
 }
@@ -90,7 +90,7 @@ pub async fn applications(api: &Api, cookie: Option<&str>) -> Result<Vec<Applica
 }
 
 // SPEC-11.16.4
-/// Application groups for grouping the applications page (BUNYIP-100).
+/// Application groups for grouping the applications page.
 pub async fn application_groups(
     api: &Api,
     cookie: Option<&str>,
@@ -150,7 +150,7 @@ async fn membership_action(
 
 // SPEC-11.16.7
 /// Open a Stripe-hosted billing-portal session for the caller's own customer
-/// record (BUNYIP-760). Wraps `POST /v1/memberships/billing-portal`, which
+/// record. Wraps `POST /v1/memberships/billing-portal`, which
 /// 404s when the caller has no Stripe customer id yet.
 pub async fn billing_portal(
     api: &Api,
@@ -195,7 +195,7 @@ pub async fn downloads_all(
 /// `reqwest::Response` untouched; the handler maps status/headers/body. The
 /// browser cannot hit the API directly (different origin, cookie scoped here),
 /// so this hop is what makes the download link actually serve the binary
-/// instead of the web origin's HTML 404 fallback (BUNYIP-64).
+/// instead of the web origin's HTML 404 fallback.
 pub async fn download_asset(
     api: &Api,
     slug: &str,
@@ -274,10 +274,10 @@ pub async fn submit_feedback(
     Ok(())
 }
 
-// --- application docs (BUNYIP-388, public read) -----------------------------
+// --- application docs (public read) -----------------------------------------
 
 // SPEC-11.16.10
-/// Public: the applications that have published documentation (BUNYIP-635).
+/// Public: the applications that have published documentation.
 /// Not `applications()`: that endpoint filters `is_hosted = TRUE` and returns
 /// none of the apps whose docs the `/docs` hub links.
 pub async fn documented_apps(api: &Api) -> Result<Vec<DocumentedApp>, ApiError> {
