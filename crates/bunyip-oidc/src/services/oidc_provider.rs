@@ -383,7 +383,7 @@ pub struct OidcProvider {
 /// Load an active OAuth client registration by its UUID `client_id`.
 ///
 /// A free function over the pool rather than a method, because the registration
-/// table is also the suite's machine-identity registry (BUNYIP-602): a machine
+/// table is also the suite's machine-identity registry: a machine
 /// endpoint authenticates a calling app against it with no issuer, no key
 /// material and no `OidcProvider` involved, and stays usable on an instance
 /// where the OIDC provider itself is switched off.
@@ -391,8 +391,8 @@ pub struct OidcProvider {
 /// `disabled_at IS NULL` is part of the predicate, so a disabled registration is
 /// indistinguishable from an unregistered one. Runtime `query_as` so this query
 /// does not need a `.sqlx/` cache regeneration every time the `oauth_clients`
-/// table gains a new column (BUNYIP-61 added `tenant_claim_name` here; further
-/// columns land the same way).
+/// table gains a new column (`tenant_claim_name` was the first such addition;
+/// further columns land the same way).
 pub async fn load_client(pool: &PgPool, client_id: Uuid) -> Result<Option<OAuthClient>, AppError> {
     sqlx::query_as::<_, OAuthClient>(
         r#"
@@ -438,9 +438,9 @@ impl OidcProvider {
     // SPEC-5.24.1
     /// Create a new IdP session for a user (after successful authentication).
     ///
-    /// BUNYIP-636: both deadlines are set from `remember`. `expires_at` is the
+    /// Both deadlines are set from `remember`. `expires_at` is the
     /// ABSOLUTE ceiling and does not move; `idle_expires_at` is the SLIDING
-    /// deadline the refresh grant (PR 2) rolls forward on every rotation.
+    /// deadline the refresh grant rolls forward on every rotation.
     /// Ordinary sign-in is `remember = false` (8 h idle / 1 d absolute);
     /// remember-me is `remember = true` (14 d idle / 30 d absolute). The
     /// absolute pair matches the existing `refresh_absolute_ttl` policy so
@@ -471,7 +471,7 @@ impl OidcProvider {
         let expires_at = now + absolute_ttl;
         let ip_str: Option<String> = ip.map(|a| a.to_string());
 
-        // BUNYIP-636 PR 2: `idle_ttl_seconds` is written alongside the initial
+        // `idle_ttl_seconds` is written alongside the initial
         // deadlines so `rotate_refresh_token` slides the row by the SAME
         // window it was minted with, rather than guessing from the absolute
         // deadline's width. The row keeps its original policy until the next
@@ -509,7 +509,7 @@ impl OidcProvider {
     }
 
     // SPEC-5.24.3
-    /// BUNYIP-255: revoke a single op_session by its opaque sid. Best-
+    /// Revoke a single op_session by its opaque sid. Best-
     /// effort: a missing / already-revoked / expired row is treated as
     /// success so the login flow does not 401 on a no-op. Used at every
     /// login path to drop any pre-existing op_session cookie the browser
@@ -519,7 +519,7 @@ impl OidcProvider {
     /// row was actually revoked; either outcome is acceptable to the
     /// caller. Errors only on a hard DB failure.
     pub async fn revoke_op_session_by_sid(&self, sid: &str) -> Result<bool, AppError> {
-        // BUNYIP-636: the WHERE clause matches the SQL twin of
+        // The WHERE clause matches the SQL twin of
         // `OpSession::is_alive` so this revoke keeps returning `false` for a
         // session that was already dead by either deadline.
         let result = sqlx::query(
@@ -540,7 +540,7 @@ impl OidcProvider {
     // SPEC-5.24.2: SQL twin of the liveness predicate
     /// Load an active op-session by its opaque sid value.
     ///
-    /// BUNYIP-636: the WHERE clause is the SQL twin of [`OpSession::is_alive`]:
+    /// The WHERE clause is the SQL twin of [`OpSession::is_alive`]:
     /// not revoked, and both deadlines in the future. Adding an `AND
     /// idle_expires_at > NOW()` clause anywhere else in this crate would be a
     /// second definition of the predicate; the guard test
@@ -578,10 +578,10 @@ impl OidcProvider {
 
     // SPEC-5.16.2
     /// Issue an authorization code. Returns the raw opaque code (never stored).
-    /// `selected_tenant_id` is BUNYIP-62: when the client has a non-null
+    /// `selected_tenant_id`: when the client has a non-null
     /// `tenant_claim_name`, this is the tenant the user chose (auto-selected
     /// for one-assignment users, picker-chosen for multi). NULL otherwise.
-    /// /token reads it in BUNYIP-63 to emit the tenant claim.
+    /// /token reads it to emit the tenant claim.
     #[allow(clippy::too_many_arguments)]
     pub async fn issue_authorization_code(
         &self,
@@ -648,9 +648,9 @@ impl OidcProvider {
     ) -> Result<AuthCodeRow, AppError> {
         let code_hash = sha256_bytes(raw_code.as_bytes());
 
-        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend
-        // BUNYIP-199: redemption must be atomic so two concurrent token
-        // requests bearing the same code cannot both succeed (double-spend /
+        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend.
+        // Redemption must be atomic so two concurrent token requests
+        // bearing the same code cannot both succeed (double-spend /
         // code-replay race). Load the row under a row-level lock inside a
         // SERIALIZABLE transaction, verify, then mark consumed and commit,
         // exactly as `rotate_refresh_token` does. The `FOR UPDATE` lock plus
@@ -668,10 +668,10 @@ impl OidcProvider {
             .await
             .map_err(|e| AppError::internal(format!("Failed to set isolation level: {e}")))?;
 
-        // Load the row with a row-level lock. Runtime query so the BUNYIP-62
+        // Load the row with a row-level lock. Runtime query so the
         // `selected_tenant_id` column does not force a `.sqlx/` cache regen here.
-        // BUNYIP-636 PR 4: also JOIN the owning `op_sessions.sid` so the mint
-        // path emits it as the `sid` claim without a second query. The JOIN
+        // Also JOIN the owning `op_sessions.sid` so the mint path emits
+        // it as the `sid` claim without a second query. The JOIN
         // is INNER because `op_session_id` is NOT NULL and the FK cascades
         // on op_session delete, so a code row without an op-session cannot
         // exist here.
@@ -717,7 +717,7 @@ impl OidcProvider {
             .execute(&mut *tx)
             .await
             .map_err(|e| {
-                // BUNYIP-1043: previously `.ok()` dropped this; the primary
+                // Previously `.ok()` dropped this; the primary
                 // error (invalid_grant) still takes priority, but the
                 // family-revocation failure now surfaces at warn so a
                 // partial-replay leaves a trace.
@@ -759,7 +759,7 @@ impl OidcProvider {
             return Err(AppError::OidcInvalidGrant("redirect_uri mismatch".into()));
         }
 
-        // PKCE S256: SHA-256(verifier) == code_challenge. BUNYIP-263:
+        // PKCE S256: SHA-256(verifier) == code_challenge. Use a
         // constant-time compare so a timing oracle cannot leak the stored
         // code_challenge byte-by-byte to an attacker who can submit many
         // forged code_verifiers. Both sides are same-length base64url so
@@ -784,7 +784,7 @@ impl OidcProvider {
         // Mark consumed under the held lock. Guard on `consumed_at IS NULL` as
         // defence-in-depth: if a concurrent transaction slipped through, the
         // zero-rows-affected result is treated as a lost race. Runtime query to
-        // keep the BUNYIP-62 column addition off the `.sqlx/` regen path.
+        // keep the `selected_tenant_id` column addition off the `.sqlx/` regen path.
         let consumed = sqlx::query(
             "UPDATE oauth_authorization_codes SET consumed_at = NOW() WHERE code_hash = $1 AND consumed_at IS NULL",
         )
@@ -810,12 +810,12 @@ impl OidcProvider {
 
     // SPEC-5.25.1
     /// Mint a signed RFC 9068 JWT access token. `selected_tenant_id` is
-    /// the tenant the user picked at /authorize (BUNYIP-62), carried
-    /// forward on the auth-code row and through refresh-token
-    /// rotation. When both this AND `client.tenant_claim_name` are
-    /// Some, the at+jwt carries the tenant under that claim name
-    /// (BUNYIP-63). Either being None leaves the claim off and the
-    /// wire shape unchanged from pre-BUNYIP-63.
+    /// the tenant the user picked at /authorize, carried forward on
+    /// the auth-code row and through refresh-token rotation. When
+    /// both this AND `client.tenant_claim_name` are Some, the at+jwt
+    /// carries the tenant under that claim name. Either being None
+    /// leaves the claim off and the wire shape unchanged from a
+    /// pre-extension-claim mint.
     #[allow(clippy::too_many_arguments)]
     pub fn mint_access_token(
         &self,
