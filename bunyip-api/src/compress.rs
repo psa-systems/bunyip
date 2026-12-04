@@ -1,4 +1,4 @@
-//! Response-compression exemptions for the primary api stack (BUNYIP-559 F12).
+//! Response-compression exemptions for the primary api stack.
 //!
 //! `actix_web::middleware::Compress` sits under every route of the primary
 //! server, because the admin list payloads gzip roughly 10:1 (see
@@ -15,7 +15,7 @@
 //!   to chunked), so a client loses the size it needs for a progress bar, and
 //!   the assets are already-compressed archives that gain nothing.
 //! - The three binary `/v1` endpoints that answer with stored image bytes and
-//!   a stored image MIME (BUNYIP-741): `public_branding_asset`, `get_avatar`,
+//!   a stored image MIME: `public_branding_asset`, `get_avatar`,
 //!   and the admin feedback-attachment download. Each already-compressed image
 //!   would otherwise pay a deflate pass in bunyip-api and an inflate pass in
 //!   bunyip-web for a net saving near zero, and encoding strips the
@@ -96,7 +96,7 @@ mod tests {
         assert!(
             unexempt.is_empty(),
             "streamed responses on the compressed primary stack must call \
-             compress::mark_uncompressed (BUNYIP-559 F12): {unexempt:#?}"
+             compress::mark_uncompressed: {unexempt:#?}"
         );
 
         // The OCI blob stream (crates/bunyip-oci) is the one streamed response
@@ -114,7 +114,7 @@ mod tests {
 
     /// Every response builder whose `content_type` is a runtime value (not a
     /// `text/*` or `application/json` string literal) must call
-    /// [`mark_uncompressed`] in the same file (BUNYIP-741). This is the shape
+    /// [`mark_uncompressed`] in the same file. This is the shape
     /// `.streaming(` misses: a `.body()` response carrying a stored MIME type
     /// still pays an encode/decode pass for no size win.
     #[test]
@@ -194,7 +194,7 @@ mod tests {
         assert!(
             unexempt.is_empty(),
             "responses with a runtime content_type on the compressed primary stack \
-             must call compress::mark_uncompressed (BUNYIP-741): {unexempt:#?}"
+             must call compress::mark_uncompressed: {unexempt:#?}"
         );
     }
 
