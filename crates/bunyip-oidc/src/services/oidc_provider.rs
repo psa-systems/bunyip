@@ -1166,7 +1166,7 @@ impl OidcProvider {
             _ => old.scope.clone(),
         };
 
-        // BUNYIP-262: re-intersect with the user's CURRENT
+        // Re-intersect with the user's CURRENT
         // `granted_scopes` for this client. If an admin revoked a scope
         // between the original code redemption and this refresh, the
         // narrower set wins. Without this the rotated at+jwt would
@@ -1223,8 +1223,8 @@ impl OidcProvider {
         let ip_str: Option<String> = ip.map(|a| a.to_string());
         let idle_ttl = Duration::seconds(client.refresh_idle_ttl_seconds as i64);
         let abs_ttl = Duration::seconds(client.refresh_token_ttl_seconds as i64);
-        // BUNYIP-636 PR 3: `OIDC_REFRESH_*_TTL_SECONDS` become UPPER BOUNDS
-        // rather than an independent clock. Deadlines are capped at the
+        // `OIDC_REFRESH_*_TTL_SECONDS` become UPPER BOUNDS rather than
+        // an independent clock. Deadlines are capped at the
         // owning op-session's clock so a rotated token can never live past
         // either the client's configured TTL, the family's original
         // deadline, OR the op-session that authorised the family. The
@@ -1246,7 +1246,7 @@ impl OidcProvider {
             slid_session_idle,
         );
 
-        // Runtime query: the BUNYIP-63 `selected_tenant_id` column is
+        // Runtime query: the `selected_tenant_id` column is
         // mirrored from `old` so every row in the family carries the
         // tenant the user picked at /authorize, and the next /token
         // rotation mints an at+jwt with the same tenant claim.
@@ -1276,16 +1276,16 @@ impl OidcProvider {
         .map_err(|e| AppError::internal(format!("Failed to insert new refresh token: {e}")))?;
 
         // SPEC-5.23.6
-        // BUNYIP-636 PR 2: slide the OP session's `last_active_at` and
+        // Slide the OP session's `last_active_at` and
         // `idle_expires_at` forward by the SAME idle window the row was
         // created with (`idle_ttl_seconds`), capped at the absolute
         // deadline so the slide can never push a session past its hard
         // ceiling. In the same transaction as the rotation, so a failed
         // commit reverts both writes. Activity on any RP under this
         // session therefore keeps the hub session alive (and vice versa,
-        // once PR 3b makes the hub refresh path go through this same code)
+        // once the hub refresh path goes through this same code)
         // - the whole point of "one session clock". The slid value is the
-        // same one PR 3's `rotated_refresh_deadlines` already read to cap
+        // same one `rotated_refresh_deadlines` already read to cap
         // the new refresh token's idle deadline, so the token and the
         // session share exactly one idle deadline coming out of this
         // transaction.
