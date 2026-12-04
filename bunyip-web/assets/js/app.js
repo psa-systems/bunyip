@@ -1,4 +1,4 @@
-// Shared client-side behaviour for every SSR page (BUNYIP-424).
+// Shared client-side behaviour for every SSR page.
 //
 // Everything here used to ship as inline <script> blocks in views::layout and as
 // on* attributes on individual elements. Both are blocked by a CSP without
@@ -15,10 +15,10 @@
 //   [data-reload-after]  any   - reload after that many ms
 //   [data-saved-gate]    div   - unlock its <a data-saved-gate-link> after a
 //                                nested [data-copy] or [data-download-file] fires
-//                                (BUNYIP-801: gate the recovery-codes Done link
+//                                (gate the recovery-codes Done link
 //                                behind at least one Copy or Download)
 //   [data-scrollbar-active] any - set HERE on a scroll container in use, so
-//                                input.css shows its thumb (BUNYIP-848)
+// input.css shows its thumb
 //
 // Loaded with `defer` from the document head, so the DOM is parsed before it
 // runs and every listener below is registered once per page load.
@@ -27,25 +27,25 @@
   // ---------------------------------------------------------------- toasts --
   // Tiny toast system mounted in every <body>. `kind` is
   // "success" | "error" | "info" (default "info"); each call appends a pill
-  // into #bunyip-toast-root. BUNYIP-98: the column is capped at 5 visible
+  // into #bunyip-toast-root. the column is capped at 5 visible
   // pills, evicting the oldest, so rapid-fire calls (e.g. spamming a Copy
   // button) cannot grow it without bound. The removal guards on
   // pill.parentNode so an evicted pill never double-removes.
   //
-  // BUNYIP-610: an auto-dismiss that outruns reading time hides the failure it
+  // an auto-dismiss that outruns reading time hides the failure it
   // was meant to report, so an error pill gets NO timer - it stays until the
   // user dismisses it - and success/info scale with the message: past two words
   // the longer duration, else the shorter one. Every pill carries a real
   // <button>, so any kind can be closed early, and the button and the timer run
   // the same `dismissToast`.
   //
-  // BUNYIP-549: the palette is the same semantic token pair each kind's
+  // the palette is the same semantic token pair each kind's
   // server-rendered counterpart uses - success the `success` badge
   // (views/ui.rs), error the offline banner (server_status.rs), info the
   // popover surface - so the pills track dark and high-contrast like every
   // other surface instead of sitting at a fixed stock-Tailwind colour.
   //
-  // BUNYIP-1015: every pill is OPAQUE. The success pill used the badge's 15%
+  // every pill is OPAQUE. The success pill used the badge's 15%
   // teal tint, which let the header show through, so its text ran into the
   // avatar and theme icons. It is now the card surface with a solid teal edge
   // (the badge's accent), still all theme tokens.
@@ -85,7 +85,7 @@
   window.bunyipToast = function (msg, kind) {
     var root = document.getElementById('bunyip-toast-root');
     if (!root) {
-      // BUNYIP-1054: a missing root used to swallow the message silently,
+      // a missing root used to swallow the message silently,
       // so an error toast could vanish without a trace. Log it so the
       // text at least reaches the browser console.
       console.warn('bunyipToast: #bunyip-toast-root missing, lost message:', msg, kind);
@@ -96,7 +96,7 @@
     var pill = document.createElement('div');
     pill.className =
       'pointer-events-auto flex max-w-md items-start gap-3 rounded-md px-4 py-2 text-sm shadow-lg ' + palette;
-    // BUNYIP-818: an error pill is at least as urgent as the app's other
+    // an error pill is at least as urgent as the app's other
     // client-injected error surfaces, which use role="alert" alone; success
     // and info stay role="status" since the container no longer carries its
     // own aria-live (nesting two live regions announced every pill twice).
@@ -105,7 +105,7 @@
     pill.style.opacity = '0';
     pill.style.transform = 'translateY(-8px)';
     var text = document.createElement('span');
-    // BUNYIP-1014: pre-line turns a "\n" in the message into a line break, so a
+    // pre-line turns a "\n" in the message into a line break, so a
     // multi-part result (one line per Mirzam list) reads as a list. The message
     // is still set as text, never as HTML.
     text.className = 'whitespace-pre-line';
@@ -139,7 +139,7 @@
     }
   };
 
-  // BUNYIP-613: a suppressed failure still has to be visible somewhere. Guarded
+  // a suppressed failure still has to be visible somewhere. Guarded
   // so a console-less environment does not throw inside the handler.
   var report = function (level, what, e) {
     if (window.console && console[level]) console[level]('bunyip: ' + what, e || '');
@@ -150,7 +150,7 @@
   // a 302 (`Location: /settings?toast_ok=Email%20updated`). The params are
   // stripped with history.replaceState so a reload does not re-fire the toast.
   //
-  // BUNYIP-613: each try wraps only the statement that can throw (the URL parse,
+  // each try wraps only the statement that can throw (the URL parse,
   // the replaceState), so a bug in the toast call itself is not swallowed as a
   // browser quirk.
   var url = null;
@@ -192,7 +192,7 @@
 
   // SPEC-11.37.9
   // ------------------------------------------------------- OTP autosubmit --
-  // BUNYIP-331: submit a 2FA form the moment its six-digit TOTP field is
+  // submit a 2FA form the moment its six-digit TOTP field is
   // complete. The exact ^[0-9]{6}$ gate never matches a dashed XXXX-XXXX
   // recovery code; checkValidity() keeps multi-field forms from half-submitting;
   // the per-form flag guards a double submit while navigation is in flight.
@@ -211,7 +211,7 @@
 
   // SPEC-11.37.10
   // -------------------------------------------------------- profile menus --
-  // BUNYIP-408: close an open <details data-menu> on click-away or Escape.
+  // close an open <details data-menu> on click-away or Escape.
   document.addEventListener('click', function (e) {
     document.querySelectorAll('details[data-menu][open]').forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute('open');
@@ -267,7 +267,7 @@
           unlockSavedGate(btn);
         },
         function (err) {
-          // BUNYIP-1054: the Clipboard API rejection used to surface only
+          // the Clipboard API rejection used to surface only
           // as a toast; log the cause so the actual error is inspectable.
           console.warn('copy: Clipboard API rejected', err);
           restore('Copy failed', 1500);
@@ -275,7 +275,7 @@
         }
       );
     } else {
-      // BUNYIP-1054: without a Clipboard API, the fallback used to call
+      // without a Clipboard API, the fallback used to call
       // `selectAllChildren(btn.previousElementSibling)` even if that
       // sibling was null, which throws inside the click handler. Guard
       // the null case and show a visible fallback.
@@ -288,7 +288,7 @@
         window.getSelection().selectAllChildren(sel);
         restore('Press Ctrl+C', 3000);
         // The user is going to Ctrl+C what we just selected; count it as
-        // saved for the gate below (BUNYIP-801).
+        // saved for the gate below.
         unlockSavedGate(btn);
       }
     }
@@ -321,7 +321,7 @@
       if (window.bunyipToast) window.bunyipToast('File downloaded', 'success');
       unlockSavedGate(btn);
     } catch (err) {
-      // BUNYIP-1054: the download failure used to surface only as a toast;
+      // the download failure used to surface only as a toast;
       // log the cause so the actual error is inspectable.
       console.warn('download-as-file: build failed', err);
       if (window.bunyipToast) window.bunyipToast('Download failed', 'error');
@@ -402,7 +402,7 @@
 
   // SPEC-11.37.20, SPEC-11.37.21
   // ------------------------------------------------------------ scrollbars --
-  // BUNYIP-848: thumbs rest hidden under html[data-scrollbars="auto"] and show while their container
+  // thumbs rest hidden under html[data-scrollbars="auto"] and show while their container
   // is [data-scrollbar-active]: on scroll, while a mouse or pen is in the 14px zone, and for a drag.
   var SCROLLBAR_IDLE_MS = 6000;
   var SCROLLBAR_ZONE_PX = 14;
@@ -522,9 +522,9 @@
 
   // SPEC-11.37.22, SPEC-11.37.23, SPEC-11.37.24, SPEC-11.37.25, SPEC-11.37.26: server stays authoritative
   // ------------------------------------------------------ feedback form -----
-  // Progressive enhancement for /feedback. BUNYIP-540: an in-flight submit
+  // Progressive enhancement for /feedback. an in-flight submit
   // state (disable + spinner) and client-side attachment validation with image
-  // previews. BUNYIP-541: inline per-field validation (email + required
+  // previews. inline per-field validation (email + required
   // message) that catches the common invalid case before a round-trip, marks
   // the field aria-invalid, renders the message in that field's own slot, and
   // moves focus to the first invalid field - no reload, no data loss. The no-JS
@@ -575,7 +575,7 @@
       }
     }
     // SPEC-11.37.22
-    // BUNYIP-541 inline field validation. Each function returns '' when valid,
+    // inline field validation. Each function returns '' when valid,
     // else the exact message the server would return, so client and server
     // agree and an inline error reads the same whichever side caught it.
     // Mirrors bunyip-web/src/handlers/validate.rs::email.
@@ -597,7 +597,7 @@
     }
     // Set or clear an inline error under a field: flip aria-invalid on the
     // input (the aria-[invalid=true]: variant paints the red border) and fill
-    // the field's own [data-field-error] slot (views::form_errors, BUNYIP-813).
+    // the field's own [data-field-error] slot (views::form_errors,).
     function setFieldError(el, msg) {
       if (!el) return;
       var slot = form.querySelector('[data-field-error="' + el.id + '"]');
@@ -703,7 +703,7 @@
 
     form.addEventListener('submit', function (e) {
       // SPEC-11.37.26
-      // BUNYIP-541: validate every field first, mark each invalid one inline,
+      // validate every field first, mark each invalid one inline,
       // and remember the topmost so focus lands there. This catches the common
       // invalid case (bad email, empty message) in the browser with no
       // round-trip and no data loss; the server still validates as a backstop.
@@ -742,12 +742,12 @@
 
   // SPEC-11.37.19
   // -------------------------------------------------- data-submit-on-change --
-  // BUNYIP-936 / BUNYIP-938 / BUNYIP-939 / BUNYIP-940: admin filter chips.
+  // admin filter chips.
   // A `<select data-submit-on-change>` submits its enclosing <form> on
   // `change`, so picking a new option reloads the page with the filter in
   // the query string. Delegated here (not an inline `onchange=`) so the
   // CSP's `script-src 'self'` continues to forbid inline scripts and
-  // event handlers (BUNYIP-424).
+  // event handlers.
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (!el || !el.matches || !el.matches('[data-submit-on-change]')) return;
