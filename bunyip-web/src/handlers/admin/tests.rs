@@ -1828,7 +1828,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-513: same for prices.
+    // Same for prices.
     #[test]
     fn prices_block_offers_unarchive_for_archived_only() {
         let products = [product("prod_x", "X", true)];
@@ -1851,8 +1851,8 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-514: two active prices sharing currency + interval on one product
-    // are flagged, once per row, naming the conflicting sibling id.
+    // Two active prices sharing currency + interval on one product are
+    // flagged, once per row, naming the conflicting sibling id.
     #[test]
     fn prices_block_warns_on_duplicate_active_prices() {
         let products = [product("prod_dup", "Membership", true)];
@@ -1877,8 +1877,8 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-514: an archived same-key price never counts, and prices that differ
-    // by currency or interval are a legitimate catalog, so neither warns.
+    // An archived same-key price never counts, and prices that differ by
+    // currency or interval are a legitimate catalog, so neither warns.
     #[test]
     fn prices_block_no_duplicate_warning_when_keys_differ_or_archived() {
         let products = [product("prod_ok", "Catalog", true)];
@@ -1906,7 +1906,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // -- BUNYIP-511: edit products, replace prices --
+    // -- edit products, replace prices --
 
     #[test]
     fn products_block_offers_an_edit_control_prefilled() {
@@ -1929,9 +1929,10 @@ mod stripe_admin_tests {
 
     #[test]
     fn product_edit_body_carries_name_and_description_only() {
-        // BUNYIP-511 AC: the edit request never sends `active` (lifecycle is
-        // archive/unarchive) nor `metadata` (Stripe would replace the whole map
-        // and drop the app_tag). A blank description is sent as "" to clear it.
+        // The edit request never sends `active` (lifecycle is
+        // archive/unarchive) nor `metadata` (Stripe would replace the
+        // whole map and drop the app_tag). A blank description is sent as
+        // "" to clear it.
         let body = super::product_edit_body("New Name", "");
         let obj = body.as_object().expect("object body");
         assert!(!obj.contains_key("active"), "must not send active");
@@ -1987,7 +1988,7 @@ mod stripe_admin_tests {
             html.contains("Replace creates a new price"),
             "the caption describes replacement"
         );
-        // BUNYIP-511: the disclosure explains WHY a price is replaced, not edited.
+        // The disclosure explains WHY a price is replaced, not edited.
         assert!(
             html.contains("Why replace instead of edit?") && html.contains("immutable"),
             "the replace control explains why a Stripe price cannot be edited"
@@ -1996,8 +1997,8 @@ mod stripe_admin_tests {
 
     #[test]
     fn price_replace_body_reuses_parse_price_cents() {
-        // BUNYIP-511 AC: the replace amount goes through the same dollars->cents
-        // parse as create.
+        // The replace amount goes through the same dollars->cents parse
+        // as create.
         let cents = super::parse_price_cents("9.00").unwrap();
         let body = super::price_replace_body(cents, "usd", "month");
         assert_eq!(body["unit_amount"], serde_json::json!(900));
@@ -2007,9 +2008,9 @@ mod stripe_admin_tests {
 
     #[test]
     fn catalog_section_asks_for_price_only_and_shows_derived_product() {
-        // BUNYIP-517: the catalog form asks for a price per tier (as a select)
-        // and no longer asks for a product id; the product is shown read-only,
-        // derived from the mapped price.
+        // The catalog form asks for a price per tier (as a select) and
+        // no longer asks for a product id; the product is shown read-
+        // only, derived from the mapped price.
         let tier: crate::api::types::TierConfigResponse =
             serde_json::from_value(serde_json::json!({
                 "lifetime_slots": 5, "early_adopter_slots": 5, "early_adopter_trial_days": 90,
@@ -2061,8 +2062,8 @@ mod stripe_admin_tests {
 
     #[test]
     fn catalog_section_flags_a_stored_product_that_disagrees_with_the_price() {
-        // BUNYIP-517: a stored product id that no longer matches the mapped
-        // price's product is flagged, not silently rewritten.
+        // A stored product id that no longer matches the mapped price's
+        // product is flagged, not silently rewritten.
         let tier: crate::api::types::TierConfigResponse =
             serde_json::from_value(serde_json::json!({
                 "lifetime_slots": 5, "early_adopter_slots": 5, "early_adopter_trial_days": 90,
@@ -2087,7 +2088,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // -- BUNYIP-527: clear-on-(none), per-tier visibility --
+    // -- clear-on-(none), per-tier visibility --
 
     #[test]
     fn catalog_save_body_always_sends_prices_and_flags() {
@@ -2149,7 +2150,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // -- BUNYIP-616: a rejected catalog save redisplays what was submitted --
+    // -- a rejected catalog save redisplays what was submitted --
 
     /// A stored tier config for the redisplay tests: the free tier is mapped to
     /// `price_A` and shown, and every other control is off. So on a plain load
@@ -2283,9 +2284,10 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-510: the webhook block must show the real endpoint URL (the route
-    // is mounted under /v1), say which way the data flows, say whether
-    // processing is live, and stop instructing a paste the api already did.
+    // The webhook block must show the real endpoint URL (the route is
+    // mounted under /v1), say which way the data flows, say whether
+    // processing is live, and stop instructing a paste the api already
+    // did.
     use super::{
         is_public_https_origin, stripe_webhook_url, stripe_webhooks_block, webhook_created_page,
     };
@@ -2393,7 +2395,7 @@ mod stripe_admin_tests {
         assert!(off.contains("Webhook processing is not active"));
         assert!(
             off.contains("rejects every incoming Stripe event until a signing secret is saved"),
-            "matches what stripe_webhook actually does (BUNYIP-203)"
+            "matches what stripe_webhook actually does"
         );
     }
 
@@ -2413,7 +2415,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // ---- BUNYIP-516 -------------------------------------------------------
+    // ---- could-not-read vs empty ------------------------------------------
     // A list bunyip could not read must never render as "none exist", and the
     // reason it could not read it has to be on the page, not only in the log.
 
@@ -2631,7 +2633,7 @@ mod stripe_admin_tests {
     }
 }
 
-/// BUNYIP-421: the users-list identity cell must ellipsise a long email without
+/// The users-list identity cell must ellipsise a long email without
 /// clipping the role/status badges that sit beside it.
 #[cfg(test)]
 mod identity_cell_clipping_tests {
@@ -2682,10 +2684,11 @@ mod identity_cell_clipping_tests {
 
 #[cfg(test)]
 mod admin_action_confirm_tests {
-    //! BUNYIP-430: every significant admin control routes through the one shared
-    //! confirmation dialog (`data-confirm` + `assets/js/app.js`, which prompts
-    //! on submit and cancels the POST when the admin declines), and each prompt
-    //! names the action and the specific user (by email) it affects.
+    //! Every significant admin control routes through the one shared
+    //! confirmation dialog (`data-confirm` + `assets/js/app.js`, which
+    //! prompts on submit and cancels the POST when the admin declines),
+    //! and each prompt names the action and the specific user (by email)
+    //! it affects.
     use super::user_actions_card;
     use crate::api::types::{AdminUser, MembershipStatus, MembershipTier, UserRole};
 
@@ -2710,9 +2713,10 @@ mod admin_action_confirm_tests {
         }
     }
 
-    // BUNYIP-431 replaced the Grant/Revoke lifetime buttons in this card with the
-    // 2FA-gated tier selector (`tier_change_card`, covered in `tier_change_tests`),
-    // so the lifetime-specific confirm tests moved out with them.
+    // The Grant/Revoke lifetime buttons in this card were replaced by the
+    // 2FA-gated tier selector (`tier_change_card`, covered in
+    // `tier_change_tests`), so the lifetime-specific confirm tests moved
+    // out with them.
 
     #[test]
     fn reset_password_confirms_and_names_the_user() {
@@ -2725,8 +2729,8 @@ mod admin_action_confirm_tests {
 
     #[test]
     fn role_change_shares_the_component_and_names_the_user() {
-        // BUNYIP-109 control (Make Admin / Demote) now routes through the same
-        // shared dialog and names the user, per BUNYIP-430 AC 3.
+        // The Make Admin / Demote control now routes through the same
+        // shared dialog and names the user.
         let html = user_actions_card(&target("jane@example.com", false), false).into_string();
         assert!(
             html.contains("Change jane@example.com's role to admin?")
@@ -2754,8 +2758,8 @@ mod admin_action_confirm_tests {
 
 #[cfg(test)]
 mod tier_change_tests {
-    //! BUNYIP-431: the tier selector offers every configured tier regardless of
-    //! the member's current tier (any-to-any), and applying a change requires
+    //! The tier selector offers every configured tier regardless of the
+    //! member's current tier (any-to-any), and applying a change requires
     //! the acting admin's 2FA code.
     use super::tier_change_card;
     use crate::api::types::{AdminUser, MembershipStatus, MembershipTier, UserRole};
@@ -2823,8 +2827,8 @@ mod tier_change_tests {
 
 #[cfg(test)]
 mod rate_limit_management_tests {
-    //! BUNYIP-413: the management controls are super-admin-only. The API
-    //! enforces that too, so these assert the UI does not offer a control the
+    //! The management controls are super-admin-only. The API enforces
+    //! that too, so these assert the UI does not offer a control the
     //! caller's write would be refused for.
     use super::*;
 
@@ -2884,9 +2888,9 @@ mod rate_limit_management_tests {
 
     #[test]
     fn config_row_label_wraps_at_word_boundaries_not_mid_word() {
-        // BUNYIP-873: `break-all` would split "OCI Token Throughput" mid-word
-        // under a narrow container; `break-words` only falls back to breaking
-        // a single too-long word.
+        // `break-all` would split "OCI Token Throughput" mid-word under
+        // a narrow container; `break-words` only falls back to breaking a
+        // single too-long word.
         let html =
             rate_limit_config_card(&[cfg("oci_token_throughput", false)], None, true).into_string();
         assert!(html.contains("OCI Token Throughput"));
@@ -2898,8 +2902,8 @@ mod rate_limit_management_tests {
 
     #[test]
     fn config_grid_and_rows_query_their_own_container_not_the_viewport() {
-        // BUNYIP-873: column count and the label/inputs split must follow the
-        // admin content area's rendered width (sidebar open or collapsed), so
+        // Column count and the label/inputs split must follow the admin
+        // content area's rendered width (sidebar open or collapsed), so
         // both use `@container` queries rather than viewport `lg:`/`md:`
         // breakpoints.
         let html = rate_limit_config_card(&[cfg("login", false)], None, true).into_string();
@@ -2913,7 +2917,7 @@ mod rate_limit_management_tests {
         );
     }
 
-    /// BUNYIP-901: an overridden limit shows who last wrote the override.
+    /// An overridden limit shows who last wrote the override.
     #[test]
     fn config_row_shows_who_overrode_the_limit() {
         let mut overridden = cfg("login", true);
@@ -2948,9 +2952,9 @@ mod rate_limit_management_tests {
         assert!(html.contains(r#"name="duration_secs""#));
     }
 
-    /// BUNYIP-436: a "Ban this address" link carries the IP as `?ip=`, and the
-    /// add-ban form seeds its address field from it so the admin lands ready to
-    /// submit. An empty prefill leaves the field blank.
+    /// A "Ban this address" link carries the IP as `?ip=`, and the
+    /// add-ban form seeds its address field from it so the admin lands
+    /// ready to submit. An empty prefill leaves the field blank.
     #[test]
     fn ban_add_card_prefills_ip_from_query() {
         let html = ip_ban_add_card(Some("203.0.113.7")).into_string();
@@ -2965,8 +2969,8 @@ mod rate_limit_management_tests {
         );
     }
 
-    /// BUNYIP-436: the captured IP on the feedback detail links into the ban
-    /// flow (the ip-bans page prefills its add form from `?ip=`), while the
+    /// The captured IP on the feedback detail links into the ban flow
+    /// (the ip-bans page prefills its add form from `?ip=`), while the
     /// user agent is shown as plain admin-only text. The address is
     /// URL-encoded into the query.
     #[test]
@@ -3001,10 +3005,11 @@ mod rate_limit_management_tests {
         );
     }
 
-    /// BUNYIP-810: a rejected or failed reply re-renders the detail page with
-    /// the admin's just-typed text, not the persisted `admin_response` and
+    /// A rejected or failed reply re-renders the detail page with the
+    /// admin's just-typed text, not the persisted `admin_response` and
     /// not an empty field, and the inline error sits inside the response
-    /// form so the admin sees why it was rejected right next to their draft.
+    /// form so the admin sees why it was rejected right next to their
+    /// draft.
     #[test]
     fn rejected_reply_echoes_the_typed_text_with_the_error_inside_the_form() {
         let detail = AdminFeedbackDetail {
@@ -3055,11 +3060,11 @@ mod rate_limit_management_tests {
     }
 }
 
-// BUNYIP-1056: the earlier BUNYIP-829 `tier_settings_partial_failure_tests`
-// module (and its `stripe_step_error_message` test) is gone with the helper
-// it exercised; `update_tier_settings` now covers both writes in one
-// transaction, so the "tier settings saved but stripe step failed" state the
-// test asserted can no longer be reached.
+// The earlier `tier_settings_partial_failure_tests` module (and its
+// `stripe_step_error_message` test) is gone with the helper it
+// exercised; `update_tier_settings` now covers both writes in one
+// transaction, so the "tier settings saved but stripe step failed" state
+// the test asserted can no longer be reached.
 
 #[cfg(test)]
 mod feature_toggle_page_tests {
@@ -3097,7 +3102,7 @@ mod feature_toggle_page_tests {
             .to_string()
     }
 
-    /// BUNYIP-840: one row per registry entry, and each switch reflects its saved state.
+    /// One row per registry entry, and each switch reflects its saved state.
     #[test]
     fn feature_toggles_page_renders_one_row_per_entry_with_its_state() {
         let toggles = [
@@ -3144,11 +3149,11 @@ mod feature_toggle_page_tests {
 
 #[cfg(test)]
 mod row_list_container_query_tests {
-    // BUNYIP-881: entitlements and IP bans had the same row-list-flow grid
-    // role as rate limits (BUNYIP-873) but were left on viewport `lg:`,
-    // which does not track the admin content area's actual rendered width.
-    // Source-scan both files directly (rather than the rendered HTML, which
-    // needs a mocked AppState for these async handlers) so a reintroduced
+    // Entitlements and IP bans had the same row-list-flow grid role as
+    // rate limits but were left on viewport `lg:`, which does not track
+    // the admin content area's actual rendered width. Source-scan both
+    // files directly (rather than the rendered HTML, which needs a
+    // mocked AppState for these async handlers) so a reintroduced
     // `lg:grid-cols-2` fails the build.
     const ENTITLEMENTS_SRC: &str = include_str!("entitlements.rs");
     const IP_BANS_SRC: &str = include_str!("ip_bans.rs");
@@ -3176,13 +3181,13 @@ mod row_list_container_query_tests {
 }
 
 mod toggle_switch_field_label_tests {
-    // BUNYIP-882: these call sites paired toggle_switch_field with a bare
-    // text node or a non-label span/p, so clicking the visible name did not
-    // toggle the switch (unlike auto_ban_settings.rs and email_config.rs,
-    // which already wrap their companion text in label for=id). Source-scan
-    // (rather than the rendered HTML, which needs a mocked AppState for some
-    // of these async handlers) so a reintroduced bare text node fails the
-    // build.
+    // These call sites paired toggle_switch_field with a bare text node
+    // or a non-label span/p, so clicking the visible name did not toggle
+    // the switch (unlike auto_ban_settings.rs and email_config.rs, which
+    // already wrap their companion text in label for=id). Source-scan
+    // (rather than the rendered HTML, which needs a mocked AppState for
+    // some of these async handlers) so a reintroduced bare text node
+    // fails the build.
     const SYSTEM_CONFIG_SRC: &str = include_str!("system_config.rs");
     const TIER_SETTINGS_SRC: &str = include_str!("tier_settings.rs");
     const USERS_SRC: &str = include_str!("users.rs");
@@ -3234,7 +3239,7 @@ mod toggle_switch_field_label_tests {
     }
 }
 
-/// BUNYIP-997: the Mirzam integration page.
+/// The Mirzam integration page.
 #[cfg(test)]
 mod mirzam_tests {
     use super::*;
@@ -3279,8 +3284,8 @@ mod mirzam_tests {
         assert!(html.contains(r#"placeholder="Not set""#), "{html}");
     }
 
-    /// BUNYIP-998: the last failed sync call shows with when it failed, and
-    /// the block says so plainly when none is recorded.
+    /// The last failed sync call shows with when it failed, and the
+    /// block says so plainly when none is recorded.
     #[test]
     fn the_last_sync_failure_shows_until_a_call_succeeds() {
         let mut c = cfg(true, true);
@@ -3406,8 +3411,8 @@ mod mirzam_tests {
             .collect()
     }
 
-    /// BUNYIP-1014: a save lands back on the page with the confirmation toast
-    /// the other admin pages show, rather than a silent reload.
+    /// A save lands back on the page with the confirmation toast the
+    /// other admin pages show, rather than a silent reload.
     #[test]
     fn a_save_redirects_with_a_confirmation_toast() {
         assert_eq!(
@@ -3416,8 +3421,8 @@ mod mirzam_tests {
         );
     }
 
-    /// BUNYIP-1014: one success toast for the lists that are right and one
-    /// error toast for the ones that are not, each line naming the list, its
+    /// One success toast for the lists that are right and one error
+    /// toast for the ones that are not, each line naming the list, its
     /// slug and what was found or what is wrong.
     #[test]
     fn a_check_toasts_each_list_and_its_outcome() {
@@ -3541,7 +3546,7 @@ mod mirzam_tests {
     }
 }
 
-/// BUNYIP-983: the Mokosh host settings page.
+/// The Mokosh host settings page.
 #[cfg(test)]
 mod mokosh_tests {
     use super::*;
@@ -3599,9 +3604,9 @@ mod mokosh_tests {
         );
     }
 
-    /// BUNYIP-1035: the lone settings block is not wrapped in
-    /// `admin_block_grid`'s two-column grid, so it spans full width at `lg:`
-    /// and above, matching `applications.rs`'s standalone-block pattern.
+    /// The lone settings block is not wrapped in `admin_block_grid`'s
+    /// two-column grid, so it spans full width at `lg:` and above,
+    /// matching `applications.rs`'s standalone-block pattern.
     #[test]
     fn the_settings_block_is_not_wrapped_in_the_two_column_grid() {
         let html = render(&cfg(true, true), None);
@@ -3611,8 +3616,8 @@ mod mokosh_tests {
         );
     }
 
-    /// BUNYIP-855 D10: the first save of a changed id comes back as a warning,
-    /// and the page then offers the same change with the confirmation set. The
+    /// The first save of a changed id comes back as a warning, and the
+    /// page then offers the same change with the confirmation set. The
     /// hidden field appears only on that second pass, so an admin cannot
     /// confirm a change they have not been warned about.
     #[test]
@@ -3702,8 +3707,8 @@ mod mokosh_tests {
         assert_eq!(body["confirm_client_id_change"], true);
     }
 
-    /// BUNYIP-1014: a save lands back on the page with the confirmation toast
-    /// the other admin pages show, rather than a silent reload.
+    /// A save lands back on the page with the confirmation toast the
+    /// other admin pages show, rather than a silent reload.
     #[test]
     fn a_save_redirects_with_a_confirmation_toast() {
         let (path, query) = crate::handlers::admin::mokosh::SAVED
