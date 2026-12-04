@@ -10,7 +10,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/auth")
             .route("/register", web::post().to(handlers::register))
-            // BUNYIP-377: signup timing-challenge token for the register form.
+            // Signup timing-challenge token for the register form.
             .route(
                 "/register-challenge",
                 web::get().to(handlers::register_challenge),
@@ -25,7 +25,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/magic-link/verify",
                 web::post().to(handlers::verify_magic_link),
             )
-            // BUNYIP-373: complete a login withheld by the suspicious-login gate.
+            // Complete a login withheld by the suspicious-login gate.
             .route(
                 "/login-approval/verify",
                 web::post().to(handlers::verify_login_approval),
@@ -43,7 +43,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::post().to(handlers::confirm_password_reset),
             )
             .route("/2fa/setup", web::post().to(handlers::setup_2fa))
-            // BUNYIP-886: redraw an unfinished setup's QR code from its setup token.
+            // Redraw an unfinished setup's QR code from its setup token.
             .route(
                 "/2fa/setup/resume",
                 web::post().to(handlers::resume_2fa_setup),
@@ -55,8 +55,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/2fa/recovery-codes",
                 web::post().to(handlers::regenerate_recovery_codes),
             )
-            // Authenticator re-key (BUNYIP-355): begin (step-up gated) stages a
-            // new secret; confirm verifies a code from the new device and swaps.
+            // Authenticator re-key: begin (step-up gated) stages a new
+            // secret; confirm verifies a code from the new device and swaps.
             .route("/2fa/rekey", web::post().to(handlers::begin_rekey))
             .route(
                 "/2fa/rekey/confirm",
@@ -68,7 +68,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::post().to(handlers::accept_admin_invite),
             )
             .route("/redirect", web::get().to(handlers::auth_redirect))
-            // BUNYIP-290: `/setup/status` survives as a feature-flags probe
+            // `/setup/status` survives as a feature-flags probe
             // (email_enabled / stripe_enabled); the interactive first-admin
             // wizard (`POST /setup`) is gone - the first admin is now bootstrapped
             // from the BOOTSTRAP_ADMIN_EMAIL env var on sign-up / sign-in.
