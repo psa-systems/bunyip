@@ -1,5 +1,4 @@
-//! Admin panel: System settings backed by the file configuration layer
-//! (BUNYIP-580/644).
+//! Admin panel: System settings backed by the file configuration layer.
 //!
 //! A web form over the application-level deployment settings. Saving writes one
 //! file per setting into the file layer directory (validated api-side before the
@@ -53,10 +52,10 @@ fn text_field(
 }
 
 // SPEC-12.23.4: provenance sentence per serving provider
-/// BUNYIP-648: the one line under each field naming the provider that serves it,
-/// and what saving here does to the other providers holding it. The api reports
-/// the same facts `config-status` does and never a value, so this sentence is
-/// built here rather than relayed.
+/// The one line under each field naming the provider that serves it, and
+/// what saving here does to the other providers holding it. The api reports
+/// the same facts `config-status` does and never a value, so this sentence
+/// is built here rather than relayed.
 fn provenance_text(entry: Option<&SettingProvenance>, field: &str) -> String {
     let var = field.to_uppercase();
     // An older api sends no provenance. Saying so beats rendering a guess: the
@@ -102,7 +101,7 @@ fn provenance_line(cfg: &SystemConfigResponse, field: &str) -> Markup {
 }
 
 /// System form values, kept as strings so a failed save echoes back exactly
-/// what the admin typed instead of re-reading the stored record (BUNYIP-731).
+/// what the admin typed instead of re-reading the stored record.
 #[derive(Default)]
 pub(super) struct SystemSettingsValues {
     login_approval_enabled: bool,
@@ -223,7 +222,7 @@ pub struct SystemSettingsForm {
 
 // SPEC-12.24.1: full body, a cleared field clears the setting
 /// The full PUT body. Every setting is rewritten from the form, so a cleared
-/// field clears the setting. The API validates before writing (BUNYIP-580 AC4).
+/// field clears the setting. The API validates before writing.
 pub(super) fn system_config_update_body(f: &SystemSettingsForm) -> Value {
     json!({
         "login_approval_enabled": f.login_approval_enabled.is_some(),
@@ -256,9 +255,9 @@ pub async fn system_config_save(
     {
         Ok(()) => return redirect_cookies("/admin/system-config", &c.set_cookies),
         Err(e) => {
-            // BUNYIP-1056: the save path used to swallow the cause; the user
-            // sees only the generic user_message and the operator had no
-            // trace at all. Log the full cause with request_id.
+            // The save path used to swallow the cause; the user sees only
+            // the generic user_message and the operator had no trace at
+            // all. Log the full cause with request_id.
             tracing::warn!(
                 error = %e.user_message(),
                 request_id = ?e.request_id,
@@ -271,7 +270,7 @@ pub async fn system_config_save(
 
     // SPEC-12.24.3: failure re-renders with submitted values and the error
     // Re-render with the submitted values plus the inline error; only the
-    // record's non-form info (path, provenance) needs a re-fetch (BUNYIP-731).
+    // record's non-form info (path, provenance) needs a re-fetch.
     let cfg = admin_api::system_config(&st.api, c.forward.as_deref()).await;
     let content = system_settings_content(cfg.as_ref(), &values, Some(&error));
     admin_response(
@@ -324,9 +323,9 @@ mod tests {
             .collect()
     }
 
-    /// BUNYIP-648 AC3: a setting rendered with no provenance line fails the
-    /// build. The fields are read out of the markup, so a new one added to the
-    /// form without a line is caught too.
+    /// A setting rendered with no provenance line fails the build. The
+    /// fields are read out of the markup, so a new one added to the form
+    /// without a line is caught too.
     #[test]
     fn every_rendered_setting_carries_its_provenance() {
         let cfg = config(vec![
@@ -388,13 +387,13 @@ mod tests {
         assert_eq!(body["login_approval_enabled"], json!(true));
         assert_eq!(body["signup_bot_guard_enabled"], json!(false));
         assert_eq!(body["country_allow"], json!("US, GB"));
-        // BUNYIP-622: the form and its body cannot carry a system-level origin.
+        // The form and its body cannot carry a system-level origin.
         assert!(body.get("cors_origin").is_none());
         assert!(body.get("cookie_domain").is_none());
     }
 
-    /// BUNYIP-731 AC1/AC2: a rejected save re-renders what was submitted, not
-    /// the stored record, and the error sits inside the form below the h1.
+    /// A rejected save re-renders what was submitted, not the stored
+    /// record, and the error sits inside the form below the h1.
     #[test]
     fn rejected_save_echoes_the_submitted_values_with_the_error_inside_the_form() {
         let cfg = config(vec![]);
