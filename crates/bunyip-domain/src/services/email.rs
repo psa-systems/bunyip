@@ -21,6 +21,17 @@ use crate::errors::AppError;
 use crate::models::Feedback;
 use dunite_mailer::SuppressionList;
 
+/// Build the password-reset-confirm URL for a raw token. The one call site
+/// both the reset email and the break-glass CLI (`bunyip-api/src/break_glass.rs`)
+/// use, so the two cannot diverge onto different paths again.
+pub fn password_reset_confirm_url(base_url: &str, token: &str) -> String {
+    format!(
+        "{}/password-reset/confirm?token={}",
+        base_url.trim_end_matches('/'),
+        token
+    )
+}
+
 /// Where a built message is handed off.
 ///
 /// `Smtp` is the real relay. `Stub` records the message instead of connecting,
@@ -1377,7 +1388,7 @@ impl EmailService {
         country: Option<&str>,
     ) -> Result<(), AppError> {
         let config = self.config();
-        let reset_url = format!("{}/password-reset/confirm?token={}", config.base_url, token);
+        let reset_url = password_reset_confirm_url(&config.base_url, token);
 
         if !config.enabled {
             tracing::info!(email = %email, "Password reset link (dev mode) - token suppressed");
