@@ -10,7 +10,7 @@
 // SPEC-7.3.111
 pub use dunite_feedback::FeedbackRepository;
 
-/// BUNYIP-938: filter parameters the admin feedback list carries beyond
+/// Filter parameters the admin feedback list carries beyond
 /// the bucket (tab). Grouped so adding a filter does not reshape every
 /// caller. All optional; empty strings should be filtered to `None` by
 /// the caller.
@@ -24,11 +24,11 @@ pub struct FeedbackFilters<'a> {
     pub search: Option<&'a str>,
 }
 
-/// BUNYIP-938: paginated feedback list with the extended filter set.
+/// Paginated feedback list with the extended filter set.
 ///
 /// Owned here rather than added to the pinned `dunite_feedback::FeedbackRepository`,
 /// matching the `count_new_feedback` precedent above: avoids a dunite
-/// `rev` bump across all four dunite crates (BUNYIP-426 F6). The bucket
+/// `rev` bump across all four dunite crates. The bucket
 /// semantics mirror dunite's `list_paginated` byte-for-byte so callers
 /// swapping between the two see the same tab behaviour.
 // SPEC-7.3.112, SPEC-7.3.113, SPEC-7.3.114
@@ -41,12 +41,12 @@ pub async fn list_paginated_filtered(
 ) -> Result<(Vec<dunite_feedback::models::Feedback>, i64), sqlx::Error> {
     use sqlx::QueryBuilder;
 
-    // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-    // BUNYIP-946 F14, so a page value large enough to overflow an i32
+    // Compute the offset in i64 and saturate, mirroring
+    // the pagination guard, so a page value large enough to overflow an i32
     // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
     // SPEC-7.3.3
     let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);
-    // BUNYIP-1046: `_ => None` used to silently drop the filter, returning
+    // `_ => None` used to silently drop the filter, returning
     // ALL feedback rows (spam included) for a tampered or typo'd bucket. The
     // caller validates against this closed set, so an unknown value here is a
     // programming error, not a user-value branch; reject it loudly so the
@@ -137,10 +137,10 @@ pub async fn list_paginated_filtered(
 }
 
 /// Count the feedback rows that still need an admin's attention: `status = 'new'`
-/// and not spam (BUNYIP-919). Owned here, next to the `dunite_feedback`
+/// and not spam. Owned here, next to the `dunite_feedback`
 /// re-export, rather than added to the pinned `FeedbackRepository`, so the
 /// admin-sidebar count needs no dunite `rev` bump across all four dunite crates
-/// (BUNYIP-426 F6). Runtime query (not the `sqlx::query!` macro), so it needs no
+/// (no dunite rev bump). Runtime query (not the `sqlx::query!` macro), so it needs no
 /// `.sqlx/` cache entry, matching the rest of this repository. The admin sidebar
 /// renders this as a bubble on the Feedback item.
 // SPEC-7.3.115
