@@ -1,4 +1,4 @@
-//! BUNYIP-542: the governed-secret provider layer.
+//! The governed-secret provider layer.
 //!
 //! An integration secret used to live in whichever of three places happened to
 //! be populated, resolved by a precedence chain nobody could see. Now one
@@ -7,7 +7,7 @@
 //! provider, written to a provider, and where the boot enforcement decides what
 //! a copy in the wrong provider means.
 //!
-//! BUNYIP-642: the variable keeps its `SECRETS_STORAGE` spelling, and the three
+//! The variable keeps its `SECRETS_STORAGE` spelling, and the three
 //! subcommands below keep their `secrets-*` names, while the vocabulary is
 //! provider throughout. Renaming either breaks every running deployment and
 //! every runbook for no functional gain.
@@ -99,7 +99,7 @@ impl Survey {
         self.secrets.iter().all(|row| row.present_in(provider))
     }
 
-    /// BUNYIP-1000: the governed secrets that would lose their last copy if
+    /// The governed secrets that would lose their last copy if
     /// `secrets-purge` ran against `declared` right now. A row contributes
     /// ONLY when some other inspected provider holds it but `declared` does
     /// not; a row no inspected provider holds (the integration is simply off)
@@ -152,7 +152,7 @@ pub fn classify(declared: SecretsProvider, holders: &[SecretsProvider]) -> Enfor
 // SPEC-9.29.3: blank is not a holder
 /// Empty is absent. A provider that holds an empty string for a governed secret is
 /// not holding it, so `Some("")` becomes `None` before it can be counted as a
-/// holder or copied as a value (BUNYIP-621): treating a blank as present is what
+/// holder or copied as a value: treating a blank as present is what
 /// let a migration report success while leaving the secret unusable. Applied to
 /// every provider read in [`survey`], so the survey, the boot enforcement and the
 /// migration plan all agree on what "present" means.
@@ -222,7 +222,7 @@ pub async fn survey(
 
     let mut secrets = Vec::with_capacity(GovernedSecret::ALL.len());
     for secret in GovernedSecret::ALL {
-        // Empty is absent in every provider (BUNYIP-621). `read_environment` already
+        // Empty is absent in every provider. `read_environment` already
         // drops an empty file; the database and Infisical reads did not, so a
         // present-but-blank value counted as a holder and a migration reported it
         // "already present" while leaving the secret unusable.
@@ -544,7 +544,7 @@ pub async fn write_secret(
                     )
                     .await?;
                 }
-                // BUNYIP-997: explicit arms ahead of the Stripe fall-through,
+                // Explicit arms ahead of the Stripe fall-through,
                 // which would otherwise write the token into
                 // `stripe_config.webhook_secret`.
                 (GovernedSecret::MirzamApiToken, Some(admin)) => {
@@ -752,7 +752,7 @@ pub struct StatusReport {
 pub struct SecretStatus {
     pub secret: String,
     /// Every inspected provider holding a value. The JSON key stays `stores`
-    /// (BUNYIP-642): the vocabulary moved, the machine output did not.
+    /// The vocabulary moved, the machine output did not.
     #[serde(rename = "stores")]
     pub providers: Vec<String>,
     /// The provider the running deployment actually reads this value from, or
@@ -917,7 +917,7 @@ pub fn render_plan(
                 out.push_str(&format!("  {name}: already present in {target}, skipped\n"));
             }
             // No value in any provider. Left silent it resurfaces later as a broken
-            // feature (BUNYIP-621), so it fails the run unless --allow-missing.
+            // feature, so it fails the run unless --allow-missing.
             MigrationAction::NoSource if allow_missing => {
                 out.push_str(&format!(
                     "  {name}: no value in any provider, skipped (--allow-missing)\n"
@@ -948,7 +948,7 @@ pub fn render_plan(
 // SPEC-9.32.5: blank target is a failure unless allowed
 /// The governed secrets a real migration must refuse to proceed past: those with
 /// no value in any provider, which cannot be carried across and would leave the
-/// target blank (BUNYIP-621). `--allow-missing` turns this into an explicit skip,
+/// target blank. `--allow-missing` turns this into an explicit skip,
 /// so a deployment that genuinely does not use a feature can migrate the rest.
 fn migration_blockers(steps: &[MigrationStep], allow_missing: bool) -> Vec<&'static str> {
     if allow_missing {
@@ -965,7 +965,7 @@ fn migration_blockers(steps: &[MigrationStep], allow_missing: bool) -> Vec<&'sta
 /// After a migration, the secrets it copied that the target provider does not now
 /// hold with a non-empty value. The re-read survey normalises empty to absent, so
 /// a name here means the write reported success without persisting a usable value
-/// (BUNYIP-621): the run must fail rather than invite a cutover to a blank provider.
+/// The run must fail rather than invite a cutover to a blank provider.
 fn verification_failures(
     steps: &[MigrationStep],
     after: &Survey,
@@ -987,7 +987,7 @@ fn verification_failures(
 /// deleting it at the moment of cutover removes that path exactly when it is
 /// most likely to be needed. `secrets-purge` removes it later, explicitly.
 ///
-/// A governed secret with no value in any provider fails the run (BUNYIP-621) unless
+/// A governed secret with no value in any provider fails the run unless
 /// `allow_missing`, so a silent blank can never be reported as a successful
 /// migration. After the copy, the target provider is re-read (`probe` inspects
 /// Infisical when it is the target) and any secret that did not land there is a
@@ -1071,7 +1071,7 @@ pub async fn run_migration(
 /// Refuses only when a purge would leave a secret with no copy at all. A
 /// governed secret that no inspected provider holds (the integration is simply
 /// off: no Mirzam token today, say) is fine; purge has nothing to do for it.
-/// BUNYIP-1000: the previous `complete_in` guard refused in that case too,
+/// The previous `complete_in` guard refused in that case too,
 /// so a deployment that did not use one integration could never purge the
 /// duplicates of the others. Never invoked automatically: only this subcommand,
 /// with `--confirm`, deletes anything.
@@ -1130,8 +1130,8 @@ pub async fn run_purge(
 /// Error visibility: an Infisical write can fail where a local transaction would
 /// not, so the cause reaches the log AND the form. Reported against the field the
 /// admin typed into, as a 4xx, because bunyip-web deliberately collapses a 5xx
-/// body to a generic line (BUNYIP-477) and here the cause is the whole point.
-/// Same shape as the Stripe permission mapping (BUNYIP-516).
+/// body to a generic line and here the cause is the whole point.
+/// Same shape as the Stripe permission mapping.
 fn infisical_write_error(secret: GovernedSecret, cause: &str) -> AppError {
     AppError::validation(
         secret.form_field(),
@@ -1254,7 +1254,7 @@ mod tests {
         assert!(!survey.complete_in(Infisical));
     }
 
-    /// BUNYIP-1000: `secrets-purge` must not refuse because the deployment
+    /// `secrets-purge` must not refuse because the deployment
     /// does not use one integration (e.g. no Mirzam token today). A secret
     /// held by nobody is a no-op for the purge; one held outside the
     /// declared provider but not inside it is the only shape that must
@@ -1275,7 +1275,7 @@ mod tests {
         assert_eq!(orphans[0], GovernedSecret::ALL[2].name());
     }
 
-    /// BUNYIP-1000 counterpart: a survey whose declared provider holds
+    /// Counterpart: a survey whose declared provider holds
     /// every secret that any provider holds (and nothing-held-anywhere for
     /// the rest) must NOT block purge. This is the pre-fix regression:
     /// `complete_in` returned false here (because of the unset secret),
@@ -1428,7 +1428,7 @@ mod tests {
         assert!(plan.contains("would copy"), "{plan}");
     }
 
-    /// Empty is absent in every provider (BUNYIP-621): a present-but-blank value is
+    /// Empty is absent in every provider: a present-but-blank value is
     /// dropped before it can be counted as a holder or copied as a source.
     #[test]
     fn empty_is_absent_in_every_provider() {
@@ -1466,7 +1466,7 @@ mod tests {
 
     /// The post-migration verification pass re-reads the target and flags every
     /// copied secret that did not land there with a usable value, so "reported
-    /// success" and "actually present" cannot diverge (BUNYIP-621).
+    /// success" and "actually present" cannot diverge.
     #[test]
     fn verification_flags_a_copy_that_did_not_land() {
         let source = survey_of(
@@ -1510,7 +1510,7 @@ mod tests {
 
     /// A failed Infisical write reaches the form with its underlying cause, as a
     /// 4xx against the field the admin typed into. A 5xx would be collapsed to
-    /// "an unexpected error occurred" by bunyip-web (BUNYIP-477), hiding the one
+    /// "an unexpected error occurred" by bunyip-web, hiding the one
     /// thing the admin needs (usually a missing write scope).
     #[test]
     fn a_failed_infisical_write_reaches_the_form_with_its_cause() {
