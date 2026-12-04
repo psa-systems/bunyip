@@ -961,11 +961,11 @@ fn stripe_permission_results(r: &Result<StripePermissionReport, ApiError>) -> Ma
         .iter()
         .filter(|c| c.when == "checkout")
         .collect();
-    // BUNYIP-1056: the banner used to flip to "all present" when every
-    // tested check was anything other than the string "missing", so a
-    // `key_rejected` or an `unknown` ("Could not verify") still rendered
-    // success. Count anything not explicitly "ok" as non-passing so the
-    // success box only appears when the key is actually verified.
+    // The banner used to flip to "all present" when every tested check
+    // was anything other than the string "missing", so a `key_rejected` or
+    // an `unknown` ("Could not verify") still rendered success. Count
+    // anything not explicitly "ok" as non-passing so the success box only
+    // appears when the key is actually verified.
     let any_not_ok = tested.iter().any(|c| c.status != "ok");
 
     html! {
@@ -989,8 +989,9 @@ fn stripe_permission_results(r: &Result<StripePermissionReport, ApiError>) -> Ma
 }
 
 // SPEC-12.29.6: test control links to the check query
-/// BUNYIP-532: the "Key and permissions" card. Always shows the Test button; when
-/// a report is present (the admin clicked Test) it shows the results underneath.
+/// The "Key and permissions" card. Always shows the Test button; when a
+/// report is present (the admin clicked Test) it shows the results
+/// underneath.
 pub(super) fn stripe_permission_block(
     report: Option<&Result<StripePermissionReport, ApiError>>,
 ) -> Markup {
@@ -1013,11 +1014,11 @@ pub(super) fn stripe_permission_block(
 }
 
 // SPEC-12.27.4: secrets editable only when the store is writable
-/// BUNYIP-542: both secrets live in the store `SECRETS_STORAGE` declares.
+/// Both secrets live in the store `SECRETS_STORAGE` declares.
 /// `environment` has no writable store, so the fields render read-only and
 /// name the file to edit rather than accepting a value that would land
-/// nowhere. BUNYIP-811: while editable, they get the same reveal toggle as
-/// every other typed password.
+/// nowhere. While editable, they get the same reveal toggle as every other
+/// typed password.
 pub(super) fn stripe_secret_fields(s: &crate::api::types::StripeConfigResponse) -> Markup {
     html! {
         @if s.secrets_editable {
@@ -1062,16 +1063,16 @@ pub async fn stripe(
     };
     let fwd = c.forward.as_deref();
     let cfg = admin_api::stripe_config(&st.api, fwd).await;
-    // BUNYIP-516: keep the `Result`. These lists come from Stripe via the API,
-    // and an unreadable list is NOT an empty one: the blocks say which of the
-    // two happened, and name the api request id when it is the former.
+    // Keep the `Result`. These lists come from Stripe via the API, and an
+    // unreadable list is NOT an empty one: the blocks say which of the two
+    // happened, and name the api request id when it is the former.
     let products = admin_api::list_stripe_products(&st.api, fwd).await;
     let prices = admin_api::list_stripe_prices(&st.api, fwd).await;
-    // DEV-518: webhook endpoints, same load-or-report posture as products/prices.
+    // Webhook endpoints, same load-or-report posture as products/prices.
     let webhooks = admin_api::list_stripe_webhooks(&st.api, fwd).await;
-    // BUNYIP-527: the tier -> Stripe price/product catalog mapping (and the
-    // publish switch + status) moved back to the Pricing tiers page, so the
-    // Stripe page no longer fetches or renders them.
+    // The tier -> Stripe price/product catalog mapping (and the publish
+    // switch + status) moved back to the Pricing tiers page, so the Stripe
+    // page no longer fetches or renders them.
 
     let products_loaded: Loaded<'_, _> = products.as_ref().map(Vec::as_slice);
     let prices_loaded: Loaded<'_, _> = prices.as_ref().map(Vec::as_slice);
@@ -1084,8 +1085,8 @@ pub async fn stripe(
         reference: present(&q.webhook_ref),
     };
     // SPEC-12.27.5: probe only on the check query
-    // BUNYIP-532: only probe when the admin clicked Test, so a plain page load
-    // does not fire three extra Stripe reads.
+    // Only probe when the admin clicked Test, so a plain page load does
+    // not fire three extra Stripe reads.
     let permission_report = if q.check == "permissions" {
         Some(admin_api::check_stripe_permissions(&st.api, fwd).await)
     } else {
@@ -1098,10 +1099,10 @@ pub async fn stripe(
             @match &cfg {
                 Err(e) => (error_box_for("Could not reach the API to load the Stripe config.", e)),
                 Ok(s) => {
-                    // BUNYIP-416: setup guidance ported from a8n-tools.
+                    // Setup guidance ported from a8n-tools.
                     (stripe_setup_docs())
-                    // BUNYIP-415: config in a responsive two-column block grid,
-                    // both blocks in one form so a single Save persists all.
+                    // Config in a responsive two-column block grid, both
+                    // blocks in one form so a single Save persists all.
                     form method="post" action="/admin/stripe" class="space-y-6" {
                         (admin_block_grid(vec![
                             admin_block(
@@ -1131,7 +1132,7 @@ pub async fn stripe(
                     (stripe_products_block(products_loaded, prices_loaded))
                     (stripe_prices_block(prices_loaded, products_loaded))
                     (stripe_webhooks_block(webhooks_loaded, &st.cfg.api_public_origin, s.has_webhook_secret, &retry))
-                    // BUNYIP-811: without the controller the reveal toggles on the
+                    // Without the controller the reveal toggles on the
                     // editable secret fields above are dead markup.
                     (crate::views::password::script())
                 },
@@ -1192,9 +1193,9 @@ pub struct StripeProductEditForm {
 }
 
 // SPEC-12.30.3: trimmed, required, at most 250 bytes
-/// BUNYIP-511: name validation for a product edit - trimmed, required, 1 to 250
-/// chars. A blank name is an error (never sent upstream); this is the check the
-/// edit handler runs before building the request body.
+/// Name validation for a product edit - trimmed, required, 1 to 250
+/// chars. A blank name is an error (never sent upstream); this is the
+/// check the edit handler runs before building the request body.
 pub(super) fn validate_product_name(raw: &str) -> Result<String, String> {
     match crate::handlers::validate::trim_bounded_opt(raw, "Product name", 250)? {
         Some(t) => Ok(t.to_string()),
@@ -1203,18 +1204,18 @@ pub(super) fn validate_product_name(raw: &str) -> Result<String, String> {
 }
 
 // SPEC-12.30.4: name and description only, never active or metadata
-/// BUNYIP-511: the body of a product edit. Name + description ONLY. It must never
-/// carry an `active` key (lifecycle is owned by archive/unarchive, BUNYIP-512/513)
-/// nor a `metadata` key (Stripe replaces the whole metadata map on update, so
-/// sending it would drop the `app_tag` and vanish the product from the list). A
-/// blank description is sent as `""` so Stripe clears the field.
+/// The body of a product edit. Name + description ONLY. It must never
+/// carry an `active` key (lifecycle is owned by archive/unarchive) nor a
+/// `metadata` key (Stripe replaces the whole metadata map on update, so
+/// sending it would drop the `app_tag` and vanish the product from the
+/// list). A blank description is sent as `""` so Stripe clears the field.
 pub(super) fn product_edit_body(name: &str, description: &str) -> serde_json::Value {
     json!({ "name": name, "description": description })
 }
 
 // SPEC-12.30.3, SPEC-12.30.5: edit product
-/// POST /admin/stripe/products/{id} - edit a product's name/description in place
-/// (BUNYIP-511), then redirect back.
+/// POST /admin/stripe/products/{id} - edit a product's name / description
+/// in place, then redirect back.
 pub async fn stripe_product_edit(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1236,8 +1237,8 @@ pub async fn stripe_product_edit(
         }
     };
     let description = f.description.trim();
-    // BUNYIP-1056: previously `description.len()` (bytes) while the message
-    // says "characters". Count characters so the bound matches the copy.
+    // Previously `description.len()` (bytes) while the message says
+    // "characters". Count characters so the bound matches the copy.
     if description.chars().count() > 500 {
         return redirect_cookies(
             &format!(
@@ -1288,7 +1289,7 @@ pub async fn stripe_product_archive(
 }
 
 // SPEC-12.30.6: unarchive product
-/// POST /admin/stripe/products/{id}/unarchive (BUNYIP-513)
+/// POST /admin/stripe/products/{id}/unarchive
 pub async fn stripe_product_unarchive(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1318,9 +1319,9 @@ pub struct StripeWebhookForm {
 }
 
 // SPEC-12.32.4, SPEC-12.32.5, SPEC-12.32.7: create webhook endpoint
-/// POST /admin/stripe/webhooks - create a Stripe webhook endpoint (DEV-518). On
-/// success renders a one-time page showing the signing secret (Stripe returns it
-/// only at creation); on error redirects back with a toast.
+/// POST /admin/stripe/webhooks - create a Stripe webhook endpoint. On
+/// success renders a one-time page showing the signing secret (Stripe
+/// returns it only at creation); on error redirects back with a toast.
 pub async fn stripe_webhook_create(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1361,8 +1362,8 @@ pub async fn stripe_webhook_create(
             let content = webhook_created_page(&w);
             admin_response(&c, &user, "/admin/stripe", "Webhook created", content)
         }
-        // BUNYIP-516: hand the reason, the submitted URL and the submitted event
-        // text back to the page. A toast would fade in 2.5 seconds and the form
+        // Hand the reason, the submitted URL and the submitted event text
+        // back to the page. A toast would fade in 2.5 seconds and the form
         // would come back blank, so the admin retyped everything to retry.
         Err(e) => {
             log_stripe_err(&e, "create webhook endpoint");
@@ -1381,11 +1382,12 @@ pub async fn stripe_webhook_create(
 }
 
 // SPEC-12.32.6: one-time confirmation page
-/// BUNYIP-510: the post-create confirmation page. `create_stripe_webhook`
-/// (`bunyip-api/src/handlers/admin_stripe.rs`) already encrypts and stores the
-/// signing secret Stripe returns and hot-reloads `StripeService`, so the
-/// success branch records the value instead of asking for a paste. Only the
-/// `secret == None` branch (nothing was saved) keeps a manual instruction.
+/// The post-create confirmation page. `create_stripe_webhook`
+/// (`bunyip-api/src/handlers/admin_stripe.rs`) already encrypts and stores
+/// the signing secret Stripe returns and hot-reloads `StripeService`, so
+/// the success branch records the value instead of asking for a paste.
+/// Only the `secret == None` branch (nothing was saved) keeps a manual
+/// instruction.
 pub(super) fn webhook_created_page(w: &crate::api::types::StripeWebhookEndpoint) -> Markup {
     html! {
         div class="space-y-6 max-w-2xl" {
@@ -1513,16 +1515,17 @@ pub struct StripePriceReplaceForm {
 }
 
 // SPEC-12.31.4: replace body
-/// BUNYIP-511: the body of a price replace - the new amount (cents), currency and
-/// interval. Reuses [`parse_price_cents`] for the amount, exactly like create.
+/// The body of a price replace - the new amount (cents), currency and
+/// interval. Reuses [`parse_price_cents`] for the amount, exactly like
+/// create.
 pub(super) fn price_replace_body(cents: i64, currency: &str, interval: &str) -> serde_json::Value {
     json!({ "unit_amount": cents, "currency": currency, "interval": interval })
 }
 
 // SPEC-12.31.4: replace price
-/// POST /admin/stripe/prices/{id}/replace - replace a price (BUNYIP-511). The API
-/// creates the new price, repoints bunyip's references, and archives this one; a
-/// partial failure comes back as an error the toast shows verbatim.
+/// POST /admin/stripe/prices/{id}/replace - replace a price. The API
+/// creates the new price, repoints bunyip's references, and archives this
+/// one; a partial failure comes back as an error the toast shows verbatim.
 pub async fn stripe_price_replace(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1584,7 +1587,7 @@ pub async fn stripe_price_archive(
 }
 
 // SPEC-12.31.5: unarchive price
-/// POST /admin/stripe/prices/{id}/unarchive (BUNYIP-513)
+/// POST /admin/stripe/prices/{id}/unarchive
 pub async fn stripe_price_unarchive(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1605,9 +1608,9 @@ pub async fn stripe_price_unarchive(
     redirect_cookies(&target, &c.set_cookies)
 }
 
-/// The tier -> Stripe catalog mapping form. BUNYIP-527: moved back onto the
-/// Pricing tiers page (`/admin/tier-settings/catalog`), it carries the three
-/// price selects plus the publish switch; the api derives the product per tier.
+/// The tier -> Stripe catalog mapping form. Moved back onto the Pricing
+/// tiers page (`/admin/tier-settings/catalog`), it carries the three price
+/// selects plus the publish switch; the api derives the product per tier.
 #[derive(Deserialize)]
 pub struct StripeCatalogForm {
     #[serde(default)]
@@ -1616,12 +1619,12 @@ pub struct StripeCatalogForm {
     pub early_adopter_price_id: String,
     #[serde(default)]
     pub standard_price_id: String,
-    // BUNYIP-524: the publish switch. An unchecked checkbox submits no field at
-    // all, so absence is "off"; it is always sent to the API (never omitted, as
+    // The publish switch. An unchecked checkbox submits no field at all,
+    // so absence is "off"; it is always sent to the API (never omitted, as
     // omission means "leave unchanged" there and could never turn it off).
     #[serde(default)]
     pub pricing_enabled: Option<String>,
-    // BUNYIP-527: per-tier visibility checkboxes, same absent-means-off semantics.
+    // Per-tier visibility checkboxes, same absent-means-off semantics.
     #[serde(default)]
     pub lifetime_visible: Option<String>,
     #[serde(default)]
@@ -1631,12 +1634,13 @@ pub struct StripeCatalogForm {
 }
 
 // SPEC-12.33.1: prices and flags always sent; empty price clears
-/// Build the catalog-save body. BUNYIP-527: each price select ALWAYS submits its
-/// value, and "(none)" submits `""`, so the price fields are always sent - an
-/// empty one as an explicit `""` that the API reads as "clear this mapping"
-/// (distinct from omitting the field, which keeps it). This is what makes
-/// "(none)" actually unmap a tier instead of silently keeping the old price. The
-/// publish switch is authoritative (absent checkbox = off), so it is always sent.
+/// Build the catalog-save body. Each price select ALWAYS submits its
+/// value, and "(none)" submits `""`, so the price fields are always sent -
+/// an empty one as an explicit `""` that the API reads as "clear this
+/// mapping" (distinct from omitting the field, which keeps it). This is
+/// what makes "(none)" actually unmap a tier instead of silently keeping
+/// the old price. The publish switch is authoritative (absent checkbox =
+/// off), so it is always sent.
 pub(super) fn catalog_save_body(
     f: &StripeCatalogForm,
 ) -> Result<serde_json::Value, (&'static str, String)> {
@@ -1647,17 +1651,17 @@ pub(super) fn catalog_save_body(
         ("standard_price_id", &f.standard_price_id),
     ] {
         let t = v.trim();
-        // BUNYIP-1056: an id longer than 255 bytes used to be silently
-        // dropped from the body, so a typo left the stored mapping
-        // unchanged with no indication the save did nothing. Reject
-        // with the field name and a clear message.
+        // An id longer than 255 bytes used to be silently dropped from
+        // the body, so a typo left the stored mapping unchanged with no
+        // indication the save did nothing. Reject with the field name and
+        // a clear message.
         if t.len() > 255 {
             return Err((k, "price id must be 255 characters or fewer".to_string()));
         }
         body.insert(k.into(), json!(t));
     }
     body.insert("pricing_enabled".into(), json!(f.pricing_enabled.is_some()));
-    // BUNYIP-527: per-tier visibility, always sent (absent checkbox = hidden).
+    // Per-tier visibility, always sent (absent checkbox = hidden).
     body.insert(
         "lifetime_visible".into(),
         json!(f.lifetime_visible.is_some()),
@@ -1674,8 +1678,8 @@ pub(super) fn catalog_save_body(
 }
 
 // SPEC-12.33.2: catalog save
-/// POST /admin/tier-settings/catalog - persist the tier -> Stripe price mapping
-/// and the publish switch (BUNYIP-527, moved from the Stripe page).
+/// POST /admin/tier-settings/catalog - persist the tier -> Stripe price
+/// mapping and the publish switch (moved from the Stripe page).
 pub async fn stripe_catalog_save(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1686,9 +1690,9 @@ pub async fn stripe_catalog_save(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1056: client-side validation (over-long price id) now rejects
-    // at this layer with the submitted values preserved; the upstream
-    // save is only called when every field is within the length bound.
+    // Client-side validation (over-long price id) now rejects at this
+    // layer with the submitted values preserved; the upstream save is
+    // only called when every field is within the length bound.
     let body = match catalog_save_body(&f) {
         Ok(b) => b,
         Err((_field, msg)) => {
@@ -1702,9 +1706,10 @@ pub async fn stripe_catalog_save(
     };
     let target = match admin_api::update_tier_config(&st.api, c.forward.as_deref(), body).await {
         Ok(()) => "/admin/tier-settings?toast_ok=Catalog%20mapping%20saved".to_string(),
-        // BUNYIP-616: carry the submitted values on the failure redirect so the
-        // re-rendered form shows what the admin submitted, not the stored row,
-        // and the only thing left to change is the value that was rejected.
+        // Carry the submitted values on the failure redirect so the
+        // re-rendered form shows what the admin submitted, not the stored
+        // row, and the only thing left to change is the value that was
+        // rejected.
         Err(e) => {
             log_stripe_err(&e, "save tier catalog mapping");
             format!(
@@ -1740,13 +1745,13 @@ pub async fn stripe_save(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-117: validate at the edge. app_tag is bounded (200 chars
-    // covers any sane Stripe metadata key); the two secrets are format-
-    // checked against their Stripe-documented prefixes when present
-    // (`sk_` / `rk_` for secret keys, `whsec_` for webhook secrets).
-    // Empty inputs leave the persisted value untouched (the API treats
-    // omission as "no change"). Replaces the prior `let _ = ...` that
-    // swallowed API rejections so the operator now sees an inline error.
+    // Validate at the edge. app_tag is bounded (200 chars covers any sane
+    // Stripe metadata key); the two secrets are format-checked against
+    // their Stripe-documented prefixes when present (`sk_` / `rk_` for
+    // secret keys, `whsec_` for webhook secrets). Empty inputs leave the
+    // persisted value untouched (the API treats omission as "no change").
+    // Replaces the prior `let _ = ...` that swallowed API rejections so
+    // the operator now sees an inline error.
     // SPEC-12.28.1, SPEC-12.28.2: edge validation before the API call
     use crate::handlers::validate;
     let render_error = |err: &str| -> Response { stripe_error_page(&c, &user, err) };
@@ -1773,8 +1778,8 @@ pub async fn stripe_save(
             return render_error("Webhook secret must be 255 characters or fewer");
         }
     }
-    // BUNYIP-351: checkout URLs are sent only when non-blank (blank = keep
-    // existing). BUNYIP-527: the trial length moved to the Pricing tiers page.
+    // Checkout URLs are sent only when non-blank (blank = keep existing).
+    // The trial length moved to the Pricing tiers page.
     let success_url = f.success_url.trim();
     let cancel_url = f.cancel_url.trim();
 
@@ -1797,8 +1802,8 @@ pub async fn stripe_save(
             "/admin/stripe?toast_ok=Stripe%20settings%20saved",
             &c.set_cookies,
         ),
-        // BUNYIP-516: the api's request id rides along so a save that still
-        // reports a generic line can be found in the api log.
+        // The api's request id rides along so a save that still reports
+        // a generic line can be found in the api log.
         Err(e) => render_error(&e.user_message_with_reference()),
     }
 }
