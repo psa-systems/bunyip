@@ -30,7 +30,7 @@ pub struct StripeConfig {
     pub updated_by: Option<Uuid>,
     /// Application tag used to filter products/prices in shared Stripe accounts.
     pub app_tag: Option<String>,
-    /// BUNYIP-351: checkout redirect URLs + trial length. NULL falls back to the
+    /// Checkout redirect URLs + trial length. NULL falls back to the
     /// derived defaults (URLs from `CORS_ORIGIN`, trial from
     /// `BUNYIP_BILLING_TRIAL_PERIOD_DAYS`) in `stripe_config_from_db_model`.
     pub success_url: Option<String>,
@@ -81,12 +81,12 @@ pub fn mask_secret(s: &str) -> String {
 // SPEC-7.2.116, SPEC-7.2.55: only a masked hint leaves the server.
 #[derive(Debug, Serialize)]
 pub struct StripeConfigResponse {
-    /// BUNYIP-443: the Stripe secret key and webhook secret are returned to the
+    /// The Stripe secret key and webhook secret are returned to the
     /// browser as a `mask_secret` hint (prefix + `***` + last 4), NOT the full
-    /// value. This is a deliberate posture, reviewed and kept under BUNYIP-443:
-    /// PMS-342 chose the last-4 hint for operator convenience in identifying
-    /// which credential is set, and BUNYIP-443 decided to retain it here rather
-    /// than take the write-only posture BUNYIP-432 chose for the SMTP password.
+    /// value. This is a deliberate posture, reviewed and kept as-is:
+    /// the last-4 hint is for operator convenience in identifying
+    /// which credential is set, and was retained here rather
+    /// than taking the write-only posture chosen for the SMTP password.
     /// The ceiling is intentional and enforced by
     /// `masked_response_never_carries_the_full_secret`: at most the last 4
     /// characters ever leave the server, never the middle of the secret. If this
@@ -97,19 +97,19 @@ pub struct StripeConfigResponse {
     pub has_secret_key: bool,
     pub has_webhook_secret: bool,
     pub app_tag: String,
-    /// BUNYIP-351: resolved (DB-over-default) checkout knobs, surfaced so the
+    /// Resolved (DB-over-default) checkout knobs, surfaced so the
     /// admin Stripe page can render + edit them.
     pub success_url: String,
     pub cancel_url: String,
     pub trial_period_days: u32,
     pub updated_at: Option<DateTime<Utc>>,
     /// "database" or "unconfigured" - indicates where the config came from
-    /// (BUNYIP-482: env is no longer a source).
+    /// (env is no longer a source).
     pub source: String,
-    /// BUNYIP-542: the declared provider for the two Stripe secrets
+    /// The declared provider for the two Stripe secrets
     /// (`SECRETS_STORAGE`). The non-secret fields above are unaffected by it.
     /// The wire key stays `secrets_storage`, matching the variable it reports
-    /// (BUNYIP-642).
+    /// (declared-provider column).
     pub secrets_storage: String,
     /// Whether the two secrets can be changed from the admin page. False in
     /// `environment` mode, where there is no writable provider.
@@ -118,7 +118,7 @@ pub struct StripeConfigResponse {
 
 impl StripeConfigResponse {
     // SPEC-7.2.117, SPEC-7.2.118: describes the secrets the declared provider holds.
-    /// BUNYIP-542: the admin read model built from the row's NON-SECRET columns
+    /// The admin read model built from the row's NON-SECRET columns
     /// plus the two secret values as the DECLARED provider holds them.
     ///
     /// The masked hints and the `has_*` booleans therefore describe the values
@@ -186,7 +186,7 @@ impl StripeConfigResponse {
                 .to_string(),
             secrets_editable: true,
             app_tag,
-            // BUNYIP-351: resolved (DB-over-default) checkout knobs.
+            // Resolved (DB-over-default) checkout knobs.
             success_url: config
                 .success_url
                 .clone()
@@ -202,7 +202,7 @@ impl StripeConfigResponse {
     }
 
     // SPEC-7.2.120: nothing saved, derived defaults.
-    /// BUNYIP-482: the admin read model for a deployment with nothing saved in
+    /// The admin read model for a deployment with nothing saved in
     /// `stripe_config`. No secret is set and the checkout knobs show the derived
     /// defaults the runtime would use.
     pub fn unconfigured(provider: crate::config::SecretsProvider) -> Self {
@@ -227,7 +227,7 @@ impl StripeConfigResponse {
     }
 }
 
-// BUNYIP-1045: a stored negative or out-of-u32-range `trial_period_days` used
+// A stored negative or out-of-u32-range `trial_period_days` used
 // to silently fall back to the environment default. The fallback itself stays
 // so the admin page still renders a sensible value, but the misconfiguration
 // is logged at warn so an operator can see why the displayed days do not
@@ -364,7 +364,7 @@ mod tests {
         assert_eq!(resp.source, "database");
     }
 
-    /// BUNYIP-443: keeping the last-4 hint is deliberate, but the ceiling is a
+    /// Keeping the last-4 hint is deliberate, but the ceiling is a
     /// hard invariant: the serialized response must never carry the full secret
     /// or its middle - only the prefix and last 4. This locks that ceiling so a
     /// future change to `mask_secret` or the response cannot silently widen the
@@ -408,7 +408,7 @@ mod tests {
                 "the full secret or its middle leaked into the response: {body}"
             );
         }
-        // Only the deliberate prefix + last-4 hint is present (BUNYIP-443).
+        // Only the deliberate prefix + last-4 hint is present.
         assert!(body.contains("sk_live_***1234"));
         assert!(body.contains("whsec_***5678"));
     }
