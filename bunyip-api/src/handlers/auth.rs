@@ -145,7 +145,7 @@ pub(crate) const ACR_OTP: &str = "urn:bunyip:loa:otp";
 /// Revoke all of a user's OP sessions and fan out back-channel logout tokens.
 ///
 /// The DB revoke is awaited SYNCHRONOUSLY so an immediately-subsequent
-/// `/oauth2/authorize` sees no active session (the race between login and authorize). Only the
+/// `/oauth2/authorize` sees no active session (the known race). Only the
 /// back-channel HTTP delivery to registered clients (e.g. DMARC) is spawned.
 /// No-op when the OP provider is not configured.
 // SPEC-10.21.7, SPEC-10.21.8, SPEC-10.21.9: DB revoke awaited, delivery spawned
@@ -341,13 +341,13 @@ pub async fn register(
     let ip_address = extract_client_ip(&req);
     let device_info = extract_device_info(&req);
 
-    // Rate limit by IP address. The cap applies in EVERY
-    // environment (skipping it below production once left `/v1/auth/register`
-    // unthrottled on the publicly reachable dev-sso stack). The cap
-    // no longer branches on the environment in code. There is one preset, and a
-    // non-production instance that needs a looser budget (the deployed-instance
-    // e2e suite self-provisions disposable accounts from one CI egress IP and
-    // would trip the 3/hour production cap) sets
+    // Rate limit by IP address: the cap applies in EVERY environment
+    // (skipping it below production once left `/v1/auth/register` unthrottled
+    // on the publicly reachable dev-sso stack), and no longer branches on the
+    // environment in code. There is one preset, and a non-production instance
+    // that needs a looser budget (the deployed-instance e2e suite
+    // self-provisions disposable accounts from one CI egress IP and would trip
+    // the 3/hour production cap) sets
     // `RATE_LIMIT_REGISTRATION_MAX_REQUESTS`, resolved by `check_rate_limit` via
     // the const -> env -> persisted chain.
     let ip_key = ip_address.map(|ip| ip.to_string()).unwrap_or_default();
@@ -435,12 +435,12 @@ pub async fn register(
     link_hub_refresh_to_op_session(&auth_service, &established, &tokens.refresh_token, user.id)
         .await;
 
-    // Await the welcome inline before returning so the
-    // /onboarding page's auto-fired POST /v1/users/me/email/verify cannot
-    // race the welcome onto the SMTP wire. Best-effort: a mail failure
-    // still logs and continues, because the register itself has already
-    // committed and the user's dashboard access does not depend on the
-    // welcome. The no-raw-email logging rule holds: do not log the raw email address.
+    // Await the welcome inline before returning so the /onboarding page's
+    // auto-fired POST /v1/users/me/email/verify cannot race the welcome onto
+    // the SMTP wire. Best-effort: a mail failure still logs and continues,
+    // because the register itself has already committed and the user's
+    // dashboard access does not depend on the welcome. Do not log the raw
+    // email address (PII + enumeration).
     // Password signup: the address is not verified yet (the onboarding page
     // fires the verify step), so the email keeps its "verify your email" prompt.
     if let Err(e) = email_service.send_account_created(&body.email, false).await {
@@ -726,13 +726,12 @@ pub async fn verify_magic_link(
             request_id,
         )),
         crate::services::MagicLinkResult::Success(tokens, user, is_new_user) => {
-            // Welcome email for a magic-link-created account is
-            // awaited inline to match the register path. Magic-link signup
-            // verifies the email as part of the flow itself so no verify
-            // message follows, meaning the ordering-race concern does not
-            // apply here; the inline await is stylistic uniformity so both
-            // signup paths behave identically. The no-raw-email logging rule holds: do
-            // not log the raw email address.
+            // Welcome email for a magic-link-created account is awaited
+            // inline to match the register path. Magic-link signup verifies
+            // the email as part of the flow itself so no verify message
+            // follows, meaning the ordering-race concern does not apply here;
+            // the inline await is stylistic uniformity so both signup paths
+            // behave identically. Do not log the raw email address.
             if is_new_user {
                 // Magic-link signup already verified the address (above), so
                 // pass true to suppress the email's "verify your email" prompt.
@@ -1127,9 +1126,9 @@ pub async fn logout(
     });
 
     for cookie in AuthCookies::clear(secure, cookie_domain) {
-        // A failure to emit a clearing cookie leaves the
-        // browser signed in; log it so operators see the failure instead
-        // of a silent half-logout.
+        // A failure to emit a clearing cookie leaves the browser signed
+        // in; log it so operators see the failure instead of a silent
+        // half-logout.
         if let Err(e) = response.add_cookie(&cookie) {
             tracing::warn!(error = %e, name = %cookie.name(), "logout: could not emit clearing cookie");
         }
@@ -1256,9 +1255,9 @@ pub async fn logout_all(
     });
 
     for cookie in AuthCookies::clear(secure, cookie_domain) {
-        // A failure to emit a clearing cookie leaves the
-        // browser signed in; log it so operators see the failure instead
-        // of a silent half-logout.
+        // A failure to emit a clearing cookie leaves the browser signed
+        // in; log it so operators see the failure instead of a silent
+        // half-logout.
         if let Err(e) = response.add_cookie(&cookie) {
             tracing::warn!(error = %e, name = %cookie.name(), "logout_all: could not emit clearing cookie");
         }
@@ -1510,7 +1509,7 @@ pub async fn auth_redirect(
 
 /// GET /v1/auth/setup/status
 /// Feature-flags probe: reports which optional integrations are wired
-/// (email, Stripe) so the web UI can hide unavailable actions. An earlier field
+/// (email, Stripe) so the web UI can hide unavailable actions. An earlier change
 /// dropped the first-admin `setup_required` flag along with the setup wizard.
 // SPEC-10.22.26: table-free feature probe
 pub async fn setup_status(
