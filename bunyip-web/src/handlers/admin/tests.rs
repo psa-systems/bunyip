@@ -172,8 +172,8 @@ mod request_body_tests {
 
     #[test]
     fn create_body_rejects_junk_slug_and_oversize_name() {
-        // BUNYIP-112: junk slug and over-length name surface as inline edge
-        // errors, not raw 500s on a DB cap or silent acceptance.
+        // Junk slug and over-length name surface as inline edge errors,
+        // not raw 500s on a DB cap or silent acceptance.
         let mut f = CreateAppForm {
             name: "Mokosh".into(),
             slug: " $$$ ".into(),
@@ -202,7 +202,7 @@ mod request_body_tests {
         let body = distribution_update_body(&f);
         assert_eq!(body["description"], json!("A great app"));
         assert_eq!(body["icon_url"], json!("https://example.com/icon.png"));
-        // BUNYIP-343: the release-notes URL is editable and sent trimmed.
+        // The release-notes URL is editable and sent trimmed.
         assert_eq!(
             body["release_notes_url"],
             json!("https://dev.a8n.run/psa-systems/mokosh-server/releases")
@@ -257,8 +257,8 @@ mod error_log_tests {
         }
     }
 
-    // BUNYIP-327 AC: an error event renders with its message, category and the
-    // client it is attributable to, and is always tagged as an error.
+    // An error event renders with its message, category and the client it
+    // is attributable to, and is always tagged as an error.
     #[test]
     fn renders_message_category_client_and_fields() {
         let html = log_row(&entry()).into_string();
@@ -286,8 +286,8 @@ mod ip_ban_tests {
         }
     }
 
-    // BUNYIP-320 AC: a ban row shows the IP, reason and strike count, and
-    // carries an Unban button that POSTs the IP to the lift endpoint.
+    // A ban row shows the IP, reason and strike count, and carries an
+    // Unban button that POSTs the IP to the lift endpoint.
     #[test]
     fn renders_ip_reason_strikes_and_unban_action() {
         let html = ip_ban_row(&ban()).into_string();
@@ -342,8 +342,8 @@ mod rate_limit_tests {
         }
     }
 
-    // BUNYIP-317 AC: a throttle row shows the subject, action, count/cap and a
-    // Reset button that POSTs the (action, key) pair to the reset endpoint.
+    // A throttle row shows the subject, action, count/cap and a Reset
+    // button that POSTs the (action, key) pair to the reset endpoint.
     #[test]
     fn renders_subject_action_countcap_and_reset_action() {
         let html = rate_limit_row(&user_throttle(), None).into_string();
@@ -406,7 +406,7 @@ mod rate_limit_tests {
         assert_eq!(fmt_retry_secs(125), "2m 5s");
     }
 
-    // -- BUNYIP-405: admin users list row --------------------------------------
+    // -- admin users list row --------------------------------------------------
 
     const ROW_UID: &str = "11111111-1111-1111-1111-111111111111";
 
@@ -443,8 +443,8 @@ mod rate_limit_tests {
             "active row links to the detail view"
         );
         assert!(html.contains("Email verified"), "verified indicator shown");
-        // Every management action lives on the detail view (BUNYIP-405): the list
-        // row carries none of them, and no forms at all.
+        // Every management action lives on the detail view: the list row
+        // carries none of them, and no forms at all.
         for action in [
             "/role",
             "/reset-password",
@@ -484,7 +484,7 @@ mod rate_limit_tests {
         );
     }
 
-    // -- BUNYIP-410: users + memberships consolidation --------------------------
+    // -- users + memberships consolidation -------------------------------------
 
     #[test]
     fn user_row_shows_membership_tier() {
@@ -573,7 +573,7 @@ mod rate_limit_tests {
         assert!(panel.contains("Clear all"));
     }
 
-    // BUNYIP-880: a failed list fetch renders the real `ApiError` through
+    // A failed list fetch renders the real `ApiError` through
     // `error_box_for`, not a bare unstyled string.
     #[test]
     fn users_panel_shows_error_box_for_on_fetch_failure() {
@@ -598,10 +598,10 @@ mod rate_limit_tests {
         assert!(panel.contains("req_users123"), "request id surfaced");
     }
 
-    // BUNYIP-912: a failed overview fetch must render the Close to the Limit
-    // card through `error_box_for`, never its empty state, so "nothing is
-    // approaching" and "could not find out" stay distinct (fetched-list-states
-    // invariant BUNYIP-461/546/635).
+    // A failed overview fetch must render the Close to the Limit card
+    // through `error_box_for`, never its empty state, so "nothing is
+    // approaching" and "could not find out" stay distinct (per the
+    // fetched-list-states invariant).
     #[test]
     fn close_to_limit_card_shows_error_box_on_fetch_failure() {
         let err = crate::api::ApiError {
@@ -697,7 +697,7 @@ mod rate_limit_tests {
         assert_eq!(loc(r), "/admin/users");
     }
 
-    // -- BUNYIP-422: feedback list row + detail actions ------------------------
+    // -- feedback list row + detail actions ------------------------------------
 
     const FB_ID: &str = "22222222-2222-2222-2222-222222222222";
 
@@ -820,12 +820,12 @@ mod rate_limit_tests {
 
 #[cfg(test)]
 mod two_column_layout_tests {
-    // BUNYIP-415: the SSR analog of a wide/narrow visual-regression check is to
-    // assert the responsive two-column grid class (two columns at `lg`, one
-    // below) is present and that no fields were dropped when regrouping into
-    // blocks. These `admin_block_grid` form-block conversions stay on `lg:`;
-    // the row-list-flow screens (rate limits, IP bans, entitlements) query
-    // their own `@container` instead (BUNYIP-873, BUNYIP-881).
+    // The SSR analog of a wide/narrow visual-regression check is to assert
+    // the responsive two-column grid class (two columns at `lg`, one
+    // below) is present and that no fields were dropped when regrouping
+    // into blocks. These `admin_block_grid` form-block conversions stay
+    // on `lg:`; the row-list-flow screens (rate limits, IP bans,
+    // entitlements) query their own `@container` instead.
     use super::*;
 
     #[test]
@@ -860,9 +860,9 @@ mod two_column_layout_tests {
 
     #[test]
     fn smtp_password_field_is_a_fixed_mask_never_the_secret() {
-        // BUNYIP-432: the field is write-only. When a password is set the
-        // placeholder is a fixed-length mask (no last-4, no length hint); the
-        // real value is not in the type or the markup at all.
+        // The field is write-only. When a password is set the placeholder
+        // is a fixed-length mask (no last-4, no length hint); the real
+        // value is not in the type or the markup at all.
         let cfg = email_cfg();
         let values = EmailSettingsValues::from_config(&cfg);
         let html = email_settings_content(Ok(&cfg), &values, None).into_string();
@@ -882,12 +882,13 @@ mod two_column_layout_tests {
         assert!(html_none.contains(r#"placeholder="Not set""#));
     }
 
-    /// BUNYIP-811: `smtp_password` and `imap_password` are hand-rolled
-    /// `type=password` inputs bound to a per-field `_editable` flag. In the
-    /// default `database` secrets-storage mode they ARE editable, so they must
+    /// `smtp_password` and `imap_password` are hand-rolled `type=password`
+    /// inputs bound to a per-field `_editable` flag. In the default
+    /// `database` secrets-storage mode they ARE editable, so they must
     /// get the same reveal toggle as every other typed password; when a
-    /// deployment declares them read-only (e.g. `SECRETS_STORAGE=environment`)
-    /// no toggle should render, since it would be inert.
+    /// deployment declares them read-only (e.g.
+    /// `SECRETS_STORAGE=environment`) no toggle should render, since it
+    /// would be inert.
     #[test]
     fn smtp_and_imap_password_reveal_toggle_tracks_the_editable_flag() {
         let mut cfg = email_cfg();
@@ -940,8 +941,9 @@ mod two_column_layout_tests {
         }
     }
 
-    /// BUNYIP-433: the email page carries a Test connection control that POSTs to
-    /// its own endpoint (a separate form from Save, so it tests saved settings).
+    /// The email page carries a Test connection control that POSTs to its
+    /// own endpoint (a separate form from Save, so it tests saved
+    /// settings).
     #[test]
     fn email_screen_has_test_connection_button() {
         let cfg = email_cfg();
@@ -959,8 +961,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-508: a second, separate form sends a real message to the admin's
-    /// own address, immediately below Test connection.
+    /// A second, separate form sends a real message to the admin's own
+    /// address, immediately below Test connection.
     #[test]
     fn email_screen_has_test_email_button() {
         let cfg = email_cfg();
@@ -989,8 +991,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-508: a failed send arrives as a 200 with `ok: false`; the page
-    /// must show the relay's reason in a red banner, never a green one. A 429
+    /// A failed send arrives as a 200 with `ok: false`; the page must
+    /// show the relay's reason in a red banner, never a green one. A 429
     /// arrives as an `Err` and renders through `ApiError::user_message`.
     #[test]
     fn test_email_failure_renders_the_error_banner() {
@@ -1033,8 +1035,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-731 AC1/AC2: a rejected save re-renders what was submitted, not
-    /// the stored record, and the error sits inside the form below the h1.
+    /// A rejected save re-renders what was submitted, not the stored
+    /// record, and the error sits inside the form below the h1.
     #[test]
     fn rejected_save_echoes_the_submitted_values_with_the_error_inside_the_form() {
         let stored = email_cfg();
@@ -1115,7 +1117,7 @@ mod two_column_layout_tests {
         }
     }
 
-    /// BUNYIP-524: a web-side tier config with the publish switch set to
+    /// A web-side tier config with the publish switch set to
     /// `pricing_enabled`, for the Stripe catalog-mapping tests.
     fn tier_cfg_pricing(pricing_enabled: bool) -> crate::api::types::TierConfigResponse {
         serde_json::from_value(json!({
@@ -1129,10 +1131,11 @@ mod two_column_layout_tests {
 
     #[test]
     fn tier_settings_hosts_slots_trials_checkout_trial_and_catalog() {
-        // BUNYIP-527: the tier catalog mapping (and the publish switch) moved back
-        // here, and the checkout trial length moved here from the Stripe page. The
-        // page now carries slots, per-tier trials, the checkout trial, the price
-        // mapping (its own form) and the publish switch.
+        // The tier catalog mapping (and the publish switch) moved back
+        // here, and the checkout trial length moved here from the Stripe
+        // page. The page now carries slots, per-tier trials, the
+        // checkout trial, the price mapping (its own form) and the
+        // publish switch.
         let vals = tier_vals();
         let html =
             tier_settings_content(Ok(&tier_cfg()), None, Err("unavailable"), &vals, None, None)
@@ -1145,13 +1148,13 @@ mod two_column_layout_tests {
         ] {
             assert!(html.contains(f), "slots/trials field {f} present");
         }
-        // BUNYIP-527: the relocated checkout trial field.
+        // The relocated checkout trial field.
         assert!(
             html.contains(r#"name="trial_period_days""#),
             "checkout trial field moved here"
         );
-        // BUNYIP-527: the catalog mapping is back, with its publish switch, its
-        // own form posting to the tier-settings catalog route.
+        // The catalog mapping is back, with its publish switch, its own
+        // form posting to the tier-settings catalog route.
         assert!(
             html.contains(r#"name="pricing_enabled""#),
             "publish switch is back on this page"
@@ -1168,10 +1171,10 @@ mod two_column_layout_tests {
         assert!(html.contains(r#"action="/admin/tier-settings""#));
     }
 
-    /// BUNYIP-493: the organizations and teams switch sits on this page next to
-    /// the pricing one, and its tick reflects the saved row in both states. A
-    /// switch that always renders unticked reads as "off" to an admin who just
-    /// turned it on.
+    /// The organizations and teams switch sits on this page next to the
+    /// pricing one, and its tick reflects the saved row in both states. A
+    /// switch that always renders unticked reads as "off" to an admin who
+    /// just turned it on.
     #[test]
     fn organizations_switch_reflects_the_saved_state() {
         // The whole page carries other checkboxes (per-tier visibility), so read
@@ -1216,10 +1219,11 @@ mod two_column_layout_tests {
 
     #[test]
     fn catalog_publish_switch_reflects_the_saved_state() {
-        // BUNYIP-524: the publish switch's `checked` attribute is driven by the
-        // saved `pricing_enabled`, so it survives save + reload. BUNYIP-527: the
-        // per-tier visibility boxes also render `checked`, so build the tiers with
-        // visibility off to isolate the publish switch as the only checkbox.
+        // The publish switch's `checked` attribute is driven by the saved
+        // `pricing_enabled`, so it survives save + reload. The per-tier
+        // visibility boxes also render `checked`, so build the tiers with
+        // visibility off to isolate the publish switch as the only
+        // checkbox.
         let cfg = |pricing_enabled: bool| -> crate::api::types::TierConfigResponse {
             serde_json::from_value(serde_json::json!({
                 "lifetime_slots": 5, "early_adopter_slots": 5, "early_adopter_trial_days": 90,
@@ -1262,9 +1266,9 @@ mod two_column_layout_tests {
         );
     }
 
-    // BUNYIP-515 / BUNYIP-524: the catalog mapping says what /pricing is serving
-    // and, when it is serving nothing, which check failed. Several causes used to
-    // render as one silent 404. The switch and this status now sit together.
+    // The catalog mapping says what /pricing is serving and, when it is
+    // serving nothing, which check failed. Several causes used to render
+    // as one silent 404. The switch and this status now sit together.
 
     fn pricing_status(v: serde_json::Value) -> crate::api::types::PricingStatus {
         serde_json::from_value(v).unwrap()
