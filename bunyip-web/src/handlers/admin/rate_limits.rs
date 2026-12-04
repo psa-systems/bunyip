@@ -1,4 +1,4 @@
-//! Admin panel: Rate limits (BUNYIP-317).
+//! Admin panel: Rate limits.
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -132,14 +132,14 @@ pub(super) fn fmt_window_secs(secs: i64) -> String {
 }
 
 // SPEC-12.13.6
-/// Render one configurable limit (BUNYIP-413): the action, its effective
+/// Render one configurable limit: the action, its effective
 /// cap/window as editable fields, and (when a persisted override is in force)
 /// what the bootstrap default was plus a button to revert to it.
 ///
 /// `editable` is the super-admin flag: everybody else sees the same numbers as
 /// plain text, since the API would refuse their write anyway.
 fn rate_limit_config_row(cfg: &AdminRateLimitConfig, editable: bool) -> Markup {
-    // BUNYIP-873: `@container` makes this row query its OWN rendered width
+    // `@container` makes this row query its OWN rendered width
     // rather than the viewport, so the label/inputs split reflows correctly
     // whether the grid below is one or two columns wide and whatever the
     // admin sidebar is doing. `break-words` (not `break-all`) only breaks a
@@ -189,7 +189,7 @@ fn rate_limit_config_row(cfg: &AdminRateLimitConfig, editable: bool) -> Markup {
 }
 
 // SPEC-12.13.6
-/// The "limit configuration" card (BUNYIP-413): every enforced action with its
+/// The "limit configuration" card: every enforced action with its
 /// cap and window, editable by the super admin. `reachable` distinguishes an
 /// API that could not be reached from a genuinely empty list.
 pub(super) fn rate_limit_config_card(
@@ -213,7 +213,7 @@ pub(super) fn rate_limit_config_card(
                 @if let Some(e) = error {
                     (error_box_for("Could not reach the API to load the limit configuration.", e))
                 } @else {
-                    // BUNYIP-873: `@5xl` queries the page's content-area container
+                    // `@5xl` queries the page's content-area container
                     // (declared in `rate_limits` below), not the viewport, so the
                     // column count follows the main area's actual width whether
                     // the admin sidebar is showing or not.
@@ -226,9 +226,9 @@ pub(super) fn rate_limit_config_card(
 
 // SPEC-12.13.1, SPEC-12.13.2, SPEC-12.13.3, SPEC-12.13.11:
 // one overview call keeps a render inside the diagnostics budget
-/// Admin rate-limit view (BUNYIP-317): the currently-active throttles surfaced
-/// by the BUNYIP-315 endpoint, each resettable in place via the BUNYIP-316
-/// endpoint, plus the configurable caps and windows themselves (BUNYIP-413).
+/// Admin rate-limit view: the currently-active throttles surfaced
+/// by the active-throttles endpoint, each resettable in place via the reset
+/// endpoint, plus the configurable caps and windows themselves.
 /// AdminUser-guarded like the other admin pages; editing a limit is
 /// super-admin-only.
 pub async fn rate_limits(
@@ -252,22 +252,22 @@ pub async fn rate_limits(
         Err(_) => (Vec::new(), 0, 1),
     };
 
-    // Past throttles (BUNYIP-891): the "has a rate limit fired recently"
+    // Past throttles: the "has a rate limit fired recently"
     // question the active list cannot answer once the window has elapsed.
     let history_data =
         admin_api::rate_limit_history(&st.api, c.forward.as_deref(), None, Some(100)).await;
     let history_error = history_data.as_ref().err().cloned();
     let history = history_data.unwrap_or_default();
 
-    // BUNYIP-933: whitelist of principals exempt from every rate limit.
+    // Whitelist of principals exempt from every rate limit.
     // Small by construction (no pagination) and reads once per page render.
     let whitelist_data = admin_api::rate_limit_whitelist(&st.api, c.forward.as_deref()).await;
     let whitelist_error = whitelist_data.as_ref().err().cloned();
     let whitelist = whitelist_data.unwrap_or_default();
 
     // Traffic sparklines and Close-to-the-Limit rows for every configured
-    // action (BUNYIP-892/897), batched into the single `overview` call below
-    // (BUNYIP-900): the prior per-action `rate_limit_traffic` +
+    // action, batched into the single `overview` call below: the prior
+    // per-action `rate_limit_traffic` +
     // `rate_limit_approaching` fan-out put one render at `1 + 20*2 = 41`
     // ADMIN_DIAGNOSTICS-budgeted calls against a cap of 60, leaving no
     // headroom for an immediate second render (refresh or window toggle).
@@ -275,7 +275,7 @@ pub async fn rate_limits(
         admin_api::rate_limit_overview(&st.api, c.forward.as_deref(), window, 0.7, 5).await;
     // Kept out of the `match` below so the Close to the Limit card can tell a
     // failed fetch (empty `approaching` because we could not ask) from a
-    // genuinely empty result (BUNYIP-912); the traffic card reads the same
+    // genuinely empty result; the traffic card reads the same
     // failure off its per-action `Err` entries via `all_err`.
     let overview_error = overview_data.as_ref().err().cloned();
     let (traffic, approaching) = match overview_data {
@@ -301,7 +301,7 @@ pub async fn rate_limits(
     };
 
     let content = html! {
-        // BUNYIP-873: `@container` turns this into the query context both
+        // `@container` turns this into the query context both
         // grids below size themselves against, so column counts follow the
         // admin main area's actual rendered width (sidebar open or
         // collapsed) rather than the raw viewport.
@@ -318,23 +318,23 @@ pub async fn rate_limits(
                     } @else if items.is_empty() {
                         (empty_state("gauge", "No active rate limits.", None))
                     } @else {
-                        // BUNYIP-415: flow throttle rows into two columns (one
+                        // Flow throttle rows into two columns (one
                         // below the content area's width) so a long list uses the
                         // width. Each row keeps its own bottom-border separator.
-                        // BUNYIP-873: `@5xl` queries the `@container` above, not
+                        // `@5xl` queries the `@container` above, not
                         // the viewport.
                         div class="grid gap-x-8 @5xl:grid-cols-2" { @for rl in &items { (rate_limit_row(rl, None)) } }
                         (pager("/admin/rate-limits", "page", page, total_pages))
                     }
                 }
             }
-            // Past Throttles (BUNYIP-891): 24h of fired-and-expired events.
+            // Past Throttles: 24h of fired-and-expired events.
             (past_throttles_card(&history, history_error.as_ref()))
-            // Traffic + sparkline per bucket (BUNYIP-892).
+            // Traffic + sparkline per bucket.
             (traffic_card(&traffic, window))
-            // Close to the Limit: top-N rows approaching each cap (BUNYIP-897).
+            // Close to the Limit: top-N rows approaching each cap.
             (close_to_limit_card(&approaching, overview_error.as_ref()))
-            // BUNYIP-933: principals exempt from every rate limit.
+            // Principals exempt from every rate limit.
             (whitelist_card(&whitelist, whitelist_error.as_ref()))
             (rate_limit_config_card(&configs, configs_error.as_ref(), user.is_super_admin))
         }
@@ -468,7 +468,7 @@ fn sparkline(points: &[(String, i64)], limit: i32) -> Markup {
 /// Returns the shared `ApiError` if every entry in `traffic` failed (the
 /// whole-card fetch failure case, where every row carries a clone of the
 /// same error), or `None` if `traffic` is empty or at least one row is `Ok`.
-// BUNYIP-1055: shared render for the two per-action traffic Err arms so the
+// Shared render for the two per-action traffic Err arms so the
 // tracing::warn! can live in Rust (maud blocks are expression-only). The
 // screen text stays terse; the operator log names the action, status and
 // code, and the DOM carries a tooltip with the client-visible message.
@@ -551,7 +551,7 @@ fn traffic_card(
                                             (fmt_window_seconds(t.window_seconds))
                                         }
                                     }
-                                    // BUNYIP-1055: previously `Err(_)` erased
+                                    // Previously `Err(_)` erased
                                     // the cause. Render the cause in a title
                                     // tooltip and emit a warn log (both via a
                                     // sibling helper so the maud block stays
@@ -626,7 +626,7 @@ pub struct RateLimitResetForm {
 }
 
 // SPEC-12.13.5: the return target is always a local admin path
-/// Reset one active throttle (BUNYIP-317), then redirect back to the originating
+/// Reset one active throttle, then redirect back to the originating
 /// view (the user-detail page when `return_user` is set, else the list) with a
 /// success/error toast. AdminUser-guarded; the reset is audited on the API.
 pub async fn rate_limit_reset(
@@ -648,7 +648,7 @@ pub async fn rate_limit_reset(
         match admin_api::reset_rate_limit(&st.api, c.forward.as_deref(), &f.action, &f.key).await {
             Ok(()) => format!("{base}?toast_ok=Rate%20limit%20reset"),
             Err(e) => {
-                // BUNYIP-1055: log the cause so the toast ties to a log line.
+                // Log the cause so the toast ties to a log line.
                 tracing::warn!(
                     error = ?e,
                     action = %f.action,
@@ -661,7 +661,7 @@ pub async fn rate_limit_reset(
     redirect_cookies(&target, &c.set_cookies)
 }
 
-/// Form body for saving one limit's configuration (BUNYIP-413). The numerics
+/// Form body for saving one limit's configuration. The numerics
 /// are strings so a typo comes back as a toast rather than a 422.
 #[derive(Deserialize)]
 pub struct RateLimitConfigForm {
@@ -671,7 +671,7 @@ pub struct RateLimitConfigForm {
 }
 
 // SPEC-12.13.7
-/// Create or update the persisted override for one action (BUNYIP-413), then
+/// Create or update the persisted override for one action, then
 /// redirect back to the list with a toast. Super-admin-only, enforced again by
 /// the API, which validates and audits the change.
 pub async fn rate_limit_config_save(
@@ -707,7 +707,7 @@ pub async fn rate_limit_config_save(
     {
         Ok(()) => "/admin/rate-limits?toast_ok=Rate%20limit%20updated".to_string(),
         Err(e) => {
-            // BUNYIP-1055: log the identifying value (action) with the
+            // Log the identifying value (action) with the
             // cause; toast text unchanged (carries the user_message).
             tracing::warn!(
                 action = %f.action.trim(),
@@ -728,7 +728,7 @@ pub struct RateLimitConfigResetForm {
 }
 
 // SPEC-12.13.8
-/// Drop the persisted override for one action (BUNYIP-413), reverting it to the
+/// Drop the persisted override for one action, reverting it to the
 /// bootstrap default, then redirect back with a toast. Super-admin-only.
 pub async fn rate_limit_config_reset(
     State(st): State<AppState>,
@@ -750,7 +750,7 @@ pub async fn rate_limit_config_reset(
                 "/admin/rate-limits?toast_ok=Reverted%20to%20the%20default%20limit".to_string()
             }
             Err(e) => {
-                // BUNYIP-1055: log the action; toast carries user_message.
+                // Log the action; toast carries user_message.
                 tracing::warn!(
                     action = %f.action.trim(),
                     status = e.status,
@@ -770,7 +770,7 @@ pub async fn rate_limit_config_reset(
 /// a single empty-state line so the operator sees the check ran. A failed
 /// overview fetch renders the error through `error_box_for` instead, so
 /// "nothing is approaching" and "could not find out" stay distinct
-/// (BUNYIP-912, the fetched-list-states invariant BUNYIP-461/546/635).
+/// (the fetched-list-states invariant).
 pub(super) fn close_to_limit_card(
     approaching: &[(String, Vec<AdminRateLimitApproaching>)],
     error: Option<&ApiError>,
@@ -833,7 +833,7 @@ fn close_to_limit_row(row: &AdminRateLimitApproaching) -> Markup {
 }
 
 // =============================================================================
-// BUNYIP-933: whitelist card + form handlers
+// Whitelist card + form handlers
 // =============================================================================
 
 /// Render one whitelist row: the kind badge + value, the reason underneath,
@@ -938,7 +938,7 @@ pub async fn rate_limit_whitelist_add(
     {
         Ok(()) => "/admin/rate-limits?toast_ok=Added%20to%20whitelist".to_string(),
         Err(e) => {
-            // BUNYIP-1055: log the cause so the toast ties to a log line.
+            // Log the cause so the toast ties to a log line.
             tracing::warn!(
                 error = ?e,
                 kind = %f.kind.trim(),
@@ -975,7 +975,7 @@ pub async fn rate_limit_whitelist_remove(
         {
             Ok(()) => "/admin/rate-limits?toast_ok=Removed%20from%20whitelist".to_string(),
             Err(e) => {
-                // BUNYIP-1055: log the cause so the toast ties to a log line.
+                // Log the cause so the toast ties to a log line.
                 tracing::warn!(error = ?e, id = %f.id.trim(), "rate_limit_whitelist_remove failed");
                 "/admin/rate-limits?toast_err=Could%20not%20remove%20from%20whitelist".to_string()
             }
