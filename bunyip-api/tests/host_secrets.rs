@@ -1,5 +1,5 @@
-//! BUNYIP-983: the host-secrets route and the admin pair behind it, at the
-//! HTTP layer.
+//! The host-secrets route and the admin pair behind it, at the HTTP
+//! layer.
 //!
 //! Needs a migrated PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or
 //! `RLS_TEST_DATABASE_URL`) and skips without one.
@@ -86,7 +86,7 @@ async fn register_machine_client(
     register_with_lists(pool, name, secret, allowed_secret_keys, &[]).await
 }
 
-/// BUNYIP-1011: a registration with either allow-list, or both, so a test can
+/// A registration with either allow-list, or both, so a test can
 /// prove a secrets credential cannot read configuration and the reverse.
 async fn register_with_lists(
     pool: &PgPool,
@@ -272,7 +272,7 @@ async fn host_secrets_route_and_the_admin_pair_behind_it() {
         "the trail carries the hash, not the secret: {metadata}"
     );
 
-    // BUNYIP-855 D10: a changed id is refused once, then accepted with the
+    // A changed id is refused once, then accepted with the
     // confirmation. The secret is not resent, which is the point of keeping
     // the two halves separate.
     let other_id = "210987654321-zyx987wvu654.apps.googleusercontent.com";
@@ -387,7 +387,7 @@ async fn host_secrets_route_and_the_admin_pair_behind_it() {
     }
 }
 
-/// BUNYIP-1011: the configuration route, and the entitlement split that is
+/// The configuration route, and the entitlement split that is
 /// the reason it is a second route rather than a second key on the first.
 #[actix_rt::test]
 async fn host_config_route_serves_facts_and_not_secrets() {
@@ -455,7 +455,7 @@ async fn host_config_route_serves_facts_and_not_secrets() {
     );
 
     // The entitlement split, in both directions. This is what the second
-    // allow-list buys (BUNYIP-855 D9): a credential that reads facts cannot
+    // allow-list buys: a credential that reads facts cannot
     // read secrets, and one that reads secrets cannot read facts, even though
     // both are authentic and both keys exist.
     let config_reader_asks_for_a_secret = test::call_service(

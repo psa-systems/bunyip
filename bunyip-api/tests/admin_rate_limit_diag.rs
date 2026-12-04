@@ -1,4 +1,4 @@
-//! BUNYIP-893 admin diagnostics endpoints: shape, auth and clamp coverage.
+//! Admin diagnostics endpoints: shape, auth and clamp coverage.
 //!
 //! Env-gated like the other DB-backed integration tests: set
 //! `RLS_TEST_DATABASE_URL` (or `BUNYIP_TEST_DATABASE_URL`) to a throwaway
@@ -9,7 +9,7 @@
 //! - `since` older than the 24h floor is quietly clamped (older rows do not
 //!   leak).
 //! - A non-admin caller is refused (middleware).
-//! - `GET /admin/rate-limits/overview` (BUNYIP-900) returns one entry per
+//! - `GET /admin/rate-limits/overview` returns one entry per
 //!   `RateLimitConfig::ALL` action, each carrying its own traffic + approaching
 //!   rows, behind a single ADMIN_DIAGNOSTICS check.
 //! - The overview's per-action `traffic` carries the configured limit + the
@@ -181,7 +181,7 @@ async fn history_since_is_clamped_to_the_24h_floor() {
     // Ask for a since 72h ago; the server must clamp it to 24h and return
     // only the recent row.
     // `+` in the RFC 3339 offset is a space in a query string unless encoded,
-    // which the server then rejects as a bad `since` (BUNYIP-904).
+    // which the server then rejects as a bad `since`.
     let since = urlencoding::encode(&(now - Duration::hours(72)).to_rfc3339()).into_owned();
     let uri = format!("/admin/rate-limits/history?since={since}");
     let req = test::TestRequest::get()
@@ -409,7 +409,7 @@ async fn overview_returns_one_entry_per_configured_action() {
     }
 }
 
-/// BUNYIP-900: before the fix, a single render fetched `rate_limit_traffic`
+/// Before the fix, a single render fetched `rate_limit_traffic`
 /// and `rate_limit_approaching` once per `RateLimitConfig::ALL` action (41
 /// ADMIN_DIAGNOSTICS-budgeted calls against a 60/60s cap), so a second
 /// render (refresh or window toggle) in the same window could exhaust the
@@ -458,7 +458,7 @@ async fn two_renders_within_60s_do_not_degrade_traffic_or_approaching() {
     }
 }
 
-/// BUNYIP-920: the overview handler now fetches every action's approaching
+/// The overview handler now fetches every action's approaching
 /// rows in one batched query and resolves every email-/id-keyed row through
 /// one batched `UserRepository` lookup each, partitioning both back into
 /// per-action, per-row results in memory. This seeds rows across three

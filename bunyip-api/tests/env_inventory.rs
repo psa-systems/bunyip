@@ -1,4 +1,4 @@
-//! BUNYIP-537: the startup configuration contract, enforced mechanically.
+//! The startup configuration contract, enforced mechanically.
 //!
 //! Two invariants live here because they span crates:
 //!
@@ -112,7 +112,7 @@ fn env_inventory_covers_every_env_read() {
     let scan_dirs = [
         (root.join("crates"), false),
         (root.join("bunyip-api/src"), false),
-        // BUNYIP-751: bunyip-web reads its environment through a `var(k)`
+        // bunyip-web reads its environment through a `var(k)`
         // closure rather than literal `env::var("NAME")` calls, so it needs
         // the extra matcher on top of the shared one.
         (root.join("bunyip-web/src"), true),
@@ -167,7 +167,7 @@ fn no_panic_reports_a_configuration_error() {
         assert!(
             offenders.is_empty(),
             "{relative} must report configuration failures as ConfigFailure / \
-             fatal_config_error, never a panic (BUNYIP-537): {offenders:#?}"
+             fatal_config_error, never a panic: {offenders:#?}"
         );
     }
 }
@@ -187,7 +187,7 @@ fn required_and_gating_entries_carry_a_remedy() {
     assert!(
         env_spec("BUNYIP_WEBHOOK_SIGNING_SECRET")
             .is_some_and(|spec| spec.class == EnvClass::RequiredInProduction),
-        "BUNYIP_WEBHOOK_SIGNING_SECRET must stay required in production (BUNYIP-332)"
+        "BUNYIP_WEBHOOK_SIGNING_SECRET must stay required in production"
     );
 }
 
@@ -223,7 +223,7 @@ fn unconfigured_production_boot_exits_non_zero_with_one_error_per_variable() {
     );
     for expected in [
         "DATABASE_URL",
-        // BUNYIP-542: unset means the deployment has not declared where its
+        // Unset means the deployment has not declared where its
         // integration secrets live, which stops the boot in every environment.
         "SECRETS_STORAGE",
         "JWT_SECRET",

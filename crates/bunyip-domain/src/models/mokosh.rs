@@ -1,10 +1,10 @@
-//! The Mokosh host settings bunyip keeps on the suite's behalf (BUNYIP-983).
+//! The Mokosh host settings bunyip keeps on the suite's behalf.
 //!
 //! A hosted Mokosh needs the suite's Google OAuth client to sync a customer's
 //! contacts. Before this it was set in Mokosh's own secret store by hand, once
-//! per deployment (PMS-1430), which is the cross-management BUNYIP-855's design
-//! removes: bunyip already holds the suite's shared facts, so the pair is set
-//! here and read over `GET /v1/host/secrets/{KEY}`.
+//! per deployment, which the cross-management rework removes: bunyip already
+//! holds the suite's shared facts, so the pair is set here and read over
+//! `GET /v1/host/secrets/{KEY}`.
 //!
 //! The pair is split by what each half IS. `google_client_id` is public by
 //! nature, travelling in every OAuth redirect the browser makes, so it is an
@@ -75,9 +75,10 @@ pub struct UpdateMokoshConfigRequest {
     pub google_client_id: String,
     #[serde(default)]
     pub google_client_secret: Option<String>,
-    /// BUNYIP-855 D10: changing the client id invalidates every Google grant
-    /// a tenant has already given, so the admin page asks again and sends this
-    /// with the second attempt. Absent or false with a changed id is refused.
+    /// Changing the client id invalidates every Google grant a tenant
+    /// has already given, so the admin page asks again and sends this
+    /// with the second attempt. Absent or false with a changed id is
+    /// refused.
     #[serde(default)]
     pub confirm_client_id_change: bool,
 }
@@ -92,7 +93,7 @@ pub struct MokoshConfigResponse {
     /// False in `SECRETS_STORAGE=environment`, the one read-only provider.
     pub google_client_secret_editable: bool,
     /// The declared provider of the secret. The wire key keeps the
-    /// `secrets_storage` spelling of the variable it reports (BUNYIP-642).
+    /// `secrets_storage` spelling of the variable it reports.
     pub secrets_storage: String,
     pub updated_at: DateTime<Utc>,
     pub updated_by: Option<Uuid>,
@@ -184,7 +185,7 @@ pub fn validate_google_client_secret(raw: &str) -> Result<String, MokoshFieldErr
 }
 
 pub const MAX_GOOGLE_CLIENT_ID_LEN: usize = 256;
-/// A kilobyte, the ceiling BUNYIP-983 named. Google's secrets are far shorter;
+/// A kilobyte, the ceiling the spec names. Google's secrets are far shorter;
 /// this is the guard against a paste of the whole credentials JSON file.
 pub const MAX_GOOGLE_CLIENT_SECRET_LEN: usize = 1024;
 

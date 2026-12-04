@@ -1,5 +1,5 @@
 //! Passphrase-encrypted export and replace-import of every admin-managed
-//! database setting (BUNYIP-714).
+//! database setting.
 //!
 //! bunyip keeps its configuration in the database on purpose: branding, the
 //! palette and the brand assets, the tier and pricing flags, the email,
@@ -88,7 +88,7 @@ const KDF_ARGON2_VERSION: u32 = 19;
 const KDF_MAX_MEMORY_KIB: u32 = 1024 * 1024;
 
 // SPEC-9.36.3: checked before the strength score
-/// Shortest passphrase `seal` accepts, in characters (BUNYIP-714). Length is
+/// Shortest passphrase `seal` accepts, in characters. Length is
 /// checked on its own, ahead of the strength score, so the message can name the
 /// rule that actually failed.
 pub const MIN_PASSPHRASE_CHARS: usize = 16;
@@ -253,7 +253,7 @@ pub const ARCHIVED_TABLES: &[ArchivedTable] = &[
             "key_version",
             "api_token",
             "api_token_nonce",
-            // BUNYIP-998: the last failed sync call is runtime state, not a
+            // The last failed sync call is runtime state, not a
             // setting.
             "last_error",
             "last_error_at",
@@ -435,16 +435,16 @@ pub struct Sections {
     pub auto_ban_config: AutoBanConfigSection,
     pub email_config: EmailConfigSection,
     pub stripe_config: StripeConfigSection,
-    /// BUNYIP-997. Defaulted so an archive written before the table existed
+    /// Mirzam settings, when present. Defaulted so an archive written before the table existed
     /// still reads.
     #[serde(default)]
     pub mirzam_config: MirzamConfigSection,
-    /// BUNYIP-983. Defaulted so an archive written before the table existed
+    /// Mokosh host settings, when present. Defaulted so an archive written before the table existed
     /// still reads.
     #[serde(default)]
     pub mokosh_config: MokoshConfigSection,
     pub rate_limit_configs: Vec<RateLimitConfigRow>,
-    /// BUNYIP-840: every stored feature toggle, by key.
+    /// Every stored feature toggle, by key.
     pub feature_toggles: Vec<FeatureToggleRow>,
     pub system_settings: SystemSettingsSection,
     /// Plaintext of every [`GovernedSecret`], keyed by its variable name.
@@ -544,7 +544,7 @@ pub struct StripeConfigSection {
     pub trial_period_days: Option<i32>,
 }
 
-/// BUNYIP-997: the Mirzam integration's non-secret settings. The API token
+/// The Mirzam integration's non-secret settings. The API token
 /// travels under `governed_secrets` as `MIRZAM_API_TOKEN`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
 #[serde(deny_unknown_fields)]
@@ -555,7 +555,7 @@ pub struct MirzamConfigSection {
     pub notices_list: String,
 }
 
-/// BUNYIP-983: the Mokosh host settings' non-secret half. The client secret
+/// The Mokosh host settings' non-secret half. The client secret
 /// travels under `governed_secrets` as `MOKOSH_GOOGLE_CLIENT_SECRET`, and the
 /// client id is public, so the pair survives a rebuilt volume together.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
@@ -698,14 +698,14 @@ pub struct OauthClientRow {
     pub backchannel_logout_uri: Option<String>,
     pub lifecycle_event_uri: Option<String>,
     pub allowed_scopes: Vec<String>,
-    /// BUNYIP-983: the host-secret keys this registration may read. Carried
+    /// The host-secret keys this registration may read. Carried
     /// because it is an admin-managed entitlement: a restored deployment whose
     /// calling apps could read nothing would need every allow-list set again
     /// by hand. Defaulted so an archive written before the column existed
     /// restores as default-deny.
     #[serde(default)]
     pub allowed_secret_keys: Vec<String>,
-    /// BUNYIP-1011: the host-CONFIG keys, archived for the same reason and
+    /// The host-CONFIG keys, archived for the same reason and
     /// defaulted for the same one: an archive written before the column
     /// existed restores as default-deny.
     #[serde(default)]
@@ -1036,7 +1036,7 @@ pub fn passphrase_inputs(snapshot: &SettingsSnapshot, config: &Config) -> Vec<St
         brand.to_string()
     };
     let mut inputs = vec![brand];
-    // BUNYIP-1050: a malformed `email.base_url` used to be silently skipped,
+    // A malformed `email.base_url` used to be silently skipped,
     // leaving zxcvbn without the deployment host it should refuse as an
     // input. Log at warn so the misconfiguration is visible; the passphrase
     // check still falls through to the brand-only guard rather than failing.
@@ -1381,7 +1381,7 @@ impl ImportPlan {
 /// Diff one singleton section. Pure: both sides are already JSON objects, so
 /// the changed-column list is the set of keys whose values differ.
 fn plan_singleton<T: Serialize>(section: &str, target: &T, archive: &T) -> SingletonPlan {
-    // BUNYIP-1050: the earlier silent fallback to an empty map made any
+    // The earlier silent fallback to an empty map made any
     // non-object serialization look like a no-op change. Every `T` here is
     // one of the archive section types (`BrandingSection`, `TierConfig`,
     // ...), which always serialize to a JSON object, so a non-object or
@@ -1481,7 +1481,7 @@ fn plan_secret(
 /// Fingerprint a row for the diff: its JSON, which changes exactly when one of
 /// its archived columns does.
 ///
-/// BUNYIP-1050: the earlier `.unwrap_or_default()` collapsed every
+/// The earlier `.unwrap_or_default()` collapsed every
 /// serialization failure to the empty string, so two unserializable rows
 /// compared equal and the plan reported "unchanged" against a real change.
 /// Every `T` passed here is one of the archive section types (all built from
@@ -1872,7 +1872,7 @@ pub async fn apply(
     });
 
     // SPEC-9.39.7: no interleaving with an admin save
-    // BUNYIP-831: hold `SAVE_LOCK` so a concurrent `update_system_config` merge cannot interleave.
+    // Hold `SAVE_LOCK` so a concurrent `update_system_config` merge cannot interleave.
     let settings_result = {
         let _save_guard = bunyip_domain::sys_config::SAVE_LOCK.lock().await;
         SystemSettings::from(&snapshot.sections.system_settings).save()
@@ -2477,7 +2477,7 @@ async fn write_governed_secrets(
 ) -> Result<(), AppError> {
     let provider = config.secrets_provider;
     for secret in GovernedSecret::ALL {
-        // BUNYIP-1050: a plan the caller built always carries one entry per
+        // A plan the caller built always carries one entry per
         // `GovernedSecret::ALL` (see `plan` in this file), so a missing
         // entry here is an internal bug: silently defaulting to `Unchanged`
         // would skip a real write. Surface it instead.
@@ -3009,7 +3009,7 @@ mod tests {
 
     /// A dry run against an `environment`-provider deployment reports the same
     /// refusal `write_governed_secrets` gives at apply time, rather than a plain
-    /// `Set`/`Cleared` the operator has no reason to distrust (BUNYIP-851).
+    /// `Set`/`Cleared` the operator has no reason to distrust.
     #[test]
     fn a_changed_secret_under_the_environment_provider_carries_the_apply_time_refusal() {
         let changed = plan_secret(
