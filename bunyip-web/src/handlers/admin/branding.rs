@@ -1,16 +1,16 @@
-//! Admin panel: product branding (BUNYIP-561, BUNYIP-560).
+//! Admin panel: product branding.
 //!
 //! The one place the product name, tagline, meta description, Open Graph image,
 //! palette and brand images are set. Modelled on the Email config page: one
 //! form, one Save, the submitted values redisplayed on a rejected save
-//! (BUNYIP-616's rule; BUNYIP-731).
+//! (the sticky-form rule).
 //!
 //! Every field is a full replacement, not a "blank keeps the current value":
 //! clearing a field is how an admin removes a tagline, description, share image
 //! or palette entry, and an empty value omits the corresponding markup rather
 //! than substituting anything.
 //!
-//! BUNYIP-560: the three image slots (mark, favicon source, mascot) are their
+//! The three image slots (mark, favicon source, mascot) are their
 //! OWN small forms rather than file inputs on the text form. An upload is a
 //! multipart request whose failure has to be reported on its own terms, and one
 //! combined submit would make "the palette saved but the logo did not" a state
@@ -32,7 +32,7 @@ use crate::views::ui::{button_class, error_box, error_box_for, icon};
 use crate::web::{redirect_cookies, AppState};
 
 // SPEC-12.17.6
-/// BUNYIP-560: 2 MiB upload ceiling on the BFF, matching `ImagePolicy::avatar()`
+/// 2 MiB upload ceiling on the BFF, matching `ImagePolicy::avatar()`
 /// api-side and the `branding_assets` size CHECK. The API re-validates type,
 /// size and dimensions; rejecting an oversized body here avoids relaying it.
 const MAX_ASSET_UPLOAD_BYTES: usize = 2 * 1024 * 1024;
@@ -105,7 +105,7 @@ fn asset_card(s: &AssetSlot, b: &Branding) -> Markup {
 
 /// Branding form values (the text fields only - the asset slots and version
 /// markers are not part of this form). A failed save echoes back exactly what
-/// the admin typed instead of re-reading the stored record (BUNYIP-731).
+/// the admin typed instead of re-reading the stored record.
 #[derive(Default)]
 pub(super) struct BrandingValues {
     brand_name: String,
@@ -214,7 +214,7 @@ pub(super) fn branding_content(
                                 }
                             },
                         ),
-                        // BUNYIP-560: the palette rides on the same Save as the
+                        // The palette rides on the same Save as the
                         // copy. Both are text on one record, and splitting them
                         // would make "the name saved but the colour did not" a
                         // reachable state.
@@ -245,7 +245,7 @@ pub(super) fn branding_content(
                     ]))
                     button type="submit" class=(button_class("default", "default", "")) { (icon("save", "mr-2 h-4 w-4")) "Save" }
                 }
-                // BUNYIP-560: the images, each its own upload. Outside the form
+                // The images, each its own upload. Outside the form
                 // above, because a file upload is a separate request.
                 (admin_block_grid(ASSET_SLOTS.iter().map(|s| admin_block(s.title, None, asset_card(s, b))).collect()))
             }
@@ -259,7 +259,7 @@ pub async fn branding(State(st): State<AppState>, headers: HeaderMap) -> Respons
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-461/546: a failed fetch is told apart from an empty record, so
+    // A failed fetch is told apart from an empty record, so
     // "could not load" never reads as "nothing configured".
     let data = crate::branding::admin_get(&st.api, c.forward.as_deref()).await;
     let values = data
@@ -329,20 +329,20 @@ pub async fn branding_save(
     {
         Ok(()) => return redirect_cookies("/admin/branding", &c.set_cookies),
         // A rejected save is a 4xx carrying the api's per-field message, which
-        // passes through `user_message` verbatim (BUNYIP-506 only collapses
+        // passes through `user_message` verbatim (the client-error path only collapses
         // 5xx and transport failures).
         Err(e) => e.user_message(),
     };
 
     // Re-render with the submitted values plus the inline error; only the
-    // record's non-form info (asset slots) needs a re-fetch (BUNYIP-731).
+    // record's non-form info (asset slots) needs a re-fetch.
     let data = crate::branding::admin_get(&st.api, c.forward.as_deref()).await;
     let content = branding_content(data.as_ref(), &values, Some(&error));
     admin_response(&c, &user, "/admin/branding", "Branding", content)
 }
 
 // SPEC-12.17.6
-/// BUNYIP-560: read the single uploaded `asset` file (filename, declared
+/// Read the single uploaded `asset` file (filename, declared
 /// content-type, bytes). Mirrors `dashboard::read_avatar_upload`'s field loop;
 /// the declared MIME is advisory, since bunyip-api sniffs the real type from
 /// the bytes.
@@ -435,7 +435,7 @@ pub async fn branding_asset_upload(
     {
         Ok(()) => redirect_cookies("/admin/branding", &c.set_cookies),
         // A rejected upload is a 4xx carrying the api's message, which passes
-        // through `user_message` verbatim (BUNYIP-506 only collapses 5xx and
+        // through `user_message` verbatim (the client-error path only collapses 5xx and
         // transport failures).
         Err(e) => branding_error_page(&st, &c, &user, &e.user_message()).await,
     }
@@ -466,7 +466,7 @@ pub async fn branding_asset_clear(
 mod tests {
     use super::*;
 
-    /// BUNYIP-560: every slot the page renders is a slot the api accepts, and
+    /// Every slot the page renders is a slot the api accepts, and
     /// every slot has an upload form, a preview and a way back to unset.
     #[test]
     fn every_asset_slot_uploads_previews_and_clears() {
@@ -516,7 +516,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-560: the palette is part of the same record and the same Save, and
+    /// The palette is part of the same record and the same Save, and
     /// every field is sent every time so clearing one actually clears it.
     #[test]
     fn the_save_body_carries_the_palette_and_clears_by_omission_of_nothing() {
@@ -555,7 +555,7 @@ mod tests {
         assert!(markup.contains(r#"name="theme_color_dark""#), "{markup}");
     }
 
-    /// BUNYIP-731 AC1/AC2: a rejected save re-renders what was submitted, not
+    /// A rejected save re-renders what was submitted, not
     /// the stored record, and the error sits inside the form below the h1.
     #[test]
     fn rejected_save_echoes_the_submitted_values_with_the_error_inside_the_form() {
