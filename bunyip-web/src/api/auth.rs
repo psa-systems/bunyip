@@ -11,7 +11,7 @@ use super::types::{
 use super::{decode_error, ok_data, parse, Api, ApiError, DECODE_ERROR_CODE, DECODE_ERROR_MESSAGE};
 
 // SPEC-11.15.1
-/// A page of the signed-in user's trusted devices (BUNYIP-138 / BUNYIP-177).
+/// A page of the signed-in user's trusted devices.
 /// The API returns a `PaginatedResponse<TrustedDeviceInfo>` inside the envelope.
 pub async fn list_trusted_devices(
     api: &Api,
@@ -43,7 +43,7 @@ pub async fn revoke_trusted_device(
     ok_data(&r).map(|_| ())
 }
 
-// BUNYIP-139: User grew three Option<String> fields, pushing the size diff
+// User grew three Option<String> fields, pushing the size diff
 // between the two variants over clippy's default threshold. The enum is
 // constructed once per login attempt - boxing would change every call site
 // for a non-issue. Allow the lint locally.
@@ -52,7 +52,7 @@ pub async fn revoke_trusted_device(
 pub enum LoginOutcome {
     SignedIn(User),
     TwoFactorRequired { challenge_token: String },
-    // BUNYIP-944: bunyip-api's suspicious-login approval gate (BUNYIP-373)
+    // bunyip-api's suspicious-login approval gate
     // returns `{"requires_approval": true, "challenge_token": "..."}` with no
     // `user` field when it trips. Without this variant the response fell
     // through to the `AuthResponse` decode below and failed as a generic
@@ -167,8 +167,8 @@ pub async fn verify_2fa(
 }
 
 // SPEC-11.15.7
-/// BUNYIP-944: complete a login withheld by the suspicious-login approval gate
-/// (BUNYIP-373) by posting the emailed code to `/auth/login-approval/verify`.
+/// Complete a login withheld by the suspicious-login approval gate
+/// by posting the emailed code to `/auth/login-approval/verify`.
 pub async fn verify_login_approval(
     api: &Api,
     cookie: Option<&str>,
@@ -259,7 +259,7 @@ pub async fn register(
         .post(
             "/auth/register",
             None,
-            // BUNYIP-377: forward the honeypot + signup timing token so bunyip-api
+            // Forward the honeypot + signup timing token so bunyip-api
             // can run its bot guard (when SIGNUP_BOT_GUARD_ENABLED is on).
             Some(json!({
                 "email": email,
@@ -275,12 +275,12 @@ pub async fn register(
 }
 
 // SPEC-11.15.10
-/// BUNYIP-377: fetch a signup timing-challenge token to embed in the register
+/// Fetch a signup timing-challenge token to embed in the register
 /// form. Best-effort - on any failure returns `None` and the form embeds an
 /// empty token (harmless while the bot guard is off; when on, the user just
 /// reloads for a fresh one).
 pub async fn register_challenge(api: &Api) -> Option<String> {
-    // BUNYIP-1053: fetch failures and body-shape failures used to be dropped
+    // Fetch failures and body-shape failures used to be dropped
     // silently by `.ok()?`. Best-effort stays (the register form still
     // embeds an empty token and the bot guard, when on, nudges a reload),
     // but a warn log names the cause so a persistent fetch failure is not
@@ -327,7 +327,7 @@ pub async fn accept_invite(
         .and_then(|b| b.as_bool())
         .unwrap_or(false)
     {
-        // BUNYIP-1053: missing / non-string email on the needs_password branch
+        // Missing / non-string email on the needs_password branch
         // used to collapse to empty; the handler then rendered an empty invite
         // form. Log + surface as decode error so the user sees "retry" rather
         // than a form with no email.
@@ -361,7 +361,7 @@ pub async fn accept_invite(
 // --- account / email / password --------------------------------------------
 
 // SPEC-11.15.12
-/// BUNYIP-139: persist optional first_name / last_name / phone via
+/// Persist optional first_name / last_name / phone via
 /// `PUT /v1/users/me/profile`. Each arg follows the API contract:
 /// - `Some("trimmed value")` -> write the value
 /// - `Some("")` -> clear the column to NULL
@@ -394,7 +394,7 @@ pub async fn update_profile(
 }
 
 // SPEC-11.15.13
-/// BUNYIP-408: upload (or replace) the signed-in user's avatar. Relays the raw
+/// Upload (or replace) the signed-in user's avatar. Relays the raw
 /// bytes as a multipart file part to `POST /users/me/avatar`; the API sniffs the
 /// real MIME from content, so the declared `mime` here is advisory. The API
 /// re-validates type, size, and dimensions.
@@ -415,14 +415,14 @@ pub async fn upload_avatar(
 }
 
 // SPEC-11.15.13
-/// BUNYIP-408: remove the signed-in user's avatar (`DELETE /users/me/avatar`).
+/// Remove the signed-in user's avatar (`DELETE /users/me/avatar`).
 pub async fn remove_avatar(api: &Api, cookie: Option<&str>) -> Result<(), ApiError> {
     let r = api.delete("/users/me/avatar", cookie, None).await?;
     ok_data(&r).map(|_| ())
 }
 
 // SPEC-11.15.13
-/// BUNYIP-408: stream the signed-in user's avatar bytes for the `/me/avatar` BFF
+/// Stream the signed-in user's avatar bytes for the `/me/avatar` BFF
 /// proxy. Returns the raw `reqwest::Response` (status/headers/body relayed by the
 /// handler) so a same-origin `<img>` can load it with the session cookie.
 pub async fn fetch_avatar(api: &Api, cookie: Option<&str>) -> Result<reqwest::Response, ApiError> {
@@ -494,7 +494,7 @@ pub async fn confirm_email_verification(api: &Api, token: &str) -> Result<String
         )
         .await?;
     let data = ok_data(&r)?;
-    // BUNYIP-1053: missing / non-string membership_tier used to collapse to
+    // Missing / non-string membership_tier used to collapse to
     // the empty string with no log. A 2xx missing this field is a deployment
     // skew, surface as decode error.
     match data
@@ -546,7 +546,7 @@ pub async fn delete_account(
 // --- 2FA management ---------------------------------------------------------
 
 // SPEC-11.15.18
-/// BUNYIP-886: start setup behind the current password; the response carries
+/// Start setup behind the current password; the response carries
 /// the one-time `setup_token` that confirm and resume require.
 pub async fn setup_2fa(
     api: &Api,
@@ -558,7 +558,7 @@ pub async fn setup_2fa(
 }
 
 // SPEC-11.15.18
-/// BUNYIP-886: the same key again for a live setup token, to redraw the QR code
+/// The same key again for a live setup token, to redraw the QR code
 /// after a wrong code without minting a new secret.
 pub async fn resume_2fa_setup(
     api: &Api,
@@ -592,7 +592,7 @@ pub async fn status_2fa(
 }
 
 // SPEC-11.15.19
-/// BUNYIP-355: begin an authenticator re-key (step-up: password + a current
+/// Begin an authenticator re-key (step-up: password + a current
 /// code). Stages a new secret and returns its QR/secret; the old authenticator
 /// keeps working until `confirm_rekey`.
 pub async fn begin_rekey(
@@ -609,7 +609,7 @@ pub async fn begin_rekey(
 }
 
 // SPEC-11.15.19
-/// BUNYIP-355: confirm the re-key with a code from the new authenticator; swaps
+/// Confirm the re-key with a code from the new authenticator; swaps
 /// the pending secret in and returns fresh recovery codes.
 pub async fn confirm_rekey(
     api: &Api,
@@ -661,7 +661,7 @@ pub async fn regenerate_recovery_codes(
 mod tests {
     use super::*;
 
-    /// BUNYIP-944: a `requires_approval` login response must decode as
+    /// A `requires_approval` login response must decode as
     /// `LoginOutcome::ApprovalRequired`, not fall through to the `AuthResponse`
     /// decode and surface as a generic `ApiError`.
     #[test]
