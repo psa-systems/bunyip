@@ -41,14 +41,14 @@ pub enum AuditAction {
     TwoFactorVerified,
     TwoFactorRecoveryCodeUsed,
     TwoFactorRecoveryCodesRegenerated,
-    /// BUNYIP-355: a user began re-keying their authenticator (a new secret was
-    /// staged) and completed it (the new secret became active).
+    /// A user began re-keying their authenticator (a new secret was staged)
+    /// and completed it (the new secret became active).
     TwoFactorRekeyStarted,
     TwoFactorRekeyed,
     EmailVerificationRequested,
     EmailVerified,
-    /// BUNYIP-221: the initial membership tier was assigned (one of Lifetime
-    /// / EarlyAdopter / Standard, with `trial_ends_at` set per the tier). Fires
+    /// The initial membership tier was assigned (one of Lifetime /
+    /// EarlyAdopter / Standard, with `trial_ends_at` set per the tier). Fires
     /// once per user the moment BOTH email is verified AND first / last name
     /// are present, regardless of which side crosses the threshold last.
     /// Metadata: `{ "trigger": "email_verified" | "profile_completed",
@@ -63,18 +63,18 @@ pub enum AuditAction {
     AdminUserRoleChanged,
     AdminUserDeleted,
     /// Admin corrected a user's email address from the admin user-detail
-    /// surface (BUNYIP-119). Metadata carries the old + new address and
+    /// surface. Metadata carries the old + new address and
     /// whether the new address was marked verified in the same edit.
     AdminUserEmailChanged,
     /// Admin force-verified a user's email address without the user
-    /// completing the email-verification flow (BUNYIP-119).
+    /// completing the email-verification flow.
     AdminUserEmailVerified,
-    /// Admin cleared a user's two-factor authentication (BUNYIP-119),
-    /// deleting their TOTP secret + recovery codes so a locked-out user
+    /// Admin cleared a user's two-factor authentication, deleting their
+    /// TOTP secret + recovery codes so a locked-out user
     /// can re-enrol. Distinct from the user-initiated `TwoFactorDisabled`.
     AdminUserTwoFactorReset,
     ApplicationUpdated,
-    // Per-application documentation authoring (BUNYIP-388).
+    // Per-application documentation authoring.
     ApplicationDocCreated,
     ApplicationDocUpdated,
     ApplicationDocDeleted,
@@ -82,64 +82,64 @@ pub enum AuditAction {
     AdminInviteAccepted,
     AdminInviteRevoked,
     AdminStripeConfigUpdated,
-    /// BUNYIP-512: an admin archived a plan (a Stripe product with its prices,
-    /// or a single price) from the admin Stripe page. Metadata carries the
+    /// An admin archived a plan (a Stripe product with its prices, or a
+    /// single price) from the admin Stripe page. Metadata carries the
     /// `product_id` (null for a lone-price archive), the `archived_price_ids`,
     /// and the `member_count` at the time (always 0, since the archive is
     /// refused while members exist).
     AdminStripePlanArchived,
-    /// BUNYIP-513: an admin restored an archived plan (a Stripe product or a
-    /// single price) from the admin Stripe page, the reverse of
+    /// An admin restored an archived plan (a Stripe product or a single
+    /// price) from the admin Stripe page, the reverse of
     /// [`AuditAction::AdminStripePlanArchived`]. Metadata carries the restored
     /// `product_id` or `price_id`. Not member-guarded: restoring withdraws
     /// nothing.
     AdminStripePlanUnarchived,
-    /// BUNYIP-511: an admin changed what a plan costs by replacing a Stripe
-    /// price. A price is immutable in Stripe, so this creates a new price on the
+    /// An admin changed what a plan costs by replacing a Stripe price. A
+    /// price is immutable in Stripe, so this creates a new price on the
     /// same product, archives the old one, and repoints bunyip's own references
     /// (`tier_config` columns + `stripe_price_entitlements`). Metadata carries
     /// the old and new price ids, the product id, the new amount / currency /
     /// interval, and the list of repointed references.
     AdminStripePriceReplaced,
     AdminTierConfigUpdated,
-    /// BUNYIP-431: an admin moved a member to a different membership tier.
-    /// Metadata carries `from_tier`, `to_tier`, the target email, and how many
+    /// An admin moved a member to a different membership tier. Metadata
+    /// carries `from_tier`, `to_tier`, the target email, and how many
     /// sessions were revoked. Gated on the acting admin's 2FA code.
     AdminTierChanged,
     AdminEmailConfigUpdated,
-    /// BUNYIP-561: an admin edited the branding record (product name, tagline,
-    /// meta description, Open Graph image). Metadata carries the four submitted
+    /// An admin edited the branding record (product name, tagline, meta
+    /// description, Open Graph image). Metadata carries the four submitted
     /// values, which are public copy rather than secrets.
     AdminBrandingUpdated,
-    /// BUNYIP-433: an admin ran the SMTP "Test connection" probe. Metadata
-    /// carries host/port/tls, the `ok` result, and the failing `stage` (never
+    /// An admin ran the SMTP "Test connection" probe. Metadata carries
+    /// host/port/tls, the `ok` result, and the failing `stage` (never
     /// the password).
     AdminEmailConnectionTested,
-    /// BUNYIP-508: an admin sent the SMTP test message to their own address.
-    /// Metadata carries host/port/tls and the `ok` result, never the recipient
-    /// address (BUNYIP-265: no raw email addresses in logs).
+    /// An admin sent the SMTP test message to their own address. Metadata
+    /// carries host/port/tls and the `ok` result, never the recipient
+    /// address (no raw email addresses in logs).
     AdminTestEmailSent,
     // SPEC-7.2.77: metadata never carries the token.
-    /// BUNYIP-997: an admin saved the Mirzam integration settings. Metadata
-    /// carries the four settings (public addresses and slugs, not secrets) and
+    /// An admin saved the Mirzam integration settings. Metadata carries the
+    /// four settings (public addresses and slugs, not secrets) and
     /// whether the API token changed and to which provider, never the token.
     AdminMirzamConfigUpdated,
-    /// BUNYIP-983: an admin saved the Mokosh Google OAuth client. Metadata
-    /// carries the client id (public, it travels in every OAuth redirect),
+    /// An admin saved the Mokosh Google OAuth client. Metadata carries the
+    /// client id (public, it travels in every OAuth redirect),
     /// whether the secret changed and to which provider, and the SHA-256 of a
     /// changed secret so two saves can be told apart, never the secret.
     AdminMokoshConfigUpdated,
     AdminAutoBanConfigUpdated,
     AdminKeyRotation,
-    /// BUNYIP-353: an account admin downloaded an account backup bundle.
-    /// Metadata carries `user_id` and the entitled-app count (never PII).
+    /// An account admin downloaded an account backup bundle. Metadata
+    /// carries `user_id` and the entitled-app count (never PII).
     AccountBackupCreated,
-    /// BUNYIP-353: an account admin restored an account backup bundle.
-    /// Metadata carries `user_id`, granted entitlement count, and per-app
+    /// An account admin restored an account backup bundle. Metadata carries
+    /// `user_id`, granted entitlement count, and per-app
     /// restore outcomes (never PII).
     AccountRestored,
     UserAccountDeleted,
-    /// BUNYIP-211: outcome of fanning the `account_deleted` webhook out to one
+    /// Outcome of fanning the `account_deleted` webhook out to one
     /// downstream app after a user deleted their account. One row per app per
     /// dispatch (including admin replays); metadata carries `user_id`,
     /// `app_slug`, `status` (`delivered` / `failed`), and `error` on failure.
@@ -165,81 +165,80 @@ pub enum AuditAction {
     /// A refresh token was presented for exchange that had already been
     /// used or revoked. The whole token family is revoked at the same
     /// time. Emitted by `bunyip-oidc` after the family revocation
-    /// commits (BUNYIP-88).
+    /// commits.
     AuthRefreshReuseDetected,
-    /// Admin flipped `feedback.is_spam` to TRUE (BUNYIP-92). Moves the
-    /// row from the admin's active queue into the Spam tab; reversible
+    /// Admin flipped `feedback.is_spam` to TRUE. Moves the row from the
+    /// admin's active queue into the Spam tab; reversible
     /// via `FeedbackUnmarkedSpam`.
     FeedbackMarkedSpam,
     /// Admin flipped `feedback.is_spam` back to FALSE. False-positive
     /// recovery path for `FeedbackMarkedSpam`.
     FeedbackUnmarkedSpam,
     /// Admin moved a single feedback row out of `feedback` and into
-    /// `feedback_archive` (BUNYIP-93). The same end-state the batch
+    /// `feedback_archive`. The same end-state the batch
     /// 90-day `archive_and_purge_closed` job produces, but on-demand.
     /// Reversible via the existing `FeedbackRestored` action.
     FeedbackArchived,
     /// Admin created (or upserted) an `oauth_client_user_tenants`
-    /// assignment for a relying party (BUNYIP-61). Metadata carries
-    /// `user_id`, `tenant_id`, `role`, and the new `assignment_id`.
+    /// assignment for a relying party. Metadata carries `user_id`,
+    /// `tenant_id`, `role`, and the new `assignment_id`.
     OauthUserTenantAssigned,
     /// Admin deleted an `oauth_client_user_tenants` assignment.
     /// Metadata carries the `assignment_id` (the row is gone so the
     /// (user, tenant) it pointed at is recoverable only from prior
     /// audit log rows).
     OauthUserTenantUnassigned,
-    /// Admin lifted an IP auto-ban ahead of its natural expiry
-    /// (BUNYIP-319), clearing the in-memory ban map, any accumulated
+    /// Admin lifted an IP auto-ban ahead of its natural expiry, clearing
+    /// the in-memory ban map, any accumulated
     /// strikes, and the persisted `ip_bans` row via
     /// `AutoBanService::unban`. Metadata carries the target `ip`.
     AdminIpBanLifted,
-    /// Admin cleared a currently-active rate limit ahead of its natural window
-    /// expiry (BUNYIP-316) so the affected user can act again immediately.
+    /// Admin cleared a currently-active rate limit ahead of its natural
+    /// window expiry so the affected user can act again immediately.
     /// Covers both `rate_limits`-table throttles (cleared via
     /// `RateLimitRepository::reset`) and the email-verify / email-change resend
     /// limiters (cleared by dropping the user's in-window token rows). Metadata
     /// carries the reset `action`, the raw `key`, and the resolved target
     /// user id / email when the key maps to one.
     AdminRateLimitReset,
-    /// Super admin created or updated a persisted `rate_limit_configs` override
-    /// (BUNYIP-413). Metadata carries the `action` and the new
+    /// Super admin created or updated a persisted `rate_limit_configs`
+    /// override. Metadata carries the `action` and the new
     /// `max_requests` / `window_seconds`.
     AdminRateLimitConfigUpdated,
-    /// Super admin deleted a persisted `rate_limit_configs` override
-    /// (BUNYIP-413), reverting that action to its bootstrap default. Metadata
+    /// Super admin deleted a persisted `rate_limit_configs` override,
+    /// reverting that action to its bootstrap default. Metadata
     /// carries the `action`.
     AdminRateLimitConfigDeleted,
-    /// Admin added a principal to the rate-limit whitelist (BUNYIP-933), so
-    /// every per-route cap short-circuits for that principal. Metadata
+    /// Admin added a principal to the rate-limit whitelist, so every
+    /// per-route cap short-circuits for that principal. Metadata
     /// carries `kind` (`user` / `email` / `ip`), `value` and the operator
     /// `reason`.
     AdminRateLimitWhitelistAdded,
-    /// Admin removed a principal from the rate-limit whitelist (BUNYIP-933).
-    /// Metadata carries the removed row's `kind` and `value`.
+    /// Admin removed a principal from the rate-limit whitelist. Metadata
+    /// carries the removed row's `kind` and `value`.
     AdminRateLimitWhitelistRemoved,
-    /// Super admin banned an IP by hand (BUNYIP-413), the counterpart to
+    /// Super admin banned an IP by hand, the counterpart to
     /// [`AuditAction::AdminIpBanLifted`]. Metadata carries the target `ip`, the
     /// operator `reason` and the ban `expires_at`.
     AdminIpBanCreated,
-    /// Admin removed an address from the shared mailer suppression list
-    /// (BUNYIP-762), so it can be mailed again. Metadata carries the target
+    /// Admin removed an address from the shared mailer suppression list,
+    /// so it can be mailed again. Metadata carries the target
     /// `address`.
     AdminMailerSuppressionDeleted,
-    /// An admin changed an application-level deployment setting from the admin
-    /// System page (BUNYIP-789). One row per changed key; the old and new
-    /// values are on the row, and `metadata.key` names the setting.
+    /// An admin changed an application-level deployment setting from the
+    /// admin System page. One row per changed key; the old and new values
+    /// are on the row, and `metadata.key` names the setting.
     SystemConfigUpdated,
-    /// A super admin flipped a feature toggle (BUNYIP-840). Metadata carries `key` and `enabled`.
+    /// A super admin flipped a feature toggle. Metadata carries `key` and `enabled`.
     AdminFeatureToggleUpdated,
-    /// A super admin exported the settings archive (BUNYIP-714 / BUNYIP-715).
-    /// Metadata carries the archive's section names, never any value, secret,
-    /// hash or passphrase.
+    /// A super admin exported the settings archive. Metadata carries the
+    /// archive's section names, never any value, secret, hash or passphrase.
     AdminSettingsArchiveExported,
-    /// A super admin applied (not previewed) a settings archive
-    /// (BUNYIP-714 / BUNYIP-715). Metadata carries the section names plus the
-    /// per-section insert/update/delete counts, never values.
+    /// A super admin applied (not previewed) a settings archive. Metadata
+    /// carries the section names plus the per-section
+    /// insert/update/delete counts, never values.
     AdminSettingsArchiveImported,
-    /// BUNYIP-1096 break-glass CLI: an operator ran `bunyip-api
+    /// Break-glass CLI: an operator ran `bunyip-api
     /// break-glass-password-reset --email <user>` to mint a one-time password-reset
     /// token outside the email path (the SMTP-outage escape hatch). `actor_id`
     /// is NULL because the subcommand runs in a shell, not as an authenticated
@@ -457,8 +456,8 @@ impl AuditSeverity {
     }
 
     // SPEC-7.2.74: case-insensitive, unknown is None.
-    /// BUNYIP-936: parse the stored spelling back. Case-insensitive on the
-    /// enum variants' lowercase form.
+    /// Parse the stored spelling back. Case-insensitive on the enum
+    /// variants' lowercase form.
     pub fn parse(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "info" => Some(Self::Info),
@@ -539,8 +538,8 @@ impl CreateAuditLog {
         self
     }
 
-    /// BUNYIP-1096: a system actor (CLI subcommand, scheduled job) that has
-    /// no `actor_id`. Keeps the audit row attributable (actor_email +
+    /// A system actor (CLI subcommand, scheduled job) that has no
+    /// `actor_id`. Keeps the audit row attributable (actor_email +
     /// actor_role) without inventing a user id.
     pub fn with_system_actor(mut self, email: &str, role: &str) -> Self {
         self.actor_id = None;
