@@ -1,4 +1,4 @@
-//! Admin-managed product branding for the BFF (BUNYIP-561).
+//! Admin-managed product branding for the BFF.
 //!
 //! The product name, tagline, meta description and Open Graph image are a
 //! database record edited on the admin panel, served by bunyip-api at
@@ -215,15 +215,15 @@ pub async fn admin_get(api: &Api, cookie: Option<&str>) -> Result<Branding, ApiE
 
 // SPEC-11.5.7
 /// `PUT /v1/admin/branding`. A rejected save arrives as a 4xx whose per-field
-/// message the form renders verbatim (BUNYIP-506: a 5xx would be collapsed into
-/// the generic line, and the admin would never learn which field was wrong).
+/// message the form renders verbatim. A 5xx would be collapsed into the
+/// generic line, and the admin would never learn which field was wrong.
 pub async fn admin_update(api: &Api, cookie: Option<&str>, body: Value) -> Result<(), ApiError> {
     let r = api.put("/admin/branding", cookie, Some(body)).await?;
     ok_data(&r).map(|_| ())
 }
 
 // SPEC-11.5.8
-/// BUNYIP-560: upload one brand asset (`mark`, `favicon` or `mascot`). The
+/// Upload one brand asset (`mark`, `favicon` or `mascot`). The
 /// bytes are relayed as a multipart file part; bunyip-api sniffs the real type
 /// from content, so the declared `mime` is advisory, and it derives the whole
 /// favicon set from the favicon slot's source.
@@ -254,7 +254,7 @@ pub async fn admin_upload_asset(
 }
 
 // SPEC-11.5.8
-/// BUNYIP-560: clear one brand asset slot. Idempotent.
+/// Clear one brand asset slot. Idempotent.
 pub async fn admin_clear_asset(
     api: &Api,
     cookie: Option<&str>,
@@ -267,7 +267,7 @@ pub async fn admin_clear_asset(
 }
 
 // SPEC-11.5.10
-/// BUNYIP-560: stream one brand asset's bytes for the `/brand/{kind}` BFF
+/// Stream one brand asset's bytes for the `/brand/{kind}` BFF
 /// proxy, so the browser loads every brand image from bunyip-web's own origin
 /// (the same shape the avatar proxy uses). No cookie is forwarded: these are
 /// site chrome, identical for every visitor and for none.
@@ -277,17 +277,17 @@ pub async fn fetch_asset(api: &Api, kind: &str) -> Result<reqwest::Response, Api
 }
 
 // SPEC-11.5.9: allow-list stops a crafted segment reaching another upstream endpoint.
-/// BUNYIP-560: every asset key the BFF will relay.
+/// Every asset key the BFF will relay.
 ///
-/// The path segment is interpolated into the upstream URL, and a percent-encoded
-/// `../` in it would otherwise walk out of `/v1/branding/assets/` and address
-/// another endpoint entirely, so the parameter is matched against this fixed
-/// list before any request is made. It mirrors `is_servable_asset_kind` in
-/// bunyip-domain. BUNYIP-1053: bunyip-web does depend on bunyip-domain (see
-/// Cargo.toml) and re-exports some of its types via api/types.rs; the "no
-/// shared crate" phrasing the previous comment used was wrong. The two
-/// enumerations are kept in sync by hand: the list here must be a subset of
-/// (or equal to) the upstream check.
+/// The path segment is interpolated into the upstream URL, and a
+/// percent-encoded `../` in it would otherwise walk out of
+/// `/v1/branding/assets/` and address another endpoint entirely, so the
+/// parameter is matched against this fixed list before any request is
+/// made. It mirrors `is_servable_asset_kind` in bunyip-domain. bunyip-web
+/// does depend on bunyip-domain (see Cargo.toml) and re-exports some of
+/// its types via api/types.rs. The two enumerations are kept in sync by
+/// hand: the list here must be a subset of (or equal to) the upstream
+/// check.
 pub const BRAND_ASSET_KINDS: &[&str] = &[
     "mark",
     "mascot",
@@ -390,10 +390,10 @@ fn image_response(kind: &str, content_type: String, cache: &str, body: Body) -> 
 /// GET /favicon.ico - the root probe browsers issue regardless of the
 /// `<link rel="icon">` tags in `<head>`.
 ///
-/// BUNYIP-560: it follows the branding record like every other icon. It cannot
-/// carry a `?v=` (the URL is fixed by the browser, not by the markup), so it is
-/// cacheable for a day rather than `immutable`; with the slot unset, or the api
-/// unreachable, it serves the committed file.
+/// Follows the branding record like every other icon. It cannot carry a
+/// `?v=` (the URL is fixed by the browser, not by the markup), so it is
+/// cacheable for a day rather than `immutable`; with the slot unset, or
+/// the api unreachable, it serves the committed file.
 pub async fn favicon_ico(State(st): State<AppState>) -> Response {
     if !current().favicon_version.is_empty() {
         // Never silent: the record says an icon IS set, so failing to relay it
