@@ -1,4 +1,4 @@
-//! Admin-managed product branding (BUNYIP-561).
+//! Admin-managed product branding.
 //!
 //! The product name, tagline, meta description and Open Graph image are a
 //! singleton database row edited from the admin panel, not literals compiled
@@ -11,13 +11,13 @@
 //!   is ever substituted: substituting one would put the copy back in the
 //!   binary, which is the defect.
 //!
-//! BUNYIP-560 extends the record to the brand-carrying ASSETS and the palette
+//! The record also carries the brand's ASSETS and the palette
 //! under the same rule. `theme_css`, `theme_color_light` and `theme_color_dark`
 //! are the row value or EMPTY; the mark, favicon and mascot are rows in
 //! `branding_assets` whose presence is reported as a version string
 //! (`*_updated_at`, or empty when the slot is unset). An empty version means the
 //! caller falls back to the committed file under `bunyip-web/assets/` (the
-//! favicon set, and the hero mascot since BUNYIP-605) or renders nothing at all
+//! favicon set, and the hero mascot) or renders nothing at all
 //! (the mark image, both `theme-color` metas, the `:root` block).
 
 use std::sync::{Arc, RwLock};
@@ -37,12 +37,12 @@ pub struct BrandingRow {
     pub og_image_url: String,
     /// MIRZAM-217: the Mirzam subscribe endpoint the landing signup posts to.
     pub newsletter_url: String,
-    /// BUNYIP-560: raw CSS custom-property declarations for the brand ramp.
+    /// Raw CSS custom-property declarations for the brand ramp.
     pub theme_css: String,
-    /// BUNYIP-560: the two `<meta name="theme-color">` values.
+    /// The two `<meta name="theme-color">` values.
     pub theme_color_light: String,
     pub theme_color_dark: String,
-    /// BUNYIP-560: "this asset exists, and this is its version" markers, kept
+    /// "This asset exists, and this is its version" markers, kept
     /// on the singleton row (mirroring `users.avatar_updated_at`) so the hot
     /// `GET /v1/branding` path learns which slots are filled without ever
     /// transferring a BYTEA. Written in the same transaction as the
@@ -67,12 +67,12 @@ pub struct Branding {
     /// MIRZAM-217: the `action` of a Mirzam list's embed snippet. Empty hides
     /// the landing page's newsletter signup.
     pub newsletter_url: String,
-    /// BUNYIP-560: the palette. Empty means the `:root` block / the
+    /// The palette. Empty means the `:root` block / the
     /// `theme-color` meta is omitted.
     pub theme_css: String,
     pub theme_color_light: String,
     pub theme_color_dark: String,
-    /// BUNYIP-560: the asset slots, as a version string the client hangs off
+    /// The asset slots, as a version string the client hangs off
     /// its `<img src>` as a cache buster. Empty means the slot is unset.
     pub mark_version: String,
     pub favicon_version: String,
@@ -125,7 +125,7 @@ pub const MAX_TAGLINE_LEN: usize = 200;
 pub const MAX_META_DESCRIPTION_LEN: usize = 320;
 pub const MAX_OG_IMAGE_URL_LEN: usize = 2048;
 pub const MAX_NEWSLETTER_URL_LEN: usize = 2048;
-/// BUNYIP-560: a full custom-property ramp is a few hundred bytes; 4 KiB is a
+/// A full custom-property ramp is a few hundred bytes; 4 KiB is a
 /// paste accident, not a palette.
 pub const MAX_THEME_CSS_LEN: usize = 4096;
 /// `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` (the four CSS Color Module Level 4
@@ -133,12 +133,12 @@ pub const MAX_THEME_CSS_LEN: usize = 4096;
 pub const MAX_THEME_COLOR_LEN: usize = 9;
 
 // SPEC-7.2.87: hex colour check for the theme-color metas.
-/// BUNYIP-560: is this a CSS hex colour (`#rgb`, `#rgba`, `#rrggbb`,
+/// Is this a CSS hex colour (`#rgb`, `#rgba`, `#rrggbb`,
 /// `#rrggbbaa`)?
 ///
 /// `theme-color` is exactly a colour, and hex is the one notation every browser
 /// that honours the meta accepts, so the field is restricted to it rather than
-/// to "some string that reaches an attribute". BUNYIP-1045: the 4-digit
+/// to "some string that reaches an attribute". The 4-digit
 /// `#rgba` short-alpha form is deliberately accepted (CSS Color Module Level
 /// 4) alongside the other three.
 fn is_hex_color(value: &str) -> bool {
@@ -151,7 +151,7 @@ fn is_hex_color(value: &str) -> bool {
 // SPEC-7.2.88: typed rejection the caller maps to a 4xx.
 /// A rejected branding save: the field that failed and the message the admin
 /// form renders. Pure, so the caller maps it to one 4xx (never a 5xx, which
-/// bunyip-web collapses into the generic error line, BUNYIP-506).
+/// bunyip-web collapses into the generic error line).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrandingFieldError {
     pub field: &'static str,
@@ -275,7 +275,7 @@ pub fn validate_branding(
 }
 
 // SPEC-7.2.89: slot names and version columns.
-/// BUNYIP-560: one uploadable brand asset slot. The favicon slot is the odd one
+/// One uploadable brand asset slot. The favicon slot is the odd one
 /// out: the admin uploads ONE source and the whole icon set is derived from it,
 /// so the slot's stored rows are `favicon-source` plus [`DERIVED_FAVICONS`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -310,7 +310,7 @@ impl BrandingAssetSlot {
     /// so a derived icon can never outlive the source it came from.
     pub fn storage_kinds(self) -> Vec<&'static str> {
         match self {
-            // BUNYIP-744: `mark` and `mascot` are themselves derived (bounded to
+            // `mark` and `mascot` are themselves derived (bounded to
             // the box the layout renders); the uploaded original is kept
             // alongside them, exactly as the favicon slot keeps its source.
             Self::Mark => vec![MARK_SOURCE_KIND, "mark"],
@@ -342,7 +342,7 @@ impl BrandingAssetSlot {
 /// re-derive without asking the admin to upload again.
 pub const FAVICON_SOURCE_KIND: &str = "favicon-source";
 
-/// BUNYIP-560: one derived favicon. `size` is the square edge in pixels; `kind`
+/// One derived favicon. `size` is the square edge in pixels; `kind`
 /// is its storage key and the last segment of its URL.
 #[derive(Debug, Clone, Copy)]
 pub struct DerivedFavicon {
@@ -404,7 +404,7 @@ pub const DERIVED_FAVICONS: &[DerivedFavicon] = &[
 pub const MARK_SOURCE_KIND: &str = "mark-source";
 
 // SPEC-7.2.92: derived mark edge in pixels.
-/// BUNYIP-744: the derived mark's square edge, in pixels. 2x the 28 CSS pixel
+/// The derived mark's square edge, in pixels. 2x the 28 CSS pixel
 /// nav render, with headroom for a larger future placement.
 pub const MARK_DERIVED_SIZE: u32 = 64;
 
@@ -413,7 +413,7 @@ pub const MARK_DERIVED_SIZE: u32 = 64;
 /// sizes can re-derive without asking the admin to upload again.
 pub const MASCOT_SOURCE_KIND: &str = "mascot-source";
 
-/// BUNYIP-744: one derived mascot variant. `size` bounds the long edge; the
+/// One derived mascot variant. `size` bounds the long edge; the
 /// short edge follows the source's aspect ratio (the illustration is never
 /// cropped).
 #[derive(Debug, Clone, Copy)]
@@ -486,7 +486,7 @@ impl BrandingCache {
             "" => self.fallback_brand_name.clone(),
             name => name.to_string(),
         };
-        // BUNYIP-560: an unset asset slot resolves to an EMPTY version, which is
+        // An unset asset slot resolves to an EMPTY version, which is
         // how every reader tells "no asset" from "this asset, at this version".
         let version = |at: Option<DateTime<Utc>>| {
             at.map(|t| t.timestamp_millis().to_string())
@@ -671,11 +671,11 @@ mod tests {
         assert_eq!(ok.newsletter_url, "https://news.test/s/abc");
     }
 
-    // --- BUNYIP-560: the palette and the asset slots ------------------------
+    // --- the palette and the asset slots ------------------------------------
 
     /// An unset slot resolves to an EMPTY version, which is the signal every
     /// reader uses to fall back (the favicon set, and the mascot since
-    /// BUNYIP-605) or render nothing (the mark image). A set slot carries a
+    /// mascot) or render nothing (the mark image). A set slot carries a
     /// version so the browser refetches after a re-upload instead of showing
     /// the previous logo forever.
     #[test]
