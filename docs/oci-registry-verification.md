@@ -1,8 +1,8 @@
-# OCI registry proxy: verification runbook (BUNYIP-31)
+# OCI registry proxy: verification runbook
 
 How to run and verify the bunyip OCI registry proxy against the private
 Forgejo instance, end to end, on a dev box. Production wiring (Traefik
-subdomain, secrets) shipped in BUNYIP-32; this document covers the local loop
+subdomain, secrets) shipped in; this document covers the local loop
 and records what the production deployment reproduces.
 
 ## What is being verified
@@ -230,8 +230,8 @@ configuration; compose.yml, .env.example, and the dev-sso runbook point here.
   distribution proxy disabled. Dev still uses the plain `.env`
   `FORGEJO_API_TOKEN` var (unchanged). File-based secrets never appear in
   `docker inspect` output or `/proc/<pid>/environ`, unlike plain environment
-  variables (BUNYIP-38).
-- Upgrading a pre-BUNYIP-38 deployment: run `./scripts/init-secrets.nu` before
+  variables.
+- Upgrading a pre- deployment: run `./scripts/init-secrets.nu` before
   `docker compose up`. It migrates the secret values from your existing `.env`
   into the `./secrets/*` files (including `forgejo_api_token`).
 - Cache volumes: mount NAMED volumes at `/var/cache/bunyip-oci` and

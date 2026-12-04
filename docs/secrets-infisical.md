@@ -2,7 +2,7 @@
 
 bunyip's secrets split by whether the app needs them to boot. **Group-1** startup secrets are file/SOPS-based and
 provided directly. **Group-2** integration secrets come from the ONE provider the deployment declares in `SECRETS_STORAGE`
-(BUNYIP-542): `environment`, `database` or `infisical`. The "Secret sourcing (two tiers)" invariant in
+: `environment`, `database` or `infisical`. The "Secret sourcing (two tiers)" invariant in
 [`invariants/config.md`](invariants/config.md#secret-sourcing-two-tiers-bunyip-38-bunyip-542-bunyip-642) is the
 one-paragraph summary; the enforcement table and the per-mode write behaviour are in
 [`configuration.md`](configuration.md#secrets_storage-where-the-integration-secrets-live-bunyip-542).
@@ -11,7 +11,7 @@ one-paragraph summary; the enforcement table and the per-mode write behaviour ar
 
 Group-1 secrets are file-based: `compose.yml` mounts each one from
 `./secrets/<name>` at `/run/secrets/<name>`, and the api reads it through the
-`{NAME}_FILE` convention so no value ever enters the process environment (BUNYIP-38). They are provided directly, not
+`{NAME}_FILE` convention so no value ever enters the process environment. They are provided directly, not
 fetched from any secrets manager:
 
 - **Dev**: `scripts/init-secrets.nu` (`just init-secrets`) generates local throwaway values.
@@ -28,20 +28,20 @@ The Group-1 secrets (the `{NAME}` half of each `{NAME}_FILE` entry in
 | `POSTGRES_PASSWORD`             | `postgres_password`      | no            | postgres refuses to initialize             |
 | `DATABASE_URL`                  | `database_url`           | no            | the api cannot connect                     |
 | `JWT_SECRET`                    | `jwt_secret`             | no            | no session signing key                     |
-| `BUNYIP_WEBHOOK_SIGNING_SECRET` | `webhook_signing_secret` | no            | no webhook dispatch signature (BUNYIP-332) |
+| `BUNYIP_WEBHOOK_SIGNING_SECRET` | `webhook_signing_secret` | no            | no webhook dispatch signature |
 | `APP_ENCRYPTION_KEY`            | `app_encryption_key`     | no            | no at-rest key (see the rotation note)     |
-| `BUNYIP_APP_PASSWORD`           | `bunyip_app_password`    | yes           | per-user RLS inactive (BUNYIP-360)         |
-| `APP_DATABASE_URL`              | `app_database_url`       | yes           | per-user RLS inactive (BUNYIP-360)         |
+| `BUNYIP_APP_PASSWORD`           | `bunyip_app_password`    | yes           | per-user RLS inactive         |
+| `APP_DATABASE_URL`              | `app_database_url`       | yes           | per-user RLS inactive         |
 | `SETUP_DEFAULT_ADMIN`           | `setup_default_admin`    | yes           | no bootstrap admin is seeded               |
 | `FORGEJO_API_TOKEN`             | `forgejo_api_token`      | yes           | Forgejo integration off                    |
 | `BUNYIP_UPDATE_CHECK_TOKEN`     | `update_check_token`     | yes           | update check runs unauthenticated          |
 
 The four `Empty allowed: no` rows other than `POSTGRES_PASSWORD` are the api's required set: with
 `ENVIRONMENT=production` it logs one `ERROR` per missing one and exits non-zero rather than starting degraded
-(BUNYIP-537). The full classification of every variable, required or not, is in
+. The full classification of every variable, required or not, is in
 [`configuration.md`](configuration.md).
 
-Deployments created before BUNYIP-537 have no `webhook_signing_secret` file. Create it (`just init-secrets` on a
+Deployments created before have no `webhook_signing_secret` file. Create it (`just init-secrets` on a
 self-host, or add the value to the SOPS
 `compose-secrets.yml` on the docker hosts) BEFORE the next `docker compose up`, or compose aborts on the missing secret
 file. The receiving app holds the same value: mokosh-server reads it as `BUNYIP_WEBHOOK_SECRET`.
@@ -71,16 +71,16 @@ self-host), then `docker compose up --detach` (or restart the affected service) 
 
 Five secrets are **governed** by `SECRETS_STORAGE`, because each has more than one possible provider: `SMTP_PASSWORD`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPPORT_IMAP_PASSWORD`
-`MIRZAM_API_TOKEN` (BUNYIP-997) and `MOKOSH_GOOGLE_CLIENT_SECRET` (BUNYIP-983). The declared provider is the only one bunyip reads. There is no precedence chain and no
+`MIRZAM_API_TOKEN` and `MOKOSH_GOOGLE_CLIENT_SECRET`. The declared provider is the only one bunyip reads. There is no precedence chain and no
 fallback.
 
 **A note on the name.** The suite calls a selectable implementation a **provider**, and bunyip's code says
-`SecretsProvider` (BUNYIP-642). The variable is still spelled `SECRETS_STORAGE` and the subcommands are still
+`SecretsProvider`. The variable is still spelled `SECRETS_STORAGE` and the subcommands are still
 `secrets-status` / `secrets-migrate` / `secrets-purge`, deliberately: renaming either would break every running
 deployment and every runbook for a vocabulary change with no functional gain. Read "the declared provider" and
 "`SECRETS_STORAGE`" as the same thing throughout.
 
-bunyip-api reads the Infisical provider itself, in Rust (`crates/bunyip-domain/src/services/infisical.rs`, BUNYIP-525),
+bunyip-api reads the Infisical provider itself, in Rust (`crates/bunyip-domain/src/services/infisical.rs`),
 using a Universal Auth machine identity against the `/runtime` folder. There is no CLI and no sidecar.
 
 Whether Infisical is a boot dependency is now **mode-scoped**:
@@ -135,7 +135,7 @@ error naming the missing variables.
 | `infisical`, admin pages saving secrets            | **write** as well                          |
 | any mode, running `secrets-migrate --to infisical` | **write** as well                          |
 
-Write access is what BUNYIP-542 adds to the requirement: the admin Stripe and Email pages upsert through the v3
+Write access is what adds to the requirement: the admin Stripe and Email pages upsert through the v3
 raw-secrets endpoint, and a read-only identity fails the save with a 502 naming the missing scope. Grant it in the
 Infisical project's machine-identity settings for the target environment.
 
@@ -150,7 +150,7 @@ Each step is `docker compose exec api /app/bunyip-api <subcommand>` (or
 
 1. **`bunyip-api secrets-status`** (add `--json` for machine output). Read-only. For each governed secret it reports
    which providers hold a value, which one is live under the current mode, and a readiness verdict for each candidate
-   mode. The `--json` keys are unchanged by the BUNYIP-642 rename, so an existing script keeps working.
+   mode. The `--json` keys are unchanged by the rename, so an existing script keeps working.
    Run this first, with nothing at risk.
 
 2. **`bunyip-api secrets-migrate --to <mode> [--dry-run]`**. Copies each governed secret from its current live source

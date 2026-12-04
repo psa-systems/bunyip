@@ -453,7 +453,7 @@ A separate listener (enabled by `OCI_REGISTRY_ENABLED` plus a configured Forgejo
 
 Suppression: `mailer_suppressions(address PK, reason, detail, ...)`, with `reason` of `bounce` or `complaint`, fed by
 the signed provider webhook and checked on every send. A suppressed relay send returns status `suppressed` with no
-message id. A reserved-domain recipient (BUNYIP-863) never reaches SMTP either, but the relay returns `status:
+message id. A reserved-domain recipient never reaches SMTP either, but the relay returns `status:
 "sent"` with a generated message id anyway, indistinguishable from a real send; see `docs/mailer-relay.md` for the
 trigger list.
 
@@ -461,7 +461,7 @@ trigger list.
 
 `POST /v1/feedback` (rate-limited) stores feedback with request metadata. A pure classifier flags spam on the first of
 four signals: sender-domain mimicry, a URL with three or more tags, a hosting-provider network name, or a sender
-domain with no MX records (BUNYIP-925). The reason is stored in `feedback_spam_reasons`. Admins review, mark or
+domain with no MX records. The reason is stored in `feedback_spam_reasons`. Admins review, mark or
 unmark spam, archive, restore, export, respond (verified admin), and download attachments.
 
 ## 13. Web front-end (bunyip-web)
