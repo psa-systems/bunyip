@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Buildkit cache health signal for the publish workflows (BUNYIP-519).
+# Buildkit cache health signal for the publish workflows.
 #
 # `--cache-to type=gha,...,ignore-error=true` is deliberate: a cache hiccup must
 # not fail a publish. The cost is that a dead cache backend and a healthy one
@@ -74,14 +74,14 @@ def analyse [log: string]: nothing -> list<string> {
         $warnings = ($warnings | append $"the build reported ($other | length) error\(s\) yet still succeeded, so ignore-error=true swallowed them - a failed cache export looks exactly like this and leaves the NEXT build cold: ($other | first 3 | str join ' | ')")
     }
 
-    # The BUNYIP-519 shape: the recipe COPY hit cache, so the dependency graph is
+    # The shape: the recipe COPY hit cache, so the dependency graph is
     # provably unchanged, yet the cook below it rebuilt anyway.
     let recipe = ($steps | where {|s| ($s.name | str contains "recipe.json") and ($s.name | str contains "COPY") } | first)
     let cook = ($steps | where {|s| $s.name | str contains "cargo chef cook" } | first)
     if ($recipe != null) and ($cook != null) {
         if $recipe.status == "CACHED" and $cook.status == "DONE" {
             $warnings = ($warnings | append
-                $"the dependency recipe was unchanged \(step #($recipe.n) CACHED\) but the cargo-chef cook rebuilt anyway \(step #($cook.n), ($cook.seconds)s\). That is the BUNYIP-519 shape. Three things produce it: a per-build ENV reintroduced above the cook, a CARGO_BUILD_JOBS that differs from the run that primed the cache \(it is a genuine input to the cook, so runners with different core counts key separately\), or the cache server having evicted the cook layer.")
+                $"the dependency recipe was unchanged \(step #($recipe.n) CACHED\) but the cargo-chef cook rebuilt anyway \(step #($cook.n), ($cook.seconds)s\). That is the cache-invalidation shape. Three things produce it: a per-build ENV reintroduced above the cook, a CARGO_BUILD_JOBS that differs from the run that primed the cache \(it is a genuine input to the cook, so runners with different core counts key separately\), or the cache server having evicted the cook layer.")
         }
     }
     $warnings
@@ -166,7 +166,7 @@ def main [
     }
     for w in $warnings { print $"::warning::cache health: ($w)" }
     print ""
-    print "cache health warnings (BUNYIP-519). The published image is correct; the"
+    print "cache health warnings. The published image is correct; the"
     print "build paid more than it should have. These do not fail the publish:"
     for w in $warnings { print $"  - ($w)" }
 }

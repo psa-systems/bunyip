@@ -1,14 +1,14 @@
 #!/usr/bin/env nu
 
-# Hard-coded-hostname gate for migrations (BUNYIP-861).
+# Hard-coded-hostname gate for migrations.
 #
-# BUNYIP-858 shipped a staging host inside
+# shipped a staging host inside
 # `bunyip-api/migrations/20260926000040_mokosh_apps_backchannel_logout.sql`
-# unnoticed. The migration files are immutable by BUNYIP-293 (sqlx checksums
+# unnoticed. The migration files are immutable by (sqlx checksums
 # the file bytes; editing one breaks every deployed database), so the fix is
 # not to rewrite history on the committed ones but to stop any new migration
 # from carrying a hard-coded hostname: configuration-driven seeding is the
-# intended pattern (BUNYIP-862 extends the startup upsert path to cover the
+# intended pattern (extends the startup upsert path to cover the
 # fields the already-committed migrations seeded).
 #
 # What this gate does:
@@ -26,10 +26,10 @@
 #
 # What this gate deliberately does NOT do (yet):
 #   - Scan Rust source under `bunyip-api/src`, `bunyip-web/src`, `crates/`.
-#     That scope is still in BUNYIP-861 but needs `#[cfg(test)]` block
+# That scope is still in but needs `#[cfg(test)]` block
 #     detection and inline markers for ~130 test-file occurrences; shipped
 #     as a follow-up pass. The migration half ships first because it closes
-#     the exact hole BUNYIP-858 fell into.
+# the exact hole fell into.
 #
 # Usage:
 #   scripts/check-domain-literals.nu
@@ -38,8 +38,8 @@
 const MIGRATION_DIR = "bunyip-api/migrations"
 
 # The six migrations already on `main` at 8451f1c7 that seed per-environment
-# hostnames. BUNYIP-862 reseeds these fields from configuration at startup;
-# the migration bytes themselves must stay unchanged by BUNYIP-293.
+# hostnames. reseeds these fields from configuration at startup;
+# the migration bytes themselves must stay unchanged by.
 const RESIDUAL_ALLOWLIST = [
     "20260603000010_register_mokosh_apps_and_drillmark_oidc_clients.sql"
     "20260603000020_seed_mokosh_hosted_application.sql"
@@ -125,7 +125,7 @@ def check-migration [path: string]: nothing -> list<string> {
         let reason = (exemption-reason $text)
         if ($reason | is-empty) {
             let joined = ($hosts | str join ", ")
-            $problems = ($problems | append $"($path):($row.index + 1): seeds hostname literal \(($joined)\) - move to configuration \(BUNYIP-862\) or justify with a `-- domain-literal-ok: <reason>` marker on this line.")
+            $problems = ($problems | append $"($path):($row.index + 1): seeds hostname literal \(($joined)\) - move to configuration or justify with a `-- domain-literal-ok: <reason>` marker on this line.")
         }
     }
     $problems
@@ -228,7 +228,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $p }
         print --stderr ""
-        print --stderr "Hostnames belong in configuration, not migrations. See BUNYIP-862 for the"
+        print --stderr "Hostnames belong in configuration, not migrations. See the hostname-literals invariant for the"
         print --stderr "startup-upsert pattern, or `-- domain-literal-ok: <reason>` for a justified"
         print --stderr "one-off on the same line as the literal."
         exit 1

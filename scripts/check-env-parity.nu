@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# bunyip-web env-parity gate (BUNYIP-720).
+# bunyip-web env-parity gate.
 #
 # Every environment variable `Config::from_env` reads in
 # `bunyip-web/src/config.rs` must have an entry in `.env.example` (active or

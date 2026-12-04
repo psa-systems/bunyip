@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Security-invariant gate (BUNYIP-426).
+# Security-invariant gate.
 #
 # The 2026-07-30 audit sweep removed four shapes from this repo. Each removal is
 # a one-line edit away from coming back, and none of them fails a compile, so
@@ -126,10 +126,10 @@ def main [] {
     # SPEC-3.19.6
     if $failed != 0 {
         print --stderr ""
-        print --stderr "One or more BUNYIP-426 security invariants regressed. See the finding notes in"
+        print --stderr "One or more security invariants regressed. See the finding notes in"
         print --stderr "scripts/check-security-invariants.nu for why each shape was removed."
         exit 1
     }
 
-    print "check-security-invariants: all BUNYIP-426 invariants hold"
+    print "check-security-invariants: all security invariants hold"
 }

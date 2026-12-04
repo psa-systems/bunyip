@@ -1,30 +1,30 @@
 #!/usr/bin/env nu
 
-# Stripe-config-env gate (BUNYIP-482, amended by BUNYIP-542).
+# Stripe-config-env gate (, amended by).
 #
 # Stripe configuration (app tag, checkout URLs, $0 price id) lives ONLY in the
 # `stripe_config` / `tier_config` DB rows, edited on the admin Stripe and
 # tier-settings pages. Reintroducing an env read is a one-line edit that
 # compiles fine and silently reinstates the "container env overrides the admin
-# who cleared the field" behaviour BUNYIP-482 removed, so grep-assert that no
+# who cleared the field" behaviour removed, so grep-assert that no
 # `STRIPE_*` name outside the allowlist appears anywhere.
 #
-# BUNYIP-483 removed the at-rest key allowance: the key material is the single
+# removed the at-rest key allowance: the key material is the single
 # APP_ENCRYPTION_KEY family.
 #
-# BUNYIP-542 reintroduces exactly TWO names, and no others. The two Stripe
+# reintroduces exactly TWO names, and no others. The two Stripe
 # SECRETS are governed by `SECRETS_STORAGE`, and `SECRETS_STORAGE=environment`
 # needs a name to read them under. They are read file-backed only
 # (`GovernedSecret::read_environment` -> `{NAME}_FILE`), never from the plain
 # variable: a `STRIPE_SECRET_KEY=sk_live_...` in a compose `environment:` block
 # is visible to `docker inspect` and to every child process, which is the
-# exposure BUNYIP-38 removed. The non-secret Stripe configuration above stays
+# exposure removed. The non-secret Stripe configuration above stays
 # DB-only, so this gate still fails on every other Stripe-shaped name.
 #
 # Allowed:
 #   STRIPE_SECRET_KEY / STRIPE_SECRET_KEY_FILE
 #   STRIPE_WEBHOOK_SECRET / STRIPE_WEBHOOK_SECRET_FILE
-#     The two governed secrets (BUNYIP-542). The bare spelling is allowed
+#     The two governed secrets. The bare spelling is allowed
 #     because the code, the docs and this gate must be able to NAME them; the
 #     `_FILE` spelling is the only one a value ever arrives through.
 #   *E2E_*STRIPE_*
@@ -59,7 +59,7 @@ def matches-in [path: string, pattern: string]: nothing -> table {
     | flatten
 }
 
-# The two governed-secret names BUNYIP-542 allows, in both spellings.
+# The two governed-secret names allows, in both spellings.
 const GOVERNED = [
     "STRIPE_SECRET_KEY"
     "STRIPE_SECRET_KEY_FILE"
@@ -79,10 +79,10 @@ def main [] {
         for hit in (matches-in $file $pattern) {
             # E2E_* names (in any position) are the test harness, not app config.
             if ($hit.text | str contains "E2E_") { continue }
-            # BUNYIP-542: the two governed Stripe secrets, which
+            # the two governed Stripe secrets, which
             # SECRETS_STORAGE=environment reads through {NAME}_FILE.
             if ($hit.text in $GOVERNED) { continue }
-            print --stderr $"error: ($file):($hit.line): '($hit.text)' - Stripe config is DB-only \(BUNYIP-482); at-rest key material is APP_ENCRYPTION_KEY \(BUNYIP-483); only STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are governed secrets \(BUNYIP-542)."
+            print --stderr $"error: ($file):($hit.line): '($hit.text)' - Stripe config is DB-only \; at-rest key material is APP_ENCRYPTION_KEY \; only STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are governed secrets \."
             $failed = 1
         }
     }
