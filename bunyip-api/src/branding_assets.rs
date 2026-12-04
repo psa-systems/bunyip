@@ -1,4 +1,4 @@
-//! BUNYIP-560/BUNYIP-744: derive every brand asset slot from one uploaded
+//! Derive every brand asset slot from one uploaded
 //! source image.
 //!
 //! The admin uploads ONE image per slot; the sized variant(s) the layout
@@ -11,7 +11,7 @@
 //! Decoding and resizing are CPU work measured in hundreds of milliseconds for a
 //! large source, so the caller runs [`derive_favicons`] / [`derive_mark`] /
 //! [`derive_mascot`] on the blocking pool for the same reason password hashing
-//! moved off the arbiters (BUNYIP-553): actix never migrates a connection's
+//! moved off the arbiters: actix never migrates a connection's
 //! futures to another worker, so a slow synchronous step on the request future
 //! stalls every other request on that arbiter.
 
@@ -100,7 +100,7 @@ pub fn derive_favicons(source: Vec<u8>) -> Result<Vec<DerivedAsset>, String> {
 }
 
 // SPEC-9.18.12, SPEC-9.18.14
-/// BUNYIP-744: derive the one nav-mark variant `views::layout::brand_mark`
+/// Derive the one nav-mark variant `views::layout::brand_mark`
 /// renders (28 CSS pixels, 2x headroom) from the uploaded source, keeping the
 /// source row exactly as the favicon slot does.
 ///
@@ -126,7 +126,7 @@ pub fn derive_mark(source: Vec<u8>) -> Result<Vec<DerivedAsset>, String> {
 }
 
 // SPEC-9.18.12, SPEC-9.18.14
-/// BUNYIP-744: derive the two sizes the landing page hero's `srcset` uses
+/// Derive the two sizes the landing page hero's `srcset` uses
 /// (448 and 896 on the long edge) from the uploaded source, keeping the source
 /// row exactly as the favicon slot does.
 ///
@@ -223,7 +223,7 @@ mod tests {
         buf
     }
 
-    /// BUNYIP-744: the mark derives to exactly one 64px variant, plus the kept
+    /// The mark derives to exactly one 64px variant, plus the kept
     /// source. `resize`, not `resize_to_fill`, so a non-square upload is not
     /// cropped: its long edge lands on the target size and the short edge
     /// follows the aspect ratio.
@@ -261,7 +261,7 @@ mod tests {
         assert!(err.contains("image"), "{err}");
     }
 
-    /// BUNYIP-744 acceptance criterion: a 4096px mascot upload produces a 448px
+    /// Acceptance criterion: a 4096px mascot upload produces a 448px
     /// derived variant, the one the 448px viewport's `srcset` entry selects,
     /// under 150,000 bytes.
     #[test]

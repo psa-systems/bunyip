@@ -1,4 +1,4 @@
-//! Per-user row level security plumbing (BUNYIP-344).
+//! Per-user row level security plumbing.
 //!
 //! [`AppPool`] is the connection pool used to serve strictly self-service reads
 //! under the fail-closed `user_isolation` RLS policy (migration
@@ -12,7 +12,7 @@
 //! Only genuinely self-service paths (a logged-in user reading/writing their own
 //! rows) may use this pool. Pre-auth, cross-user, Stripe-webhook, OIDC, and
 //! admin paths have no current-user context and must keep using the primary
-//! `web::Data<PgPool>` system pool. See the BUNYIP-344 ticket comment for the
+//! `web::Data<PgPool>` system pool. See the RLS design notes for the
 //! rationale and the full table enumeration.
 
 use sqlx::{PgPool, Postgres, Transaction};
@@ -90,7 +90,7 @@ fn shell_role_statement() -> &'static str {
 
 // SPEC-9.4.10, SPEC-9.4.11
 /// Idempotently provision the unprivileged `bunyip_app` role that activates the
-/// per-user RLS policies (BUNYIP-360).
+/// per-user RLS policies.
 ///
 /// Mirrors the Mokosh role posture (`mokosh-server/src/db/provision.rs`), scoped
 /// to bunyip's single extra role. `pool` is the primary connection, which runs
@@ -131,7 +131,7 @@ pub async fn provision_app_role(pool: &PgPool, password: &str) -> Result<(), App
 /// The provisioning statements, each paired with a stable label.
 ///
 /// Two of them embed the password as an SQL literal, so the statement text is a
-/// secret and must never reach a log or an error (BUNYIP-426 F5); the label is
+/// secret and must never reach a log or an error; the label is
 /// what identifies the failing step instead.
 fn provisioning_statements(password: &str, db_name: &str) -> Vec<(&'static str, String)> {
     let pw = sql_quote(password);
@@ -210,7 +210,7 @@ mod tests {
         provisioning_error, provisioning_statements, quote_ident, shell_role_statement, sql_quote,
     };
 
-    /// BUNYIP-899: the pre-migration shell bootstrap is a no-op when the role
+    /// The pre-migration shell bootstrap is a no-op when the role
     /// already exists and never alters the role's login / password state. Those
     /// stay the job of `provision_app_role`.
     #[test]
@@ -241,7 +241,7 @@ mod tests {
         assert_eq!(quote_ident("we\"ird"), "\"we\"\"ird\"");
     }
 
-    /// BUNYIP-426 F5: a failing provisioning step must name the step and never
+    /// A failing provisioning step must name the step and never
     /// the statement, because two statements carry the password in plaintext.
     #[test]
     fn provisioning_error_never_leaks_the_password() {
