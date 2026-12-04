@@ -87,7 +87,7 @@ def run-check-yml [body: string]: nothing -> list<string> {
     }
     # SPEC-3.40.2: check-full must gate on a pull_request whose target is main
     # so a PR into develop stays fast and the heavy suite blocks only the
-    # develop-to-main promotion (BUNYIP-1127). Textual presence check; a
+    # develop-to-main promotion. Textual presence check; a
     # rewrite that keeps the behavior but changes the wording must update this.
     if not ($body | str contains "github.base_ref == 'main'") {
         $failures = ($failures | append "check.yml: `check-full` must carry `github.base_ref == 'main'` in its `if:` so a PR into develop skips it \(SPEC-3.40.2\)")
@@ -111,7 +111,7 @@ def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
     mut failures = []
 
     # SPEC-3.40.7, SPEC-3.40.8: push.branches lists main ONLY. develop is
-    # retired (BUNYIP-1127) because the image is cut from main, not develop;
+    # retired because the image is cut from main, not develop;
     # feature-* is retired because feature work lands through PRs. tags: v*
     # and workflow_dispatch are unaffected.
     if not (line-is-branch-entry $body "main") {
@@ -119,7 +119,7 @@ def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
     }
     for retired in ["develop" "feature-*"] {
         if (line-is-branch-entry $body $retired) {
-            $failures = ($failures | append $"($name): push.branches must NOT list `($retired)`; main owns :latest and tag refs carry releases \(SPEC-3.40.7 / SPEC-3.40.8 / BUNYIP-1127\)")
+            $failures = ($failures | append $"($name): push.branches must NOT list `($retired)`; main owns :latest and tag refs carry releases \(SPEC-3.40.7 / SPEC-3.40.8\)")
         }
     }
     # Mode resolver. The exact Nushell string is pinned; a future rewrite that
@@ -136,7 +136,7 @@ def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
     }
     # And the retired develop-push arm must NOT reappear.
     if ($body | str contains '$event == "push" and $ref_name == "develop"') {
-        $failures = ($failures | append $"($name): mode resolver must NOT carry the retired `push + ref_name == \"develop\"` arm \(SPEC-3.40.7 / BUNYIP-1127\)")
+        $failures = ($failures | append $"($name): mode resolver must NOT carry the retired `push + ref_name == \"develop\"` arm \(SPEC-3.40.7\)")
     }
 
     $failures
@@ -145,7 +145,7 @@ def run-image-build-yml [name: string, body: string]: nothing -> list<string> {
 # Check an e2e trigger file.
 #
 # kind "push" means e2e.yml (deployed-instance suite): develop only, main is
-# retired (BUNYIP-1127) because the suite ran on develop's push against the
+# retired because the suite ran on develop's push against the
 # same staging deployment.
 #
 # kind "pull_request" means e2e-pr.yml (credential-free PR gate): develop AND
@@ -162,7 +162,7 @@ def run-e2e-trigger-yml [name: string, body: string, kind: string]: nothing -> l
             $failures = ($failures | append $"($name): push.branches must list `develop` \(SPEC-3.40.9\)")
         }
         if (line-is-branch-entry $body "main") {
-            $failures = ($failures | append $"($name): push.branches must NOT list `main`; the develop push already ran the suite \(SPEC-3.40.9 / BUNYIP-1127\)")
+            $failures = ($failures | append $"($name): push.branches must NOT list `main`; the develop push already ran the suite \(SPEC-3.40.9\)")
         }
     } else if $kind == "pull_request" {
         if not (line-starts-with-head $body "pull_request") {
