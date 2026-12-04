@@ -697,7 +697,7 @@ mod rate_limit_tests {
         assert_eq!(loc(r), "/admin/users");
     }
 
-    // -- BUNYIP-422: feedback list row + detail actions ------------------------
+    // -- feedback list row + detail actions ------------------------------------
 
     const FB_ID: &str = "22222222-2222-2222-2222-222222222222";
 
@@ -820,12 +820,12 @@ mod rate_limit_tests {
 
 #[cfg(test)]
 mod two_column_layout_tests {
-    // BUNYIP-415: the SSR analog of a wide/narrow visual-regression check is to
-    // assert the responsive two-column grid class (two columns at `lg`, one
-    // below) is present and that no fields were dropped when regrouping into
-    // blocks. These `admin_block_grid` form-block conversions stay on `lg:`;
-    // the row-list-flow screens (rate limits, IP bans, entitlements) query
-    // their own `@container` instead (BUNYIP-873, BUNYIP-881).
+    // The SSR analog of a wide/narrow visual-regression check is to assert
+    // the responsive two-column grid class (two columns at `lg`, one
+    // below) is present and that no fields were dropped when regrouping
+    // into blocks. These `admin_block_grid` form-block conversions stay
+    // on `lg:`; the row-list-flow screens (rate limits, IP bans,
+    // entitlements) query their own `@container` instead.
     use super::*;
 
     #[test]
@@ -860,9 +860,9 @@ mod two_column_layout_tests {
 
     #[test]
     fn smtp_password_field_is_a_fixed_mask_never_the_secret() {
-        // BUNYIP-432: the field is write-only. When a password is set the
-        // placeholder is a fixed-length mask (no last-4, no length hint); the
-        // real value is not in the type or the markup at all.
+        // The field is write-only. When a password is set the placeholder
+        // is a fixed-length mask (no last-4, no length hint); the real
+        // value is not in the type or the markup at all.
         let cfg = email_cfg();
         let values = EmailSettingsValues::from_config(&cfg);
         let html = email_settings_content(Ok(&cfg), &values, None).into_string();
@@ -882,12 +882,13 @@ mod two_column_layout_tests {
         assert!(html_none.contains(r#"placeholder="Not set""#));
     }
 
-    /// BUNYIP-811: `smtp_password` and `imap_password` are hand-rolled
-    /// `type=password` inputs bound to a per-field `_editable` flag. In the
-    /// default `database` secrets-storage mode they ARE editable, so they must
+    /// `smtp_password` and `imap_password` are hand-rolled `type=password`
+    /// inputs bound to a per-field `_editable` flag. In the default
+    /// `database` secrets-storage mode they ARE editable, so they must
     /// get the same reveal toggle as every other typed password; when a
-    /// deployment declares them read-only (e.g. `SECRETS_STORAGE=environment`)
-    /// no toggle should render, since it would be inert.
+    /// deployment declares them read-only (e.g.
+    /// `SECRETS_STORAGE=environment`) no toggle should render, since it
+    /// would be inert.
     #[test]
     fn smtp_and_imap_password_reveal_toggle_tracks_the_editable_flag() {
         let mut cfg = email_cfg();
@@ -940,8 +941,9 @@ mod two_column_layout_tests {
         }
     }
 
-    /// BUNYIP-433: the email page carries a Test connection control that POSTs to
-    /// its own endpoint (a separate form from Save, so it tests saved settings).
+    /// The email page carries a Test connection control that POSTs to its
+    /// own endpoint (a separate form from Save, so it tests saved
+    /// settings).
     #[test]
     fn email_screen_has_test_connection_button() {
         let cfg = email_cfg();
@@ -959,8 +961,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-508: a second, separate form sends a real message to the admin's
-    /// own address, immediately below Test connection.
+    /// A second, separate form sends a real message to the admin's own
+    /// address, immediately below Test connection.
     #[test]
     fn email_screen_has_test_email_button() {
         let cfg = email_cfg();
@@ -989,8 +991,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-508: a failed send arrives as a 200 with `ok: false`; the page
-    /// must show the relay's reason in a red banner, never a green one. A 429
+    /// A failed send arrives as a 200 with `ok: false`; the page must
+    /// show the relay's reason in a red banner, never a green one. A 429
     /// arrives as an `Err` and renders through `ApiError::user_message`.
     #[test]
     fn test_email_failure_renders_the_error_banner() {
@@ -1033,8 +1035,8 @@ mod two_column_layout_tests {
         );
     }
 
-    /// BUNYIP-731 AC1/AC2: a rejected save re-renders what was submitted, not
-    /// the stored record, and the error sits inside the form below the h1.
+    /// A rejected save re-renders what was submitted, not the stored
+    /// record, and the error sits inside the form below the h1.
     #[test]
     fn rejected_save_echoes_the_submitted_values_with_the_error_inside_the_form() {
         let stored = email_cfg();
@@ -1115,7 +1117,7 @@ mod two_column_layout_tests {
         }
     }
 
-    /// BUNYIP-524: a web-side tier config with the publish switch set to
+    /// A web-side tier config with the publish switch set to
     /// `pricing_enabled`, for the Stripe catalog-mapping tests.
     fn tier_cfg_pricing(pricing_enabled: bool) -> crate::api::types::TierConfigResponse {
         serde_json::from_value(json!({
@@ -1129,10 +1131,11 @@ mod two_column_layout_tests {
 
     #[test]
     fn tier_settings_hosts_slots_trials_checkout_trial_and_catalog() {
-        // BUNYIP-527: the tier catalog mapping (and the publish switch) moved back
-        // here, and the checkout trial length moved here from the Stripe page. The
-        // page now carries slots, per-tier trials, the checkout trial, the price
-        // mapping (its own form) and the publish switch.
+        // The tier catalog mapping (and the publish switch) moved back
+        // here, and the checkout trial length moved here from the Stripe
+        // page. The page now carries slots, per-tier trials, the
+        // checkout trial, the price mapping (its own form) and the
+        // publish switch.
         let vals = tier_vals();
         let html =
             tier_settings_content(Ok(&tier_cfg()), None, Err("unavailable"), &vals, None, None)
@@ -1145,13 +1148,13 @@ mod two_column_layout_tests {
         ] {
             assert!(html.contains(f), "slots/trials field {f} present");
         }
-        // BUNYIP-527: the relocated checkout trial field.
+        // The relocated checkout trial field.
         assert!(
             html.contains(r#"name="trial_period_days""#),
             "checkout trial field moved here"
         );
-        // BUNYIP-527: the catalog mapping is back, with its publish switch, its
-        // own form posting to the tier-settings catalog route.
+        // The catalog mapping is back, with its publish switch, its own
+        // form posting to the tier-settings catalog route.
         assert!(
             html.contains(r#"name="pricing_enabled""#),
             "publish switch is back on this page"
@@ -1168,10 +1171,10 @@ mod two_column_layout_tests {
         assert!(html.contains(r#"action="/admin/tier-settings""#));
     }
 
-    /// BUNYIP-493: the organizations and teams switch sits on this page next to
-    /// the pricing one, and its tick reflects the saved row in both states. A
-    /// switch that always renders unticked reads as "off" to an admin who just
-    /// turned it on.
+    /// The organizations and teams switch sits on this page next to the
+    /// pricing one, and its tick reflects the saved row in both states. A
+    /// switch that always renders unticked reads as "off" to an admin who
+    /// just turned it on.
     #[test]
     fn organizations_switch_reflects_the_saved_state() {
         // The whole page carries other checkboxes (per-tier visibility), so read
@@ -1216,10 +1219,11 @@ mod two_column_layout_tests {
 
     #[test]
     fn catalog_publish_switch_reflects_the_saved_state() {
-        // BUNYIP-524: the publish switch's `checked` attribute is driven by the
-        // saved `pricing_enabled`, so it survives save + reload. BUNYIP-527: the
-        // per-tier visibility boxes also render `checked`, so build the tiers with
-        // visibility off to isolate the publish switch as the only checkbox.
+        // The publish switch's `checked` attribute is driven by the saved
+        // `pricing_enabled`, so it survives save + reload. The per-tier
+        // visibility boxes also render `checked`, so build the tiers with
+        // visibility off to isolate the publish switch as the only
+        // checkbox.
         let cfg = |pricing_enabled: bool| -> crate::api::types::TierConfigResponse {
             serde_json::from_value(serde_json::json!({
                 "lifetime_slots": 5, "early_adopter_slots": 5, "early_adopter_trial_days": 90,
@@ -1262,9 +1266,9 @@ mod two_column_layout_tests {
         );
     }
 
-    // BUNYIP-515 / BUNYIP-524: the catalog mapping says what /pricing is serving
-    // and, when it is serving nothing, which check failed. Several causes used to
-    // render as one silent 404. The switch and this status now sit together.
+    // The catalog mapping says what /pricing is serving and, when it is
+    // serving nothing, which check failed. Several causes used to render
+    // as one silent 404. The switch and this status now sit together.
 
     fn pricing_status(v: serde_json::Value) -> crate::api::types::PricingStatus {
         serde_json::from_value(v).unwrap()
@@ -1333,9 +1337,10 @@ mod two_column_layout_tests {
         );
     }
 
-    // BUNYIP-435: the remaining single-narrow-column settings screens adopt the
-    // same block-grid layout. Assert the responsive grid, the block titles, that
-    // every field survives the regroup, and that the old `max-w-md` cap is gone.
+    // The remaining single-narrow-column settings screens adopt the same
+    // block-grid layout. Assert the responsive grid, the block titles,
+    // that every field survives the regroup, and that the old `max-w-md`
+    // cap is gone.
 
     #[test]
     fn application_form_uses_two_column_blocks() {
@@ -1386,14 +1391,14 @@ mod two_column_layout_tests {
             !edit.contains(">Identity<"),
             "no Identity block when editing"
         );
-        // BUNYIP-460: the primary action is a bordered full-width footer and is
-        // relabelled so it is unmistakably the Details + Distribution Save (not
-        // the Group card's "Save group").
+        // The primary action is a bordered full-width footer and is
+        // relabelled so it is unmistakably the Details + Distribution
+        // Save (not the Group card's "Save group").
         assert!(
             edit.contains("border-t pt-6") && edit.contains("Save application"),
             "form actions render as a bordered footer with a scoped Save label"
         );
-        // BUNYIP-460: Binary / Container are muted, nested subheads (not loud
+        // Binary / Container are muted, nested subheads (not loud
         // section titles competing with the "Distribution" card title).
         assert!(
             edit.contains("Binary (Forgejo)") && edit.contains("Container (OCI)"),
@@ -1439,10 +1444,11 @@ mod two_column_layout_tests {
         }
     }
 
-    // BUNYIP-473: the application list row uses one drag handle for reordering,
-    // not the old stacked up/down chevrons (which swapped equal sort_orders and
-    // did nothing). Assert the drag-and-drop markup is present and the old
-    // swap-order control is gone, while the row's other controls survive.
+    // The application list row uses one drag handle for reordering, not
+    // the old stacked up/down chevrons (which swapped equal sort_orders
+    // and did nothing). Assert the drag-and-drop markup is present and
+    // the old swap-order control is gone, while the row's other controls
+    // survive.
     #[test]
     fn application_row_uses_drag_handle_not_chevrons() {
         let app: AdminApplication = serde_json::from_value(json!({
@@ -1527,11 +1533,12 @@ mod two_column_layout_tests {
 
 #[cfg(test)]
 mod stripe_admin_tests {
-    // BUNYIP-416: unit coverage for the ported Products/Prices sections. The
-    // live product/price listing is exercised against Stripe by the bunyip-api
-    // integration tests (this port calls those existing endpoints); here we
-    // cover the rendering + the dollars->cents parsing, including the $0.00
-    // lifetime-price case that must render as a real price, not "--".
+    // Unit coverage for the ported Products / Prices sections. The live
+    // product/price listing is exercised against Stripe by the bunyip-api
+    // integration tests (this port calls those existing endpoints); here
+    // we cover the rendering + the dollars->cents parsing, including the
+    // $0.00 lifetime-price case that must render as a real price, not
+    // "--".
     use super::{
         parse_price_cents, stripe_prices_block, stripe_products_block, stripe_secret_fields,
         WebhookRetry,
@@ -1575,18 +1582,18 @@ mod stripe_admin_tests {
         }
     }
 
-    /// Counts literal `checked` HTML attributes, not the `peer-checked:` CSS
-    /// class name every `toggle_switch_field` renders regardless of state
-    /// (BUNYIP-819 F15): a bare substring count over the whole page would see
-    /// two extra false-positive hits per toggle, checked or not.
+    /// Counts literal `checked` HTML attributes, not the `peer-checked:`
+    /// CSS class name every `toggle_switch_field` renders regardless of
+    /// state: a bare substring count over the whole page would see two
+    /// extra false-positive hits per toggle, checked or not.
     fn true_checked_count(html: &str) -> usize {
         html.match_indices("checked")
             .filter(|(i, _)| !html[..*i].ends_with('-'))
             .count()
     }
 
-    /// A generic 500 from bunyip-api: `user_message` collapses it (BUNYIP-477),
-    /// so the block itself has to name the likely cause.
+    /// A generic 500 from bunyip-api: `user_message` collapses it, so the
+    /// block itself has to name the likely cause.
     fn load_error() -> ApiError {
         ApiError {
             status: 500,
@@ -1630,11 +1637,12 @@ mod stripe_admin_tests {
         }
     }
 
-    /// BUNYIP-811: `secret_key` and `webhook_secret` are hand-rolled
-    /// `type=password` inputs bound to `secrets_editable`, which defaults to
-    /// `true` in the default `database` secrets-storage mode. Editable gets the
-    /// same reveal toggle as every other typed password; a genuinely read-only
-    /// deployment (e.g. `SECRETS_STORAGE=environment`) renders no toggle.
+    /// `secret_key` and `webhook_secret` are hand-rolled `type=password`
+    /// inputs bound to `secrets_editable`, which defaults to `true` in
+    /// the default `database` secrets-storage mode. Editable gets the
+    /// same reveal toggle as every other typed password; a genuinely
+    /// read-only deployment (e.g. `SECRETS_STORAGE=environment`) renders
+    /// no toggle.
     #[test]
     fn secret_key_and_webhook_secret_reveal_toggle_tracks_the_editable_flag() {
         let editable_html = stripe_secret_fields(&stripe_cfg(true)).into_string();
@@ -1696,7 +1704,7 @@ mod stripe_admin_tests {
             !html.contains("prod_b/archive"),
             "archived product has no Archive action"
         );
-        // Confirm text states the prices go too (BUNYIP-512).
+        // Confirm text states the prices go too.
         assert!(
             html.contains("Its prices are archived too"),
             "product archive confirmation says prices are archived as well"
@@ -1709,8 +1717,8 @@ mod stripe_admin_tests {
         assert!(html.contains("Could not read the products from Stripe"));
     }
 
-    // BUNYIP-512: a product whose plan has members shows a disabled Archive
-    // control plus the count instead of a live archive form.
+    // A product whose plan has members shows a disabled Archive control
+    // plus the count instead of a live archive form.
     #[test]
     fn products_block_gates_archive_when_members_present() {
         let list = [product_with_members("prod_busy", "Busy Plan", 3)];
@@ -1724,7 +1732,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-512: singular vs plural on the courtesy label.
+    // Singular vs plural on the courtesy label.
     #[test]
     fn products_block_member_count_is_singular_for_one() {
         let list = [product_with_members("prod_one", "Solo Plan", 1)];
@@ -1733,7 +1741,7 @@ mod stripe_admin_tests {
         assert!(!html.contains("1 members"), "no stray plural");
     }
 
-    // BUNYIP-512: an active product with no active price is flagged.
+    // An active product with no active price is flagged.
     #[test]
     fn products_block_flags_active_product_without_active_price() {
         let list = [product("prod_empty", "Empty Plan", true)];
@@ -1746,7 +1754,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-512: with prices unknown (load error) make no unsellable claim.
+    // With prices unknown (load error) make no unsellable claim.
     #[test]
     fn products_block_no_warning_when_prices_unknown() {
         let list = [product("prod_x", "Plan X", true)];
@@ -1774,8 +1782,8 @@ mod stripe_admin_tests {
         assert!(html.contains(r#"action="/admin/stripe/prices/price_free/archive""#));
     }
 
-    // BUNYIP-512: a price whose plan has members shows the disabled control +
-    // count, not a live archive form.
+    // A price whose plan has members shows the disabled control + count,
+    // not a live archive form.
     #[test]
     fn prices_block_gates_archive_when_members_present() {
         let products = [product("prod_std", "Standard", true)];
@@ -1792,7 +1800,7 @@ mod stripe_admin_tests {
         );
     }
 
-    // BUNYIP-513: an archived product row offers Unarchive; an active row does not.
+    // An archived product row offers Unarchive; an active row does not.
     #[test]
     fn products_block_offers_unarchive_for_archived_only() {
         let list = [
