@@ -1,7 +1,7 @@
-//! BUNYIP-408: profile avatar upload / removal / serving.
+//! Profile avatar upload / removal / serving.
 //!
-//! DEV-531: the validation moved to the shared `dunite-image-upload` crate,
-//! which a8n-tools consumes too (DEV-525). The rules are unchanged - every
+//! The validation moved to the shared `dunite-image-upload` crate, which
+//! a8n-tools consumes too. The rules are unchanged - every
 //! check still runs against file CONTENT (magic-byte sniff + header-only
 //! dimension parse), never the browser's declared MIME or filename, and
 //! `ImagePolicy::avatar()` carries the same 2 MiB / 4096px / PNG-JPEG-WebP-GIF
@@ -25,10 +25,10 @@ use crate::models::UserResponse;
 use crate::repositories::UserRepository;
 use crate::responses::{get_request_id, success};
 
-/// BUNYIP-744: the long edge a stored avatar is bounded to, matching the 512px
-/// canvas `avatar-picker.js` already re-encodes to client-side. Bounding it
-/// server-side too closes the no-JS `<form>` fallback and a direct API POST,
-/// which previously stored the upload verbatim.
+/// The long edge a stored avatar is bounded to, matching the 512px
+/// canvas `avatar-picker.js` already re-encodes to client-side. Bounding
+/// it server-side too closes the no-JS `<form>` fallback and a direct
+/// API POST, which previously stored the upload verbatim.
 // SPEC-10.26.5: long-edge bound for stored avatars
 const AVATAR_MAX_EDGE: u32 = 512;
 
@@ -121,9 +121,9 @@ pub async fn upload_avatar(
     let bytes = avatar_bytes.ok_or_else(|| avatar_err(ImageValidationError::Empty))?;
     let mime = validate_image(&bytes, &policy).map_err(avatar_err)?;
 
-    // BUNYIP-744: decoding and resizing are CPU work, and actix never migrates
-    // a connection's futures off its arbiter (BUNYIP-553), so this runs on the
-    // blocking pool exactly like the branding-asset derivations.
+    // Decoding and resizing are CPU work, and actix never migrates a
+    // connection's futures off its arbiter, so this runs on the blocking
+    // pool exactly like the branding-asset derivations.
     let bytes =
         match tokio::task::spawn_blocking(move || resize_within(bytes, AVATAR_MAX_EDGE)).await {
             Ok(Ok(bytes)) => bytes,
@@ -184,7 +184,7 @@ mod tests {
 
     #[test]
     fn validation_failures_are_field_scoped_and_carry_the_rule() {
-        // DEV-531: the sniffing and dimension cases live in dunite-image-upload
+        // The sniffing and dimension cases live in dunite-image-upload
         // now, with a superset of what was here. What is still bunyip's to get
         // right is the conversion: the client attaches the message to the
         // avatar input, so the field name has to be ours while the wording
@@ -215,9 +215,10 @@ mod tests {
         buf
     }
 
-    /// BUNYIP-744: the no-JS `<form>` fallback and a direct API POST reach this
-    /// function with nothing else standing between them and storage, so it is
-    /// the whole guarantee that an avatar never stores larger than 512px.
+    /// The no-JS `<form>` fallback and a direct API POST reach this
+    /// function with nothing else standing between them and storage, so
+    /// it is the whole guarantee that an avatar never stores larger than
+    /// 512px.
     #[test]
     fn an_oversized_avatar_is_resized_to_the_long_edge() {
         let resized = resize_within(png(1024, 768), AVATAR_MAX_EDGE).expect("resizes");
