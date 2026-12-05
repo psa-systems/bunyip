@@ -3,13 +3,13 @@ pub mod auth_pages;
 pub mod consent;
 pub mod dashboard;
 pub mod health;
-/// BUNYIP-206: forced post-registration onboarding (name + verified email).
+/// Forced post-registration onboarding (name + verified email).
 pub mod onboarding;
-/// BUNYIP-493: the organizations and teams surface, behind its feature flag.
+/// The organizations and teams surface, behind its feature flag.
 pub mod organizations;
-// BUNYIP-501: the public marketing / legal / docs / landing pages moved to
+// The public marketing / legal / docs / landing pages moved to
 // `crate::skin` (content.rs, public.rs). Only framework handlers live here now.
-/// BUNYIP-112/113/115/117: shared web-edge field validators that bound and
+/// Shared web-edge field validators that bound and
 /// shape user input before it hits the API. Replaces per-form ad-hoc trims
 /// and silent `unwrap_or(0)` numeric coercions.
 pub mod validate;
@@ -55,23 +55,23 @@ pub fn rotating_index(len: usize) -> usize {
 /// Authenticate (optional) and fetch the chrome's shared data: the public
 /// pricing payload.
 ///
-/// BUNYIP-487: the pricing payload rides along because the Pricing nav link and
+/// The pricing payload rides along because the Pricing nav link and
 /// footer link must vanish whenever `/pricing` would 404.
 ///
-/// BUNYIP-515: the fetch still degrades to an empty value, because a dead nav
+/// The fetch still degrades to an empty value, because a dead nav
 /// link is worse for a visitor than a missing one, but it does not degrade
 /// silently. The failure is logged at `error` with the endpoint first: a public
 /// page rendering without its pricing is a deployment fault, and the operator
 /// has no other witness (the visitor sees a page that merely looks thin, and
 /// the admin sees /pricing 404 with nothing to explain it).
 ///
-/// BUNYIP-518/555: pricing drives chrome on EVERY public render, so it goes
+/// Pricing drives chrome on EVERY public render, so it goes
 /// through a short-TTL cache (`AppState::pricing`): renders coalesce into one
 /// upstream call, keeping per-render fetches off the rate-limit floor that
 /// used to 404 `/pricing` and empty the footer.
 ///
 /// `public_applications` no longer rides here. The public header
-/// and footer stopped rendering per-application entries in BUNYIP-667/682, so
+/// and footer stopped rendering per-application entries in a prior pass, so
 /// the application list feeds only the landing page's cards now, and that one
 /// caller fetches it beside `public_ctx` (`skin/public::landing`) instead of
 /// every public render paying for a cache read that nothing else uses.
@@ -100,8 +100,8 @@ pub async fn public_ctx(
 /// link and its destination cannot disagree - an unverified non-admin on a
 /// deployment with email delivery on gets no link, and the admin exemption
 /// plus the email-off exemption already baked into `needs_onboarding`
-/// (BUNYIP-515) carry over unchanged. `None` is a signed-out visitor: the
-/// chrome already hid the Applications entry from them (BUNYIP-667/682), and
+/// (the email-off exemption) carry over unchanged. `None` is a signed-out
+/// visitor: the chrome already hid the Applications entry from them, and
 /// this preserves that; a landing-page section that could otherwise leak
 /// per-application links is now gated on the same bool as well.
 pub async fn application_links_allowed(st: &AppState, user: Option<&User>) -> bool {
@@ -171,7 +171,7 @@ pub fn password_ok(p: &str) -> bool {
 }
 
 // SPEC-12.40.8: whitespace-only counts as missing
-/// BUNYIP-206: a user has supplied their name once both first AND last name are
+/// A user has supplied their name once both first AND last name are
 /// non-empty (phone is optional). Whitespace-only values count as empty,
 /// mirroring the trim-at-the-API-edge behaviour of the profile write.
 pub fn names_present(user: &User) -> bool {
@@ -182,7 +182,7 @@ pub fn names_present(user: &User) -> bool {
 }
 
 // SPEC-12.41.4: allowlist so the onboarding gate cannot trap the flow
-/// BUNYIP-206: paths a not-yet-onboarded user may still reach, so the onboarding
+/// Paths a not-yet-onboarded user may still reach, so the onboarding
 /// gate cannot trap them: the onboarding page itself, the emailed verification
 /// link landing plus its resend control, logout, and static assets.
 /// (`/settings/verify-email` and `/logout` do not currently run `guard`, but are
@@ -195,7 +195,7 @@ fn onboarding_allowed(path: &str) -> bool {
 }
 
 // SPEC-12.41.6, SPEC-12.41.7: API only for named unverified non-admin; failure logged
-/// BUNYIP-206: the onboarding gate decision. A user still needs onboarding while
+/// The onboarding gate decision. A user still needs onboarding while
 /// they lack a name, or - WHEN email delivery is actually configured - while
 /// their email is unverified. Email verification is treated as not-required when
 /// delivery is disabled (local dev / no-SMTP deploys, `email.enabled` reported
@@ -219,10 +219,10 @@ pub async fn needs_onboarding(st: &AppState, user: &User) -> bool {
     if !names_present(user) || user.email_verified || is_admin {
         return onboarding_needed(names_present(user), user.email_verified, is_admin, false);
     }
-    // BUNYIP-515: "could not evaluate" defaulted to "email is off" with nothing
-    // logged, which is the same answer as a genuinely mail-less deployment. The
-    // default stays (it keeps the user off a verification wall they cannot
-    // clear), but the failure is now named. BUNYIP-555: the flags come from the
+    // "could not evaluate" previously defaulted to "email is off" with
+    // nothing logged, which is the same answer as a genuinely mail-less
+    // deployment. The default stays (it keeps the user off a verification wall
+    // they cannot clear), but the failure is now named, and the flags come from the
     // shared TTL cache, which logs the failed fetch itself and serves the last
     // good flags rather than letting a transient 429 decide the gate.
     let email_enabled = match st.setup_status().await {
@@ -267,7 +267,7 @@ fn onboarding_needed(
 // SPEC-12.41.1, SPEC-12.41.2, SPEC-12.41.3: login, admin 2FA and onboarding gates in that order
 /// Authenticate a protected page. `Err` is a ready redirect (to /login when
 /// signed out, to 2FA setup for an admin who hasn't enabled it yet, or to
-/// /onboarding for a user who hasn't finished onboarding - BUNYIP-206).
+/// /onboarding for a user who hasn't finished onboarding).
 #[allow(clippy::result_large_err)] // Err is the ready-made redirect the caller returns as-is
 pub async fn guard(
     st: &AppState,
@@ -290,7 +290,7 @@ pub async fn guard(
                 }
                 return Ok((u, c));
             }
-            // BUNYIP-206: force a new user through /onboarding (name + verified
+            // Force a new user through /onboarding (name + verified
             // email) before any app surface. A no-op for bootstrap admins
             // (already named + verified) and for any already-onboarded user.
             // `needs_onboarding` is only consulted for non-allowlisted paths, so
@@ -311,7 +311,7 @@ pub async fn admin_guard(st: &AppState, headers: &HeaderMap) -> Result<(User, Au
     if user.role != UserRole::Admin {
         return Err(redirect_cookies("/dashboard", &c.set_cookies));
     }
-    // BUNYIP-919: the admin sidebar's Feedback badge, fetched once here per admin
+    // The admin sidebar's Feedback badge, fetched once here per admin
     // page render (admin_guard runs immediately before admin_response). A failed
     // fetch renders the explicit "unavailable" marker, never a silent zero, and
     // is logged with its cause; it never fails the page.
@@ -330,7 +330,7 @@ pub async fn admin_guard(st: &AppState, headers: &HeaderMap) -> Result<(User, Au
 }
 
 // SPEC-12.42.4: names verification, not permission
-/// BUNYIP-619: the message a refused verification-gated action shows. It NAMES
+/// The message a refused verification-gated action shows. It NAMES
 /// verification (not permission) so an admin knows the wall is their unverified
 /// email, and points at the resend control that clears it. The reason must be
 /// unmistakable, per the acceptance criteria.
@@ -338,7 +338,7 @@ pub const VERIFICATION_REQUIRED_MESSAGE: &str =
     "Verify your email before performing this action. Use the resend link on your settings page.";
 
 // SPEC-12.42.1: distinct from the onboarding wall admins may pass
-/// BUNYIP-619: a principal is verification-complete once their name is present
+/// A principal is verification-complete once their name is present
 /// AND their email is verified. This is the property a privileged action
 /// requires, and it is deliberately distinct from the onboarding wall an admin
 /// is allowed to pass ([`needs_onboarding`]).
@@ -347,12 +347,12 @@ pub fn is_verified(user: &User) -> bool {
 }
 
 // SPEC-12.42.2, SPEC-12.42.3: per-action floor, admin included
-/// BUNYIP-619: refuse a verification-gated action when the acting principal is
+/// Refuse a verification-gated action when the acting principal is
 /// not verification-complete, ADMIN INCLUDED. `Some(redirect)` bounces back to
 /// `back` carrying a toast that names verification as the reason; `None` lets the
 /// action proceed.
 ///
-/// This is not the onboarding wall. BUNYIP-401 lifted the wall for admins so an
+/// This is not the onboarding wall. The earlier change lifted the wall for admins so an
 /// admin whose verification mail cannot be delivered can still sign in, reach the
 /// dashboard, and repair SMTP; that same carve-out lifted every verification
 /// requirement, which let an unverified admin edit users, grant tiers and
@@ -369,7 +369,7 @@ pub fn verification_gate(user: &User, c: &AuthCtx, back: &str) -> Option<Respons
     tracing::warn!(
         user_id = %user.id,
         back,
-        "refused a verification-gated action: acting admin is unverified (BUNYIP-619)"
+        "refused a verification-gated action: acting admin is unverified"
     );
     let sep = if back.contains('?') { '&' } else { '?' };
     Some(redirect_cookies(
@@ -394,7 +394,7 @@ pub fn dashboard_response(
     title: &str,
     content: Markup,
 ) -> Response {
-    // BUNYIP-499: `title` is the bare page title (e.g. "Settings"). The browser
+    // `title` is the bare page title (e.g. "Settings"). The browser
     // tab suffix (" · {app_name}") is appended in `document()`; the top bar
     // renders the bare title.
     html_cookies(
@@ -404,7 +404,7 @@ pub fn dashboard_response(
 }
 
 // SPEC-12.40.10: only /settings ships the picker assets
-/// BUNYIP-554: `dashboard_response` for the one page that renders
+/// `dashboard_response` for the one page that renders
 /// `views::avatar_picker::avatar_picker` (`/settings`). Only this response
 /// carries the picker's stylesheet and `assets/js/avatar-picker.js`; every
 /// other page ships the slot rule alone. Rendering the picker through the plain
@@ -565,9 +565,9 @@ mod onboarding_gate_tests {
     }
 }
 
-/// BUNYIP-619: the verification gate on privileged admin actions.
+/// The verification gate on privileged admin actions.
 ///
-/// The escape hatch BUNYIP-401 added lets an unverified admin sign in and reach
+/// The escape hatch that lets an unverified admin sign in and reach
 /// the dashboard; this gate stops that same admin from exercising a
 /// verification-gated action until their email is verified. The two behaviours
 /// are tested together so a future edit cannot silently trade one for the other.
@@ -621,7 +621,7 @@ mod verification_gate_tests {
 
     #[test]
     fn an_unverified_admin_still_reaches_the_dashboard() {
-        // AC2 / BUNYIP-401: the gate must not re-trap the admin at the entry
+        // The gate must not re-trap the admin at the entry
         // wall. A named, unverified admin still clears onboarding (so sign-in and
         // the dashboard succeed) whether or not mail delivery is configured - it
         // is only the privileged ACTIONS above that refuse them.
@@ -638,7 +638,7 @@ mod verification_gate_tests {
 
     #[test]
     fn an_unverified_admin_is_refused_with_a_reason_that_names_verification() {
-        // BUNYIP-619: an unverified admin is refused, bounced back to the same
+        // An unverified admin is refused, bounced back to the same
         // page, and told verification (not permission) is what stands in the way.
         let user = admin(false, Some("Ada"), Some("Lovelace"));
         let refusal = verification_gate(&user, &ctx(), "/admin/users/u42")
@@ -692,10 +692,10 @@ mod verification_gate_tests {
     /// The bunyip-web admin handler sources, with the set of gated action
     /// functions in each. Every listed function MUST refuse an unverified admin
     /// by calling `verification_gate`; the scan below fails the build if one
-    /// stops doing so, which is exactly how the BUNYIP-401 carve-out silently
+    /// stops doing so, which is exactly how the admin carve-out silently
     /// dropped the requirement from every action at once.
     ///
-    /// BUNYIP-732: this browser-path gate is necessary but not sufficient - a
+    /// This browser-path gate is necessary but not sufficient - a
     /// caller that reaches bunyip-api directly (an at+jwt bearer token, another
     /// app in the suite) never passes through here. The same set of actions is
     /// gated a second time at the API layer by `VerifiedAdminUser`
@@ -741,7 +741,7 @@ mod verification_gate_tests {
     // SPEC-12.42.6: scan keeps the SMTP repair path ungated
     /// The escape-hatch handlers an unverified admin MUST still be able to run,
     /// so a mail-less deployment can repair SMTP and the admin can then verify
-    /// (BUNYIP-401). The scan asserts none of them gates, so the hatch cannot be
+    /// (the admin escape hatch). The scan asserts none of them gates, so the hatch cannot be
     /// closed by a future edit that gates too broadly.
     const ESCAPE_HATCH_ACTIONS: &[(&str, &str, &[&str])] = &[
         (
@@ -787,7 +787,7 @@ mod verification_gate_tests {
                 assert!(
                     fn_body(source, name).contains("verification_gate("),
                     "{path}: {name} is a verification-gated action but does not call \
-                     verification_gate, so an unverified admin could still run it (BUNYIP-619)"
+                     verification_gate, so an unverified admin could still run it"
                 );
             }
         }
@@ -800,7 +800,7 @@ mod verification_gate_tests {
                 assert!(
                     !fn_body(source, name).contains("verification_gate("),
                     "{path}: {name} must NOT call verification_gate - an unverified admin \
-                     needs it to repair mail and then verify, or BUNYIP-401 reopens"
+                     needs it to repair mail and then verify, or the carve-out reopens"
                 );
             }
         }
@@ -808,7 +808,7 @@ mod verification_gate_tests {
 
     // SPEC-12.42.7: scan forbids discarding admin_api results
     /// Every bunyip-web admin handler source that calls `admin_api::`
-    /// (BUNYIP-723). Discarding the result with `let _ =` swallows a refused
+    /// Discarding the result with `let _ =` swallows a refused
     /// action into a fake redirect: the browser follows a 303 back to a page
     /// that re-renders as if the click succeeded, and only the global
     /// service-unavailable banner covers a transport error or a 5xx, never a
@@ -903,7 +903,7 @@ mod verification_gate_tests {
             assert!(
                 !source.contains("let _ = admin_api::"),
                 "{path}: discards an admin_api:: result with `let _ =`, which turns a \
-                 refused action into a fake success redirect (BUNYIP-723)"
+                 refused action into a fake success redirect"
             );
         }
     }

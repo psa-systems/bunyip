@@ -1,4 +1,4 @@
-//! Support-queue handlers (BUNYIP-571): the app-composed threaded reply.
+//! Support-queue handlers: the app-composed threaded reply.
 
 use actix_web::{web, HttpRequest, HttpResponse};
 use serde::Deserialize;
@@ -28,7 +28,7 @@ pub struct ListSupportTicketsQuery {
 
 /// GET /v1/admin/support/tickets
 ///
-/// The support queue, most recent activity first (BUNYIP-725): the read half
+/// The support queue, most recent activity first: the read half
 /// of the mailbox the poller ingests into, so a successfully ingested message
 /// is reachable in the product before it is marked seen.
 // SPEC-10.36.1: offset cannot overflow
@@ -40,11 +40,11 @@ pub async fn list_support_tickets(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
     let page = query.page.unwrap_or(1).max(1);
-    // BUNYIP-1052: clamp low AND high so a client passing 0 or a negative value
+    // Clamp low AND high so a client passing 0 or a negative value
     // does not reach the repository as LIMIT 0.
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
-    // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-    // BUNYIP-946 F14, so a page value large enough to overflow an i32
+    // Compute the offset in i64 and saturate, mirroring
+    // the pagination guard, so a page value large enough to overflow an i32
     // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
     let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);
 
@@ -57,7 +57,7 @@ pub async fn list_support_tickets(
 /// GET /v1/admin/support/tickets/{id}
 ///
 /// A ticket and its full message thread, oldest first, so the reply route's
-/// ticket id is obtainable from a caller path (BUNYIP-725).
+/// ticket id is obtainable from a caller path.
 // SPEC-10.36.2: thread, oldest first
 pub async fn get_support_ticket(
     req: HttpRequest,

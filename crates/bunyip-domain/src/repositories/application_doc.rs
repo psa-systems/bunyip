@@ -1,4 +1,4 @@
-//! Per-application documentation repository (BUNYIP-388).
+//! Per-application documentation repository.
 
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -9,7 +9,7 @@ use crate::models::application_doc::{
     UpdateApplicationDoc,
 };
 
-/// The public "which applications have documentation" query (BUNYIP-635), kept
+/// The public "which applications have documentation" query, kept
 /// as a constant so the unit test below can assert the active filter is still
 /// in it: a deactivated application must drop out of the `/docs` hub, and the
 /// only thing that makes it drop out is this predicate.
@@ -27,7 +27,7 @@ pub struct ApplicationDocRepository;
 impl ApplicationDocRepository {
     /// Public: doc-page metadata for an app identified by its slug, ordered for
     /// display. Bodies are omitted; use [`get_by_app_and_slug`] for a page.
-    /// Filters `is_active = TRUE` (BUNYIP-765) so a deactivated application's
+    /// Filters `is_active = TRUE` so a deactivated application's
     /// pages drop out here too, matching [`list_documented_apps`].
     // SPEC-7.3.51
     pub async fn list_by_app_slug(
@@ -50,7 +50,7 @@ impl ApplicationDocRepository {
     }
 
     /// Public: one doc page by app slug + doc slug. Filters `is_active = TRUE`
-    /// (BUNYIP-765) so a deactivated application's page 404s here too, matching
+    /// so a deactivated application's page 404s here too, matching
     /// [`list_documented_apps`].
     // SPEC-7.3.52
     pub async fn get_by_app_and_slug(
@@ -181,7 +181,7 @@ impl ApplicationDocRepository {
     }
 
     /// Public: every ACTIVE application carrying at least one documentation
-    /// page, for the `/docs` hub (BUNYIP-635). The join is what makes the list
+    /// page, for the `/docs` hub. The join is what makes the list
     /// real data: an app with no pages never appears, and deactivating one
     /// removes it on the next read.
     // SPEC-7.3.58
@@ -199,7 +199,7 @@ impl ApplicationDocRepository {
 mod tests {
     use super::DOCUMENTED_APPS_SQL;
 
-    /// BUNYIP-635: the `/docs` hub promises that deactivating an application
+    /// The `/docs` hub promises that deactivating an application
     /// removes its entry. That promise is one predicate wide, so it is asserted
     /// here rather than left to a reviewer noticing its removal.
     #[test]
@@ -214,7 +214,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-765: `list_by_app_slug` and `get_by_app_and_slug` are the two
+    /// `list_by_app_slug` and `get_by_app_and_slug` are the two
     /// public per-app doc queries that once lacked the active filter
     /// `list_documented_apps` already carried, so a deactivated application's
     /// docs stayed reachable through the `/applications/{slug}/docs*` routes.

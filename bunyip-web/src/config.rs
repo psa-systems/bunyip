@@ -2,7 +2,7 @@
 //! read `window.__RUNTIME_CONFIG__`), this is a normal server process, so plain
 //! env vars are the source of truth.
 
-// BUNYIP-560/568: the palette is not configuration. The theme CSS and the two
+// The palette is not configuration. The theme CSS and the two
 // browser-chrome colours are fields of the admin-managed branding record and
 // have no environment variable behind them; an unset field OMITS its markup
 // rather than painting every deployment's browser chrome one product's green.
@@ -24,7 +24,7 @@ pub struct Config {
     /// reaches the api on the compose network without going back out
     /// through Traefik.
     pub api_url: String,
-    /// BUNYIP-192: PUBLIC-facing origin of bunyip-api the BROWSER hits
+    /// PUBLIC-facing origin of bunyip-api the BROWSER hits
     /// (HTML JS, EventSource subscriptions, the SSE shell injected into
     /// every authenticated page). Defaults to `api_url` for back-compat
     /// (dev does not need to split them); production overrides via
@@ -40,7 +40,7 @@ pub struct Config {
     pub oidc_issuer: String,
     /// Apex domain child apps live under (e.g. `example.com`).
     pub app_domain: String,
-    /// BUNYIP-329: URL of the team Let's Chat ("Community") instance the
+    /// URL of the team Let's Chat ("Community") instance the
     /// authenticated Community button opens. Empty disables the feature (the
     /// button is hidden and `/community` sends the user back to the dashboard),
     /// so a deploy without a Let's Chat instance never shows a dead link.
@@ -50,20 +50,20 @@ pub struct Config {
     /// path (e.g. `https://chat.a8n.systems/auth/bunyip`) so the OIDC flow
     /// fires immediately rather than landing on Let's Chat's own login page.
     pub community_url: String,
-    /// BUNYIP-1077: URL of the product blog linked from the public header,
+    /// URL of the product blog linked from the public header,
     /// footer and the newsletter section (e.g. `https://blog.psa.systems` in
     /// production, `https://blog.a8n.systems` on staging). Empty hides the
     /// link entirely so a deploy without a blog never shows a dead link.
     /// Read from `BUNYIP_BLOG_URL`.
     pub blog_url: String,
-    /// BUNYIP-1077: URL of the external product-docs site linked from the
+    /// URL of the external product-docs site linked from the
     /// public header and footer (e.g. `https://docs.psa.systems` in
     /// production). This is an ADDITIONAL link next to the in-product
     /// `/docs` documentation hub, not a replacement: when empty the extra
     /// entry is hidden and the in-product hub keeps rendering. Read from
     /// `BUNYIP_DOCS_URL`.
     pub docs_url: String,
-    /// BUNYIP-311: CIDR ranges of the reverse proxies that front bunyip-web
+    /// CIDR ranges of the reverse proxies that front bunyip-web
     /// (typically Traefik). The inbound `X-Forwarded-For` / `X-Real-IP` is
     /// honoured (to resolve the end-user IP the BFF forwards to bunyip-api)
     /// ONLY when the immediate socket peer sits inside one of these ranges;
@@ -72,29 +72,29 @@ pub struct Config {
     /// `TRUSTED_PROXY_CIDR` (comma-separated), analogous to bunyip-api's own
     /// `TRUSTED_PROXY_CIDR`. Empty = trust no forwarding headers.
     pub trusted_proxies: Vec<ipnetwork::IpNetwork>,
-    // BUNYIP-568: `theme_css`, `theme_color_light` and `theme_color_dark` are
+    // `theme_css`, `theme_color_light` and `theme_color_dark` are
     // gone, along with the three brand-theme variables that fed them. They were
-    // the one-release bootstrap defaults BUNYIP-560 left behind when it moved
+    // the one-release bootstrap defaults an earlier pass left behind when it moved
     // the palette into the admin-managed branding record; the record is now the
     // only source, so a rebrand is one admin edit and no deployment can hold a
     // second palette that silently loses to the row.
     // `scripts/check-no-retired-env.nu` holds the variable names out.
-    // BUNYIP-561: `app_name` (`APP_NAME`) and `brand_description`
+    // `app_name` (`APP_NAME`) and `brand_description`
     // (`BRAND_DESCRIPTION`) are gone. The product name, tagline, meta
     // description and Open Graph image are the admin-managed branding record
     // bunyip-web fetches from `/v1/branding` (see `crate::branding`), so a
     // rebrand is one admin edit rather than an environment change plus a
     // redeploy of both services.
-    /// BUNYIP-503: cross-origin hosts a skin appends to the CSP.
+    /// Cross-origin hosts a skin appends to the CSP.
     pub csp: CspConfig,
 }
 
 // SPEC-11.3.6
-/// BUNYIP-503: the CSP hosts a skin adds, so a deploy with different third-party
+/// The CSP hosts a skin adds, so a deploy with different third-party
 /// integrations extends the allow-list without forking `security.rs`. Mirrors
 /// dunite-core's `CspConfig` shape (the web-edge modules unify on it in B4).
 /// Only `connect-src` and `form-action` are extensible; the `script-src 'self'`
-/// / `default-src` / `frame-ancestors 'none'` lockdown (BUNYIP-424) is never
+/// / `default-src` / `frame-ancestors 'none'` lockdown is never
 /// relaxed by config.
 #[derive(Debug, Clone, Default)]
 pub struct CspConfig {
@@ -106,7 +106,7 @@ pub struct CspConfig {
 }
 
 // SPEC-11.3.6
-/// BUNYIP-503: parse a comma-separated CSP host list; blanks are dropped.
+/// Parse a comma-separated CSP host list; blanks are dropped.
 fn parse_csp_hosts(raw: &str) -> Vec<String> {
     raw.split(',')
         .map(str::trim)
@@ -116,7 +116,7 @@ fn parse_csp_hosts(raw: &str) -> Vec<String> {
 }
 
 // SPEC-11.3.5: a bad entry is logged and skipped, never fatal.
-/// BUNYIP-311: parse a comma-separated list of CIDR ranges into trusted-proxy
+/// Parse a comma-separated list of CIDR ranges into trusted-proxy
 /// networks. Invalid entries are logged and skipped rather than aborting
 /// startup, so a single typo cannot take the BFF down; an empty or all-invalid
 /// list means no proxy is trusted and inbound forwarding headers are ignored.
@@ -141,7 +141,7 @@ impl Config {
     pub fn from_env() -> Self {
         let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
         let api_url = var("BUNYIP_API_URL").unwrap_or_else(|| "http://localhost:4401".into());
-        // BUNYIP-192: the public-facing origin for the browser. Falls
+        // The public-facing origin for the browser. Falls
         // back to `api_url` so dev keeps working without configuration
         // (loopback IS the public URL in dev). Production must set
         // `BUNYIP_API_PUBLIC_ORIGIN` to the HTTPS hostname or the SSE
@@ -156,14 +156,14 @@ impl Config {
             api_public_origin,
             app_domain: var("BUNYIP_APP_DOMAIN").unwrap_or_default(),
             community_url: var("BUNYIP_COMMUNITY_URL").unwrap_or_default(),
-            // BUNYIP-1077: blog URL linked from the public chrome and
+            // Blog URL linked from the public chrome and
             // newsletter section; empty hides every blog link.
             blog_url: var("BUNYIP_BLOG_URL").unwrap_or_default(),
-            // BUNYIP-1077: optional external docs URL; empty hides the
+            // Optional external docs URL; empty hides the
             // extra "Docs" entry and leaves the in-product `/docs` link
             // alone.
             docs_url: var("BUNYIP_DOCS_URL").unwrap_or_default(),
-            // BUNYIP-311: the reverse proxies (Traefik) allowed to set the
+            // The reverse proxies (Traefik) allowed to set the
             // inbound X-Forwarded-For the BFF trusts when resolving the
             // end-user IP. Same comma-separated CIDR form bunyip-api parses.
             trusted_proxies: parse_trusted_proxies(&var("TRUSTED_PROXY_CIDR").unwrap_or_default()),
@@ -175,7 +175,7 @@ impl Config {
     }
 
     // SPEC-11.3.4
-    /// BUNYIP-329: whether the Community (Let's Chat) feature is configured.
+    /// Whether the Community (Let's Chat) feature is configured.
     /// Gates the dashboard Community button so it only renders when an
     /// instance URL is set.
     pub fn community_enabled(&self) -> bool {
@@ -193,7 +193,7 @@ impl Config {
     }
 
     // SPEC-11.3.7: X-Forwarded-Proto is honoured only from a trusted proxy peer.
-    /// BUNYIP-759: whether the `Secure` attribute belongs on cookies
+    /// Whether the `Secure` attribute belongs on cookies
     /// bunyip-web emits directly (the `bunyip_2fa` challenge cookie and the
     /// defensive auth-cookie clears). String-parsing `api_public_origin` for
     /// `https://` used to decide this - a typo'd `http://` origin in a
@@ -222,7 +222,7 @@ impl Config {
     }
 
     // SPEC-11.3.8: display-only heuristic, never used for cookies.
-    /// BUNYIP-759: whether `api_public_origin` LOOKS like an HTTPS origin.
+    /// Whether `api_public_origin` LOOKS like an HTTPS origin.
     /// Display-only: it decides the scheme of the Open Graph share-image URL
     /// and the unknown-host redirect link, where a wrong guess is a cosmetic
     /// broken link, not a security downgrade. Unlike [`Self::cookies_secure`]
@@ -244,7 +244,7 @@ impl Config {
     }
 
     // SPEC-11.3.8
-    /// BUNYIP-686: the main domain's origin (`{scheme}://{app_domain}`), or
+    /// The main domain's origin (`{scheme}://{app_domain}`), or
     /// `None` when no app domain is configured.
     pub fn apex_url(&self) -> Option<String> {
         if self.app_domain.is_empty() {
@@ -322,7 +322,7 @@ mod tests {
 
     #[test]
     fn origin_string_alone_no_longer_decides_cookie_security() {
-        // BUNYIP-759: a misconfigured `http://` origin used to be the whole
+        // A misconfigured `http://` origin used to be the whole
         // story. Now, even an origin that starts with `https://` grants
         // nothing without a trusted-proxy-forwarded transport signal.
         let mut cfg = cfg(vec![]);

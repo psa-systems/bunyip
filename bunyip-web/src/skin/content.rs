@@ -28,7 +28,7 @@ const POLICY_LAST_UPDATED: &str = "August 2026";
 // --- pricing ----------------------------------------------------------------
 
 // SPEC-11.31.4
-// BUNYIP-487: "Up to 5 members per org" is gone. There is no orgs table and no
+// "Up to 5 members per org" is gone. There is no orgs table and no
 // membership cap in the product, so the bullet advertised something that does
 // not exist.
 const PERSONAL: [&str; 5] = [
@@ -41,7 +41,7 @@ const PERSONAL: [&str; 5] = [
 
 // SPEC-11.31.10
 /// Trial length sentence fragment, from `tier_config.standard_trial_days`.
-/// BUNYIP-487: the page used to say "14 days" while the configured default was
+/// The page used to say "14 days" while the configured default was
 /// 30, so the marketing copy advertised a trial the application did not honour.
 /// `0` means the length is unknown (the API did not answer), so the copy drops
 /// the number rather than inventing one.
@@ -54,7 +54,7 @@ pub(super) fn trial_phrase(days: i64) -> String {
 }
 
 // SPEC-11.31.5
-/// BUNYIP-526: the per-card value line under the price. Each tier states its own
+/// The per-card value line under the price. Each tier states its own
 /// trial length; Lifetime is a price-locked membership, not a trial, so its line
 /// never says "trial". A paid tier with no trial falls back to the price-lock
 /// line rather than advertising a trial it does not have.
@@ -67,7 +67,7 @@ pub(super) fn card_value_line(is_lifetime: bool, trial_days: i64) -> String {
 }
 
 // SPEC-11.31.6
-/// BUNYIP-526: an honest scarcity line for a limited tier that still has slots.
+/// An honest scarcity line for a limited tier that still has slots.
 /// An unlimited tier (`None`) or a sold-out one returns `""` (the sold-out CTA
 /// already carries that state), so nothing is invented.
 pub(super) fn scarcity_line(slots_remaining: Option<i64>, available: bool) -> String {
@@ -108,7 +108,7 @@ fn pricing_card(
                     span class="text-5xl font-bold" { (price) }
                     span class="text-muted-foreground" { "/" (period) }
                 }
-                // BUNYIP-526: per-tier, so the trial length shown is this tier's
+                // Per-tier, so the trial length shown is this tier's
                 // own, not one number pretending to be global.
                 p class="mt-2 text-sm text-muted-foreground" { (value_line) }
             }
@@ -118,7 +118,7 @@ fn pricing_card(
                         li class="flex items-center gap-3" { (icon("check", "h-5 w-5 text-primary-text flex-shrink-0")) span { (f) } }
                     }
                 }
-                // BUNYIP-526: sold-out tiers get a disabled CTA rather than a
+                // Sold-out tiers get a disabled CTA rather than a
                 // sign-up link that cannot be honoured.
                 @if !available {
                     div class="mt-8" {
@@ -131,7 +131,7 @@ fn pricing_card(
                         (disabled_button("default", "lg", "w-full", "Payment is not configured"))
                     }
                 }
-                // BUNYIP-526: honest scarcity for a limited tier with slots left.
+                // Honest scarcity for a limited tier with slots left.
                 @if !scarcity.is_empty() {
                     p class="mt-3 text-center text-sm font-medium text-primary-text" { (scarcity) }
                 }
@@ -152,7 +152,7 @@ pub(super) fn pricing_content(pricing: &PricingResponse, stripe: bool, signed_in
     } else {
         ("/register", "Sign up")
     };
-    // BUNYIP-515: all three tiers can publish now, so the grid widens to match
+    // All three tiers can publish now, so the grid widens to match
     // rather than wrapping the third card under a two-column layout.
     let grid = match pricing.tiers.len() {
         0 | 1 => "max-w-md",
@@ -164,7 +164,7 @@ pub(super) fn pricing_content(pricing: &PricingResponse, stripe: bool, signed_in
             div class="container" {
                 div class="text-center" {
                     h1 class="text-4xl font-bold" { "Simple, transparent pricing" }
-                    // BUNYIP-526: the subhead no longer prints one tier's trial
+                    // The subhead no longer prints one tier's trial
                     // length as if it applied to all three. Each card states its
                     // own trial below.
                     p class="mt-4 text-lg text-muted-foreground" {
@@ -201,7 +201,7 @@ pub(super) fn pricing_content(pricing: &PricingResponse, stripe: bool, signed_in
 }
 
 // SPEC-11.31.1, SPEC-11.31.2: link visibility follows the same published() condition
-/// BUNYIP-487: 404 unless an admin published pricing AND a tier resolves to a
+/// 404 unless an admin published pricing AND a tier resolves to a
 /// usable Stripe price. A pricing page with no pricing has nothing to say, and
 /// the nav / footer / hero links are hidden on exactly the same condition.
 pub async fn pricing(State(st): State<AppState>, headers: HeaderMap) -> Response {
@@ -219,10 +219,10 @@ pub async fn pricing(State(st): State<AppState>, headers: HeaderMap) -> Response
         *resp.status_mut() = axum::http::StatusCode::NOT_FOUND;
         return resp;
     }
-    // BUNYIP-515: an unreadable setup status defaults to "payment configured"
+    // An unreadable setup status defaults to "payment configured"
     // so a working Stripe account is never hidden behind a disabled button, but
     // it says so first: without the log the CTA silently flips behaviour.
-    // BUNYIP-555: read through the shared TTL cache, so the flags are fetched at
+    // Read through the shared TTL cache, so the flags are fetched at
     // most once per TTL instead of once per public render.
     let stripe = st.stripe_enabled().await;
     let content = pricing_content(&pricing, stripe, c.is_signed_in());
@@ -240,7 +240,7 @@ pub async fn pricing(State(st): State<AppState>, headers: HeaderMap) -> Response
 // --- our story --------------------------------------------------------------
 
 // SPEC-11.32.2
-/// BUNYIP-561: the "Why X?" heading, from the admin-managed brand. Unbranded,
+/// The "Why X?" heading, from the admin-managed brand. Unbranded,
 /// the question stands on its own rather than naming a compiled-in product.
 fn why_heading(brand_name: &str) -> String {
     if brand_name.is_empty() {
@@ -251,7 +251,7 @@ fn why_heading(brand_name: &str) -> String {
 }
 
 // SPEC-11.34.4
-/// BUNYIP-561: the `/docs` index lead line.
+/// The `/docs` index lead line.
 fn docs_index_note(brand_name: &str) -> String {
     let subject = if brand_name.is_empty() {
         "Mokosh and this platform".to_string()
@@ -262,7 +262,7 @@ fn docs_index_note(brand_name: &str) -> String {
 }
 
 // SPEC-11.34.12
-/// BUNYIP-561: the "this page is personalized" note above a doc.
+/// The "this page is personalized" note above a doc.
 fn personalized_note(brand_name: &str) -> String {
     if brand_name.is_empty() {
         "Personalized with your username. ".to_string()
@@ -274,7 +274,7 @@ fn personalized_note(brand_name: &str) -> String {
 // SPEC-11.32.1, SPEC-11.32.2
 pub async fn our_story(State(st): State<AppState>, headers: HeaderMap) -> Response {
     let (c, pricing, app_links_allowed) = public_ctx(&st, &headers).await;
-    // BUNYIP-561: the product name comes from the admin-managed record.
+    // The product name comes from the admin-managed record.
     let brand_name = crate::views::layout::brand_name();
     let brand = if brand_name.is_empty() {
         "The platform"
@@ -320,7 +320,7 @@ pub async fn our_story(State(st): State<AppState>, headers: HeaderMap) -> Respon
 // Seed roadmap items, grouped by status bucket. Each entry is a (title,
 // one-line description) pair. Editing the page is a one-line change here,
 // the same shape as PERSONAL above. Placeholder content until a
-// data-backed source lands (see BUNYIP-136); keep copy in American English
+// data-backed source lands; keep copy in American English
 // with no em-dashes.
 const ROADMAP_SHIPPING_SOON: [(&str, &str); 2] = [
     (
@@ -557,7 +557,7 @@ pub struct FeedbackQuery {
 }
 
 /// Values that survive a submit: on a fresh GET they come pre-filled from the
-/// signed-in user (BUNYIP-540, Name / Email); on a failed POST they carry the
+/// signed-in user (Name / Email); on a failed POST they carry the
 /// visitor's own input back into the redraw so a single validation error does
 /// not wipe the message they typed.
 #[derive(Default)]
@@ -572,7 +572,7 @@ struct FeedbackDraft {
 impl FeedbackDraft {
     // SPEC-11.33.3
     /// Pre-fill Name / Email from the signed-in user so they do not retype
-    /// (BUNYIP-540). Name is "first last" with either half optional; the fields
+    /// from the signed-in user. Name is "first last" with either half optional; the fields
     /// stay editable. Anonymous visitors get an empty draft.
     fn from_user(user: Option<&User>) -> Self {
         let Some(u) = user else {
@@ -608,7 +608,7 @@ impl FeedbackDraft {
 /// Shared hero header (heading + pill + subhead) above whichever card the page
 /// shows - the form or the thank-you state.
 fn feedback_hero() -> Markup {
-    // BUNYIP-561: the product name is the admin-managed record; unbranded, the
+    // The product name is the admin-managed record; unbranded, the
     // sentence drops the name rather than naming a compiled-in product.
     let brand_name = crate::views::layout::brand_name();
     html! {
@@ -625,7 +625,7 @@ fn feedback_hero() -> Markup {
 }
 
 // SPEC-11.33.14
-/// The thank-you state shown after a successful submit (BUNYIP-540). Replaces
+/// The thank-you state shown after a successful submit. Replaces
 /// the form outright rather than re-rendering an empty form under a banner, so
 /// there is no doubt the feedback went through, and offers a way to send more.
 fn feedback_thanks(page_path: Option<&str>) -> Markup {
@@ -658,15 +658,15 @@ fn feedback_thanks(page_path: Option<&str>) -> Markup {
 }
 
 /// The feedback form's own field class: `views::form_errors::field_invalid_class`
-/// (BUNYIP-813) plus this form's `dashboard_input()` base.
+/// plus this form's `dashboard_input()` base.
 fn feedback_field_class(extra: &str) -> String {
     field_invalid_class(dashboard_input(), extra)
 }
 
 // SPEC-11.33.4, SPEC-11.33.5, SPEC-11.27.6: inline errors keyed by input id
-/// BUNYIP-541: validation errors render inline under the field they belong to
+/// Validation errors render inline under the field they belong to
 /// (`views::form_errors::field_error_slot`, keyed by input id, extracted as a
-/// named helper by BUNYIP-813), not as a top-of-form banner. `form_error`
+/// named helper), not as a top-of-form banner. `form_error`
 /// stays for the non-field cases (a multipart read failure or an API submit
 /// failure) that no single field owns.
 fn feedback_form(
@@ -701,10 +701,10 @@ fn feedback_form(
                         // `data-feedback-form` opts this form into the
                         // progressive-enhancement behaviour in `app.js` (submit
                         // spinner, client-side attachment validation, and the
-                        // BUNYIP-541 inline field validation that catches the
+                        // inline field validation that catches the
                         // common invalid case before a round-trip); the no-JS
                         // path stays fully functional and the server is the
-                        // source of truth for validation (BUNYIP-540).
+                        // source of truth for validation.
                         form method="post" action="/feedback" enctype="multipart/form-data" class="space-y-4" novalidate data-feedback-form {
                             div class="grid gap-4 md:grid-cols-2" {
                                 div class="grid gap-2" {
@@ -736,7 +736,7 @@ fn feedback_form(
                                         // Space). `has-[:checked]:` fills the
                                         // pill so the selected state is obvious
                                         // with no JS; multiple stay selectable
-                                        // (BUNYIP-540).
+                                        //
                                         label class="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-medium cursor-pointer select-none transition-colors hover:bg-muted has-[:checked]:border-brand-primary-600 has-[:checked]:bg-brand-primary-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background" {
                                             input type="checkbox" name="tags" value=(tag) checked[draft.tags.iter().any(|t| t == tag)] class="sr-only";
                                             (tag)
@@ -766,7 +766,7 @@ fn feedback_form(
                                 // file list, image previews and client-side
                                 // type/size/count validation. The native input
                                 // is the no-JS fallback and the server still
-                                // enforces the caps (BUNYIP-540).
+                                // enforces the caps.
                                 div class="rounded-md border border-dashed border-input bg-background p-4" data-feedback-attachments {
                                     div class="flex flex-wrap items-center gap-3" {
                                         label for="attachments" class=(button_class("outline", "sm", "gap-2 cursor-pointer")) {
@@ -804,7 +804,7 @@ pub async fn feedback_get(
 ) -> Response {
     let (c, pricing, app_links_allowed) = public_ctx(&st, &headers).await;
     let from = q.from.as_deref().and_then(sanitize_page_path);
-    // BUNYIP-540: pre-fill Name / Email for a signed-in visitor.
+    // Pre-fill Name / Email for a signed-in visitor.
     let draft = FeedbackDraft::from_user(c.user.as_ref());
     public_response(
         &st,
@@ -831,7 +831,7 @@ pub async fn feedback_get(
 ///
 /// Pure I/O error path: an underlying multipart read failure (likely
 /// a malformed body or a connection drop mid-upload) also becomes an
-/// inline `Err`, mirroring the BUNYIP-79 "graceful 422 -> inline"
+/// inline `Err`, mirroring the "graceful 422 -> inline"
 /// posture for the old text-only form.
 async fn read_feedback_multipart(multipart: &mut Multipart) -> Result<FeedbackInput, String> {
     let mut input = FeedbackInput {
@@ -849,7 +849,7 @@ async fn read_feedback_multipart(multipart: &mut Multipart) -> Result<FeedbackIn
             Ok(Some(f)) => f,
             Ok(None) => break,
             // SPEC-11.33.10
-            // BUNYIP-1054: log the multer error at warn so the cause
+            // Log the multer error at warn so the cause
             // reaches the operator; surface a fixed message that does
             // not leak library text to the visitor.
             Err(e) => {
@@ -863,7 +863,7 @@ async fn read_feedback_multipart(multipart: &mut Multipart) -> Result<FeedbackIn
         let bytes = match field.bytes().await {
             Ok(b) => b,
             // SPEC-11.33.10
-            // BUNYIP-1054: same pattern; log the real cause, show a
+            // Same pattern; log the real cause, show a
             // fixed message.
             Err(e) => {
                 tracing::warn!(
@@ -944,14 +944,14 @@ pub async fn feedback_post(
     let (c, pricing, app_links_allowed) = public_ctx(&st, &headers).await;
     let cookie = c.forward.clone();
     let parsed = read_feedback_multipart(&mut multipart).await;
-    // BUNYIP-540: on any error redraw we carry the visitor's own input back into
+    // On any error redraw we carry the visitor's own input back into
     // the form (`FeedbackDraft::from_input`) so a single validation failure does
     // not wipe the message; a success renders the dedicated thank-you state
     // instead of an empty form under a banner.
     let content = match parsed {
         // SPEC-11.33.13
         // A multipart read / attachment-ceiling failure belongs to no single
-        // field, so it stays a top-of-form banner (BUNYIP-541).
+        // field, so it stays a top-of-form banner.
         Err(msg) => feedback_form(None, Some(&msg), None, &FeedbackDraft::default()),
         Ok(input) => {
             // Round-trip the captured path on error redraw so the next submit
@@ -962,18 +962,18 @@ pub async fn feedback_post(
             } else {
                 Some(input.page_path.clone())
             };
-            // BUNYIP-115: web-edge validation. Bound each field to the limits
+            // Web-edge validation. Bound each field to the limits
             // the HTML form carries (feedback.name max 100, subject max 200,
             // email max 254, message capped at MESSAGE_MAX below) and
             // shape-check email. Over-length input used to hit the API and
             // surface as a raw 500 when Postgres rejected the over-length
             // value; malformed email round-tripped without complaint.
-            // BUNYIP-1054: the previous comment misstated the limits as
+            // The previous comment misstated the limits as
             // DB VARCHARs (255 / 64k) when the form uses 254 / 16000.
             use crate::handlers::validate;
             const MESSAGE_MAX: usize = 16_000;
             // SPEC-11.33.11, SPEC-11.33.12: first failing field only
-            // BUNYIP-541: the backstop error is bound to the field id it belongs
+            // The backstop error is bound to the field id it belongs
             // to (matching the client keys), so the redraw shows it inline under
             // that field, not as a top banner. This is the authoritative check;
             // the client catches the common cases before a round-trip.
@@ -997,7 +997,7 @@ pub async fn feedback_post(
                 if input.message.trim().is_empty() {
                     err = Some(("message", "Please enter a message.".to_string()));
                 } else if input.message.chars().count() > MESSAGE_MAX {
-                    // BUNYIP-1054: previously `.len()` (bytes); the error
+                    // Previously `.len()` (bytes); the error
                     // says "characters" and the `maxlength` attribute on
                     // the textarea is character-based too.
                     err = Some((
@@ -1040,7 +1040,7 @@ pub async fn feedback_post(
     )
 }
 
-// --- docs (BUNYIP-385, curated for users in BUNYIP-387) ---------------------
+// --- docs (public product docs, curated for users) -------------------------
 //
 // Public PRODUCT docs under /docs, for people using this platform to access and
 // download apps (e.g. Mokosh). This set is user-facing by design: internal
@@ -1098,7 +1098,7 @@ fn render_markdown(md: &str) -> String {
     opts.insert(Options::ENABLE_STRIKETHROUGH);
     opts.insert(Options::ENABLE_FOOTNOTES);
     opts.insert(Options::ENABLE_TASKLISTS);
-    // Defense-in-depth (BUNYIP-385 review): pulldown-cmark passes raw HTML in the
+    // Defense-in-depth: pulldown-cmark passes raw HTML in the
     // markdown through verbatim, and we splice the result with PreEscaped, so a
     // doc could otherwise inject live HTML into this public page. Drop the raw
     // Html / InlineHtml events; only markdown-derived HTML (which push_html
@@ -1135,14 +1135,14 @@ fn personalize_docs(html: &str, username: &str) -> String {
     html.replace(USERNAME_TOKEN, &highlighted)
 }
 
-// --- the docs section menu (BUNYIP-635) -------------------------------------
+// --- the docs section menu ------------------------------------------------
 //
 // The menu lists only sections that HAVE content: the embedded pages above, and
 // the applications the API reports as carrying published documentation. The
 // standup that asked for this named two more sections, "the front end" and "the
 // server", which nothing in this repo has any user-facing content for; they are
 // deliberately absent rather than shipped as dead entries. Writing them (or
-// deciding against them) is BUNYIP-639.
+// deciding against them) is a separate follow-up.
 
 // SPEC-11.34.8
 /// One entry of the section menu: link target, label, and whether it is the
@@ -1165,7 +1165,7 @@ fn docs_menu_link(href: &str, label: &str, active: &str) -> Markup {
 ///
 /// `documented` is `None` when the application list could not be read at all.
 /// The application section is then a named failure, never an empty menu that
-/// reads as "no application has documentation" (BUNYIP-546).
+/// reads as "no application has documentation".
 fn docs_menu(documented: Option<&[DocumentedApp]>, active: &str) -> Markup {
     html! {
         nav class="w-full shrink-0 md:w-56" aria-label="Documentation sections" {
@@ -1192,7 +1192,7 @@ fn docs_menu(documented: Option<&[DocumentedApp]>, active: &str) -> Markup {
 
 // SPEC-11.34.5
 /// An application's menu label: its display name, falling back to the slug when
-/// the API answered without one (`display_name` defaults per BUNYIP-506).
+/// the API answered without one (`display_name` defaults per the wire-compat rule).
 fn app_docs_label(app: &DocumentedApp) -> String {
     if app.display_name.is_empty() {
         app.slug.clone()
@@ -1205,7 +1205,7 @@ fn app_docs_label(app: &DocumentedApp) -> String {
 /// The name to show for an application's docs pages. The documented-app list is
 /// consulted FIRST: the public catalog (`apps`) only carries hosted
 /// applications, so an app whose docs are published but which is not hosted has
-/// no entry there and used to be titled by its raw slug (BUNYIP-635).
+/// no entry there and used to be titled by its raw slug.
 fn app_display_name(
     slug: &str,
     apps: &[Application],
@@ -1239,9 +1239,9 @@ fn docs_layout(documented: Option<&[DocumentedApp]>, active: &str, body: Markup)
 
 // SPEC-11.34.5: unreadable, empty and populated are three distinct states
 /// The `/docs` hub body: the embedded pages, then the applications that publish
-/// their own documentation (BUNYIP-635).
+/// their own documentation.
 ///
-/// Three states for the application list, in the BUNYIP-546 order: an
+/// Three states for the application list, in the named-failure order: an
 /// unreadable list says so, an empty one omits the heading entirely (there is
 /// nothing to announce and the failure has its own visible state), and a
 /// populated one links each app's docs index.
@@ -1281,8 +1281,8 @@ fn docs_index_body(documented: Result<&[DocumentedApp], &ApiError>) -> Markup {
 }
 
 // SPEC-11.34.4
-/// `GET /docs` - index of the embedded docs. Public (BUNYIP-385), extended with
-/// the application documentation section in BUNYIP-635.
+/// `GET /docs` - index of the embedded docs. Public, extended with
+/// the application documentation section.
 pub async fn docs_index(State(st): State<AppState>, headers: HeaderMap) -> Response {
     // `join!`, not `try_join!`: the hub still renders when the documented-app
     // list is the thing that failed.
@@ -1294,7 +1294,7 @@ pub async fn docs_index(State(st): State<AppState>, headers: HeaderMap) -> Respo
 }
 
 // SPEC-11.34.9, SPEC-11.34.10, SPEC-11.34.11, SPEC-11.34.12
-/// `GET /docs/{slug}` - render one embedded doc. Public (BUNYIP-385).
+/// `GET /docs/{slug}` - render one embedded doc. Public.
 pub async fn docs_page(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1360,13 +1360,13 @@ pub async fn docs_page(
 
 // SPEC-11.35.2, SPEC-11.35.3, SPEC-11.35.4
 /// `GET /apps/{slug}/docs` - an application's public documentation index
-/// (BUNYIP-388). Pages come from the API; an app with none shows an empty state.
+/// Pages come from the API; an app with none shows an empty state.
 pub async fn app_docs_index(
     State(st): State<AppState>,
     headers: HeaderMap,
     Path(slug): Path<String>,
 ) -> Response {
-    // BUNYIP-635: the section menu rides along, so the reader can move between
+    // The section menu rides along, so the reader can move between
     // documentation sections without going back to the hub first.
     // the public application list is not in `public_ctx` any
     // more, but this page still needs it as the fallback for
@@ -1381,8 +1381,8 @@ pub async fn app_docs_index(
     let documented = documented.ok();
     let app_name = app_display_name(&slug, &apps, documented.as_deref().map(|v| &**v));
     // SPEC-11.35.4
-    // BUNYIP-515 logged the failure because the reader could not see it.
-    // BUNYIP-546: the reader now sees it too, so an unreadable docs list no
+    // The earlier version logged the failure because the reader could not see it.
+    // The reader now sees it too, so an unreadable docs list no
     // longer reads as an app that has published nothing. Still not a 500: the
     // rest of the page is worth rendering.
     let docs_data = calls::app_docs(&st.api, &slug).await;
@@ -1430,7 +1430,7 @@ pub async fn app_docs_index(
 }
 
 // SPEC-11.35.2, SPEC-11.35.5, SPEC-11.35.6
-/// `GET /apps/{slug}/docs/{doc_slug}` - render one app doc page. Public (BUNYIP-388).
+/// `GET /apps/{slug}/docs/{doc_slug}` - render one app doc page. Public.
 pub async fn app_docs_page(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1450,7 +1450,7 @@ pub async fn app_docs_page(
         Ok(d) => d,
         Err(e) => {
             // SPEC-11.35.6
-            // BUNYIP-515: a missing page and an unreachable API both render the
+            // A missing page and an unreachable API both render the
             // same 404 to the reader, so the cause is named in the log.
             tracing::warn!(
                 endpoint = "/v1/applications/{slug}/docs/{doc_slug}",
@@ -1513,7 +1513,7 @@ mod docs_hub_tests {
             .collect()
     }
 
-    /// BUNYIP-635 AC: the hub lists the static pages AND every application that
+    /// AC: the hub lists the static pages AND every application that
     /// has published documentation.
     #[test]
     fn the_hub_lists_the_static_pages_and_every_documented_application() {
@@ -1533,7 +1533,7 @@ mod docs_hub_tests {
         assert!(html.contains("href=\"/apps/mokosh-apps/docs\""));
     }
 
-    /// BUNYIP-635 AC: with no application publishing documentation, the heading
+    /// AC: with no application publishing documentation, the heading
     /// is omitted entirely rather than announcing an empty section.
     #[test]
     fn an_empty_application_list_omits_the_heading() {
@@ -1545,7 +1545,7 @@ mod docs_hub_tests {
         assert!(html.contains("href=\"/docs/getting-started\""));
     }
 
-    /// BUNYIP-546 / BUNYIP-635: an unreadable list is a NAMED failure. It must
+    /// An unreadable list is a NAMED failure. It must
     /// not render as "no application has documentation", which is what an
     /// `unwrap_or_default()` here would have said.
     #[test]
@@ -1564,7 +1564,7 @@ mod docs_hub_tests {
         assert!(html.contains("href=\"/docs/getting-started\""));
     }
 
-    /// BUNYIP-635 AC: every section the menu lists has content. The menu is
+    /// AC: every section the menu lists has content. The menu is
     /// built from the embedded pages (each an `include_str!` of a real file) and
     /// from applications the API reports as HAVING published pages, so there is
     /// no third source a dead entry could come from.
@@ -1596,7 +1596,7 @@ mod docs_hub_tests {
         assert!(menu.contains("/apps/mokosh/docs"));
     }
 
-    /// BUNYIP-635: with the application list unreadable, the menu names the
+    /// With the application list unreadable, the menu names the
     /// failure and lists no application, but every guide stays reachable.
     #[test]
     fn the_menu_degrades_to_the_guides_when_the_application_list_fails() {
@@ -1608,7 +1608,7 @@ mod docs_hub_tests {
         }
     }
 
-    /// BUNYIP-817 F11: the `/docs` hub highlights its own "Docs home" entry in
+    /// The `/docs` hub highlights its own "Docs home" entry in
     /// its section menu, and that entry stays unhighlighted on every other
     /// docs surface.
     #[test]
@@ -1635,7 +1635,7 @@ mod docs_hub_tests {
         );
     }
 
-    /// BUNYIP-817 F12: a nonexistent `/docs/{slug}` still renders the shared
+    /// A nonexistent `/docs/{slug}` still renders the shared
     /// two-column layout with its section menu, not a bare not-found div.
     #[test]
     fn a_docs_not_found_body_still_carries_the_section_menu() {
@@ -1647,7 +1647,7 @@ mod docs_hub_tests {
         }
     }
 
-    /// BUNYIP-635 AC: no embedded doc hardcodes a site-root-relative path. A
+    /// AC: no embedded doc hardcodes a site-root-relative path. A
     /// `/docs/...` link is correct only while the docs live under this origin's
     /// `/docs` prefix; a relative one survives the move to a docs subdomain.
     #[test]
@@ -1704,7 +1704,7 @@ mod feedback_tests {
             .expect("form parses")
     }
 
-    /// BUNYIP-370: feedback opened from an admin screen submits through the
+    /// Feedback opened from an admin screen submits through the
     /// same `/feedback` form and carries the admin path it came from, so an
     /// admin-originated report is captured through the existing path with its
     /// context intact.
@@ -1770,7 +1770,7 @@ mod feedback_tests {
         }
     }
 
-    /// BUNYIP-540: a signed-in visitor gets Name (first + last) and Email
+    /// A signed-in visitor gets Name (first + last) and Email
     /// pre-filled; an anonymous visitor gets empty fields.
     #[test]
     fn prefill_from_signed_in_user() {
@@ -1793,7 +1793,7 @@ mod feedback_tests {
         assert!(anon.name.is_empty() && anon.email.is_empty());
     }
 
-    /// BUNYIP-540: a validation error redraw carries the visitor's own input
+    /// A validation error redraw carries the visitor's own input
     /// back into the form (fields and selected tags) instead of wiping it.
     #[test]
     fn draft_round_trips_on_error_redraw() {
@@ -1840,7 +1840,7 @@ mod feedback_tests {
         assert!(html.contains("Please enter a message."), "the error shows");
     }
 
-    /// BUNYIP-541: a field validation error renders in that field's own inline
+    /// A field validation error renders in that field's own inline
     /// slot (not a top banner), the input is marked `aria-invalid="true"` and
     /// points at the slot via `aria-describedby`, and the other fields' slots
     /// stay hidden and valid.
@@ -1874,7 +1874,7 @@ mod feedback_tests {
         );
     }
 
-    /// BUNYIP-541: a non-field error (multipart read / API failure) stays a
+    /// A non-field error (multipart read / API failure) stays a
     /// top-of-form banner, and no field is marked invalid.
     #[test]
     fn form_error_stays_a_banner() {
@@ -1895,7 +1895,7 @@ mod feedback_tests {
         );
     }
 
-    /// BUNYIP-540: the success state replaces the form with a thank-you panel
+    /// The success state replaces the form with a thank-you panel
     /// (no `<form>`), and offers a way to send more.
     #[test]
     fn thanks_state_replaces_the_form() {
@@ -1930,7 +1930,7 @@ mod pricing_tests {
         }
     }
 
-    /// BUNYIP-487: the advertised amount is whatever the mapped Stripe price
+    /// The advertised amount is whatever the mapped Stripe price
     /// says, so changing the mapping changes the page with no redeploy.
     #[test]
     fn amount_comes_from_the_resolved_stripe_price() {
@@ -1945,7 +1945,7 @@ mod pricing_tests {
         );
     }
 
-    /// BUNYIP-828: a tier mapped to a yearly Stripe price renders "/year", not
+    /// A tier mapped to a yearly Stripe price renders "/year", not
     /// the previously hardcoded "/month" - an order-of-magnitude misstatement
     /// of the actual cost.
     #[test]
@@ -1969,7 +1969,7 @@ mod pricing_tests {
         assert!(!html.contains("/month"), "{html}");
     }
 
-    /// BUNYIP-515: every tier the API publishes gets its own card. The page
+    /// Every tier the API publishes gets its own card. The page
     /// used to be able to show only Standard, because that was the only tier
     /// the API would ever resolve.
     #[test]
@@ -2005,7 +2005,7 @@ mod pricing_tests {
         );
     }
 
-    /// BUNYIP-526: each card advertises its OWN trial length, and the subhead no
+    /// Each card advertises its OWN trial length, and the subhead no
     /// longer prints one tier's number as if it were global.
     #[test]
     fn each_card_shows_its_own_trial_and_the_subhead_is_generic() {
@@ -2031,7 +2031,7 @@ mod pricing_tests {
         assert_eq!(trial_phrase(0), "free");
     }
 
-    /// BUNYIP-526: Lifetime is a price-locked membership, not a trial. Its card
+    /// Lifetime is a price-locked membership, not a trial. Its card
     /// never says "trial"; a paid tier states its own; a paid tier with no trial
     /// falls back to the price-lock line.
     #[test]
@@ -2055,7 +2055,7 @@ mod pricing_tests {
         );
     }
 
-    /// BUNYIP-526: a sold-out limited tier renders a disabled Sold out CTA, not a
+    /// A sold-out limited tier renders a disabled Sold out CTA, not a
     /// sign-up link; an available tier with slots left shows an honest count.
     #[test]
     fn sold_out_and_scarcity_render_from_availability() {
@@ -2104,7 +2104,7 @@ mod pricing_tests {
         assert!(!PricingResponse::default().published());
     }
 
-    /// BUNYIP-487: the page must not advertise organizations.
+    /// The page must not advertise organizations.
     #[test]
     fn no_org_claims_in_the_rendered_page() {
         // Whole words, not substrings: class names and product names contain

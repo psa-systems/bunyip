@@ -1,4 +1,4 @@
-//! Mailer relay route (BUNYIP-602).
+//! Mailer relay route.
 //!
 //! Authenticated per request by the calling app's `oauth_clients` machine
 //! credential, and throttled per app rather than per IP, so the endpoint is
@@ -16,7 +16,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/mailer")
             .route("/send", web::post().to(handlers::mailer::relay_send))
-            // BUNYIP-603: inbound bounce/complaint feedback. Authenticated by an
+            // Inbound bounce/complaint feedback. Authenticated by an
             // `X-Webhook-Signature` HMAC over the body, not by a machine
             // credential, so it is exempt from the per-IP floor like the Stripe
             // webhook (an external provider posts from one address).

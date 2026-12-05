@@ -121,7 +121,7 @@ pub async fn create_checkout(
     }
 
     // Use the provided price_id, or fall back to the standard tier's active
-    // price. BUNYIP-942: BUNYIP-517's model allows free/lifetime, early-adopter
+    // price. The pricing model allows free/lifetime, early-adopter
     // and standard prices to be simultaneously active on different products, so
     // the fallback must resolve the standard tier's product specifically rather
     // than take the first active price Stripe happens to list.
@@ -137,7 +137,7 @@ pub async fn create_checkout(
         }
     };
 
-    // BUNYIP-209 / BUNYIP-225: decide trial eligibility before the customer
+    // Decide trial eligibility before the customer
     // lookup partially moves `db_user`. Returning members (has_used_trial)
     // bill immediately with no second free trial.
     let eligible_for_trial = db_user.trial_eligible();
@@ -157,7 +157,7 @@ pub async fn create_checkout(
     tx.commit().await?;
 
     // Create checkout session with the price. `eligible_for_trial` was decided
-    // above (BUNYIP-209/225): the one-time signup free trial is granted only
+    // above: the one-time signup free trial is granted only
     // when the user has never used it; returning users bill immediately.
     let (session_id, checkout_url) = stripe
         .create_checkout_session(&customer_id, db_user.id, &price_id, eligible_for_trial)
@@ -183,7 +183,7 @@ pub async fn create_checkout(
 /// price. `prices` is the full app-tagged, possibly multi-product list
 /// `list_prices(None)` returns; this filters it to the one product
 /// `resolve_tier_for_product` (`webhook.rs`) also treats as standard, instead
-/// of taking the first active price regardless of product (BUNYIP-942).
+/// of taking the first active price regardless of product.
 // SPEC-10.29.5: resolve the standard product's price, not the first active one
 fn standard_tier_fallback_price(
     tc: &TierConfig,
@@ -248,7 +248,7 @@ pub async fn cancel_membership(
         UserRepository::reset_membership_tier(pool.get_ref(), user.0.sub).await?;
     }
 
-    // Fetch updated user. NOT served from the request-scoped row (BUNYIP-564):
+    // Fetch updated user. NOT served from the request-scoped row:
     // this read exists to observe the status/tier writes made above, and that
     // snapshot was taken before the handler ran, so it would be stale.
     let updated_user = UserRepository::find_by_id(&pool, user.0.sub)
@@ -330,7 +330,7 @@ pub async fn cancel_membership_immediate(
     .await?;
     UserRepository::reset_membership_tier(pool.get_ref(), user.0.sub).await?;
 
-    // NOT served from the request-scoped row (BUNYIP-564): this read exists to
+    // NOT served from the request-scoped row: this read exists to
     // observe the status/tier writes made above, and that snapshot was taken
     // before the handler ran, so it would be stale.
     let updated_user = UserRepository::find_by_id(&pool, user.0.sub)
@@ -495,7 +495,7 @@ mod tests {
         tc
     }
 
-    /// BUNYIP-942 AC: three active prices on three different products, each
+    /// AC: three active prices on three different products, each
     /// matching one of `tc.{lifetime,early_adopter,standard}_product_id`; the
     /// no-`price_id` fallback must resolve to the one on `standard_product_id`,
     /// not whichever Stripe lists first.

@@ -1,4 +1,4 @@
-//! BUNYIP-725: the reply endpoint's ticket id must be obtainable from the list
+//! The reply endpoint's ticket id must be obtainable from the list
 //! endpoint, so the read half and the reply half of the support queue cannot be
 //! split apart again.
 //!
@@ -95,7 +95,7 @@ async fn a_ticket_visible_in_the_list_is_the_id_the_reply_endpoint_resolves() {
 /// HTTP-level: ingesting a message the way the poller does (a successful
 /// `ingest_inbound`) makes the ticket and its message reachable through the
 /// admin-gated list and detail routes mounted in `routes::admin::configure`
-/// (BUNYIP-725 AC1 and AC3).
+/// (support-queue AC1 and AC3).
 #[actix_rt::test]
 async fn an_ingested_ticket_is_readable_through_the_admin_routes() {
     let Some(pool) = test_pool("the support ticket admin-route test").await else {
@@ -205,7 +205,7 @@ async fn an_ingested_ticket_is_readable_through_the_admin_routes() {
     assert_eq!(test::call_service(&app, req).await.status(), 401);
 }
 
-/// BUNYIP-825: with email disabled, the reply route must not write a phantom
+/// With email disabled, the reply route must not write a phantom
 /// outbound message or move the ticket to `pending`, because `send_support_reply`
 /// now errors instead of returning a fabricated Message-ID for a reply that
 /// never left the deployment.
@@ -326,7 +326,7 @@ async fn a_reply_with_email_disabled_leaves_the_ticket_unchanged() {
     );
 }
 
-/// BUNYIP-824: a re-polled first-contact message (identical `message_id`, the
+/// A re-polled first-contact message (identical `message_id`, the
 /// shape an IMAP poller re-ingesting after a restart, a dropped connection, or
 /// a failed `mark_seen` produces) must not orphan a second, empty ticket.
 /// `ingest_inbound` called twice with the same `message_id` creates exactly

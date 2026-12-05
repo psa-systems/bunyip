@@ -1,4 +1,4 @@
-//! BUNYIP-571 slice 3b: poll the support IMAP mailbox and ingest replies into
+//! Poll the support IMAP mailbox and ingest replies into
 //! the support queue.
 //!
 //! The poller is always spawned; each tick re-reads `email_config`, so an admin
@@ -89,7 +89,7 @@ pub async fn poll_once(
     key_set: &EncryptionKeySet,
 ) -> anyhow::Result<usize> {
     let row = EmailConfigRepository::get(pool).await?;
-    // BUNYIP-643: the same declared provider stack the boot path resolves
+    // The same declared provider stack the boot path resolves
     // through, so the poller can never see a different answer.
     let database = EmailConfig::database_provider(&row)
         .map_err(|failure| anyhow::anyhow!("{}: {}", failure.var, failure.reason))?;

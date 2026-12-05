@@ -28,8 +28,8 @@ use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 // SPEC-11.1.13: immutable year-long cache for /assets; every reference carries a build-derived ?v=.
-/// BUNYIP-554 F9: `/assets/*` is immutable for a year. Every reference in the
-/// markup carries a build-derived `?v=` (`views::layout::asset`), so a deploy
+/// `/assets/*` is immutable for a year. Every reference in the markup
+/// carries a build-derived `?v=` (`views::layout::asset`), so a deploy
 /// gets fresh URLs and a repeat navigation issues zero asset requests. Without
 /// `Cache-Control` the file service sends only `Last-Modified`, and in a
 /// container built from a fresh checkout those mtimes are as young as the
@@ -38,8 +38,8 @@ use tower_http::set_header::SetResponseHeaderLayer;
 const ASSET_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
 
 // SPEC-11.1.18: skip gzip for already-compressed payloads so Content-Length survives downloads.
-/// BUNYIP-554 F4: `DefaultPredicate` compresses everything except gRPC,
-/// `image/*`, `text/event-stream` and bodies under 32 bytes, so the BFF ran
+/// `DefaultPredicate` compresses everything except gRPC, `image/*`,
+/// `text/event-stream` and bodies under 32 bytes, so the BFF ran
 /// gzip over every byte of an already-compressed multi-megabyte installer
 /// relayed by `handlers::dashboard::download_asset` for a ratio near 1.0 - and
 /// engaging the encoder drops the forwarded `Content-Length`, which is what
@@ -53,8 +53,8 @@ fn compression_predicate() -> impl Predicate {
         .and(NotForContentType::const_new("application/zip"))
         .and(NotForContentType::const_new("application/x-tar"))
         .and(NotForContentType::const_new("application/x-xz"))
-        // The vendored webfonts BUNYIP-554 self-hosted are already compressed;
-        // `DefaultPredicate` exempts `image/*` but has no equivalent for fonts.
+        // The vendored webfonts are already compressed; `DefaultPredicate`
+        // exempts `image/*` but has no equivalent for fonts.
         .and(NotForContentType::const_new("font/"))
 }
 
@@ -70,35 +70,36 @@ async fn main() {
     let cfg = Arc::new(config::Config::from_env());
     let api = api::Api::new(&cfg.api_url);
     let bind_addr = cfg.bind_addr.clone();
-    // BUNYIP-145: pin the browser-facing bunyip-api origin into the layout
-    // module so every authenticated shell can emit an SSE subscriber that
-    // connects to `<api_url>/v1/events` without threading the config through
-    // 45 handler call sites.
+    // Pin the browser-facing bunyip-api origin into the layout module so
+    // every authenticated shell can emit an SSE subscriber that connects to
+    // `<api_url>/v1/events` without threading the config through 45 handler
+    // call sites.
     //
-    // BUNYIP-192: use the PUBLIC origin (not the internal `api_url` used by
-    // the BFF for outbound server-to-server HTTP). On dev they're the
-    // same loopback origin so nothing changes; on prod / dev-sso the
-    // internal `api_url` is the docker hostname `bunyip-api-app:4401`
-    // which the browser cannot resolve AND is HTTP from an HTTPS page,
-    // so the EventSource was Mixed-Content-blocked. `api_public_origin`
-    // defaults to `api_url` to preserve dev behaviour and overrides via
+    // Use the PUBLIC origin (not the internal `api_url` used by the BFF for
+    // outbound server-to-server HTTP). On dev they're the same loopback
+    // origin so nothing changes; on prod / dev-sso the internal `api_url`
+    // is the docker hostname `bunyip-api-app:4401`, which the browser
+    // cannot resolve AND is HTTP from an HTTPS page, so the EventSource
+    // would be Mixed-Content-blocked. `api_public_origin` defaults to
+    // `api_url` to preserve dev behaviour and overrides via
     // `BUNYIP_API_PUBLIC_ORIGIN` in production.
-    // BUNYIP-589: web-kit's asset() helper reads the consumer's build version
-    // through an installed cell (web-kit has no build script of its own).
+    // web-kit's asset() helper reads the consumer's build version through
+    // an installed cell (web-kit has no build script of its own).
     // SPEC-11.1.3: SSE origin is the browser-facing api_public_origin, never the internal api_url.
     views::layout::install_asset_version(env!("ASSET_VERSION"));
     views::layout::install_sse_api_origin(cfg.api_public_origin.clone());
-    // BUNYIP-329: gate the Community nav entry on whether a Let's Chat instance
-    // is configured (BUNYIP_COMMUNITY_URL).
+    // Gate the Community nav entry on whether a Let's Chat instance is
+    // configured (BUNYIP_COMMUNITY_URL).
     views::layout::install_community_enabled(cfg.community_enabled());
-    // BUNYIP-568: nothing to install for the palette. The theme CSS and the two
-    // browser-chrome colours come from the branding record fetched below, and
-    // an empty field omits its markup.
+    // Nothing to install for the palette. The theme CSS and the two
+    // browser-chrome colours come from the branding record fetched below,
+    // and an empty field omits its markup.
     // The share image an unbranded deployment falls back to. The branding
     // record still wins when an admin has uploaded one.
     views::layout::install_default_share_image(cfg.default_share_image());
-    // BUNYIP-561: the product name, tagline, meta description and Open Graph
-    // image are the admin-managed branding record, not environment variables.
+    // The product name, tagline, meta description and Open Graph image
+    // come from the admin-managed branding record, not environment
+    // variables.
     // One blocking fetch before the listener binds, so the first render already
     // carries the brand; a failure logs and serves unbranded while the refresh
     // task below keeps retrying. Nothing substitutes a compiled-in literal.
@@ -107,15 +108,16 @@ async fn main() {
     // the refresh task below retries on an interval.
     branding::load_at_startup(&api).await;
     branding::spawn_refresh(api.clone());
-    // BUNYIP-493: the organizations and teams switch, read from bunyip-api's
-    // feature-flags probe and installed into the cell the nav and the flagged
-    // routes read. Same shape as the branding load above: one bounded read
+    // The organizations and teams switch, read from bunyip-api's
+    // feature-flags probe and installed into the cell the nav and the
+    // flagged routes read. Same shape as the branding load above: one
+    // bounded read
     // before the listener binds, then an interval refresh. An unreadable flag
     // leaves the feature dark rather than guessing it on.
     feature_flags::load_at_startup(&api).await;
     feature_flags::spawn_refresh(api.clone());
-    // BUNYIP-243: while bunyip-api is unreachable, poll its /health on an
-    // interval and clear the app-wide "service unavailable" banner on recovery.
+    // While bunyip-api is unreachable, poll its /health on an interval
+    // and clear the app-wide "service unavailable" banner on recovery.
     // Idle (no network) while healthy; detection itself is reactive in
     // `Api::send`. Uses the internal `api_url` (the BFF's server-to-server
     // origin), not the public SSE origin.
@@ -124,15 +126,15 @@ async fn main() {
     let state = web::AppState {
         api,
         cfg: Arc::clone(&cfg),
-        // BUNYIP-518: coalesce the per-render /v1/pricing fetch behind a short TTL.
+        // Coalesce the per-render /v1/pricing fetch behind a short TTL.
         pricing_cache: Arc::new(ttl_cache::TtlCache::new(
             "/v1/pricing",
             "PricingResponse",
             "the /pricing page and its nav and footer links",
             std::time::Duration::from_secs(ttl_cache::PRICING_CACHE_TTL_SECS),
         )),
-        // BUNYIP-555: the same treatment for the other two near-static payloads
-        // the chrome reads on every render.
+        // The same treatment for the other two near-static payloads the
+        // chrome reads on every render.
         applications_cache: Arc::new(ttl_cache::TtlCache::new(
             "/v1/applications",
             "Vec<Application>",
@@ -145,7 +147,7 @@ async fn main() {
             "the subscribe CTA and the onboarding email gate",
             std::time::Duration::from_secs(ttl_cache::SETUP_STATUS_CACHE_TTL_SECS),
         )),
-        // BUNYIP-635: the /docs section menu's application half.
+        // The /docs section menu's application half.
         documented_apps_cache: Arc::new(ttl_cache::TtlCache::new(
             "/v1/application-docs",
             "Vec<DocumentedApp>",
@@ -155,11 +157,11 @@ async fn main() {
     };
 
     use handlers::{auth_pages as ap, consent, dashboard as dash, health, onboarding};
-    // BUNYIP-501: the marketing / legal / docs / landing pages live in the skin.
+    // The marketing / legal / docs / landing pages live in the skin.
     use skin::{content, public};
 
     let app = Router::new()
-        // Liveness for the e2e reachability gate + monitoring (BUNYIP-149).
+        // Liveness for the e2e reachability gate and monitoring.
         // Unauthenticated, no DB.
         // SPEC-11.1.5: public marketing, docs and liveness routes.
         .route("/healthz", get(health::healthz))
@@ -170,11 +172,11 @@ async fn main() {
         .route("/roadmap", get(content::roadmap))
         .route("/terms", get(content::terms))
         .route("/privacy", get(content::privacy))
-        // BUNYIP-385: public docs under /docs (docs subdomain), a temporary home
-        // until the dedicated docs app matures.
+        // Public docs under /docs (docs subdomain), a temporary home until
+        // the dedicated docs app matures.
         .route("/docs", get(content::docs_index))
         .route("/docs/:slug", get(content::docs_page))
-        // BUNYIP-388: public per-application documentation.
+        // Public per-application documentation.
         .route("/apps/:slug/docs", get(content::app_docs_index))
         .route("/apps/:slug/docs/:doc_slug", get(content::app_docs_page))
         // SPEC-11.1.6: only this route raises the default body limit, to fit attachments.
@@ -221,7 +223,7 @@ async fn main() {
         )
         .route("/settings/confirm-email", get(ap::confirm_email))
         .route("/settings/verify-email", get(ap::verify_email))
-        // BUNYIP-206: forced post-registration onboarding (name + verified email).
+        // Forced post-registration onboarding (name + verified email).
         .route(
             "/onboarding",
             get(onboarding::onboarding_get).post(onboarding::onboarding_post),
@@ -237,9 +239,10 @@ async fn main() {
         .route("/membership-required", get(dash::membership_required))
         .route("/membership", get(dash::membership))
         .route("/community", get(dash::community))
-        // BUNYIP-493: registered unconditionally and gated inside the handler,
-        // so flipping the switch needs no router rebuild. While the flag is off
-        // it answers the branded 404, the same page an unrouted path gets.
+        // Registered unconditionally and gated inside the handler, so
+        // flipping the switch needs no router rebuild. While the flag is
+        // off it answers the branded 404, the same page an unrouted path
+        // gets.
         // SPEC-11.1.11: registered unconditionally; the feature flag is checked in the handler.
         .route(
             "/organizations",
@@ -290,12 +293,11 @@ async fn main() {
         )
         // SPEC-11.1.9: account settings routes.
         .route("/settings", get(dash::settings))
-        // BUNYIP-139
         .route(
             "/settings/profile",
             axum::routing::post(dash::settings_profile),
         )
-        // BUNYIP-408: avatar upload / remove + same-origin avatar proxy.
+        // Avatar upload / remove + same-origin avatar proxy.
         // SPEC-11.1.10: avatar upload needs a 3 MiB body limit; /brand, /favicon.ico and consent also live here.
         .route(
             "/settings/avatar",
@@ -311,12 +313,12 @@ async fn main() {
             axum::routing::post(dash::settings_avatar_remove),
         )
         .route("/me/avatar", get(dash::me_avatar))
-        // BUNYIP-560: same-origin proxy for the admin-managed brand images
-        // (mark, mascot, derived favicon set). Unauthenticated, like the
-        // upstream endpoint: this is site chrome.
+        // Same-origin proxy for the admin-managed brand images (mark,
+        // mascot, derived favicon set). Unauthenticated, like the upstream
+        // endpoint: this is site chrome.
         .route("/brand/:kind", get(branding::brand_asset))
-        // BUNYIP-140: OIDC consent screen (rendered when /oauth2/authorize
-        // on bunyip-api detects a (user, client, scope) combination that has
+        // OIDC consent screen (rendered when /oauth2/authorize on
+        // bunyip-api detects a (user, client, scope) combination that has
         // not been consented to yet).
         .route(
             "/oauth2/consent",
@@ -339,7 +341,7 @@ async fn main() {
             "/settings/verify-email/resend",
             axum::routing::post(dash::settings_resend_verification),
         )
-        // Active sessions (BUNYIP-137). The literal `revoke-others` route is
+        // Active sessions. The literal `revoke-others` route is
         // distinct from `:id/revoke` (different segment count), so ordering is
         // not load-bearing here, but keep them adjacent for readability.
         .route(
@@ -350,7 +352,7 @@ async fn main() {
             "/settings/sessions/:id/revoke",
             axum::routing::post(dash::settings_revoke_session),
         )
-        // Trusted devices (BUNYIP-138)
+        // Trusted devices.
         .route(
             "/settings/trusted-devices/:id/revoke",
             axum::routing::post(dash::settings_revoke_trusted_device),
@@ -359,7 +361,7 @@ async fn main() {
             "/settings/2fa/setup",
             get(dash::twofa_setup_get).post(dash::twofa_setup_post),
         )
-        // BUNYIP-886: the code plus the setup token the password step issued.
+        // The code plus the setup token the password step issued.
         .route(
             "/settings/2fa/setup/confirm",
             axum::routing::post(dash::twofa_setup_confirm_post),
@@ -376,7 +378,7 @@ async fn main() {
             "/settings/2fa/rekey/confirm",
             axum::routing::post(dash::twofa_rekey_confirm_post),
         )
-        // Admin (DEV-517: the table lives in `routes::admin`).
+        // Admin (table lives in `routes::admin`).
         // SPEC-11.1.12: admin table lives in routes::admin.
         .merge(routes::admin::routes())
         // Static + fallback
@@ -390,46 +392,46 @@ async fn main() {
                 ))
                 .service(ServeDir::new("assets")),
         )
-        // BUNYIP-339: browsers probe the root /favicon.ico regardless of the
+        // Browsers probe the root /favicon.ico regardless of the
         // <link rel="icon"> tags in <head>, so serve it at the web root too
-        // (ServeDir above only answers under /assets). Without this the apex
-        // a8n.systems logs a 404 on every page load. BUNYIP-560: it follows the
-        // branding record, falling back to the committed file.
+        // (ServeDir above only answers under /assets). Without this the
+        // apex a8n.systems logs a 404 on every page load. The icon follows
+        // the branding record, falling back to the committed file.
         .route("/favicon.ico", get(branding::favicon_ico))
         // SPEC-2.3.4, SPEC-11.1.14: an unmatched route falls through to the branded 404.
         .fallback(public::not_found)
-        // BUNYIP-686: hosts the edge proxy's catch-all forwards get the
-        // unknown-host 404, not the site. Inside the CSRF and CSP layers.
+        // Hosts the edge proxy's catch-all forwards get the unknown-host
+        // 404, not the site. Inside the CSRF and CSP layers.
         // SPEC-11.1.15: innermost layer; layers added later wrap earlier ones.
         .layer(axum::middleware::from_fn_with_state(
             cfg.clone(),
             public::unknown_host_gate,
         ))
-        // BUNYIP-259: Origin / Referer CSRF defense on every state-
-        // changing POST. Refuses cross-origin form submissions before
-        // the handler runs. BUNYIP-730: bunyip-web mounts no OIDC
-        // protocol endpoint (its `/oauth2/consent` handler authenticates
-        // the caller only via the session cookie), so it wires an empty
-        // exemption list. The full synchronizer-token middleware on top
-        // of this is a follow-up.
+        // Origin / Referer CSRF defense on every state-changing POST.
+        // Refuses cross-origin form submissions before the handler runs.
+        // bunyip-web mounts no OIDC protocol endpoint (its `/oauth2/consent`
+        // handler authenticates the caller only via the session cookie), so
+        // it wires an empty exemption list. The full synchronizer-token
+        // middleware on top of this is a follow-up.
         // SPEC-11.1.16: empty exemption list, so no path skips the Origin check.
         .layer(axum::middleware::from_fn_with_state(
             &[] as &'static [&'static str],
             csrf::enforce_origin_with,
         ))
-        // BUNYIP-311: resolve the end-user IP once per request (honouring
-        // bunyip-web's own trusted proxy) and scope it into a task-local so
-        // every outbound /v1 call forwards it to bunyip-api as X-Forwarded-For.
+        // Resolve the end-user IP once per request (honouring bunyip-web's
+        // own trusted proxy) and scope it into a task-local so every
+        // outbound /v1 call forwards it to bunyip-api as X-Forwarded-For.
         // Needs the socket peer, so `serve` below uses
         // `into_make_service_with_connect_info` to surface `ConnectInfo`.
         // SPEC-11.1.17, SPEC-2.3.3: needs ConnectInfo from the serve call below.
         .layer(axum::middleware::from_fn_with_state(
-            // BUNYIP-589: the moved middleware takes just the trusted-proxy CIDRs.
+            // The moved middleware takes just the trusted-proxy CIDRs.
             Arc::new(cfg.trusted_proxies.clone()),
             client_ip::forward_client_ip,
         ))
-        // BUNYIP-232: stamp a Content-Security-Policy onto every response (the
-        // remaining security header the edge proxy does not set for bunyip-web).
+        // Stamp a Content-Security-Policy onto every response (the
+        // remaining security header the edge proxy does not set for
+        // bunyip-web).
         // SPEC-11.1.15: CSP sits just inside compression.
         .layer(security::csp_layer(&cfg))
         // SPEC-11.1.15: outermost layer.
@@ -439,17 +441,17 @@ async fn main() {
     // SPEC-2.3.2, SPEC-11.1.19: bunyip-web runs exactly one listener, bound here.
     // SPEC-2.4.2: web listener bind
     //
-    // BUNYIP-1053: the previous `.expect("bind")` panic message lost both
-    // the bind address and the underlying I/O cause; the operator saw
-    // "bind" with no clue which port was already in use. Include both.
+    // Include both the bind address and the underlying I/O cause in the
+    // panic message; a bare `.expect("bind")` would leave the operator
+    // guessing which port was already in use.
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .unwrap_or_else(|e| panic!("bunyip-web: failed to bind {bind_addr}: {e}"));
 
     // Startup banner (the listener is already bound at this point).
-    // BUNYIP-561: the brand line comes from the record fetched above, and is
-    // dropped when there is nothing to say. The binary name is an identifier,
-    // not copy, so it stays.
+    // The brand line comes from the record fetched above, and is dropped
+    // when there is nothing to say. The binary name is an identifier, not
+    // copy, so it stays.
     // SPEC-11.1.20: banner brand suffix comes only from the fetched record.
     let brand = branding::current();
     let brand_line = match (brand.brand_name.as_str(), brand.tagline.as_str()) {
@@ -467,8 +469,8 @@ async fn main() {
     println!();
 
     tracing::info!("bunyip-web listening on {bind_addr}");
-    // BUNYIP-311: `into_make_service_with_connect_info` surfaces the socket
-    // peer as `ConnectInfo<SocketAddr>` so `client_ip::forward_client_ip` can
+    // `into_make_service_with_connect_info` surfaces the socket peer as
+    // `ConnectInfo<SocketAddr>` so `client_ip::forward_client_ip` can
     // check whether the inbound peer is a trusted proxy before honouring its
     // forwarding headers.
     axum::serve(
@@ -496,8 +498,8 @@ mod compression_tests {
     }
 
     // SPEC-11.1.18
-    /// BUNYIP-554 F4: gzip over an already-compressed release asset buys a
-    /// ratio near 1.0 and costs the forwarded `Content-Length` (and with it the
+    /// Gzip over an already-compressed release asset buys a ratio near
+    /// 1.0 and costs the forwarded `Content-Length` (and with it the
     /// browser's download progress bar), so every binary content type the
     /// download proxy relays is exempt while the text assets still compress.
     #[test]

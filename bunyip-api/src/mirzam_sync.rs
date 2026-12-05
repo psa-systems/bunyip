@@ -1,5 +1,4 @@
-//! Wiring for the Mirzam account sync (BUNYIP-998) and its backfill
-//! (BUNYIP-999).
+//! Wiring for the Mirzam account sync and its backfill.
 //!
 //! The sync itself is `bunyip_domain::services::mirzam_sync`. The one thing it
 //! cannot do from the domain crate is read the API token, because the
@@ -69,7 +68,7 @@ pub fn notify(
 }
 
 // SPEC-9.17.3
-/// `bunyip-api mirzam-backfill` (BUNYIP-999): put every live verified account
+/// `bunyip-api mirzam-backfill`: put every live verified account
 /// on Mirzam's two lists with the saved settings and token. An integration
 /// that is off, incomplete or without a token is an error naming what is
 /// missing, so the command exits non-zero without calling Mirzam.

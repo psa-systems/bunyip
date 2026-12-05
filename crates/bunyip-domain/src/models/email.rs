@@ -1,4 +1,4 @@
-//! Email / SMTP configuration models (BUNYIP-351)
+//! Email / SMTP configuration models.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -27,7 +27,7 @@ pub struct EmailConfigRow {
     pub from_email: Option<String>,
     pub from_name: Option<String>,
     pub admin_notification_emails: Option<String>,
-    // BUNYIP-571: inbound IMAP settings. `imap_password` is the governed secret
+    // Inbound IMAP settings. `imap_password` is the governed secret
     // (ciphertext + nonce, versioned by the shared `key_version`); the rest are
     // regular config columns.
     pub imap_host: Option<String>,
@@ -53,7 +53,7 @@ pub struct EmailConfigResponse {
     /// "implicit" or "starttls".
     pub smtp_tls: String,
     pub smtp_username: String,
-    /// BUNYIP-432: whether a password is stored - a boolean fact only. The
+    /// Whether a password is stored - a boolean fact only. The
     /// password (and any masked/truncated form of it) is deliberately NOT in
     /// this response: the field is write-only, so no representation of the
     /// secret ever leaves the server. The client renders a fixed-length mask
@@ -64,16 +64,16 @@ pub struct EmailConfigResponse {
     pub admin_notification_emails: Vec<String>,
     /// Whether the resolved values come from "database" or "environment".
     pub source: &'static str,
-    /// BUNYIP-542: the declared provider for the SMTP password
+    /// The declared provider for the SMTP password
     /// (`SECRETS_STORAGE`): "environment", "database" or "infisical". The
     /// non-secret settings above are unaffected by it. The wire key stays
-    /// `secrets_storage`, matching the variable it reports (BUNYIP-642).
+    /// `secrets_storage`, matching the variable it reports.
     pub secrets_storage: &'static str,
     /// Whether the SMTP password can be changed from the admin page. False in
     /// `environment` mode, where there is no writable provider, so the field
     /// renders read-only instead of reporting a save that lands nowhere.
     pub smtp_password_editable: bool,
-    /// BUNYIP-571: inbound IMAP settings. The password is write-only like the
+    /// Inbound IMAP settings. The password is write-only like the
     /// SMTP one - only `has_imap_password` is surfaced, never the value.
     pub imap_host: String,
     pub imap_port: i32,

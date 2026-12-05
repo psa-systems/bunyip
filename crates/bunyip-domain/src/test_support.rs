@@ -7,8 +7,8 @@ use std::sync::{Mutex, MutexGuard};
 ///
 /// cargo test runs tests on parallel threads inside one process, so two tests
 /// touching the same env var (or calling `Config::from_env`, which reads every
-/// sub-config's vars, including `AUTO_BAN_*`) race and fail intermittently
-/// (BUNYIP-36). Every test in this crate that calls
+/// sub-config's vars, including `AUTO_BAN_*`) race and fail intermittently.
+/// Every test in this crate that calls
 /// `env::set_var`/`env::remove_var` must hold this lock, regardless of which
 /// module it lives in. Poisoning is recovered so one failed test does not
 /// cascade into unrelated env-test failures.

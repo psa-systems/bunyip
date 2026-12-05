@@ -1,5 +1,5 @@
-//! BUNYIP-604: `bunyip-api machine-client`, the supported way to provision the
-//! credential a calling app presents to the mailer relay (BUNYIP-602).
+//! `bunyip-api machine-client`, the supported way to provision the
+//! credential a calling app presents to the mailer relay.
 //!
 //! A machine credential is an ordinary `oauth_clients` registration, so before
 //! this command the only way to create one was a hand-written `INSERT` plus an
@@ -48,12 +48,12 @@ pub enum Command {
     Register {
         name: String,
         grants: Vec<String>,
-        /// BUNYIP-983: host-secret keys this registration may read. Empty is
+        /// Host-secret keys this registration may read. Empty is
         /// the normal case and means it can read none.
         secret_keys: Vec<String>,
-        /// BUNYIP-1011: host-config keys this registration may read. Separate
+        /// Host-config keys this registration may read. Separate
         /// from the secrets list, so one registration reads facts and another
-        /// reads secrets (BUNYIP-855 D9).
+        /// reads secrets (separate entitlements).
         config_keys: Vec<String>,
     },
     Rotate {
@@ -105,11 +105,11 @@ pub struct Registration {
     pub client_type: &'static str,
     pub token_endpoint_auth_method: &'static str,
     pub allowed_grant_types: Vec<String>,
-    /// BUNYIP-983: the host-secret keys this registration may read, validated
+    /// The host-secret keys this registration may read, validated
     /// against the servable set so a typo is a usage error here rather than a
     /// 404 the calling app reports weeks later.
     pub allowed_secret_keys: Vec<String>,
-    /// BUNYIP-1011: the host-config keys, same rule and its own list.
+    /// The host-config keys, same rule and its own list.
     pub allowed_config_keys: Vec<String>,
     pub audience: String,
 }
@@ -168,7 +168,7 @@ fn validate_secret_keys(keys: &[String]) -> anyhow::Result<()> {
 }
 
 // SPEC-9.12.3
-/// The same check for the configuration list (BUNYIP-1011). Separate call,
+/// The same check for the configuration list. Separate call,
 /// separate servable set: a secret's key named with `--config-key` is a usage
 /// error here, which is the earliest place the two registries can be told
 /// apart.
@@ -552,7 +552,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-983: a registration that names host-secret keys carries them,
+    /// A registration that names host-secret keys carries them,
     /// de-duplicated, and one that names none carries an empty allow-list.
     #[test]
     fn register_collects_every_secret_key_and_defaults_to_none() {
@@ -602,7 +602,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-1011: the two lists are separate, and naming one registry's key
+    /// The two lists are separate, and naming one registry's key
     /// with the other's flag is a usage error here.
     ///
     /// That refusal is the earliest place the entitlement split can be

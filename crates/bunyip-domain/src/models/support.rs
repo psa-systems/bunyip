@@ -1,10 +1,10 @@
-//! Support queue: tickets and their threaded messages (BUNYIP-571).
+//! Support queue: tickets and their threaded messages.
 //!
 //! A [`SupportTicket`] is one conversation with an external sender; each
 //! [`SupportMessage`] is an inbound reply from that sender or an outbound reply
 //! composed in the app, threaded by mail Message-ID. Storage only: the IMAP
 //! poller (slice 3) produces [`NewInboundMessage`], the app-composed reply
-//! (slice 4) produces a [`NewMessage`], and the admin surface is BUNYIP-572.
+//! (slice 4) produces a [`NewMessage`], and the admin surface handles the queue.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -38,7 +38,7 @@ impl TicketStatus {
     /// Parse a stored value; an unknown string falls back to `Open` so a row is
     /// never undisplayable.
     ///
-    /// BUNYIP-1045: the fallback itself stays so a row with a corrupt status
+    /// The fallback itself stays so a row with a corrupt status
     /// still renders, but the unknown value now surfaces at warn (via
     /// `from_stored_with_context`) so a corrupt column is not invisibly
     /// masquerading as a legitimate open ticket.

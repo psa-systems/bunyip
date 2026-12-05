@@ -2,7 +2,8 @@
 //!
 //! The cap and window in force for an action are NOT these compile-time consts:
 //! they are the const resolved through the declared configuration providers
-//! (`database` > `file` > `environment`, BUNYIP-643/645), which is what
+//! (`database` > `file` > `environment` per the declared provider order),
+//! which is what
 //! [`RateLimitConfig::resolve`] does. This module owns the variable family that
 //! makes that possible ([`rate_limit_vars`]), because the names are built from
 //! the action; `RateLimitConfigRepository::effective` owns the database layer.
@@ -15,10 +16,9 @@ use uuid::Uuid;
 use crate::config_providers::ConfigStack;
 
 // SPEC-7.2.125: shared by enforcement and the admin read path.
-/// Prefix on the `rate_limits.key` for the per-account 2FA failure counter
-/// (BUNYIP-201). Single source of truth shared by the enforcement path
-/// (`bunyip-api` totp handler) and the admin read path (BUNYIP-315), which
-/// strips it to recover the `user_id`.
+/// Prefix on the `rate_limits.key` for the per-account 2FA failure counter.
+/// Single source of truth shared by the enforcement path (`bunyip-api` totp
+/// handler) and the admin read path, which strips it to recover the `user_id`.
 pub const TWO_FACTOR_KEY_PREFIX: &str = "2fa_verify_user:";
 
 // SPEC-7.2.121: counter row.
@@ -37,7 +37,8 @@ impl RateLimit {
     /// If this row is an *active* throttle under `config` at `now`, return the
     /// seconds until its window elapses (`retry_after`). A throttle is active
     /// when its window has not yet elapsed AND its count is at or over the cap
-    /// (BUNYIP-315). Returns `None` for a stale window or an under-cap count.
+    /// (for the admin read path). Returns `None` for a stale window or an
+    /// under-cap count.
     /// Pure and clock-free (the caller passes `now`) so it is unit-testable.
     pub fn active_retry_after(&self, config: &RateLimitConfig, now: DateTime<Utc>) -> Option<u64> {
         let window_end = self.window_start + Duration::seconds(config.window_seconds);
@@ -51,24 +52,25 @@ impl RateLimit {
 
 // SPEC-7.2.130: key shapes per action.
 /// How a `rate_limits.key` should be interpreted for a given action, so the
-/// admin read path can resolve it to a user where possible (BUNYIP-315).
+/// admin read path can resolve it to a user where possible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyKind {
     /// The key is the user's email address.
     Email,
     /// The key is the user's UUID.
     UserId,
-    /// The key is `2fa_verify_user:{user_id}` (BUNYIP-201).
+    /// The key is `2fa_verify_user:{user_id}`.
     TwoFactorUserId,
     /// The key is a source IP address; there is no user to resolve.
     Ip,
     /// The key is an `oauth_clients.client_id` UUID: a calling app's machine
-    /// identity, not a person (BUNYIP-602). There is no user to resolve.
+    /// identity (the mailer relay's calling app), not a person. There is no
+    /// user to resolve.
     ClientId,
 }
 
 /// The resolved subject a `rate_limits.key` points at, once interpreted per its
-/// action's [`KeyKind`] (BUNYIP-315).
+/// action's [`KeyKind`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeySubject {
     /// Email-keyed: resolve the user via `find_by_email`.
@@ -77,7 +79,7 @@ pub enum KeySubject {
     UserId(Uuid),
     /// IP-keyed: expose the IP, no user to resolve.
     Ip(String),
-    /// Client-id-keyed (BUNYIP-602): a calling app's machine identity. Expose
+    /// Client-id-keyed: a calling app's machine identity. Expose
     /// the client id; there is no user to resolve.
     ClientId(Uuid),
     /// The action is unknown, or the key did not parse as expected; expose the
@@ -93,7 +95,7 @@ pub struct RateLimitConfig {
     pub max_requests: i32,
     pub window_seconds: i64,
     /// How this action's `rate_limits.key` is shaped, so the admin read path
-    /// can resolve it to a user where possible (BUNYIP-315).
+    /// can resolve it to a user where possible.
     pub key_kind: KeyKind,
 }
 
@@ -164,7 +166,7 @@ impl RateLimitConfig {
     };
 
     /// OCI token endpoint, FAILED credential verifications: 5 per minute per
-    /// email (BUNYIP-40). Only credential-guessing failures count toward this
+    /// email. Only credential-guessing failures count toward this
     /// cap, so a chatty but VALID `docker compose pull` (one token per image
     /// per op) is never throttled, while credential stuffing is still capped at
     /// the same rate as `/v1/auth/login`.
@@ -175,7 +177,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Email,
     };
 
-    /// OCI token endpoint, ALL requests: 60 per minute per email (BUNYIP-40).
+    /// OCI token endpoint, ALL requests: 60 per minute per email.
     /// A generous throughput cap that bounds Argon2 CPU (each verify is ~100ms)
     /// so a flood of valid-credential requests cannot exhaust the server, while
     /// staying far above any real multi-image pull.
@@ -187,7 +189,7 @@ impl RateLimitConfig {
     };
 
     /// 2FA verify endpoint, FAILED code attempts per ACCOUNT: 5 per 15 minutes,
-    /// keyed by `2fa_verify_user:{user_id}` (BUNYIP-201). The endpoint's only
+    /// keyed by `2fa_verify_user:{user_id}`. The endpoint's only
     /// other throttle is per source IP, which does nothing against an attacker
     /// who rotates cheap proxy IPs against one victim's challenge token. This
     /// per-account cap is independent of source IP, so the aggregate guessing
@@ -205,7 +207,8 @@ impl RateLimitConfig {
     };
 
     /// OCI token endpoint, FAILED verifications per source IP: 20 per minute
-    /// (BUNYIP-40 optional hardening). The per-email failure cap alone lets one
+    /// (optional hardening on top of the per-email failure cap). The per-email
+    /// failure cap alone lets one
     /// host spray a few guesses each across many accounts (each email has its
     /// own budget); this per-IP cap bounds that distributed-guessing shape. It
     /// counts only failures, so legitimate users behind a shared NAT/gateway
@@ -217,7 +220,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-264: `/oauth2/token` per-IP cap. The token endpoint is the
+    /// `/oauth2/token` per-IP cap. The token endpoint is the
     /// brute-force surface for `client_secret_basic` (and for code-reuse
     /// attempts before consume detection kicks in). 60/min covers the
     /// p99 of legitimate SPA refresh cycles (1 access token per 15 min
@@ -229,7 +232,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-264: `/oauth2/authorize` per-IP cap. Legitimate browser
+    /// `/oauth2/authorize` per-IP cap. Legitimate browser
     /// flow fires several authorize round-trips per session (initial
     /// sign-in + per-app silent SSO + tenant picker re-entry); 120/min
     /// covers a power user juggling multiple apps + tabs.
@@ -240,7 +243,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-264: `/oauth2/userinfo` per-IP cap. Silent-SSO + RP profile
+    /// `/oauth2/userinfo` per-IP cap. Silent-SSO + RP profile
     /// hydrations call userinfo regularly; 240/min covers multi-app
     /// browsers without throttling.
     pub const OAUTH_USERINFO: Self = Self {
@@ -250,7 +253,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-264: `/oauth2/revoke` per-IP cap. Logout fires this on
+    /// `/oauth2/revoke` per-IP cap. Logout fires this on
     /// most sessions; legitimate ceiling is well under 60/min per IP.
     pub const OAUTH_REVOKE: Self = Self {
         action: "oauth_revoke",
@@ -259,7 +262,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-264: `/.well-known/jwks.json` + discovery per-IP cap. RPs
+    /// `/.well-known/jwks.json` + discovery per-IP cap. RPs
     /// cache aggressively; abuse is the only reason for sustained traffic.
     /// 120/min lets a legitimate fleet of RPs refresh cache + a few stale
     /// peers retry without bumping into the limit.
@@ -271,9 +274,9 @@ impl RateLimitConfig {
     };
 
     /// Feedback submission: 20 per hour per IP. Promoted to a preset
-    /// (BUNYIP-315) so the admin read path can resolve its cap/window from
-    /// one place instead of the value being trapped in a handler-local
-    /// literal. BUNYIP-806: raised from 5 to 20 now that a honeypot-flagged
+    /// so the admin read path can resolve its cap/window from one place
+    /// instead of the value being trapped in a handler-local literal. Raised
+    /// from 5 to 20 now that a honeypot-flagged
     /// row no longer consumes the budget (see
     /// `should_charge_rate_limit_for_feedback` in `bunyip-api::handlers::feedback`),
     /// so the legitimate ceiling can be closer to what a real reporter needs
@@ -287,7 +290,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-433: SMTP "Test connection" button, 6 attempts per 5 minutes per
+    /// SMTP "Test connection" button, 6 attempts per 5 minutes per
     /// admin (keyed by the admin's user id). Each attempt opens a real
     /// connect + TLS + AUTH handshake to the configured relay, so this bounds
     /// how often that probe can fire and stops the button being used to hammer
@@ -299,7 +302,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::UserId,
     };
 
-    /// BUNYIP-602: the mailer relay, ALL requests, 60 per minute per CALLING
+    /// The mailer relay, ALL requests, 60 per minute per CALLING
     /// APP (keyed by its `oauth_clients.client_id`). Per app, not per IP: the
     /// suite's apps sit behind shared egress, so an IP-keyed cap would make one
     /// app's burst throttle another's mail. `/v1/mailer/send` is exempt from the
@@ -312,7 +315,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::ClientId,
     };
 
-    /// BUNYIP-602: mailer relay, FAILED client authentications per source IP,
+    /// Mailer relay, FAILED client authentications per source IP,
     /// 10 per minute. Shaped on [`Self::OCI_TOKEN_IP_FAILURES`]: the relay
     /// verifies an Argon2 client secret (~100 ms of CPU) before it knows which
     /// app is calling, so an unauthenticated flood cannot be charged to a
@@ -325,7 +328,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-983: the host-secrets route, ALL requests, 30 per minute per
+    /// The host-secrets route, ALL requests, 30 per minute per
     /// CALLING APP. A reader fetches at boot and on a token refresh, so this
     /// is generous for the real pattern and still bounds a loop; per app for
     /// [`Self::MAILER_SEND`]'s reason, that the suite's apps share egress.
@@ -336,7 +339,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::ClientId,
     };
 
-    /// BUNYIP-983: host-secrets route, FAILED client authentications per
+    /// Host-secrets route, FAILED client authentications per
     /// source IP, 10 per minute. Same shape and same reason as
     /// [`Self::MAILER_AUTH_FAILURES`]: an Argon2 verification runs before the
     /// endpoint knows which app is calling, so an unauthenticated flood cannot
@@ -349,7 +352,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::Ip,
     };
 
-    /// BUNYIP-1011: the host-config route, ALL requests, 30 per minute per
+    /// The host-config route, ALL requests, 30 per minute per
     /// CALLING APP. Its own budget rather than the secrets route's, so one
     /// product's configuration reads cannot throttle another's secret read.
     pub const HOST_CONFIG_READ: Self = Self {
@@ -359,7 +362,7 @@ impl RateLimitConfig {
         key_kind: KeyKind::ClientId,
     };
 
-    /// BUNYIP-1011: host-config route, FAILED client authentications per
+    /// Host-config route, FAILED client authentications per
     /// source IP, 10 per minute. Same shape and reason as
     /// [`Self::HOST_SECRET_AUTH_FAILURES`].
     pub const HOST_CONFIG_AUTH_FAILURES: Self = Self {
@@ -385,7 +388,7 @@ impl RateLimitConfig {
 
     // SPEC-7.2.124: every preset must be listed.
     /// Every preset, so the admin read path can look one up by its stored
-    /// `action` string (BUNYIP-315). Keep in lock-step with the consts above.
+    /// `action` string. Keep in lock-step with the consts above.
     pub const ALL: &'static [Self] = &[
         Self::LOGIN,
         Self::MAGIC_LINK,
@@ -415,11 +418,12 @@ impl RateLimitConfig {
 
     // SPEC-7.2.126: unknown action is None; deployment overrides applied.
     /// Look up the preset for a stored `rate_limits.action` string. Returns
-    /// `None` for an action with no matching preset (BUNYIP-315), so the caller
+    /// `None` for an action with no matching preset, so the caller
     /// can skip a row whose cap/window it cannot resolve rather than guessing.
     ///
     /// The returned preset carries the deployment providers already applied
-    /// (BUNYIP-413/645), so no caller ever sees a bare compile-time const.
+    /// (through the provider stack), so no caller ever sees a bare
+    /// compile-time const.
     pub fn by_action(action: &str) -> Option<Self> {
         Self::ALL
             .iter()
@@ -429,7 +433,7 @@ impl RateLimitConfig {
     }
 
     // SPEC-7.2.127: unusable held values defer to the next provider.
-    /// This action's cap and window resolved through `stack` (BUNYIP-645).
+    /// This action's cap and window resolved through `stack`.
     ///
     /// The declared provider order decides which one serves each half, and this
     /// compile-time const is the built-in default that stands when none holds a
@@ -491,7 +495,7 @@ impl RateLimitConfig {
 
     // SPEC-7.2.130: unparseable keys degrade to Unknown, never panic.
     /// Interpret a `rate_limits.key` per this config's [`KeyKind`] into the
-    /// subject it identifies (BUNYIP-315). Email/UserId subjects are resolvable
+    /// subject it identifies. Email/UserId subjects are resolvable
     /// to a user; IP is exposed as-is; an unparseable user-id key falls back to
     /// [`KeySubject::Unknown`] carrying the raw key.
     pub fn subject(&self, key: &str) -> KeySubject {
@@ -518,7 +522,7 @@ impl RateLimitConfig {
 }
 
 /// One action's pair of `RATE_LIMIT_*` variable names, with the operator-facing
-/// sentence for each (BUNYIP-645).
+/// sentence for each.
 ///
 /// Both registries that must declare the family read it from here, so the
 /// variable name an operator sets, the key `config-status` reports and the
@@ -539,7 +543,7 @@ pub struct RateLimitVars {
 
 // SPEC-7.2.128: one generated variable pair per preset.
 /// The whole `RATE_LIMIT_*` variable family, generated once per process from
-/// [`RateLimitConfig::ALL`] (BUNYIP-645).
+/// [`RateLimitConfig::ALL`].
 ///
 /// The names are built from the action rather than written down anywhere, which
 /// is why the caps were left out of the configuration providers: a registry of
@@ -635,7 +639,7 @@ mod tests {
         assert!(RateLimitConfig::by_action("no_such_action").is_none());
     }
 
-    /// BUNYIP-645: a held value raises the cap for the one action and the one
+    /// A held value raises the cap for the one action and the one
     /// field it names, and a value the key cannot use (unparseable, or
     /// non-positive) leaves the compile-time const in force. Same rules the
     /// env-only chain applied before, now the provider stack's.
@@ -669,7 +673,7 @@ mod tests {
         );
     }
 
-    /// AC1 (BUNYIP-645): the cap resolves through the declared provider order,
+    /// The cap resolves through the declared provider order,
     /// not through an order written into one function. The `rate_limit_configs`
     /// row is the database provider, so it still wins, and the file provider
     /// now sits between it and the environment.
@@ -715,7 +719,7 @@ mod tests {
         );
     }
 
-    /// AC2 (BUNYIP-645): every preset has a generated variable pair, and the
+    /// Every preset has a generated variable pair, and the
     /// generated names are exactly what the formatter builds, so an action added
     /// to `ALL` is declared in both registries with no second edit.
     #[test]
@@ -733,7 +737,7 @@ mod tests {
         assert!(RateLimitConfig::vars_for("no_such_action").is_none());
     }
 
-    /// The removal this issue turns on (BUNYIP-645): the caps read no provider
+    /// The caps read no provider
     /// of their own. `with_env_defaults` and its `env_defaults` map were the
     /// environment layer of a chain only this file could see, so a `std::env`
     /// read reappearing in the rate-limit path would be that undeclared source
@@ -764,7 +768,7 @@ mod tests {
                     continue;
                 }
                 // Spelled in two pieces so this needle is not itself an
-                // `env::var("...")` literal for the BUNYIP-537 inventory scan
+                // `env::var("...")` literal for the env-inventory scan
                 // (bunyip-api/tests/env_inventory.rs) to find and fail on.
                 for banned in [
                     concat!("env", "::var("),
@@ -780,7 +784,7 @@ mod tests {
         assert!(
             offenders.is_empty(),
             "the rate-limit caps resolve through the declared configuration providers \
-             (BUNYIP-645): read them with RateLimitConfig::resolve through a ConfigStack instead \
+             read them with RateLimitConfig::resolve through a ConfigStack instead \
              of reintroducing a private environment layer: {offenders:#?}"
         );
     }
@@ -819,7 +823,7 @@ mod tests {
 
     #[test]
     fn subject_resolves_email_keyed_action() {
-        // login keys by email (one email-keyed action, per BUNYIP-315 AC).
+        // login keys by email (the email-keyed action case).
         let cfg = RateLimitConfig::by_action("login").unwrap();
         assert_eq!(
             cfg.subject("user@example.com"),
@@ -829,7 +833,7 @@ mod tests {
 
     #[test]
     fn subject_resolves_ip_keyed_action() {
-        // registration keys by IP (one IP-keyed action, per BUNYIP-315 AC).
+        // registration keys by IP (the IP-keyed action case).
         let cfg = RateLimitConfig::by_action("registration").unwrap();
         assert_eq!(
             cfg.subject("203.0.113.7"),
@@ -840,7 +844,7 @@ mod tests {
     #[test]
     fn subject_strips_two_factor_prefix_to_user_id() {
         // two_factor_verify_failures keys by `2fa_verify_user:{user_id}`
-        // (the prefix case, per BUNYIP-315 AC).
+        // (the 2fa_verify_user prefix case).
         let cfg = RateLimitConfig::by_action("two_factor_verify_failures").unwrap();
         let id = Uuid::from_u128(0x1234);
         let key = format!("{TWO_FACTOR_KEY_PREFIX}{id}");

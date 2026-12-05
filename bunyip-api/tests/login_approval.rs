@@ -1,4 +1,4 @@
-//! BUNYIP-373 suspicious-login notify-and-approve gate integration test.
+//! Suspicious-login notify-and-approve gate integration test.
 //!
 //! Proves the gate wired into `AuthService::login`: with `login_approval_enabled`
 //! on, a login from a NEW device (once the user already has a baseline device)
@@ -9,7 +9,7 @@
 //!
 //! The country signal (geoip) is deliberately left disabled (`geoip = None`) so
 //! these cases isolate the net-new DEVICE signal without needing an IP2Location
-//! `.BIN` fixture; the country half reuses BUNYIP-366's `login_location_decision`,
+//! `.BIN` fixture; the country half reuses the geoip `login_location_decision`,
 //! which is unit-tested in `services::auth`.
 //!
 //! Env-gated. bunyip CI has no Postgres service (`just check-container` runs the
@@ -98,7 +98,7 @@ async fn cleanup(pool: &PgPool, user_id: Uuid) {
     // user FK, so those come away with the user delete. `audit_logs.actor_id`
     // deliberately does NOT cascade (audit history is immutable in production,
     // migration `20241230000009_create_audit_logs.sql:4`), so the test fixture
-    // deletes its own audit rows first (BUNYIP-889).
+    // deletes its own audit rows first.
     sqlx::query("DELETE FROM audit_logs WHERE actor_id = $1")
         .bind(user_id)
         .execute(pool)
@@ -114,7 +114,7 @@ async fn cleanup(pool: &PgPool, user_id: Uuid) {
 #[tokio::test]
 async fn new_device_triggers_approval_gate() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-373 gate test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping gate test");
         return;
     };
     let auth = build_auth_service(pool.clone(), true);
@@ -234,7 +234,7 @@ async fn new_device_triggers_approval_gate() {
 #[tokio::test]
 async fn gate_disabled_never_withholds() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-373 kill-switch test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping kill-switch test");
         return;
     };
     // Kill-switch OFF: the feature must be completely inert.
@@ -292,7 +292,7 @@ async fn gate_disabled_never_withholds() {
 #[tokio::test]
 async fn complete_login_approval_mints_tokens_and_records_baseline() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-373 completion test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping completion test");
         return;
     };
     let auth = build_auth_service(pool.clone(), true);
@@ -375,13 +375,13 @@ async fn complete_login_approval_mints_tokens_and_records_baseline() {
     cleanup(&pool, user_id).await;
 }
 
-/// BUNYIP-375: each challenge token resolves its OWN approval row (by jti), so
+/// Each challenge token resolves its OWN approval row (by jti), so
 /// with two concurrent gated logins one login's code cannot complete the other's
 /// challenge - the bug the old "newest valid row wins" lookup had.
 #[tokio::test]
 async fn each_challenge_binds_to_its_own_code() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-375 jti-binding test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping jti-binding test");
         return;
     };
     let auth = build_auth_service(pool.clone(), true);

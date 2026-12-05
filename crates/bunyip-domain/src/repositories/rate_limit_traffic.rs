@@ -103,7 +103,7 @@ impl RateLimitTrafficRepository {
         Ok(rows)
     }
 
-    /// Batched sibling of [`Self::read`] (BUNYIP-920): the per-bucket totals
+    /// Batched sibling of [`Self::read`]: the per-bucket totals
     /// for every action in `actions` in `[since, now]` in a single round
     /// trip, newest bucket first within each action. Rows are not grouped by
     /// action here; the caller partitions them (e.g. `HashMap<&str,
@@ -150,7 +150,7 @@ impl RateLimitTrafficRepository {
 /// `duration_trunc` is the chrono-native way to do this and matches a SQL
 /// `date_trunc('minute', ...)` approach without the extra round trip.
 fn truncate_bucket(now: DateTime<Utc>) -> DateTime<Utc> {
-    // BUNYIP-1046: the bucket key must always fall on the 15-minute grid,
+    // The bucket key must always fall on the 15-minute grid,
     // because callers key rows on it. A `duration_trunc` failure used to
     // degrade to the raw `now`, so every bucket for that call would miss
     // the grid with no attribution. Log the failure at warn before

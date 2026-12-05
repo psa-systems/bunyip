@@ -1,4 +1,4 @@
-//! Default per-IP / per-user request cap for bunyip-api (BUNYIP-426 F7).
+//! Default per-IP / per-user request cap for bunyip-api.
 //!
 //! `RateLimitConfig::API_UNAUTH` and `API_AUTH` were written as the generic
 //! floor and then wired to nothing, so per-endpoint `check_rate_limit` calls
@@ -32,12 +32,12 @@ use sqlx::PgPool;
 /// The probes are hit by orchestration on a fixed schedule and must not be able
 /// to consume a real client's budget; the Stripe webhook is HMAC-authenticated,
 /// carries no ambient credential, and legitimately arrives in retry bursts.
-/// `register-challenge` (BUNYIP-450) mints only a stateless, signed timestamp
+/// `register-challenge` mints only a stateless, signed timestamp
 /// token (`JwtService::create_signup_challenge_token`: no DB write, no side
 /// effect), so minting is harmless and the floor added no protection - only a
 /// false 429 for real clients that share a source IP (a NAT/proxy, or the E2E
 /// runner) and for the register form's own challenge fetch. The register POST
-/// it precedes stays floored and bot-guarded (BUNYIP-377).
+/// it precedes stays floored and bot-guarded.
 const EXEMPT_PATHS: &[&str] = &[
     "/",
     "/health",
@@ -47,7 +47,7 @@ const EXEMPT_PATHS: &[&str] = &[
     "/v1/version",
     "/v1/auth/register-challenge",
     "/v1/webhooks/stripe",
-    // BUNYIP-518: the public pricing payload. It is unauthenticated, read-only,
+    // The public pricing payload. It is unauthenticated, read-only,
     // and already TTL-cached server-side (`PricingCache`), so it drives no Stripe
     // traffic and needs no floor. `bunyip-web::public_ctx` fetches it on EVERY
     // public page render (for the nav/footer links), so under the 60/60s-per-IP
@@ -55,7 +55,7 @@ const EXEMPT_PATHS: &[&str] = &[
     // the 429 was swallowed into an unpublished payload, which 404'd `/pricing`
     // and hid its links with the switch on and every tier resolving.
     "/v1/pricing",
-    // BUNYIP-555: the feature-flags probe. It is unauthenticated, read-only, and
+    // The feature-flags probe. It is unauthenticated, read-only, and
     // answered entirely from process state (`config.email.enabled` plus
     // `StripeService::is_configured()`), so it touches no table and drives no
     // downstream traffic: the floor buys nothing and costs two rate-limit
@@ -63,7 +63,7 @@ const EXEMPT_PATHS: &[&str] = &[
     // onboarding email gate on five surfaces and now caches it (`TtlCache`), so
     // the remaining calls are one per TTL per web process.
     "/v1/auth/setup/status",
-    // BUNYIP-602: the mailer relay. It authenticates a CALLING APP, not a
+    // The mailer relay. It authenticates a CALLING APP, not a
     // browser, and carries its own per-app throughput cap
     // (`RateLimitConfig::MAILER_SEND`) plus a per-IP failed-authentication cap
     // (`MAILER_AUTH_FAILURES`). The per-IP floor is the wrong shape here: the
@@ -71,7 +71,7 @@ const EXEMPT_PATHS: &[&str] = &[
     // would throttle its neighbours, and 20/minute is far below a transactional
     // relay's normal rate.
     "/v1/mailer/send",
-    // BUNYIP-603: the inbound bounce/complaint feedback webhook. It is
+    // The inbound bounce/complaint feedback webhook. It is
     // authenticated by an `X-Webhook-Signature` HMAC over the body and fails
     // closed without the secret, exactly like `/v1/webhooks/stripe`. An external
     // SMTP provider posts every bounce from one address, so the per-IP floor is
@@ -171,7 +171,7 @@ where
             // SPEC-9.15.4, SPEC-9.15.5
             match RateLimitRepository::check_and_increment(&pool, &key, config).await {
                 Ok((_count, true)) => {
-                    // BUNYIP-1052: a failed read of the retry window used to
+                    // A failed read of the retry window used to
                     // vanish under `unwrap_or`, so a Retry-After served
                     // the full fallback window with no record of the
                     // database failure. Log the cause before falling back.
@@ -196,12 +196,12 @@ where
                         path = %path,
                         "request cap floor exceeded"
                     );
-                    // BUNYIP-804: name the bucket in the response, not only in
+                    // Name the bucket in the response, not only in
                     // the tracing log. A 429 with no body forced every incident
                     // to be diagnosed from server logs; a caller (E2E, an admin
                     // reading a browser network tab) can now identify the
                     // tripped bucket from the response alone.
-                    // BUNYIP-865: use the standard dunite-core error envelope
+                    // Use the standard dunite-core error envelope
                     // (`{"error": {"code", "message", "details"}}`) so
                     // bunyip-web's `error_from()` decodes `code` instead of
                     // falling back to `REQUEST_FAILED`. The header is kept for
@@ -247,18 +247,18 @@ mod tests {
         assert!(is_exempt("/v1/version", &Method::GET));
         assert!(is_exempt("/v1/webhooks/stripe", &Method::POST));
         assert!(is_exempt("/v1/auth/refresh", &Method::OPTIONS));
-        // BUNYIP-450: the stateless signup timing-challenge mint is exempt.
+        // The stateless signup timing-challenge mint is exempt.
         assert!(is_exempt("/v1/auth/register-challenge", &Method::GET));
-        // BUNYIP-518: the public pricing payload is fetched on every BFF render
+        // The public pricing payload is fetched on every BFF render
         // and is server-side TTL-cached, so it is exempt from the per-IP floor
         // that was silently 404'ing /pricing after a few page loads.
         assert!(is_exempt("/v1/pricing", &Method::GET));
-        // BUNYIP-555: the feature-flags probe touches no table and is read on
+        // The feature-flags probe touches no table and is read on
         // every BFF render, so it is exempt and TTL-cached web-side.
         assert!(is_exempt("/v1/auth/setup/status", &Method::GET));
-        // BUNYIP-602: the mailer relay is throttled per calling app, not per IP.
+        // The mailer relay is throttled per calling app, not per IP.
         assert!(is_exempt("/v1/mailer/send", &Method::POST));
-        // BUNYIP-603: the signed bounce/complaint feedback webhook, like Stripe's.
+        // The signed bounce/complaint feedback webhook, like Stripe's.
         assert!(is_exempt("/v1/mailer/webhooks/feedback", &Method::POST));
     }
 
@@ -281,7 +281,7 @@ mod tests {
         assert!(!is_exempt("/v1/mailer", &Method::POST));
     }
 
-    /// BUNYIP-804: the 429 response names the bucket in its own body
+    /// The 429 response names the bucket in its own body
     /// and headers, not only in the tracing log, so an incident can be
     /// diagnosed from the wire without pulling server logs.
     #[test]

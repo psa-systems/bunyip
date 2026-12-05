@@ -1,4 +1,4 @@
-//! HaveIBeenPwned k-anonymity password-breach check (BUNYIP-253).
+//! HaveIBeenPwned k-anonymity password-breach check.
 //!
 //! DEV-527: the implementation moved to the shared `dunite-hibp` crate, which
 //! a8n-tools can adopt too. This module is kept as the seam so every
@@ -17,7 +17,7 @@ pub use dunite_hibp::{check_password_breach, BreachCheckOutcome};
 pub use dunite_hibp::is_breached;
 
 // SPEC-8.22.4
-/// BUNYIP-947: a test-only override so a regression test can stub "this
+/// A test-only override so a regression test can stub "this
 /// password is breached" without a real HIBP call. Thread-local because
 /// `#[tokio::test]` defaults to a current-thread runtime (one OS thread per
 /// test), so there is no cross-test leakage to guard against.

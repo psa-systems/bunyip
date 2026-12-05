@@ -1,4 +1,4 @@
-//! Send-only mailer relay for the other apps in the suite (BUNYIP-602).
+//! Send-only mailer relay for the other apps in the suite.
 //!
 //! Bunyip owns one verified sending domain (DKIM/SPF/DMARC configured on the
 //! address in `EmailConfig::from_email`), so an app that relays through here
@@ -8,11 +8,11 @@
 //!
 //! The suppression check runs BEFORE anything is handed to the transport. The
 //! list is the shared `mailer_suppressions` table ([`DbSuppressionList`]), fed
-//! by the bounce/complaint feedback webhook (BUNYIP-603).
+//! by the bounce/complaint feedback webhook.
 //!
 //! The suppression trait, the reason enum, the no-suppression zero-impl, the
 //! validated `RelayMessage` type and the outcome enum now live in the shared
-//! `dunite_mailer` leaf (DUNITE-24). This file keeps the two pieces that tie
+//! `dunite_mailer` leaf. This file keeps the two pieces that tie
 //! those generic primitives to bunyip's own transport and schema:
 //!
 //! - [`DbSuppressionList`] - adapter that implements `dunite_mailer::SuppressionList`
@@ -211,7 +211,7 @@ mod tests {
         (MailerRelay::new(Arc::new(email), suppression), stub)
     }
 
-    // BUNYIP-863: `*.test` is a reserved TLD and is skipped before the
+    // `*.test` is a reserved TLD and is skipped before the
     // transport, so these two "a message reaches the transport" tests use a
     // real-shaped domain. The suppression tests below keep `customer.test`
     // because `SuppressAll` short-circuits before the reserved-recipient

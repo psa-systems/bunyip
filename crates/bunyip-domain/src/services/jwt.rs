@@ -32,7 +32,7 @@ pub struct AccessTokenClaims {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trial_ends_at: Option<i64>,
     // SPEC-8.23.8
-    /// BUNYIP-719: Unix timestamp when the stored grace period ends; None
+    /// Unix timestamp when the stored grace period ends; None
     /// when the user is not in a grace period. `#[serde(default)]` keeps a
     /// token minted before this field readable (grace access then decided as
     /// expired, matching the "no stored deadline" case at the DB layer).
@@ -92,7 +92,7 @@ pub struct TwoFactorChallengeClaims {
     pub jti: String,
     pub iss: String,
     // SPEC-8.24.4
-    /// BUNYIP-382: whether the paused sign-in chose "remember me". Carried
+    /// Whether the paused sign-in chose "remember me". Carried
     /// through the 2FA / approval challenge so completion mints a 30-day session
     /// (and, on the 2FA path, trusts the device) rather than defaulting to 1 day.
     /// `#[serde(default)]` keeps tokens minted before this field readable (false).
@@ -100,7 +100,7 @@ pub struct TwoFactorChallengeClaims {
     pub remember: bool,
 }
 
-/// BUNYIP-377: signup anti-bot timing-challenge claims. A short-lived token
+/// Signup anti-bot timing-challenge claims. A short-lived token
 /// embedded in the register form at render; the register handler checks it is
 /// valid (unforged, unexpired, right issuer) and that `now - iat` is at least
 /// the minimum plausible fill time, so a form submitted implausibly fast (a bot)
@@ -226,7 +226,7 @@ impl JwtService {
     }
 
     // SPEC-8.24.1, SPEC-8.23.5
-    /// Create a 2FA challenge token (5 min expiry). BUNYIP-382: `remember`
+    /// Create a 2FA challenge token (5 min expiry). `remember`
     /// carries the paused sign-in's "remember me" choice into completion.
     pub fn create_2fa_challenge_token(
         &self,
@@ -277,7 +277,7 @@ impl JwtService {
     }
 
     // SPEC-8.24.5, SPEC-8.23.5
-    /// BUNYIP-377: mint a signup timing-challenge token (signed issue time),
+    /// Mint a signup timing-challenge token (signed issue time),
     /// valid for `max_age`. Embedded in a freshly-rendered register form and
     /// verified at `/register`.
     pub fn create_signup_challenge_token(&self, max_age: Duration) -> Result<String, AppError> {
@@ -296,7 +296,7 @@ impl JwtService {
     }
 
     // SPEC-8.24.6, SPEC-8.24.7
-    /// BUNYIP-377: verify a signup timing-challenge token (signature, issuer,
+    /// Verify a signup timing-challenge token (signature, issuer,
     /// not-expired, purpose). Returns the claims so the caller can apply the
     /// minimum-fill-time check against `iat`.
     pub fn verify_signup_challenge_token(
@@ -323,11 +323,11 @@ impl JwtService {
     }
 
     // SPEC-8.24.2, SPEC-8.23.5
-    /// BUNYIP-373: create a login-approval challenge token (15 min expiry),
+    /// Create a login-approval challenge token (15 min expiry),
     /// bound to a pending suspicious login. Mirrors the 2FA challenge token but
     /// with a distinct purpose so the two flows can never be crossed.
     ///
-    /// BUNYIP-375: returns `(token, jti)` so the caller can persist the jti on
+    /// Returns `(token, jti)` so the caller can persist the jti on
     /// the approval-code row and later resolve that exact row from a presented
     /// challenge token, instead of guessing the user's newest pending code.
     pub fn create_login_approval_challenge_token(
@@ -360,7 +360,7 @@ impl JwtService {
     }
 
     // SPEC-8.24.3, SPEC-8.24.7: purpose check keeps flows apart
-    /// BUNYIP-373: verify a login-approval challenge token.
+    /// Verify a login-approval challenge token.
     pub fn verify_login_approval_challenge_token(
         &self,
         token: &str,
@@ -540,7 +540,7 @@ mod tests {
 
     #[test]
     fn has_member_access_grace_period_no_deadline_stored() {
-        // BUNYIP-719: a `grace_period` row with no stored deadline (or a
+        // A `grace_period` row with no stored deadline (or a
         // token minted before this field existed, via `#[serde(default)]`)
         // is treated as expired.
         let claims = test_claims("grace_period", false, None, "subscriber");

@@ -1,4 +1,4 @@
-//! Content-Security-Policy for bunyip-web responses (BUNYIP-232).
+//! Content-Security-Policy for bunyip-web responses.
 //!
 //! The edge proxy already stamps the other security headers
 //! (Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options,
@@ -9,7 +9,7 @@
 //!
 //! The policy is deliberately scoped to what `views::layout` actually pulls in:
 //!
-//! - JavaScript: `script-src 'self'` and nothing else. BUNYIP-424 vendored htmx
+//! - JavaScript: `script-src 'self'` and nothing else. A prior change vendored htmx
 //!   (and, at the time, the Font Awesome webfont build) into `assets/` and
 //!   moved every inline
 //!   `<script>` body and `on*=` handler into `assets/js/*.js`, so no CDN host
@@ -20,18 +20,19 @@
 //!   Keep it that way - server values reach the client as `data-*` attributes,
 //!   never as executable JavaScript.
 //! - Tailwind's inline `style=` usage plus the skin's `:root` block ->
-//!   `'unsafe-inline'` in `style-src`, and nothing else. BUNYIP-554 vendored
+//!   `'unsafe-inline'` in `style-src`, and nothing else. A later change vendored
 //!   Inter and JetBrains Mono under `assets/vendor/fonts/`, which is what let
 //!   `https://fonts.googleapis.com` come out of `style-src` and
 //!   `https://fonts.gstatic.com` out of `font-src`.
-//! - font files -> `font-src 'self'`, all same-origin (BUNYIP-424 for Font
-//!   Awesome, which BUNYIP-554 then deleted outright; BUNYIP-554 for the two
+//! - font files -> `font-src 'self'`, all same-origin (the htmx vendor pass
+//!   initially covered Font Awesome, which the font-vendor pass then deleted
+//!   outright; the font-vendor pass also covers the two
 //!   text families)
 //! - the browser-facing bunyip-api origin the dashboard `EventSource` subscribes
 //!   to (`/v1/events`), which is a distinct origin from bunyip-web even in dev
 //!   (different port) -> added to `connect-src`
 //! - HaveIBeenPwned k-anonymity API (`api.pwnedpasswords.com`) for the
-//!   BUNYIP-240 live breach check on `/register` + `/reset-password`. The
+//!   live breach check on `/register` + `/reset-password`. The
 //!   browser hashes the password with SHA-1 and sends only the first 5 hex
 //!   chars; the full password never leaves the browser -> added to `connect-src`
 //!
@@ -42,10 +43,10 @@
 //! flows submit a form on bunyip-web and then redirect cross-origin, so both
 //! redirect families must be whitelisted:
 //!
-//! - BUNYIP-235 (Stripe): `/membership/subscribe` posts to a same-origin handler
+//! - Stripe: `/membership/subscribe` posts to a same-origin handler
 //!   that 302s to `https://checkout.stripe.com/...` (and the billing portal to
 //!   `billing.stripe.com`), so both Stripe origins are in `form-action`.
-//! - BUNYIP-249 (OIDC login): the `/login` and `/login/2fa` forms post to
+//! - OIDC login: the `/login` and `/login/2fa` forms post to
 //!   bunyip-web and 303 to the OIDC authorize endpoint at
 //!   `{api_public_origin}/oauth2/authorize`, which redirects on to the requesting
 //!   app's callback under `*.{app_domain}`. So `form-action` must also include
@@ -78,7 +79,7 @@ use crate::config::{Config, CspConfig};
 /// login redirect chain is not blocked. `app_domain` is the apex child apps live
 /// under; its `*.` wildcard covers the OIDC callback origins in `form-action`.
 fn policy(api_public_origin: &str, app_domain: &str, csp: &CspConfig) -> String {
-    // BUNYIP-249: form-action is checked against the WHOLE submission redirect
+    // form-action is checked against the WHOLE submission redirect
     // chain (CSP3), so the OIDC login forms need the authorize origin and the
     // child-app callback wildcard, not just 'self' (see the module docs).
     // `https://*.{app_domain}` also covers `api_public_origin` when the api is on
@@ -89,8 +90,8 @@ fn policy(api_public_origin: &str, app_domain: &str, csp: &CspConfig) -> String 
     } else {
         format!(" https://*.{app_domain}")
     };
-    // BUNYIP-503: a skin appends its own hosts to connect-src / form-action only.
-    // script-src / default-src / frame-ancestors stay locked (BUNYIP-424).
+    // A skin appends its own hosts to connect-src / form-action only.
+    // script-src / default-src / frame-ancestors stay locked.
     let form_extra = appended(&csp.form_action);
     let connect_extra = appended(&csp.connect_src);
     format!(
@@ -108,7 +109,7 @@ fn policy(api_public_origin: &str, app_domain: &str, csp: &CspConfig) -> String 
 }
 
 // SPEC-11.9.5
-/// BUNYIP-503: space-prefixed join of a skin's extra CSP hosts, or empty when
+/// Space-prefixed join of a skin's extra CSP hosts, or empty when
 /// there are none, so the default policy stays byte-identical.
 fn appended(hosts: &[String]) -> String {
     if hosts.is_empty() {
@@ -171,7 +172,7 @@ mod tests {
         assert!(p.contains("style-src 'self' 'unsafe-inline'"));
         // The browser-facing api origin is whitelisted for the SSE EventSource.
         assert!(p.contains("connect-src 'self' https://api.example.com"));
-        // BUNYIP-249: form-action must allow the OIDC login redirect chain (the
+        // form-action must allow the OIDC login redirect chain (the
         // authorize origin + the child-app callback wildcard), or Chromium and
         // WebKit block 2FA login - form-action is checked on the redirect chain.
         assert!(p.contains(
@@ -181,9 +182,9 @@ mod tests {
     }
 
     // SPEC-11.9.6
-    /// BUNYIP-424 guard: `script-src` is exactly `'self'`. Any third-party host
-    /// or `'unsafe-inline'` creeping back into the directive is a regression to
-    /// the pre-BUNYIP-424 policy, where a compromise at either CDN (or any
+    /// Guard: `script-src` is exactly `'self'`. Any third-party host or
+    /// `'unsafe-inline'` creeping back into the directive is a regression to the
+    /// earlier policy, where a compromise at either CDN (or any
     /// reflected-XSS bug in an SSR page) executed on the session origin.
     #[test]
     fn policy_script_src_is_self_only() {
@@ -225,7 +226,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-554 guard: both Google Fonts origins are gone from the policy.
+    /// Guard: both Google Fonts origins are gone from the policy.
     /// They were the only remote hosts left in `style-src` / `font-src`, and
     /// they cost two DNS lookups plus two TLS handshakes on the critical path
     /// of every first load. Inter and JetBrains Mono are vendored under
@@ -249,7 +250,7 @@ mod tests {
     }
 
     // SPEC-11.9.9
-    /// BUNYIP-554 guard: the render-blocking Google Fonts stylesheet and the
+    /// Guard: the render-blocking Google Fonts stylesheet and the
     /// three Font Awesome stylesheets are out of the shared document head, and
     /// the webfont build is deleted from the tree. A `<link>` to either is the
     /// regression this issue removed.
@@ -291,8 +292,8 @@ mod tests {
         }
     }
 
-    // BUNYIP-503: a skin's extra hosts append to connect-src / form-action only,
-    // never to the locked-down script-src (BUNYIP-424) or the other directives.
+    // A skin's extra hosts append to connect-src / form-action only,
+    // never to the locked-down script-src or the other directives.
     // SPEC-11.9.5
     #[test]
     fn policy_appends_skin_hosts_to_connect_and_form_only() {
@@ -324,7 +325,7 @@ mod tests {
         assert!(!directive("img-src").contains("myskin"));
     }
 
-    // BUNYIP-503: an empty CspConfig (no skin override) is byte-identical to the
+    // An empty CspConfig (no skin override) is byte-identical to the
     // pre-config policy, so the default deploy is unchanged.
     #[test]
     fn policy_default_csp_config_is_byte_identical() {
@@ -342,7 +343,7 @@ mod tests {
     }
 
     // SPEC-11.9.7
-    /// BUNYIP-424 guard: `script-src 'self'` only holds if the SSR pages stop
+    /// Guard: `script-src 'self'` only holds if the SSR pages stop
     /// emitting executable markup. Scan every view/handler source file for the
     /// two shapes the browser would refuse to run under this policy - an inline
     /// `<script>` body and an `on*=` event-handler attribute - plus any
@@ -436,9 +437,9 @@ mod tests {
     }
 
     // SPEC-11.9.8
-    /// BUNYIP-615 guard: an empty `catch` body drops the failure with no log,
-    /// which the `Error Visibility` rule forbids. BUNYIP-596 removed the shape
-    /// from `password.js` and BUNYIP-613 removed the last six from its siblings;
+    /// Guard: an empty `catch` body drops the failure with no log, which the
+    /// `Error Visibility` rule forbids. An earlier pass removed the shape from
+    /// `password.js` and a follow-up removed the last six from its siblings;
     /// this fails the build on a seventh. The scripts are listed from disk, so a
     /// new one is covered without editing this test.
     #[test]
@@ -536,14 +537,14 @@ mod tests {
     }
 
     // SPEC-11.9.10
-    /// BUNYIP-487 guard: the removals in this issue must stay removed. The
+    /// Guard: the removals in this issue must stay removed. The
     /// hardcoded Business tier and its env flag are gone (tiers are defined on
     /// the admin Pricing tiers page), and so is every string that advertised
     /// organizations, which the product does not have. Each needle below was a
     /// real line in `content.rs` / `public.rs` / `config.rs`; reintroducing any
     /// of them fails the build rather than shipping a false claim again.
     ///
-    /// BUNYIP-493 decided how this list interacts with the organizations and
+    /// A later decision settled how this list interacts with the organizations and
     /// teams flag, since the flag can now be switched on: the guard stays
     /// ABSOLUTE, not conditional on the flag. Every needle below is a specific
     /// claim (a membership cap, org switching, an MSP pitch) that the feature
@@ -602,7 +603,7 @@ mod tests {
         }
         assert!(
             offences.is_empty(),
-            "BUNYIP-487 removed these; they must not come back:\n{}",
+            "the retired copy must not come back:\n{}",
             offences.join("\n")
         );
     }
@@ -627,7 +628,7 @@ mod tests {
 
     #[test]
     fn policy_connect_src_allows_hibp_for_breach_check() {
-        // BUNYIP-240: the live password-breach check on /register +
+        // The live password-breach check on /register +
         // /reset-password runs a fetch() to api.pwnedpasswords.com. Without
         // an explicit connect-src allowance the browser blocks the
         // request and the breach indicator stays stuck pending. Pin the
@@ -645,7 +646,7 @@ mod tests {
 
     #[test]
     fn policy_form_action_allows_stripe_hosted_destinations() {
-        // BUNYIP-235: `form-action` MUST include `checkout.stripe.com` and
+        // `form-action` MUST include `checkout.stripe.com` and
         // `billing.stripe.com`. The /membership/subscribe form posts to a
         // same-origin handler that 302s to those Stripe-hosted destinations,
         // and per CSP3 the directive applies to redirect targets. Pinning the

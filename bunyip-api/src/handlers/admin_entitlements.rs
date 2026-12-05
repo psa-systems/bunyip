@@ -1,4 +1,4 @@
-//! Admin per-product entitlement management (BUNYIP-39).
+//! Admin per-product entitlement management.
 //!
 //! Lets an admin mark a product as restricted, grant/revoke a member's access
 //! to a restricted product, and manage the Stripe price -> product mapping that
@@ -131,8 +131,8 @@ pub async fn set_application_restricted(
         .await?
         .ok_or_else(|| AppError::not_found("Application"))?;
 
-    // BUNYIP-945 F7: flip the gate and backfill current members in one
-    // transaction. BUNYIP-39's invariant is that flipping a product to
+    // Flip the gate and backfill current members in one
+    // transaction. The invariant is that flipping a product to
     // restricted must not retroactively lock out current members; the
     // previous two-statement sequence left two failure modes against that
     // invariant: a backfill DB error after the flip committed left the gate
@@ -143,7 +143,7 @@ pub async fn set_application_restricted(
     ApplicationRepository::set_requires_entitlement(&mut *tx, app.id, body.requires_entitlement)
         .await?;
 
-    // Preserve current access (BUNYIP-39): flipping an open product to
+    // Preserve current access: flipping an open product to
     // restricted grants it to every member who can access it right now, so
     // nobody loses access to a product they could use moments ago. (The
     // migration only backfilled members who existed at deploy time; this covers
