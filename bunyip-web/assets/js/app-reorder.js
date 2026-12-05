@@ -1,6 +1,6 @@
-// Drag-and-drop + keyboard reordering for admin lists (BUNYIP-473).
+// Drag-and-drop + keyboard reordering for admin lists.
 //
-// Opt-in through markup so script-src stays 'self' (BUNYIP-424 pattern):
+// Opt-in through markup so script-src stays 'self' (opt-in-through-markup pattern):
 //   [data-reorder-list][data-reorder-action]  the container; POST target for the new order
 //   [data-reorder-item][data-app-id]           each draggable row
 //   [data-reorder-handle]                       the drag handle (also the keyboard target)
@@ -13,7 +13,7 @@
   var lists = document.querySelectorAll('[data-reorder-list]');
   Array.prototype.forEach.call(lists, initList);
 
-  // BUNYIP-613: a suppressed failure still has to be visible somewhere. Guarded
+  // a suppressed failure still has to be visible somewhere. Guarded
   // so a console-less environment does not throw inside the handler.
   function report(level, what, e) {
     if (window.console && console[level]) console[level]('bunyip: ' + what, e || '');
@@ -47,7 +47,7 @@
         // The server is the source of truth; reload to show the real order. The
         // reload wipes the pill an error toast is supposed to hold open, so the
         // message rides along as ?toast_err= and app.js re-raises it on the
-        // fresh page, where it again waits for a click (BUNYIP-610).
+        // fresh page, where it again waits for a click.
         setTimeout(function () {
           var next = null;
           try {

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Brand-literal gate for bunyip-web (BUNYIP-561).
+# Brand-literal gate for bunyip-web.
 #
 # The product name is an admin-managed database record, not a literal compiled
 # into the binary. A link to the deployed site previewed as
@@ -10,7 +10,7 @@
 #
 # This gate fails the build when the standalone word `Bunyip` reappears in the
 # trees that render copy: the Rust views, handlers and skin, plus the `/docs`
-# help pages (BUNYIP-576). The BUNYIP-561 sweep had excluded those `.md` files,
+# help pages. The sweep had excluded those `.md` files,
 # and they still leaked the codename to end users, so they are gated now too.
 #
 # An occurrence that is legitimately NOT copy (a test fixture asserting the
@@ -32,10 +32,10 @@ const GUARDED_GLOBS = [
     "bunyip-web/src/views/**/*.rs"
     "bunyip-web/src/handlers/**/*.rs"
     "bunyip-web/src/skin/**/*.rs"
-    # BUNYIP-576: the /docs help pages leaked the codename (they were excluded
-    # from the BUNYIP-561 sweep). Gate them too so it cannot come back.
+    # the /docs help pages leaked the codename (they were excluded
+    # from the sweep). Gate them too so it cannot come back.
     "bunyip-web/src/skin/docs/**/*.md"
-    # BUNYIP-502: the shared web-kit crate holds the UI toolkit lifted out of
+    # the shared web-kit crate holds the UI toolkit lifted out of
     # bunyip-web/src/views. Gate it so a brand literal cannot enter the layer
     # a second front-end also consumes.
     "crates/web-kit/src/**/*.rs"
@@ -80,10 +80,10 @@ def self-test []: nothing -> nothing {
             why: "copy that interpolates the brand name"
         }
         {
-            name: "issue-reference.rs"
-            body: "// BUNYIP-561: the branding record replaced the compiled-in name."
+            name: "plain-comment.rs"
+            body: "// note: the branding record replaced the compiled-in name."
             expect_problems: false
-            why: "a BUNYIP-nnn issue reference in a comment"
+            why: "a plain comment that is not product copy"
         }
         {
             name: "identifiers.rs"
@@ -161,7 +161,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "The product name is admin-managed (BUNYIP-561): read it from"
+        print --stderr "The product name is admin-managed: read it from"
         print --stderr "crate::views::layout::brand_name\(), which resolves the branding record"
         print --stderr "fetched from /v1/branding, and omit the name when it is empty rather than"
         print --stderr "substituting one. If the occurrence is genuinely not copy, add a"

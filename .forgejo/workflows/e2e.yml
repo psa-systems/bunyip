@@ -17,7 +17,7 @@
 # have already run against staging on their `develop` push, so re-running on
 # the promotion to `main` is wasted runner time.
 #
-# NO `pull_request` TRIGGER (BUNYIP-425). This job resolves ten deployment
+# NO `pull_request` TRIGGER. This job resolves ten deployment
 # secrets - Stripe key, account password, TOTP seed, mail-sink credentials -
 # into the environment of every step. A `pull_request` run executes the
 # workflow file, the npm lifecycle scripts and the Playwright specs from the
@@ -68,16 +68,16 @@ concurrency:
 jobs:
   # SPEC-3.10.3
   e2e:
-    # BUNYIP-478: Forgejo publishes the check as `<workflow name> / <job name>`,
+    # Forgejo publishes the check as `<workflow name> / <job name>`,
     # so with workflow `E2E` above this renders `E2E / deployment`. One `E2E /*`
     # branch-protection pattern then matches both this and the PR gate
     # (`E2E / PR gate`, e2e-pr.yml). Main/deploy check (push + dispatch, never PR).
     name: deployment
     # HEAVY: runs Playwright; only the dev image has the browser system libraries
-    # and the pre-baked browsers (BUNYIP-446, DEV-769).
+    # and the pre-baked browsers (DEV-769).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -101,7 +101,7 @@ jobs:
       E2E_OIDC_REDIRECT_URI: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_OIDC_REDIRECT_URI || secrets.E2E_STAGING_OIDC_REDIRECT_URI }}
       E2E_TOTP_SECRET: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_TOTP_SECRET || secrets.E2E_STAGING_TOTP_SECRET }}
       E2E_STRIPE_SECRET_KEY: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_STRIPE_SECRET_KEY || secrets.E2E_STAGING_STRIPE_SECRET_KEY }}
-      # Stalwart JMAP mail sink (BUNYIP-150). Staging only: production has no
+      # Stalwart JMAP mail sink. Staging only: production has no
       # sink, so it resolves empty and the email-driven specs skip there.
       E2E_MAIL_SINK_URL: ${{ inputs.environment == 'production' && '' || secrets.E2E_STAGING_MAIL_SINK_URL }}
 
@@ -123,7 +123,7 @@ jobs:
       # targets are not all installed, so npm/npx run through corepack (it
       # provisions npm on demand) and node scripts use the concrete `node24`
       # binary.
-      # --ignore-scripts (BUNYIP-425): dependency lifecycle scripts run with the
+      # --ignore-scripts: dependency lifecycle scripts run with the
       # job's full secret env. The only install script in the lockfile is
       # fsevents (darwin-only, optional), so nothing on the Linux runner needs
       # one; Playwright browsers come from the explicit `playwright install`
@@ -137,7 +137,7 @@ jobs:
         # does not have. The dev image already pre-bakes the browser binaries
         # for the pinned @playwright/test version, so this is a fast no-op that
         # only downloads anything if the pin and the image revision drift; keep
-        # it as that self-heal (BUNYIP-446). Bumping the pin means bumping
+        # it as that self-heal. Bumping the pin means bumping
         # `playwright.version` in the opensuse image first.
         run: corepack npx playwright install chromium
 
@@ -154,11 +154,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
         # Hard probe: a production dispatch is operator-initiated, so a hub
         # that is not live should fail the run rather than be swallowed. The
-        # soft-probe path (E2E_HUB_SOFT, BUNYIP-301/303) belongs to the
+        # soft-probe path (E2E_HUB_SOFT,) belongs to the
         # credential-free PR gate in e2e-pr.yml.
         run: node24 scripts/health-check.mjs
 
-      # E2E seed readiness (BUNYIP-163). Writes `bootstrapped` as a step output;
+      # E2E seed readiness. Writes `bootstrapped` as a step output;
       # fail-open (always exits 0). When staging is not seeded the suite is
       # skipped below and the job still SUCCEEDS, so `e2e` can be a required
       # check without a merge lockout on a missing/removed bootstrap.

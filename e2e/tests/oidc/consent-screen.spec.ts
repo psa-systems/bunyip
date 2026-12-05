@@ -2,7 +2,7 @@ import { expect, oidcTest as test } from '../../lib/fixtures';
 import { discoverOidc, makePkce, randomToken } from '../../lib/api';
 import { env } from '../../lib/env';
 
-// OIDC consent-surface coverage (BUNYIP-148). Runs in the `api` project with the
+// OIDC consent-surface coverage. Runs in the `api` project with the
 // `oidcTest` fixture (replayed OP session cookies, no bearer).
 //
 // Design constraint: global.setup already drove the consent Allow for the E2E
@@ -27,7 +27,7 @@ test.describe('OIDC consent surface', () => {
   // inside an in-flight authorize with un-granted scopes), and the E2E account's
   // scopes are pre-granted in global.setup, so there is no consent screen to
   // force here. Needs a throwaway client/scope to assert the rendered form -
-  // the documented fallback in this file's header. Tracked under BUNYIP-148.
+  // the documented fallback in this file's header. Tracked under.
   test.fixme('the consent route responds coherently', async ({ request }) => {
     const oidc = await discoverOidc(request, env.opBaseURL);
     const pkce = makePkce();

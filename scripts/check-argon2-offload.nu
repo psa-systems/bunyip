@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Argon2-off-the-worker gate (BUNYIP-553).
+# Argon2-off-the-worker gate.
 #
 # actix-web pins a connection to one worker arbiter and never moves its futures
 # elsewhere, so a ~100 ms Argon2 hash on a request future stalls every other
@@ -183,7 +183,7 @@ def main [--self-test] {
 
     if ($problems | is-not-empty) {
         print --stderr ""
-        print --stderr "Argon2 must not run on an actix worker (BUNYIP-553). Route the call"
+        print --stderr "Argon2 must not run on an actix worker. Route the call"
         print --stderr "through bunyip_domain::services::argon2_offload (hash_password /"
         print --stderr "verify_password, or offload() for a multi-hash loop), and keep the"
         print --stderr "whole loop in ONE blocking task rather than one task per iteration."

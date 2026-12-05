@@ -25,10 +25,10 @@ export const routes = {
   userSessions: `${API_V1}/users/me/sessions`,
   userConsents: `${API_V1}/users/me/consents`,
 
-  // Account lifecycle + email-driven flows (BUNYIP-150). Used by the disposable
+  // Account lifecycle + email-driven flows. Used by the disposable
   // account helpers (lib/accounts.ts) and the mail-sink specs.
   authRegister: `${API_V1}/auth/register`,
-  // BUNYIP-377 signup bot guard: the timing-challenge token the register form is
+  // signup bot guard: the timing-challenge token the register form is
   // rendered with; registerDisposable (lib/accounts.ts) fetches it before POSTing.
   registerChallenge: `${API_V1}/auth/register-challenge`,
   authLogin: `${API_V1}/auth/login`,

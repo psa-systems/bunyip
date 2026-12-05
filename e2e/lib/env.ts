@@ -33,7 +33,7 @@ function optional(name: string): string | undefined {
 // canonical deploys serve the hub at the top-level host and the API/OP at
 // the `api.` subdomain (e.g. hub `example.com` -> API `api.example.com`).
 // Returns null when the hub host is already prefixed or the URL cannot be
-// parsed. BUNYIP-1041: internal hostnames previously named in this comment
+// parsed. internal hostnames previously named in this comment
 // were removed; the per-environment hub host is operator-supplied
 // (`${BUNYIP_HOST}` in `docs/self-hosting.md`'s Topology section), not a
 // fixed pair tracked here or in the docs.
@@ -44,7 +44,7 @@ function deriveApiBase(hubUrl: string): string | null {
     if (u.hostname.startsWith('api.')) return null;
     return `${u.protocol}//api.${u.hostname}`;
   } catch (err) {
-    // BUNYIP-1041: an unparsable E2E_BASE_URL silently became null and then
+    // an unparsable E2E_BASE_URL silently became null and then
     // `apiBaseURL` fell through to the hub host; surface the parse failure
     // so the operator sees the malformed input they typed.
     console.warn(`[env] deriveApiBase: E2E_BASE_URL=${JSON.stringify(hubUrl)} is not a valid URL: ${String(err)}`);
@@ -76,7 +76,7 @@ function isProductionApex(hubUrl: string): boolean {
   try {
     return new URL(hubUrl).hostname === 'psa.systems';
   } catch (err) {
-    // BUNYIP-1041: an unparsable E2E_BASE_URL silently became `not production`
+    // an unparsable E2E_BASE_URL silently became `not production`
     // and billing write specs would then run. Warn with the offending value
     // so the mismatch is visible; still returns false (billing specs still
     // skip for safety when we cannot tell).
@@ -130,7 +130,7 @@ export const env = {
   // specs read token-links from this mailbox over JMAP and address unique
   // plus-subaddresses of it. STAGING ONLY - production has no sink, so the
   // password-reset / magic-link / change-email specs skip when this is unset
-  // (BUNYIP-150).
+  //.
   mailSinkURL: optional('E2E_MAIL_SINK_URL'),
 } as const;
 

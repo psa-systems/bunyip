@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 import { routes } from '../../lib/api';
 
-// Active-sessions coverage (BUNYIP-149). Runs in the `account-ui` project with a
+// Active-sessions coverage. Runs in the `account-ui` project with a
 // live, already-authenticated browser context; `page.request` carries the
 // session cookies, so the API probe is authenticated without a bearer.
 //
 // Request-context, NOT a browser render. The sessions surface is part of
 // `/settings`, which cannot be rendered on the CI runner - its software
 // rasterizer (swiftshader, `--disable-gpu`) crashes the chromium renderer
-// mid-paint on that page (BUNYIP-176; the page renders fine for real GPU
+// mid-paint on that page (; the page renders fine for real GPU
 // browsers). So this asserts the session list through its API instead of the
 // rendered page.
 //
@@ -24,10 +24,10 @@ test.describe('account sessions', () => {
     expect(res.status(), `GET ${routes.userSessions} -> ${res.status()}`).toBe(200);
 
     // bunyip-api wraps payloads in a success envelope, then nests the list one
-    // layer deeper. Two shapes exist across the deploy transition (BUNYIP-183):
+    // layer deeper. Two shapes exist across the deploy transition:
     //   - legacy:    { data: { sessions: [...] } }      (handler emits `{ sessions }`)
     //   - paginated: { data: { items: [...], total, page, per_page, total_pages } }
-    //                (handler emits `paginated(...)`, BUNYIP-177)
+    // (handler emits `paginated(...)`,)
     // This suite runs against a live deployment whose code is not necessarily
     // the checked-out commit: the deploy gate waits only for the last
     // build-relevant commit, and a manual dispatch of an unmerged branch runs

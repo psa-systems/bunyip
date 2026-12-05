@@ -1,4 +1,4 @@
-// BUNYIP-145: Server-Sent Events subscriber for the authenticated shells
+// Server-Sent Events subscriber for the authenticated shells
 // (dashboard + admin). Opens a long-lived EventSource against bunyip-api's
 // /v1/events and reacts to five event names:
 //
@@ -9,23 +9,23 @@
 // - applications_changed: admin toggled an app slug or entitlement mapping.
 // - resync: the broadcast lagged; reload rather than guess.
 // - session_revoked: bunyip-api destroyed every active rt for this user
-//   (admin deactivate, role change, BUNYIP-144). Redirect to /login.
+// (admin deactivate, role change,). Redirect to /login.
 //
 // EventSource is opened with withCredentials so the access_token cookie rides
 // along on the cross-subdomain GET (Lax + matching eTLD+1). Browser
 // auto-reconnect handles transient drops.
 //
-// BUNYIP-380: bunyip-web is server-rendered, so every in-app navigation is a
+// bunyip-web is server-rendered, so every in-app navigation is a
 // full page load. The pagehide listener closes the stream cleanly before the
 // document unloads, so the browser stops logging "connection ... was
 // interrupted while the page was loading" on each navigation. es.close() is
 // idempotent, so closing an already-errored stream is harmless.
 //
-// BUNYIP-424: this used to be an inline <script> with the origin interpolated
+// this used to be an inline <script> with the origin interpolated
 // server-side. The origin now arrives as data-api-origin on this script's own
 // tag, so no server value is ever emitted as executable JavaScript.
 //
-// BUNYIP-613: only the EventSource construction is wrapped. It is the one
+// only the EventSource construction is wrapped. It is the one
 // statement here that can throw (a malformed data-api-origin, a connection the
 // browser refuses to open); the getAttribute and addEventListener calls around
 // it cannot, so a bug in this file surfaces as a real error instead of being

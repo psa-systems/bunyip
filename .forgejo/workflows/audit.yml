@@ -3,7 +3,7 @@
 # Audit Cargo.lock against the RustSec advisory database on a cadence.
 # .forgejo/workflows/check.yml runs the same guard on every push and pull
 # request; this one exists for the case that never triggers, an advisory
-# published against a Cargo.lock nobody has touched (BUNYIP-905).
+# published against a Cargo.lock nobody has touched.
 name: Audit
 
 # SPEC-3.1.1: weekly sweep catches advisories on an unchanged lockfile
@@ -20,11 +20,11 @@ jobs:
     # HEAVY: the guard needs cargo and installs cargo-audit when the image does
     # not already carry it, falling back to a source build when cargo binstall
     # is unavailable, which needs the C toolchain the dev image carries
-    # (BUNYIP-444).
+    #.
     # SPEC-3.1.2
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
 
-    # Every step in this repo runs under Nushell (BUNYIP-489).
+    # Every step in this repo runs under Nushell.
     defaults:
       run:
         shell: nu {0}
