@@ -327,7 +327,7 @@ pub async fn authorize(
     //   2. Access token gone, `refresh_token` cookie (30 days) still valid -
     //      run the same rotation `/v1/auth/refresh` does, set the rotated
     //      access + refresh cookies on the response, mint op_session. Covers
-    //      DMARC-21 cleanly: a returning user whose browser auto-expired the
+    //      the drillmark return-visit cleanly: a returning user whose browser auto-expired the
     //      15-min access_token but still has a live refresh_token gets
     //      silent SSO without ever seeing the bunyip login form.
     //
@@ -730,7 +730,7 @@ pub async fn authorize(
 ///      refresh tokens are emitted as Set-Cookie alongside the new
 ///      op_session cookie so the browser is left in the same state as if
 ///      the user had hit `/v1/auth/refresh` themselves. Catches the
-///      DMARC-21 case where the user came back days later: the 15-min
+///      drillmark return-visit case where the user came back days later: the 15-min
 ///      access_token cookie was deleted by the browser but the 30-day
 ///      refresh_token is still good.
 ///
