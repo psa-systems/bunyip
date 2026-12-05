@@ -55,16 +55,13 @@ images under `dev.a8n.run/psa-systems-private/{bunyip-api,bunyip-web}`).
 
 ## Branch model
 
-Every change merges into `develop` by pull request. `develop` is what
-staging runs: a push to it passes the full gate (fmt + clippy + build + unit
-tests + docker builder stage + dependency scan, plus the guards and secrets
-scan) and publishes `bunyip-api:latest` and `bunyip-web:latest`. A person
-merges `develop` into `main` on their own cadence; a push to `main` passes
-the same full gate but the image publishers dry-run, so `:latest` has one
-owner (`develop`) and `main` cannot flip it. Tag pushes `v*` publish
-`:vX.Y.Z` unchanged. A pull request runs only the minimal gate: fmt +
-clippy, plus the usual guards and secrets scan, so review-side signal stays
-fast. See SPEC-3.40 in `docs/specification.md`.
+Every change merges into `develop` by pull request. A PR into `develop` runs
+the fast gate (fmt + clippy, guards, secrets, dependency-scan). A PR into
+`main` runs the fast gate plus `check-full` (build + unit tests + docker
+builder stage). A push to `develop` or `main` runs only `guards` and
+`secrets`; the image is cut from `main` only (`bunyip-api:latest`/
+`bunyip-web:latest`), never `develop`. Tag pushes `v*` publish `:vX.Y.Z`
+unchanged. See SPEC-3.40 in `docs/specification.md`.
 
 ## The `common` submodule
 
