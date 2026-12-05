@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 
-// Change-password coverage (BUNYIP-149).
+// Change-password coverage.
 //
 // `test.fixme`: suite-design limitation, no sub-task id. POST /settings/password
 // mutates the SHARED E2E account credential (E2E_PASSWORD). The setup project,

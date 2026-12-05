@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Price / deadline literal gate for bunyip-web (BUNYIP-590).
+# Price / deadline literal gate for bunyip-web.
 #
 # Two numbers were compiled into user-facing copy that nothing in the system
 # backed:
@@ -31,7 +31,7 @@
 #   scripts/check-price-literals.nu
 #   scripts/check-price-literals.nu --self-test
 
-# BUNYIP-502: the shared web-kit crate holds UI toolkit code lifted out of
+# the shared web-kit crate holds UI toolkit code lifted out of
 # bunyip-web/src/views, so it renders copy too.
 const SRC_GLOB = "{bunyip-web/src,crates/web-kit/src}/**/*.rs"
 
@@ -176,7 +176,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "Prices and deadlines are configuration, not copy (BUNYIP-590): the price"
+        print --stderr "Prices and deadlines are configuration, not copy: the price"
         print --stderr "comes from /v1/pricing via util::entry_price / util::tier_price, and the"
         print --stderr "dunning deadline from the member's grace_period_end. When the value is"
         print --stderr "absent, render the non-numeric line rather than a number nothing backs."

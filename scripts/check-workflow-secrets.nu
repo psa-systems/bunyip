@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# PR-triggered CI secret-scope gate (BUNYIP-425).
+# PR-triggered CI secret-scope gate.
 #
 # A `pull_request` run executes the workflow file, the npm lifecycle scripts and
 # the test code from the PR HEAD, so every secret it can read is readable by
@@ -12,11 +12,11 @@
 # Three properties, mechanically enforced so the split cannot silently regress:
 #   1. e2e.yml has no `pull_request` trigger.
 #   2. every workflow that declares a `pull_request` trigger references no
-#      secret outside the base-URL allowlist (scanned per file, BUNYIP-721).
+#      secret outside the base-URL allowlist (scanned per file).
 #   3. every `npm ci` under .forgejo/workflows/ passes --ignore-scripts.
 #
 # A fourth and fifth property scan EVERY .forgejo/workflows/*.yml file, not
-# just the two named above (BUNYIP-766, carried from the 2026-09-04 parity
+# just the two named above (carried from the 2026-09-04 parity
 # report F4): a `secrets: inherit` and an unpinned cross-repo reusable-workflow
 # `uses:` are both invisible to properties 1-3, which match only the literal
 # `secrets.<NAME>` form, and both hand a called workflow this repo's secrets on
@@ -61,7 +61,7 @@ const REUSABLE_WORKFLOW_PATTERN = '^\s*uses:\s*(?<target>[A-Za-z0-9_.-]+/[A-Za-z
 # `pull_request:` only, NOT `pull_request_target:` (the `:` right after
 # `pull_request` is what excludes `_target`). This is deliberate (PC-86):
 # `pull_request` runs the PR head's editable copy of the workflow, so a job that
-# holds secrets there is the hole BUNYIP-425 / BUNYIP-721 close. `pull_request_target`
+# holds secrets there is the hole this gate closes. `pull_request_target`
 # runs the BASE branch's copy (`main`), which a PR cannot edit, so holding the
 # PAT under it is safe AS LONG AS the workflow never checks out or runs PR code -
 # which bunyip's release caller does not (a pure `uses:` job whose reusable
@@ -124,13 +124,13 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         exit 2
     }
     if (read-lines $suite_workflow | any {|l| $l =~ $PR_TRIGGER_PATTERN }) {
-        print --stderr $"error: ($suite_workflow) declares a pull_request trigger; the full suite resolves account/Stripe/TOTP secrets and must stay on push + workflow_dispatch \(BUNYIP-425)"
+        print --stderr $"error: ($suite_workflow) declares a pull_request trigger; the full suite resolves account/Stripe/TOTP secrets and must stay on push + workflow_dispatch"
         $status = 1
     }
 
     # SPEC-3.18.2
     # 2. Every workflow that declares a `pull_request` trigger may reference
-    # nothing but the allowlisted base URLs (BUNYIP-721: scanned per file, not
+    # nothing but the allowlisted base URLs (scanned per file, not
     # by name, so a new PR-triggered workflow cannot hold a credential).
     let allowlist_text = ($pr_secret_allowlist | str join "|")
     let all_workflow_files = (glob $"($workflows_dir)/*.yml" | sort)
@@ -150,7 +150,7 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         )
         for name in $referenced {
             if not ($name in $pr_secret_allowlist) {
-                print --stderr $"error: ($pr_workflow) references secrets.($name); a pull_request-triggered job may only hold ($allowlist_text) \(BUNYIP-425, BUNYIP-721)"
+                print --stderr $"error: ($pr_workflow) references secrets.($name); a pull_request-triggered job may only hold ($allowlist_text)"
                 $status = 1
             }
         }
@@ -163,14 +163,14 @@ def main [workflows_dir: string = ".forgejo/workflows"] {
         | where {|h| not ($h.text | str contains "--ignore-scripts") }
     )
     for hit in $npm_hits {
-        print --stderr $"error: ($hit.file):($hit.line):($hit.text): 'npm ci' without --ignore-scripts \(BUNYIP-425)"
+        print --stderr $"error: ($hit.file):($hit.line):($hit.text): 'npm ci' without --ignore-scripts"
         $status = 1
     }
 
     # 4 and 5. Every workflow file, not just the two named above.
     let scope_problems = ($all_workflow_files | each {|f| check-workflow-scope $f } | flatten)
     for p in $scope_problems {
-        print --stderr $"error: ($p) \(BUNYIP-766)"
+        print --stderr $"error: ($p)"
         $status = 1
     }
 

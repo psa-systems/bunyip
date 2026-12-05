@@ -42,13 +42,13 @@ const opBaseURL = pick(
 ).replace(/\/+$/, '');
 
 const healthUrl = `${opBaseURL}/health`;
-// Hub liveness (BUNYIP-149): bunyip-web's /healthz, the SSR app the browser
+// Hub liveness: bunyip-web's /healthz, the SSR app the browser
 // specs actually drive. The API /health above only proves the OP/API host is
 // up, not the hub - so probe both before the suite runs.
 const hubHealthzUrl = `${hubBaseURL.replace(/\/+$/, '')}/healthz`;
 const TIMEOUT_MS = 30_000;
 
-// Production apex host. TEMPORARY (BUNYIP-185): until psa.systems serves the
+// Production apex host. TEMPORARY: until psa.systems serves the
 // real /healthz, the hub probe stays SOFT there; everywhere else (staging) it is
 // a hard, body-validating check. Remove this carve-out + the `soft` branch in
 // probeHub once prod serves /healthz.
@@ -95,8 +95,8 @@ async function probe(url) {
 // outage must not block an unrelated PR.
 //
 // Two callers set `soft: true` today:
-// - `hubIsProdApex` (BUNYIP-185): psa.systems does not yet serve /healthz.
-// - `E2E_HUB_SOFT` env var (BUNYIP-301): set by the PR gate,
+// - `hubIsProdApex`: psa.systems does not yet serve /healthz.
+// - `E2E_HUB_SOFT` env var: set by the PR gate,
 //   `.forgejo/workflows/e2e-pr.yml`. A PR's own SHA never deploys, so a broken
 //   staging deploy is not a signal about THIS PR's quality; downgrading to a
 //   warning stops staging outages from deadlocking outage-fix PRs. The push
@@ -151,8 +151,8 @@ async function probeHub(url, { soft = false } = {}) {
 // API/OP host is a hard gate (its /health exists everywhere).
 await probe(healthUrl);
 // Hub /healthz: hard + body-validating, except the prod apex stays soft until
-// psa.systems serves it (BUNYIP-185) OR the caller sets E2E_HUB_SOFT=true
-// (BUNYIP-301: set by e2e-pr.yml so a broken staging deploy does not deadlock
+// psa.systems serves it OR the caller sets E2E_HUB_SOFT=true
+// (set by e2e-pr.yml so a broken staging deploy does not deadlock
 // outage-fix PRs). See probeHub docstring for the full contract.
 const hubSoft = hubIsProdApex || process.env.E2E_HUB_SOFT === 'true';
 await probeHub(hubHealthzUrl, { soft: hubSoft });

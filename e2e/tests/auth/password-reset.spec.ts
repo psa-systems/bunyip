@@ -7,7 +7,7 @@ import { waitForLink, tokenFromLink, PASSWORD_RESET_RE } from '../../lib/mail-si
 // Request a password reset and return the reset-link from the emailed message.
 // Stalwart usually delivers in a few seconds, but the relay can lag or drop a
 // single message under load, which timed out the 30s wait on run #1306
-// (BUNYIP-267). Re-request once if the first email has not landed within ~40s -
+//. Re-request once if the first email has not landed within ~40s -
 // two requests stay within the 3/hour PASSWORD_RESET limit - so a single
 // dropped mail does not fail the spec.
 async function requestResetLink(ctx: APIRequestContext, email: string): Promise<string> {
@@ -43,7 +43,7 @@ function retryAfterMs(res: APIResponse): number {
 // by IP in confirm_password_reset), a bucket the whole suite shares because
 // every spec hits the API from the same CI IP. A busy run can fill that window
 // before this spec confirms, so bunyip answers 429 RATE_LIMITED with a
-// Retry-After (run #1332, BUNYIP-278). That is transient - the window resets on
+// Retry-After (run #1332,). That is transient - the window resets on
 // its own - and the rate-limit check runs BEFORE the token is consumed, so the
 // reset token survives a 429; honour the Retry-After and resubmit the SAME
 // token rather than failing the spec on a harness-timing blip. A Playwright
@@ -70,11 +70,11 @@ async function confirmReset(
   return confirmed as APIResponse;
 }
 
-// Password-reset coverage (BUNYIP-149).
+// Password-reset coverage.
 //
 // bunyip's reset is a two-step flow: request a token (emailed to the account),
 // then confirm a new password with that token. Driven over the JSON API + the
-// Stalwart JMAP sink (BUNYIP-150): request the reset, read the token out of the
+// Stalwart JMAP sink: request the reset, read the token out of the
 // mailbox, confirm a new password, and prove the new password logs in.
 //
 // Runs against a disposable account (resetting the shared E2E credential would
@@ -83,10 +83,10 @@ test.describe('password reset', () => {
   const NEW_PASSWORD = 'E2e-Reset-Passw0rd!';
 
   test('request a reset token and set a new password', async ({ playwright }) => {
-    test.skip(!env.mailSinkURL, 'needs E2E_MAIL_SINK_URL (BUNYIP-150)');
+    test.skip(!env.mailSinkURL, 'needs E2E_MAIL_SINK_URL');
     // Re-requesting the reset and polling the sink twice can take up to ~80s;
     // give this spec 3x the default 60s budget so a slow relay does not trip the
-    // per-test timeout (BUNYIP-267).
+    // per-test timeout.
     test.slow();
 
     const owner = await playwright.request.newContext({ baseURL: env.apiBaseURL });
@@ -116,7 +116,7 @@ test.describe('password reset', () => {
     } finally {
       // The reset revoked the original session on `owner`; delete via the
       // re-authenticated context instead. The account's password is now the
-      // reset value, so purge with that (BUNYIP-246).
+      // reset value, so purge with that.
       await deleteMe(reauth, NEW_PASSWORD);
       await owner.dispose();
       await reauth.dispose();

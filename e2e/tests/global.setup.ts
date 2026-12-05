@@ -52,7 +52,7 @@ const HUB_STATE_FILE = resolve(here, '..', '.auth', 'hub-state.json');
 
 setup('capture bearer + OP cookies from the hub login', async ({ page }) => {
   // loginViaHub waits out bunyip's login rate-limit windows and resubmits when a
-  // busy run trips them (BUNYIP-267): the /login per-email 5/min window AND the
+  // busy run trips them: the /login per-email 5/min window AND the
   // /login/2fa per-IP `2fa_verify:{ip}` 5/min window, the latter shared across
   // every E2E run on the same CI runner IP. A single backoff is ~27s, and this
   // project then drives the heavier OIDC consent + token-capture flow on top, so
@@ -60,7 +60,7 @@ setup('capture bearer + OP cookies from the hub login', async ({ page }) => {
   // login.spec already calls test.slow() for exactly this reason; the `setup`
   // project does the same loginViaHub on a longer path and must get the same
   // headroom or it trips the 60s timeout mid-backoff (run #1326 failed here at
-  // /login/2fa: "Too many requests. Please wait 26 seconds"). BUNYIP-276.
+  // /login/2fa: "Too many requests. Please wait 26 seconds")..
   setup.slow();
 
   let token: string | null = null;
@@ -206,7 +206,7 @@ setup('capture bearer + OP cookies from the hub login', async ({ page }) => {
   // Re-save AFTER consent so the granted-scope session is what gets persisted.
   // Best-effort like the consent drive itself: both artifacts were already
   // written above, so a browser that dies on the post-consent redirect_uri page
-  // (the BUNYIP-148 "Target page, context or browser has been closed" signature,
+  // (the "Target page, context or browser has been closed" signature,
   // seen in run #2175) must not fail setup and strand every dependent project.
   try {
     await page.context().storageState({ path: HUB_STATE_FILE });
@@ -290,7 +290,7 @@ async function persistOpCookies(page: import('@playwright/test').Page): Promise<
 // registered redirect_uri, a foreign app callback (mokosh) we neither control
 // nor need - the OP records the grant server-side before it 302s, and the `code`
 // is worthless here. Loading that page is what killed the browser in run #2175
-// (the BUNYIP-148 "Target page, context or browser has been closed" signature,
+// (the "Target page, context or browser has been closed" signature,
 // with a `navigating to <redirect_uri>` call log), so keep it off the page whose
 // session the rest of setup depends on. Stubbing the callback with `page.route`
 // is NOT an option: Playwright 1.60 does not apply route handlers to the target

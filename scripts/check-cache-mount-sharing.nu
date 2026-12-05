@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Buildkit cargo cache-mount gate (BUNYIP-534).
+# Buildkit cargo cache-mount gate.
 #
 # A `--mount=type=cache` with no `id=` is keyed by its target path alone, and the
 # default `sharing=shared` lets every concurrent build write it at once. Both
@@ -84,7 +84,7 @@ def self-test []: nothing -> nothing {
     "FROM scratch\nRUN --mount=type=secret,id=token --mount=type=bind,target=/src cargo build\n" | save --force $other_mounts
 
     let commented = $"($dir)/Dockerfile.commented"
-    "FROM scratch\n# was --mount=type=cache,target=/usr/local/cargo/registry before BUNYIP-534\nRUN --mount=type=cache,id=app-cargo-registry,target=/usr/local/cargo/registry,sharing=locked cargo build\n" | save --force $commented
+    "FROM scratch\n# was --mount=type=cache,target=/usr/local/cargo/registry before the id/sharing switch\nRUN --mount=type=cache,id=app-cargo-registry,target=/usr/local/cargo/registry,sharing=locked cargo build\n" | save --force $commented
 
     let cases = [
         {file: $compliant, expect_problems: false, why: "annotated mounts across a line continuation"}
@@ -129,7 +129,7 @@ def main [
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
         print --stderr "Every buildkit cargo cache mount carries a per-image `id=` and `sharing=locked`"
-        print --stderr "(BUNYIP-534). Without the id, two images share one cache keyed by target path;"
+        print --stderr ". Without the id, two images share one cache keyed by target path;"
         print --stderr "without the lock, concurrent builds unpack crates into it at the same time and"
         print --stderr "fail with `.cargo-ok: File exists`, because cargo's own `.package-cache` lock"
         print --stderr "sits outside the mount. Use id=bunyip-<image>-cargo-<registry|git>."

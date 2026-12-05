@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Doc-surface drift gate (BUNYIP-783).
+# Doc-surface drift gate.
 #
 # `docs/configuration.md` used to assert its tables were machine-generated and
 # therefore could not drift, with nothing behind the sentence: five
@@ -14,7 +14,7 @@
 #     Required, Feature-gating and Defaulted tables plus the bunyip-web
 #     variable list.
 #   - `SYSTEM_LEVEL_ENV_KEYS` (crates/bunyip-domain/src/sys_config.rs) against
-#     the system-level table (absorbs BUNYIP-734's check-system-level-keys.nu,
+# the system-level table (absorbs 's check-system-level-keys.nu,
 #     folded in here rather than left as a second script).
 #   - `GovernedSecret::ALL` (crates/bunyip-domain/src/config.rs) against the
 #     governed-secrets table.
@@ -101,7 +101,7 @@ def governed-secret-names [content: string]: nothing -> list<string> {
 # The union of every doc surface that documents an ENV_INVENTORY variable:
 # the Required table, the Feature-gating table, the Defaulted bullet list, and
 # the bunyip-web variable list (its own binary, sharing the one inventory
-# per BUNYIP-751).
+# per).
 # SPEC-3.22.2
 def doc-env-inventory-names [doc: string]: nothing -> list<string> {
     let required = (table-first-column-names (between $doc "\n## Required\n" "\n## "))
