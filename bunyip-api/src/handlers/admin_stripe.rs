@@ -718,7 +718,7 @@ pub async fn replace_stripe_price(
     let product_id = old.product_id.clone();
 
     // 1. Create the replacement on the same product.
-    // BUNYIP-514-exempt: a replace is the sanctioned way to end up with one
+    // active-price-guard-exempt: a replace is the sanctioned way to end up with one
     // active price for a key. It archives the price it supersedes below (step 3),
     // so the duplicate the create/unarchive check refuses is transient by
     // construction here; running that check would refuse the very fix it points
@@ -1145,7 +1145,7 @@ mod tests {
         );
     }
 
-    // -- BUNYIP-514: duplicate active price guard --
+    // -- duplicate active price guard --
 
     use super::{
         find_active_conflict, refuse_duplicate_price, ActivePriceKey, StripePriceResponse,
@@ -1153,7 +1153,7 @@ mod tests {
 
     /// Every handler that CREATES or RESTORES a price into the active set must
     /// run the duplicate-price check (`find_active_conflict`) or carry an
-    /// explicit `BUNYIP-514-exempt` comment saying why it may skip it. Scanning
+    /// explicit `active-price-guard-exempt` comment saying why it may skip it. Scanning
     /// the source is what makes the next price-activating handler fail the build
     /// instead of silently reopening the hole this issue closes.
     #[test]
@@ -1171,9 +1171,9 @@ mod tests {
             }
             checked += 1;
             assert!(
-                body.contains("find_active_conflict") || body.contains("BUNYIP-514-exempt"),
+                body.contains("find_active_conflict") || body.contains("active-price-guard-exempt"),
                 "{name} creates or restores a price but neither runs find_active_conflict \
-                 nor carries a BUNYIP-514-exempt comment"
+                 nor carries an active-price-guard-exempt comment"
             );
         }
         assert!(
@@ -1197,7 +1197,7 @@ mod tests {
             .next()
             .expect("handler body");
         assert!(
-            body.contains("BUNYIP-514-exempt"),
+            body.contains("active-price-guard-exempt"),
             "replace_stripe_price must state why it skips the duplicate check"
         );
         assert!(
