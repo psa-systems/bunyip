@@ -59,7 +59,7 @@ def grep-tree [dir: string, pattern: string]: nothing -> table {
 const REUSABLE_WORKFLOW_PATTERN = '^\s*uses:\s*(?<target>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.(forgejo|github)/workflows/[A-Za-z0-9_.-]+\.ya?ml)@(?<ref>\S+)\s*$'
 
 # `pull_request:` only, NOT `pull_request_target:` (the `:` right after
-# `pull_request` is what excludes `_target`). This is deliberate (PC-86):
+# `pull_request` is what excludes `_target`). This is deliberate:
 # `pull_request` runs the PR head's editable copy of the workflow, so a job that
 # holds secrets there is the hole this gate closes. `pull_request_target`
 # runs the BASE branch's copy (`main`), which a PR cannot edit, so holding the

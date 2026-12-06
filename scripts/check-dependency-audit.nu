@@ -3,9 +3,9 @@
 # Audit Cargo.lock against the RustSec advisory database and fail on a
 # vulnerability that no dated exception covers.
 #
-# Why this exists: BUNYIP-205 (security audit roll-up) flagged "No
+# Why this exists: a prior security audit roll-up flagged "No
 # dependency-audit gate (cargo-audit / cargo-deny / npm audit) in CI" as still
-# open. This guard is that gate (BUNYIP-905). Ported from rusty-links'
+# open. This guard is that gate. Ported from rusty-links'
 # scripts/check-dependency-audit.nu, which solved the identical problem there;
 # only the exception-issue prefix (BUNYIP- instead of LINKS-) differs.
 #
