@@ -117,7 +117,7 @@ Consumed by the image-build and release workflows, not the suite.
 | `FORGEJO_PAT` | secret | `create-release` | Forgejo PAT for the releases-API call. Read by the reusable `psa-systems/common` release workflow, which `create-release.yml` calls with `secrets: inherit`; it lives at the org level so every consumer of `common` resolves the same name. Needs `write:repository` scope. |
 | `PSA_SYSTEMS_PRIVATE_PACKAGE_OWNER` | variable | `build-api`, `build-web` | Registry owner/org path segment for the published images (`REGISTRY_OWNER`). |
 | `RUNS_ON_OPENSUSE_MEDIUM` | variable | `create-release`, `e2e-pr` | Site-level runner label (base image, medium runners) for jobs that compile nothing and launch no browser (`e2e-pr` only downloads Chromium) (`runs-on`, DEV-769). |
-| `RUNS_ON_OPENSUSE_HEAVY` | variable | `check`, `build-api`, `build-web`, `e2e` | Site-level runner label (dev image, large runners) for jobs that compile, run `docker buildx build`, or launch Playwright: only the dev image carries the C toolchain and OpenSSL headers (`check`,) and the browser system libraries plus the pre-baked browsers (`e2e`,) (`runs-on`, DEV-769). |
+| `RUNS_ON_OPENSUSE_HEAVY` | variable | `check`, `build-api`, `build-web`, `e2e` | Site-level runner label (dev image, large runners) for jobs that compile, run `docker buildx build`, or launch Playwright: only the dev image carries the C toolchain and OpenSSL headers (`check`) and the browser system libraries plus the pre-baked browsers (`e2e`) (`runs-on`). |
 
 ### E2E (consumed by `e2e.yml`)
 
