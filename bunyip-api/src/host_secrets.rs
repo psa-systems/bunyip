@@ -3,7 +3,7 @@
 //! A suite product sometimes needs a secret bunyip already holds. The first is
 //! the Google OAuth client a hosted Mokosh uses for contact sync: before this,
 //! an operator set the pair in bunyip for its own use and then pasted it again
-//! into Mokosh's secret store (PMS-1430), which is two homes for one value and
+//! into Mokosh's secret store, which is two homes for one value and
 //! two chances to rotate only one of them.
 //!
 //! ## Why a registry and not a key string
@@ -37,7 +37,7 @@ use bunyip_domain::services::EncryptionKeySet;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostSecret {
     /// `mokosh/google_oauth_client`: the Google OAuth client pair a hosted
-    /// Mokosh uses for contact sync (PMS-1537 reads it).
+    /// Mokosh uses for contact sync.
     MokoshGoogleOauthClient,
 }
 
@@ -107,7 +107,7 @@ impl HostSecret {
 }
 
 /// The served shape of the Mokosh Google client, which is the contract
-/// PMS-1537's provider parses.
+/// the hosted Mokosh provider parses.
 #[derive(Debug, Serialize)]
 struct GoogleOauthClient {
     client_id: String,
@@ -152,7 +152,7 @@ mod tests {
         }
     }
 
-    /// The pair is the contract PMS-1537 reads, so the field names are part of
+    /// The pair is the contract the Mokosh provider reads, so the field names are part of
     /// the wire format and not an implementation detail.
     #[test]
     fn the_served_pair_names_both_halves_the_way_the_reader_expects() {

@@ -929,7 +929,7 @@ fn permission_row(c: &StripePermissionCheck) -> Markup {
 }
 
 // SPEC-12.29.1, SPEC-12.29.2, SPEC-12.29.3, SPEC-12.29.5: self-test result
-/// BUNYIP-532: render the self-test result. An unreadable test says so; a
+/// Render the self-test result. An unreadable test says so; a
 /// rejected key is reported once (not as N missing permissions); an unconfigured
 /// account is told to save a key first. Otherwise the checklist splits into the
 /// live-tested admin permissions and the checkout ones bunyip lists but does not
