@@ -381,7 +381,7 @@ async fn main() -> anyhow::Result<()> {
     )
     .await?;
 
-    // Reconcile the lets-chat confidential RP for THIS environment (LC-448).
+    // Reconcile the lets-chat confidential RP for THIS environment.
     // The static migration 20260618032217 seeds env-blind staging
     // (chat.a8n.systems) redirect/audience that break the auth-code flow on
     // every other host - the same class the earlier SPA client fix addressed
@@ -2238,8 +2238,8 @@ async fn upsert_spa_oidc_client(
 }
 
 // SPEC-9.5.9, SPEC-9.5.10
-/// Reconcile the lets-chat confidential OIDC client for THIS environment
-/// (LC-448). Confidential analogue of `upsert_spa_oidc_client`: the static
+/// Reconcile the lets-chat confidential OIDC client for THIS environment.
+/// Confidential analogue of `upsert_spa_oidc_client`: the static
 /// migration `20260618032217_register_lets_chat_oidc_client.sql` seeds
 /// env-blind staging (`chat.a8n.systems`) redirect/audience that reject the
 /// callback on every other host, and a `client_secret_hash` shared across the

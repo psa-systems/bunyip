@@ -326,10 +326,10 @@ pub async fn authorize(
     //      just in bunyip-web (Bunyip launcher click path).
     //   2. Access token gone, `refresh_token` cookie (30 days) still valid -
     //      run the same rotation `/v1/auth/refresh` does, set the rotated
-    //      access + refresh cookies on the response, mint op_session. Covers
-    //      DMARC-21 cleanly: a returning user whose browser auto-expired the
-    //      15-min access_token but still has a live refresh_token gets
-    //      silent SSO without ever seeing the bunyip login form.
+    //      access + refresh cookies on the response, mint op_session. A
+    //      returning user whose browser auto-expired the 15-min access_token
+    //      but still has a live refresh_token gets silent SSO without ever
+    //      seeing the bunyip login form.
     //
     // The helper returns `Some((session, cookies))` where `cookies` carries
     // every Set-Cookie the response needs to apply (op_session always, plus
@@ -729,10 +729,10 @@ pub async fn authorize(
 ///      detection and audit logging are untouched. The rotated access +
 ///      refresh tokens are emitted as Set-Cookie alongside the new
 ///      op_session cookie so the browser is left in the same state as if
-///      the user had hit `/v1/auth/refresh` themselves. Catches the
-///      DMARC-21 case where the user came back days later: the 15-min
-///      access_token cookie was deleted by the browser but the 30-day
-///      refresh_token is still good.
+///      the user had hit `/v1/auth/refresh` themselves. Catches the case
+///      where the user came back days later: the 15-min access_token
+///      cookie was deleted by the browser but the 30-day refresh_token
+///      is still good.
 ///
 /// Returns `Ok(None)` for every "no, fall back to /login" branch (no
 /// cookie inputs, expired/forged JWTs, OP rejected the rotation).
