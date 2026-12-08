@@ -1,10 +1,10 @@
 #!/usr/bin/env nu
 
-# User-facing copy gate for bunyip-web (BUNYIP-551).
+# User-facing copy gate for bunyip-web.
 #
 # Two shapes that had exactly one holdout each, so the class stays closed once
 # the holdout is fixed:
-#   - a three-dot ellipsis. BUNYIP-472 standardised the placeholder ellipses on
+#   - a three-dot ellipsis. The gate standardised the placeholder ellipses on
 #     the single-character glyph; `server_status.rs` kept `Reconnecting...`
 #     because it is copy rather than a placeholder and fell outside that sweep.
 #     It renders on every page, including `/login`, when the API is down.
@@ -25,7 +25,7 @@
 # carries `:P`) is never a hit. Whole-line comments are dropped first, so prose quoting a
 # forbidden shape to explain it does not read as a violation.
 #
-# BUNYIP-816 (F8): the same rules also scan `bunyip-web/assets/js/**/*.js`,
+# The same rules also scan `bunyip-web/assets/js/**/*.js`,
 # where copy lives in single- or double-quoted string literals rather than
 # only double-quoted ones, so the gate reaches the same violations there
 # (`submitLabel.textContent = 'Sending...'` and a bare close glyph both went
@@ -37,7 +37,7 @@
 #   scripts/check-ui-copy.nu
 #   scripts/check-ui-copy.nu --self-test
 
-# BUNYIP-502: also scan the shared web-kit crate, which now holds UI toolkit
+# Also scan the shared web-kit crate, which now holds UI toolkit
 # code (icons/buttons/badges/boxes) lifted out of bunyip-web/src/views.
 const RS_GLOB = "{bunyip-web/src,crates/web-kit/src}/**/*.rs"
 const JS_GLOB = "bunyip-web/assets/js/**/*.js"
