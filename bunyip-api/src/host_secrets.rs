@@ -3,8 +3,8 @@
 //! A suite product sometimes needs a secret bunyip already holds. The first is
 //! the Google OAuth client a hosted Mokosh uses for contact sync: before this,
 //! an operator set the pair in bunyip for its own use and then pasted it again
-//! into Mokosh's secret store, which is two homes for one value and
-//! two chances to rotate only one of them.
+//! into Mokosh's secret store, which is two homes for one value and two chances
+//! to rotate only one of them.
 //!
 //! ## Why a registry and not a key string
 //!
@@ -106,8 +106,8 @@ impl HostSecret {
     }
 }
 
-/// The served shape of the Mokosh Google client, which is the contract
-/// the hosted Mokosh provider parses.
+/// The served shape of the Mokosh Google client, which is the contract the
+/// consuming provider parses.
 #[derive(Debug, Serialize)]
 struct GoogleOauthClient {
     client_id: String,
@@ -152,8 +152,8 @@ mod tests {
         }
     }
 
-    /// The pair is the contract the Mokosh provider reads, so the field names are part of
-    /// the wire format and not an implementation detail.
+    /// The pair is the contract the Mokosh provider reads, so the field names
+    /// are part of the wire format and not an implementation detail.
     #[test]
     fn the_served_pair_names_both_halves_the_way_the_reader_expects() {
         let value = serde_json::to_value(GoogleOauthClient {
