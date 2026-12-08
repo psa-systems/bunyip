@@ -1,7 +1,7 @@
 # Specification roadmap
 
-`docs/specification.md` is being converted from an overview document into a normative, numbered requirement set
-(BUNYIP-1023). The conversion is split by module group into one issue per group, because a requirement for one
+`docs/specification.md` is being converted from an overview document into a normative, numbered requirement set.
+The conversion is split by module group into one issue per group, because a requirement for one
 module tends to cross several files. The groups below were written in parallel and landed together in one PR.
 
 This page holds the durable plan and the links between the sections and the issues that write them. It does not
@@ -24,7 +24,7 @@ restate status: current progress lives on the issues themselves, not here.
 | 12 | Web handlers | BUNYIP-1033 |
 | 13-14 | Shared web UI crate, packaging and final reconciliation | BUNYIP-1034 |
 
-Every section issue is a subtask of the parent epic, BUNYIP-1023, which tracks the conversion as a whole.
+Every section issue is a subtask of the parent epic that tracks the conversion as a whole.
 
 ## Sequencing
 

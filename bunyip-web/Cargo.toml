@@ -26,29 +26,30 @@ tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compressi
 maud = "0.26"
 
 # SPEC-14.4.2: shared SSR crate, path dependency
-# Branding-free shared SSR web-kit (icons/buttons/badges/boxes, the auth-card
-# shell, the Origin/Referer CSRF middleware). Re-exported through
+# The branding-free shared SSR web-kit (icons/buttons/badges/boxes,
+# the auth-card shell, the Origin/Referer CSRF middleware). Re-exported through
 # crate::views::ui / crate::views::common / crate::csrf so call sites are
 # unchanged. A second front-end (menkent web) consumes the same crate.
 web-kit = { path = "../crates/web-kit" }
 
 # SPEC-14.4.2, SPEC-1.5, SPEC-2.1.2: DTOs only; no database driver may be added here
-# The authoritative response DTOs. `bunyip-web/src/api/types.rs` re-exports
-# the shared cross-service types (e.g. the provider-status aggregate) from
-# here instead of hand-copying a mirror struct that drifts out of parity with
-# the real one.
+# The authoritative response DTOs. `bunyip-web/src/api/types.rs`
+# re-exports the shared cross-service types (e.g. the provider-status
+# aggregate) from here instead of hand-copying a mirror struct that drifts
+# out of parity with the real one.
 bunyip-domain = { path = "../crates/bunyip-domain" }
 
-# Render the embedded docs (bunyip-web/src/skin/docs/*.md) to HTML for the
-# public /docs pages. `html` feature only (no CLI / default features).
+# Render the embedded docs (bunyip-web/src/skin/docs/*.md) to HTML
+# for the public /docs pages. `html` feature only (no CLI / default features).
+# The files live at `src/skin/docs/*.md`.
 pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
 
 # SPEC-14.4.3: rustls only; gzip so the api can compress
 # Server-side HTTP client for the /v1 API. rustls to avoid a native OpenSSL dep.
-# `gzip` makes the client advertise Accept-Encoding and decode the reply
-# transparently, so bunyip-api's Compress middleware has something to negotiate
-# with on the BFF hop. Without it the BFF never asks and every /v1 response
-# crosses uncompressed, admin lists included.
+# `gzip` makes the client advertise Accept-Encoding and decode
+# the reply transparently, so bunyip-api's Compress middleware has something to
+# negotiate with on the BFF hop. Without it the BFF never asks and every /v1
+# response crosses uncompressed, admin lists included.
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart", "stream", "gzip"] }
 
 serde = { workspace = true }
@@ -65,17 +66,17 @@ base64 = "0.21"
 # Percent-encode the OIDC return URL when shuttling it through the 2FA hop.
 urlencoding = "2"
 
-# Parse TRUSTED_PROXY_CIDR into networks so the BFF can decide whether its
-# inbound socket peer (Traefik) is a trusted proxy before it forwards the
-# resolved end-user IP to bunyip-api as X-Forwarded-For. Same crate + version
-# bunyip-api uses (crates/bunyip-domain) so the CIDR parsing matches on both
-# hops of the trust chain.
+# Parse TRUSTED_PROXY_CIDR into networks so the BFF can decide
+# whether its inbound socket peer (Traefik) is a trusted proxy before it
+# forwards the resolved end-user IP to bunyip-api as X-Forwarded-For. Same
+# crate + version bunyip-api uses (crates/bunyip-domain) so the CIDR parsing
+# matches on both hops of the trust chain.
 ipnetwork = "0.20"
 
-# Parse + validate URL fields at the web edge (icon_url, source_code_url,
-# health_check_url, webhook_url) so malformed values never reach the API or
-# render as broken `href`s. Already in tree transitively via reqwest -> url;
-# declared here to use it directly.
+# Parse + validate URL fields at the web edge (icon_url,
+# source_code_url, health_check_url, webhook_url) so malformed values never
+# reach the API or render as broken `href`s. Already in tree transitively via
+# reqwest -> url; declared here to use it directly.
 url = "2"
 
 # Server-side QR rendering (otpauth URI -> inline SVG) for 2FA setup.
@@ -97,6 +98,6 @@ dead_code = "allow"
 [lints.clippy]
 too_many_arguments = "allow"
 
-# The workspace defines no [profile.*] tables at the root, so cargo uses its
-# built-in defaults for `dev` and `release`. (This comment used to claim the
-# workspace defined them.)
+# The workspace defines no [profile.*] tables at the root, so
+# cargo uses its built-in defaults for `dev` and `release`. (This comment
+# used to claim the workspace defined them.)
