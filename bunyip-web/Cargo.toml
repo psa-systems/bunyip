@@ -26,28 +26,27 @@ tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compressi
 maud = "0.26"
 
 # SPEC-14.4.2: shared SSR crate, path dependency
-# BUNYIP-502: the branding-free shared SSR web-kit (icons/buttons/badges/boxes,
+# The branding-free shared SSR web-kit (icons/buttons/badges/boxes,
 # the auth-card shell, the Origin/Referer CSRF middleware). Re-exported through
 # crate::views::ui / crate::views::common / crate::csrf so call sites are
 # unchanged. A second front-end (menkent web) consumes the same crate.
 web-kit = { path = "../crates/web-kit" }
 
 # SPEC-14.4.2, SPEC-1.5, SPEC-2.1.2: DTOs only; no database driver may be added here
-# BUNYIP-761: the authoritative response DTOs. `bunyip-web/src/api/types.rs`
+# The authoritative response DTOs. `bunyip-web/src/api/types.rs`
 # re-exports the shared cross-service types (e.g. the provider-status
 # aggregate) from here instead of hand-copying a mirror struct that drifts
 # out of parity with the real one.
 bunyip-domain = { path = "../crates/bunyip-domain" }
 
-# BUNYIP-385: render the embedded docs (bunyip-web/src/skin/docs/*.md) to HTML
+# Render the embedded docs (bunyip-web/src/skin/docs/*.md) to HTML
 # for the public /docs pages. `html` feature only (no CLI / default features).
-# BUNYIP-1058: the previous comment named `src/docs/*.md`; the files live at
-# `src/skin/docs/*.md`.
+# The files live at `src/skin/docs/*.md`.
 pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
 
 # SPEC-14.4.3: rustls only; gzip so the api can compress
 # Server-side HTTP client for the /v1 API. rustls to avoid a native OpenSSL dep.
-# BUNYIP-559 F12: `gzip` makes the client advertise Accept-Encoding and decode
+# `gzip` makes the client advertise Accept-Encoding and decode
 # the reply transparently, so bunyip-api's Compress middleware has something to
 # negotiate with on the BFF hop. Without it the BFF never asks and every /v1
 # response crosses uncompressed, admin lists included.
@@ -57,7 +56,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 
-# BUNYIP-308: unverified base64url decode of the at+jwt payload, used by
+# Unverified base64url decode of the at+jwt payload, used by
 # `auth::authenticate` to compare the cookie's `role` claim against the DB
 # role reported by /users/me. Signature verification is not needed - the
 # /users/me call has already validated the token; we only decode to detect a
@@ -67,14 +66,14 @@ base64 = "0.21"
 # Percent-encode the OIDC return URL when shuttling it through the 2FA hop.
 urlencoding = "2"
 
-# BUNYIP-311: parse TRUSTED_PROXY_CIDR into networks so the BFF can decide
+# Parse TRUSTED_PROXY_CIDR into networks so the BFF can decide
 # whether its inbound socket peer (Traefik) is a trusted proxy before it
 # forwards the resolved end-user IP to bunyip-api as X-Forwarded-For. Same
 # crate + version bunyip-api uses (crates/bunyip-domain) so the CIDR parsing
 # matches on both hops of the trust chain.
 ipnetwork = "0.20"
 
-# BUNYIP-112: parse + validate URL fields at the web edge (icon_url,
+# Parse + validate URL fields at the web edge (icon_url,
 # source_code_url, health_check_url, webhook_url) so malformed values never
 # reach the API or render as broken `href`s. Already in tree transitively via
 # reqwest -> url; declared here to use it directly.
@@ -99,6 +98,6 @@ dead_code = "allow"
 [lints.clippy]
 too_many_arguments = "allow"
 
-# BUNYIP-1058: the workspace defines no [profile.*] tables at the root, so
+# The workspace defines no [profile.*] tables at the root, so
 # cargo uses its built-in defaults for `dev` and `release`. (This comment
 # used to claim the workspace defined them.)

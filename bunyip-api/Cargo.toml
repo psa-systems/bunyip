@@ -23,7 +23,7 @@ workspace = true
 name = "bunyip-api"
 path = "src/main.rs"
 
-# E2E test-account seeder (BUNYIP-52). Standalone tool, not a server subcommand;
+# E2E test-account seeder. Standalone tool, not a server subcommand;
 # reuses the bunyip-api lib (config, repositories, services).
 [[bin]]
 name = "bunyip-e2e-bootstrap"
@@ -46,13 +46,13 @@ path = "src/bin/gen_demo_seed.rs"
 # pulls from the dunite framework repo on Forgejo.
 [dependencies]
 bunyip-domain = { path = "../crates/bunyip-domain" }
-# BUNYIP-983: the audit row for a saved Mokosh client secret carries the
+# The audit row for a saved Mokosh client secret carries the
 # value's SHA-256, never the value.
 sha2 = { workspace = true }
 bunyip-oci = { path = "../crates/bunyip-oci" }
 bunyip-oidc = { path = "../crates/bunyip-oidc" }
 
-# BUNYIP-356: the Mokosh backup adapter implements the async AppBackupAdapter
+# The Mokosh backup adapter implements the async AppBackupAdapter
 # trait (defined in bunyip-domain with #[async_trait]).
 async-trait = "0.1"
 
@@ -62,12 +62,12 @@ actix-cors = "0.7"
 actix-rt = "2"
 actix-multipart = "0.7"
 futures-util = "0.3"
-# BUNYIP-571: inbound support-mailbox ingestion (IMAP poll + MIME parse). TLS via
+# Inbound support-mailbox ingestion (IMAP poll + MIME parse). TLS via
 # async-native-tls, reusing the native-tls already pulled in by lettre.
 async-imap = { version = "0.9", default-features = false, features = ["runtime-tokio"] }
 async-native-tls = { version = "0.5", default-features = false, features = ["runtime-tokio"] }
 mail-parser = "0.9"
-# BUNYIP-145: SSE streaming uses BroadcastStream + IntervalStream wrappers
+# SSE streaming uses BroadcastStream + IntervalStream wrappers
 # around `tokio::sync::broadcast::Receiver` and `tokio::time::Interval`.
 tokio-stream = { version = "0.1", features = ["sync"] }
 
@@ -90,7 +90,7 @@ jsonwebtoken = "9"
 base64 = "0.21"
 bytes = "1"
 ipnetwork = "0.20"
-# BUNYIP-714: the settings archive derives its own key from the operator's
+# The settings archive derives its own key from the operator's
 # passphrase (Argon2id over a random salt, inside an argon2_offload closure) and
 # refuses a passphrase zxcvbn can guess.
 argon2 = "0.5"
@@ -102,7 +102,7 @@ zxcvbn = "3.1.1"
 # SPEC-9.1.5: rustls only: static musl image needs no OpenSSL
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 
-# BUNYIP-925: feedback-intake spam signal that rejects an email whose domain
+# Feedback-intake spam signal that rejects an email whose domain
 # has no MX records. Plain UDP/TCP DNS against the system resolver (or Google
 # over UDP/TCP as the fallback) is enough: no DoT/DoH, so the TLS feature
 # families stay off and the musl-static image needs no system DNS library.
@@ -126,7 +126,7 @@ validator = { version = "0.21", features = ["derive"] }
 # Billing.
 async-stripe = { version = "0.37", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
 
-# Attachment-upload security (BUNYIP-90). Both are tiny, zero-/few-dep
+# Attachment-upload security. Both are tiny, zero-/few-dep
 # crates that read only the header bytes of a file - no decoder, no
 # decompression. `infer` sniffs the magic bytes to identify the file
 # type; `imagesize` reads image dimensions without decoding the pixels,
@@ -151,13 +151,13 @@ dunite-update-check = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1
 # DEV-528: the actix SSE adapter (sse_response) consumed by handlers/events.rs.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-events = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2fa32b4db3df95945c444ee3ad7530fc57" }
-# Still direct for the feedback-attachment path (BUNYIP-90), whose allowlist
+# Still direct for the feedback-attachment path, whose allowlist
 # admits non-images (text/plain) and so does not fit `ImagePolicy`. Folding that
 # surface into the shared crate is a separate decision, not a side effect of
 # DEV-531.
 infer = "0.16"
 imagesize = "0.13"
-# BUNYIP-560: derive the favicon set (five PNG sizes + apple-touch-icon +
+# Derive the favicon set (five PNG sizes + apple-touch-icon +
 # favicon.ico) from the one image an admin uploads on the Branding page. Only
 # the four decoders `ImagePolicy::avatar()` admits plus the two encoders the set
 # needs; the default feature set pulls in a dozen formats nothing here accepts.
@@ -168,7 +168,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 [dev-dependencies]
 actix-rt = "2"
 wiremock = "0.6"
-# BUNYIP-428: tests/totp_single_use.rs mints real TOTP codes for the step it
+# tests/totp_single_use.rs mints real TOTP codes for the step it
 # wants to submit.
 totp-rs = { version = "5", features = ["gen_secret", "otpauth"] }
 data-encoding = "2"
