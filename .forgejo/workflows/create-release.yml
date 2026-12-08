@@ -18,10 +18,9 @@
 # redundant release-images.yml dispatch that had added for a case
 # that never applied). A `v*` tag pushed by hand builds both the same way.
 # There is no `just publish-release` step: bunyip releases on merge like every
-# other consumer (PC-86, which removed the tag-push manual step /
-# PC-68 had introduced).
+# other consumer (the tag-push manual step is gone).
 #
-# `pull_request_target`, NOT `pull_request` (/ PC-86): both fire when
+# `pull_request_target`, NOT `pull_request`: both fire when
 # the release PR closes, but `pull_request_target` runs THIS file from `main`,
 # not the PR head's editable copy, so the registry PAT below is never reachable
 # from a pushed branch's workflow, and `main`'s branch protection plus the

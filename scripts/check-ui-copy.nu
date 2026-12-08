@@ -1,22 +1,22 @@
 #!/usr/bin/env nu
 
-# User-facing copy gate for bunyip-web (BUNYIP-551).
+# User-facing copy gate for bunyip-web.
 #
-# Two shapes that had exactly one holdout each, so the class stays closed once
+# Three shapes that had exactly one holdout each, so the class stays closed once
 # the holdout is fixed:
-#   - a three-dot ellipsis. BUNYIP-472 standardised the placeholder ellipses on
-#     the single-character glyph; `server_status.rs` kept `Reconnecting...`
-#     because it is copy rather than a placeholder and fell outside that sweep.
-#     It renders on every page, including `/login`, when the API is down.
+#   - a three-dot ellipsis. An earlier sweep standardised the placeholder
+#     ellipses on the single-character glyph; `server_status.rs` kept
+#     `Reconnecting...` because it is copy rather than a placeholder and fell
+#     outside that sweep. It renders on every page, including `/login`, when
+#     the API is down.
 #   - an ASCII emoticon. The app-docs empty state read
 #     `Sorry. No docs for this app yet :(`, the only emoticon in the product and
 #     the only empty state that apologised, against 23 terse sibling messages.
-#   - an internal issue key. The admin System page shipped
-#     `Country allow/deny for sign-in (BUNYIP-581)` as help text, so a tracker id
-#     rendered on screen. Issue keys belong in code and in comments, never in
-#     text a user reads. Log lines, assertions and attributes are exempt: they
-#     are operator and developer output, where the reference is what makes a log
-#     searchable.
+#   - an internal issue key. The admin System page shipped a help string with
+#     a parenthetical tracker id, so the id rendered on screen. Issue keys
+#     belong in code and in comments, never in text a user reads. Log lines,
+#     assertions and attributes are exempt: they are operator and developer
+#     output, where the reference is what makes a log searchable.
 #
 # Scanning stops at `#[cfg(test)]`: a test module's literals are assertion
 # messages, not copy. In `.rs` files only double-quoted string literals are
@@ -25,9 +25,9 @@
 # carries `:P`) is never a hit. Whole-line comments are dropped first, so prose quoting a
 # forbidden shape to explain it does not read as a violation.
 #
-# BUNYIP-816 (F8): the same rules also scan `bunyip-web/assets/js/**/*.js`,
-# where copy lives in single- or double-quoted string literals rather than
-# only double-quoted ones, so the gate reaches the same violations there
+# The same rules also scan `bunyip-web/assets/js/**/*.js`, where copy lives
+# in single- or double-quoted string literals rather than only double-quoted
+# ones, so the gate reaches the same violations there
 # (`submitLabel.textContent = 'Sending...'` and a bare close glyph both went
 # uncaught because the glob never looked at `.js`). This is a second glob and
 # a second literal pattern reusing the one `$FORBIDDEN` rule set and the one
@@ -37,7 +37,7 @@
 #   scripts/check-ui-copy.nu
 #   scripts/check-ui-copy.nu --self-test
 
-# BUNYIP-502: also scan the shared web-kit crate, which now holds UI toolkit
+# Also scan the shared web-kit crate, which now holds UI toolkit
 # code (icons/buttons/badges/boxes) lifted out of bunyip-web/src/views.
 const RS_GLOB = "{bunyip-web/src,crates/web-kit/src}/**/*.rs"
 const JS_GLOB = "bunyip-web/assets/js/**/*.js"
@@ -308,7 +308,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "User-facing copy uses one ellipsis glyph and one voice (BUNYIP-551):"
+        print --stderr "User-facing copy uses one ellipsis glyph and one voice:"
         print --stderr "the single-character … rather than three dots, terse noun phrases with no"
         print --stderr "emoticons, and no internal issue key on screen. Fix the string literal, or"
         print --stderr "move the text into a comment if it is not copy."
