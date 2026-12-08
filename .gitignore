@@ -6,11 +6,11 @@ data
 For AI/
 
 # SPEC-14.38.1: file configuration layer state is never committed
-# The file configuration layer (BUNYIP-643/644): /app/config, which
+# The file configuration layer: /app/config, which
 # compose.dev.yml bind-mounts to the repo, so the dev api reads it here and the
 # admin System page writes one file per setting into it. Local operator state
 # (country allow/deny, the feature toggles), never committed. The written files
-# and the migrated-aside legacy YAML by name, not the directory (BUNYIP-594), so
+# and the migrated-aside legacy YAML by name, not the directory, so
 # a file a future change tracks under config/ still shows up in git status.
 # Rooted so it ignores only the root directory, not one a crate might add later.
 /config/config.yaml
