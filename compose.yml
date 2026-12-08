@@ -476,7 +476,8 @@ services:
       # empty hides the sidebar Community button entirely.
       BUNYIP_COMMUNITY_URL: ${BUNYIP_COMMUNITY_URL:-}
       # empty hides the Blog link in the public header and footer
-      # and the "Read past posts on the blog" line in the newsletter section.
+      # and the "Read past posts on the blog" line in the newsletter section;
+      # it also drives the landing page's Latest announcements (<blog>/feed.xml).
       BUNYIP_BLOG_URL: ${BUNYIP_BLOG_URL:-}
       # optional external docs URL in the public header and
       # footer, additive next to the in-product `/docs` hub. Empty hides

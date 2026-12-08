@@ -53,6 +53,9 @@ pulldown-cmark = { version = "0.12", default-features = false, features = ["html
 # response crosses uncompressed, admin lists included.
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart", "stream", "gzip"] }
 
+# SPEC-11.29.18: read-only RSS event reader for the landing announcements; never expands DTD entities.
+quick-xml = { version = "0.42", default-features = false }
+
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
