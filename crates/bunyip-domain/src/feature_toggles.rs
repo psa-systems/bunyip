@@ -74,6 +74,18 @@ impl Feature {
     }
 }
 
+// BUNYIP-1124: changing `Feature::ALL`'s length requires bumping the literal
+// below, and that is the one-line cue to also update the toggles table in
+// `docs/feature-toggles.md` and the registry-size prose in
+// `docs/specification.md`. The two prior drifts BUNYIP-1065 and BUNYIP-1123
+// fixed both landed because nothing failed at compile time.
+const _: () = assert!(
+    Feature::ALL.len() == 3,
+    "Feature::ALL size changed: bump the literal in this assert, then update \
+     docs/feature-toggles.md's toggles table and the registry-size count in \
+     docs/specification.md."
+);
+
 // SPEC-7.1.130: warn once per key per process
 /// Unknown keys already warned about, so a stale row warns once per process.
 static WARNED_UNKNOWN_KEYS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
