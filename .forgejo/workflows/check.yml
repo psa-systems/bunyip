@@ -488,13 +488,8 @@ jobs:
           ./scripts/check-price-literals.nu
 
       - name: Check the em-dash ban
-        # CLAUDE.md bans the em-dash (U+2014) in any output or artifact, so no
-        # tracked file may contain one. --self-test first, so a
-        # gate that stopped detecting anything fails the build instead of
-        # passing vacuously.
-        run: |
-          ./scripts/check-em-dash.nu --self-test
-          ./scripts/check-em-dash.nu
+        # No tracked file may contain U+2014; the shared guard comes from common.
+        run: just check-em-dash
 
       - name: Check for PSTD-1.2.5 scrub artifacts in Markdown and the justfile
         # BUNYIP-1133's tracker-ref scrub left a dangling comma before a
