@@ -2661,7 +2661,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_BLOG_URL",
-        "product blog URL linked from the public header, footer and newsletter section; empty hides every blog link",
+        "product blog URL linked from the public header, footer and newsletter section, and read (`/feed.xml`) for the landing page's Latest announcements; empty hides every blog link and the announcements",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_DOCS_URL",
