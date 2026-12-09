@@ -8,6 +8,7 @@ use axum::middleware::Next;
 use axum::response::Response;
 use maud::{html, Markup};
 
+use crate::announcements::{archive_url, Announcement};
 use crate::api::calls;
 use crate::api::types::Application;
 use crate::config::Config;
@@ -236,6 +237,49 @@ fn newsletter_section(url: &str, brand_name: &str, blog_url: &str) -> Markup {
     }
 }
 
+// SPEC-11.29.18: absent without a blog; heading, blog link and fallback line otherwise
+/// "Latest announcements": the blog's newest Announcement posts, above the newsletter.
+fn announcements_section(blog_url: &str, items: &[Announcement]) -> Markup {
+    let link =
+        "inline-flex h-11 items-center gap-1 text-sm font-medium text-primary-text hover:underline";
+    html! {
+        @if !blog_url.is_empty() {
+            section id="announcements" class="relative border-t border-border/50 py-20" {
+                div class="container relative" {
+                    div class="mx-auto max-w-4xl" {
+                        div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between" {
+                            h2 class="text-3xl md:text-4xl font-bold tracking-tight text-brand-primary-900 dark:text-brand-primary-50" { "Latest announcements" }
+                            a href=(blog_url) class=(link) { "Visit the blog " (icon("arrow-right", "h-3 w-3")) }
+                        }
+                        @if items.is_empty() {
+                            p class="mt-8 text-muted-foreground" { "News and updates are on the blog." }
+                        } @else {
+                            ul class="mt-8 grid gap-6 md:grid-cols-3" {
+                                @for post in items {
+                                    li class="h-full flex flex-col rounded-xl border border-brand-primary-100 dark:border-brand-primary-700 bg-brand-primary-50 dark:bg-brand-primary-900 p-6" {
+                                        @if let Some(d) = post.published {
+                                            time datetime=(d.format("%Y-%m-%d").to_string()) class="text-xs uppercase tracking-wide text-brand-primary-600 dark:text-brand-primary-300" {
+                                                (d.format("%b %-d, %Y").to_string())
+                                            }
+                                        }
+                                        h3 class="mt-1 text-lg font-semibold text-brand-primary-900 dark:text-brand-primary-50" {
+                                            a href=(post.link) class="block py-2.5 hover:underline" { (post.title) }
+                                        }
+                                        @if !post.summary.is_empty() {
+                                            p class="text-sm leading-relaxed text-brand-primary-700 dark:text-brand-primary-200" { (post.summary) }
+                                        }
+                                    }
+                                }
+                            }
+                            a href=(archive_url(blog_url)) class={ "mt-6 " (link) } { "All announcements " (icon("arrow-right", "h-3 w-3")) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // SPEC-11.29.2, SPEC-11.29.3: restricted apps appear only in the cookie-bearing list
 /// The application list backing the landing page's cards.
 /// `GET /v1/applications` omits a `requires_entitlement` application entirely
@@ -274,9 +318,11 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
     // render paid for). `join!` keeps the miss cost the slower of the two,
     // not their sum.
     let fwd = cookie_of(&headers);
-    let ((c, pricing, app_links_allowed), apps) = tokio::join!(
+    // SPEC-11.29.18: the feed joins the same fan-out; an empty blog_url makes no request.
+    let ((c, pricing, app_links_allowed), apps, announcements) = tokio::join!(
         public_ctx(&st, &headers),
         landing_applications(&st, fwd.as_deref()),
+        crate::announcements::latest(&st.announcements_cache, &st.cfg.blog_url),
     );
     let signed_in = c.is_signed_in();
     // The advertised trial length comes from
@@ -372,6 +418,7 @@ pub async fn landing(State(st): State<AppState>, headers: HeaderMap) -> Response
             @if app_links_allowed {
                 (wired_apps_section(&apps, &st.cfg.app_domain))
             }
+            (announcements_section(&st.cfg.blog_url, &announcements))
             (newsletter_section(&branding.newsletter_url, &branding.brand_name, &st.cfg.blog_url))
             // CTA
             section class="relative overflow-hidden border-t border-border/50 py-20" {
@@ -1001,6 +1048,9 @@ mod landing_entitlement_tests {
                 "test",
                 Duration::from_millis(1),
             )),
+            announcements_cache: Arc::new(crate::announcements::new_cache(Duration::from_millis(
+                1,
+            ))),
         }
     }
 
@@ -1089,6 +1139,96 @@ mod tests {
         let news = "https://news.example.com/s/00000000-0000-0000-0000-000000000000";
         let html = newsletter_section(news, "Acme", "").into_string();
         assert!(!html.contains("Read past posts on the"), "{html}");
+    }
+
+    fn post(title: &str, slug: &str) -> Announcement {
+        Announcement {
+            title: title.into(),
+            link: format!("https://blog.example.com/blog/{slug}"),
+            published: chrono::NaiveDate::from_ymd_opt(2026, 12, 7),
+            summary: format!("About {slug}."),
+        }
+    }
+
+    #[test]
+    fn announcements_section_is_absent_without_a_blog_url() {
+        let html = announcements_section("", &[post("One", "one")]).into_string();
+        assert!(html.is_empty(), "{html}");
+    }
+
+    #[test]
+    fn announcements_section_renders_cards_and_both_links() {
+        let blog = "https://blog.example.com";
+        let posts = [
+            post("One", "one"),
+            post("Two", "two"),
+            post("Three", "three"),
+        ];
+        let html = announcements_section(blog, &posts).into_string();
+        assert!(html.contains(r#"id="announcements""#), "{html}");
+        assert!(html.contains("Latest announcements"), "{html}");
+        assert!(html.contains(&format!(r#"href="{blog}""#)), "{html}");
+        assert!(html.contains("Visit the blog"), "{html}");
+        assert!(
+            html.contains(&format!(r#"href="{blog}/blog/tag/announcement""#)),
+            "{html}"
+        );
+        assert!(html.contains("All announcements"), "{html}");
+        assert_eq!(html.matches("<li ").count(), 3, "{html}");
+        assert!(
+            html.contains(r#"href="https://blog.example.com/blog/two""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"datetime="2026-12-07""#) && html.contains("Dec 7, 2026"));
+        assert!(
+            !html.contains("News and updates are on the blog."),
+            "{html}"
+        );
+        assert!(
+            !html.contains("<script"),
+            "the section loads no script: {html}"
+        );
+    }
+
+    #[test]
+    fn announcements_section_falls_back_without_posts() {
+        let html = announcements_section("https://blog.example.com", &[]).into_string();
+        assert!(html.contains("Latest announcements"), "{html}");
+        assert!(html.contains("Visit the blog"), "{html}");
+        assert!(html.contains("News and updates are on the blog."), "{html}");
+        assert!(
+            !html.contains("All announcements"),
+            "the tag archive 404s while empty: {html}"
+        );
+        assert!(!html.contains("<li"), "{html}");
+    }
+
+    #[test]
+    fn announcements_section_escapes_feed_text() {
+        let html = announcements_section(
+            "https://blog.example.com",
+            &[post("<script>alert(1)</script>", "x")],
+        )
+        .into_string();
+        assert!(!html.contains("<script>alert(1)"), "{html}");
+        assert!(
+            html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"),
+            "{html}"
+        );
+    }
+
+    /// The section sits directly above the newsletter signup in the landing source.
+    #[test]
+    fn announcements_render_directly_above_the_newsletter() {
+        let src = include_str!("public.rs");
+        let at = src
+            .find("(announcements_section(&st.cfg.blog_url, &announcements))")
+            .expect("landing renders the section");
+        let next = src[at..].lines().nth(1).unwrap_or_default();
+        assert!(
+            next.trim_start().starts_with("(newsletter_section("),
+            "{next}"
+        );
     }
 
     #[test]
