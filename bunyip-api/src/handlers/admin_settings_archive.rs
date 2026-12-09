@@ -104,6 +104,17 @@ pub async fn export_settings_archive(
 ///
 /// Dry-run returns the `ImportPlan`; apply returns the `ImportReport` and
 /// hot-reloads every in-process service the ticket's background table names.
+///
+/// An archive carrying the `oauth_clients` section is rejected with a 400.
+/// OIDC client registration otherwise flows through migrations, the startup
+/// SPA-client seed, and the `machine-client` CLI, which all require shell
+/// access to the api host; accepting an archive-driven re-registration over
+/// an HTTP super-admin session would let the importer forge arbitrary
+/// `client_secret_hash`, `redirect_uris`, `allowed_scopes`,
+/// `allowed_secret_keys`, `allowed_config_keys`, `allowed_grant_types` and
+/// `first_party` values without ever touching a shell. The `settings-import`
+/// CLI subcommand (`bunyip-api settings-import`) still restores the section
+/// for real disaster recovery, and that path already runs on the host.
 pub async fn import_settings_archive(
     req: HttpRequest,
     admin: SuperAdminUser,
@@ -124,6 +135,8 @@ pub async fn import_settings_archive(
     let archive_bytes = serde_json::to_vec(&body.archive)
         .map_err(|e| AppError::validation("archive", format!("archive is not valid JSON: {e}")))?;
     let snapshot = settings_archive::open(&archive_bytes, &body.passphrase).await?;
+
+    reject_oauth_clients_from_http_import(snapshot.sections.oauth_clients.is_some())?;
 
     if body.dry_run {
         let plan = settings_archive::plan(&pool, &config, &app_key_set, &snapshot).await?;
@@ -321,6 +334,34 @@ fn archive_section_names(snapshot: &SettingsSnapshot) -> Vec<&'static str> {
     v
 }
 
+/// Refuse the `oauth_clients` section on the HTTP import path.
+///
+/// OIDC client registration otherwise flows through migrations, the startup
+/// SPA-client seed, and the `machine-client` CLI, all of which require shell
+/// access to the api host. Accepting an archive-driven re-registration over an
+/// HTTP super-admin session would let the importer forge arbitrary
+/// `client_secret_hash`, `redirect_uris`, `allowed_scopes`,
+/// `allowed_secret_keys`, `allowed_config_keys`, `allowed_grant_types` and
+/// `first_party` values without ever touching a shell. The `settings-import`
+/// CLI subcommand (`bunyip-api settings-import`) still restores the section
+/// for real disaster recovery; that path runs on the host and preserves the
+/// shell-only boundary.
+///
+/// Called by [`import_settings_archive`] right after `settings_archive::open`
+/// so the dry-run branch is gated too; a dry-run of an archive with the
+/// section is a disclosure of its presence with no benefit to the admin UI.
+fn reject_oauth_clients_from_http_import(section_present: bool) -> Result<(), AppError> {
+    if section_present {
+        return Err(AppError::validation(
+            "archive",
+            "the oauth_clients section cannot be imported over HTTP; restore it with the \
+             `bunyip-api settings-import` CLI subcommand on the api host, which runs with the \
+             shell boundary required to register OIDC clients.",
+        ));
+    }
+    Ok(())
+}
+
 fn report_counts(report: &settings_archive::ImportReport) -> Value {
     serde_json::json!({
         "steps": report.steps.iter().map(|s| {
@@ -331,6 +372,68 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use super::reject_oauth_clients_from_http_import;
+    use crate::errors::AppError;
+
+    /// An archive carrying an `oauth_clients` section is refused with a 400
+    /// (`AppError::ValidationError` on the `archive` field), naming the
+    /// `settings-import` CLI as the supported restore path. Covers AC1.
+    #[test]
+    fn http_import_rejects_oauth_clients_section() {
+        let err = reject_oauth_clients_from_http_import(true)
+            .expect_err("gate must reject when the section is present");
+        match &err {
+            AppError::ValidationError { field, message } => {
+                assert_eq!(field, "archive");
+                assert!(
+                    message.contains("oauth_clients"),
+                    "message must name the section: {message}"
+                );
+                assert!(
+                    message.contains("settings-import"),
+                    "message must name the CLI subcommand that still works: {message}"
+                );
+            }
+            other => panic!("expected ValidationError, got {other:?}"),
+        }
+    }
+
+    /// Absent / `None` section leaves the import path untouched. Covers AC3.
+    #[test]
+    fn http_import_without_oauth_clients_is_accepted() {
+        assert!(reject_oauth_clients_from_http_import(false).is_ok());
+    }
+
+    /// The CLI's restore path (`settings_archive::apply`) must still write
+    /// `oauth_clients` when the archive carries it. Covered by the existing
+    /// integration test
+    /// `bunyip-api/tests/settings_archive.rs::a_round_trip_restores_deletions_and_removes_additions`,
+    /// which exports with `include_oauth_clients: true`, deletes a seeded
+    /// client, calls `settings_archive::apply` directly (the same codepath
+    /// `bunyip-api settings-import` runs), and asserts the row reappears.
+    /// This source-scan fails if either side of that coverage is removed
+    /// so AC2 cannot silently rot. Covers AC2.
+    #[test]
+    fn cli_restore_path_still_covered_by_integration_test() {
+        const INTEGRATION: &str = include_str!("../../tests/settings_archive.rs");
+        assert!(
+            INTEGRATION.contains("include_oauth_clients: true"),
+            "the round-trip integration test must still export with oauth_clients included"
+        );
+        assert!(
+            INTEGRATION.contains("DELETE FROM oauth_clients WHERE name = 'archive-fixture-client'"),
+            "the round-trip integration test must still delete the fixture oauth client"
+        );
+        assert!(
+            INTEGRATION.contains("settings_archive::apply"),
+            "the round-trip integration test must still call the CLI's apply codepath"
+        );
+        assert!(
+            INTEGRATION.contains("SELECT COUNT(*) FROM oauth_clients WHERE name = 'archive-fixture-client'"),
+            "the round-trip integration test must still assert the oauth client was restored"
+        );
+    }
+
     /// AC: a successful non-dry-run import performs every reload in the
     /// Background table. This test scans this file's own source and fails if
     /// any of the required reload call sites is missing.
