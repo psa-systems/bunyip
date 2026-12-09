@@ -331,12 +331,28 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
+    /// Everything above `mod tests`, so a needle can only match a real call
+    /// site and never the needle's own quoted text in the arrays below.
+    fn production_source() -> String {
+        const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        let mut out = String::new();
+        for raw in SOURCE.lines() {
+            let line = raw.trim();
+            if line.starts_with("mod tests") || line == "#[cfg(test)]" {
+                break;
+            }
+            out.push_str(raw);
+            out.push('\n');
+        }
+        out
+    }
+
     /// AC: a successful non-dry-run import performs every reload in the
     /// Background table. This test scans this file's own source and fails if
     /// any of the required reload call sites is missing.
     #[test]
     fn apply_path_calls_every_required_reload() {
-        const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        let source = production_source();
         for needle in [
             "reload_tier_config",
             "pricing_cache.invalidate",
@@ -347,7 +363,7 @@ mod tests {
             "RateLimitConfigRepository::invalidate_cache()",
         ] {
             assert!(
-                SOURCE.contains(needle),
+                source.contains(needle),
                 "reload call site missing from the apply path: {needle}"
             );
         }
