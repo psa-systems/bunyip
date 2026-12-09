@@ -597,7 +597,7 @@
     }
     // Set or clear an inline error under a field: flip aria-invalid on the
     // input (the aria-[invalid=true]: variant paints the red border) and fill
-    // the field's own [data-field-error] slot (views::form_errors,).
+    // the field's own [data-field-error] slot (views::form_errors).
     function setFieldError(el, msg) {
       if (!el) return;
       var slot = form.querySelector('[data-field-error="' + el.id + '"]');

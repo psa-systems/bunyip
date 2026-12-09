@@ -9,7 +9,7 @@
 // - applications_changed: admin toggled an app slug or entitlement mapping.
 // - resync: the broadcast lagged; reload rather than guess.
 // - session_revoked: bunyip-api destroyed every active rt for this user
-// (admin deactivate, role change,). Redirect to /login.
+// (admin deactivate, role change). Redirect to /login.
 //
 // EventSource is opened with withCredentials so the access_token cookie rides
 // along on the cross-subdomain GET (Lax + matching eTLD+1). Browser
