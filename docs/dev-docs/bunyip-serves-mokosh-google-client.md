@@ -119,7 +119,7 @@ A `database` → `bunyip` migrate step is additive to the existing migrate verbs
 - Mokosh's `/v1/config/{KEY}` CONFIGURATION provider stays what it is for non-secret deployment-wide values.
 - Mokosh's four existing app-secret providers (environment, file, database, Infisical) stay the self-hosted options.
 - The seam (`OauthClient::from_app_secrets`) does not change; the Bunyip provider is just a fifth implementation of the trait it already consumes.
-- Bunyip's SPA client (`b0000000-0000-4000-8000-000000000002`), lets-chat client (/ LC-448), drillmark client, mailer-relay client and provider-status client are untouched.
+- Bunyip's SPA client (`b0000000-0000-4000-8000-000000000002`), lets-chat client, drillmark client, mailer-relay client and provider-status client are untouched.
 
 ## Implementation plan
 

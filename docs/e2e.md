@@ -248,7 +248,7 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    `.forgejo/workflows/e2e.yml` + `.forgejo/workflows/e2e-pr.yml`.
 
 2. **Seed the staging E2E account + tenant.** On the c-01 host, from the docker
-   repo, run the bootstrap recipe (DEV-378). It runs the `bunyip-e2e-bootstrap`
+   repo, run the bootstrap recipe. It runs the `bunyip-e2e-bootstrap`
    binary shipped in the deployed image as a one-off container, and
    creates `e2e-user@a8n.run` + `e2e-admin@a8n.run` (idempotent):
 
