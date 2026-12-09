@@ -183,11 +183,23 @@ pub async fn import_settings_archive(
             "settings-archive import: partial apply"
         );
         return Ok(HttpResponse::InternalServerError()
-            .insert_header(("X-Request-Id", request_id))
-            .json(&report));
+            .insert_header(("X-Request-Id", request_id.clone()))
+            .json(partial_apply_body(&report, &request_id)));
     }
 
     Ok(success(report, request_id))
+}
+
+/// Builds the 500 body for a partial-apply report in the same envelope shape
+/// `responses::success` uses (`{"success", "data", "meta"}`), so the BFF's
+/// `r.body.get("data")` lookup matches it instead of falling through to the
+/// generic `error_from` path.
+fn partial_apply_body(report: &settings_archive::ImportReport, request_id: &str) -> Value {
+    serde_json::json!({
+        "success": false,
+        "data": report,
+        "meta": { "request_id": request_id },
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -331,6 +343,51 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    /// AC: the 500 body for a partial apply carries the report under `data`,
+    /// the same key the BFF's `settings_archive_import` looks for, instead of
+    /// the report's own fields sitting at the top level.
+    #[test]
+    fn partial_apply_body_carries_report_under_data() {
+        let report = settings_archive::ImportReport {
+            plan: settings_archive::ImportPlan {
+                schema_version: 1,
+                singletons: vec![],
+                tables: vec![],
+                secrets: vec![],
+                secrets_provider: "database".to_string(),
+            },
+            steps: vec![
+                settings_archive::StepOutcome {
+                    step: "tier".to_string(),
+                    applied: true,
+                    detail: None,
+                },
+                settings_archive::StepOutcome {
+                    step: "branding".to_string(),
+                    applied: false,
+                    detail: Some("transient failure".to_string()),
+                },
+            ],
+        };
+
+        let body = partial_apply_body(&report, "req-123");
+
+        assert_eq!(body["success"], false);
+        let data = body
+            .get("data")
+            .expect("partial-apply body must carry the report under `data`");
+        let steps = data
+            .get("steps")
+            .and_then(|s| s.as_array())
+            .expect("report steps must be present under data.steps");
+        assert_eq!(steps.len(), 2);
+        assert_eq!(steps[1]["step"], "branding");
+        assert_eq!(steps[1]["applied"], false);
+        assert_eq!(body["meta"]["request_id"], "req-123");
+    }
+
     /// AC: a successful non-dry-run import performs every reload in the
     /// Background table. This test scans this file's own source and fails if
     /// any of the required reload call sites is missing.
