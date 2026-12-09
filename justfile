@@ -42,6 +42,9 @@ secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
 
+# Committed migrations that predate the em-dash ban; check-em-dash comes from common.
+em_dash_exempt := "bunyip-api/migrations/20260417000040_create_oidc_clients.sql bunyip-api/migrations/20260417000042_create_oidc_tokens.sql"
+
 # SPEC-14.13.1, SPEC-14.14.6: 14-digit migration prefix
 # bunyip stamps every migration with a 14-digit `yyyyMMddHHmmss` prefix
 #. Pass the width to the shared `check-migration-versions` recipe
@@ -214,13 +217,6 @@ check-brand-literals:
 check-domain-literals:
     ./scripts/check-domain-literals.nu --self-test
     ./scripts/check-domain-literals.nu
-
-# SPEC-14.14.2: self-test runs before the real gate
-# Gate the em-dash ban: no U+2014 in any tracked file.
-[group: 'checks']
-check-em-dash:
-    ./scripts/check-em-dash.nu --self-test
-    ./scripts/check-em-dash.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate the theme tokens: no unmapped stock Tailwind scale in the client-side

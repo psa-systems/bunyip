@@ -184,7 +184,7 @@ services:
       BUNYIP_API_PUBLIC_ORIGIN: ${BUNYIP_API_PUBLIC_ORIGIN:-http://localhost:4401}
       BUNYIP_APP_DOMAIN: ${BUNYIP_APP_DOMAIN:-localhost}
       BUNYIP_COMMUNITY_URL: ${BUNYIP_COMMUNITY_URL:-}
-      # optional product-blog URL; empty hides every blog link.
+      # optional product-blog URL; empty hides every blog link and the landing announcements.
       BUNYIP_BLOG_URL: ${BUNYIP_BLOG_URL:-}
       # optional external docs URL; empty hides the Docs entry.
       BUNYIP_DOCS_URL: ${BUNYIP_DOCS_URL:-}

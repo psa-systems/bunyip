@@ -1,3 +1,4 @@
+mod announcements;
 mod api;
 mod auth;
 mod branding;
@@ -154,6 +155,10 @@ async fn main() {
             "the /docs hub's application documentation section",
             std::time::Duration::from_secs(ttl_cache::DOCUMENTED_APPS_CACHE_TTL_SECS),
         )),
+        // SPEC-11.29.18: the landing page's announcement cards.
+        announcements_cache: Arc::new(announcements::new_cache(std::time::Duration::from_secs(
+            announcements::ANNOUNCEMENTS_CACHE_TTL_SECS,
+        ))),
     };
 
     use handlers::{auth_pages as ap, consent, dashboard as dash, health, onboarding};
