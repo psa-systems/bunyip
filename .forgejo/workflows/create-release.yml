@@ -42,7 +42,7 @@ on:
 
 jobs:
   # A reusable-workflow caller cannot carry a normal-job key like `defaults`
-  # beside `uses` (Forgejo 16 rejects it,), but it must repeat
+  # beside `uses` (Forgejo 16 rejects it), but it must repeat
   # `runs-on`: this Forgejo does not schedule a cross-repo reusable `uses:`
   # unless the label resolves in the caller's context, and without it the job
   # stays `waiting` forever (; renovate.yml's caller does the same).

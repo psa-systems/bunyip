@@ -27,7 +27,7 @@ test.describe('account sessions', () => {
     // layer deeper. Two shapes exist across the deploy transition:
     //   - legacy:    { data: { sessions: [...] } }      (handler emits `{ sessions }`)
     //   - paginated: { data: { items: [...], total, page, per_page, total_pages } }
-    // (handler emits `paginated(...)`,)
+    // (handler emits `paginated(...)`)
     // This suite runs against a live deployment whose code is not necessarily
     // the checked-out commit: the deploy gate waits only for the last
     // build-relevant commit, and a manual dispatch of an unmerged branch runs

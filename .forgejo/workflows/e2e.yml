@@ -154,7 +154,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
         # Hard probe: a production dispatch is operator-initiated, so a hub
         # that is not live should fail the run rather than be swallowed. The
-        # soft-probe path (E2E_HUB_SOFT,) belongs to the
+        # soft-probe path (E2E_HUB_SOFT) belongs to the
         # credential-free PR gate in e2e-pr.yml.
         run: node24 scripts/health-check.mjs
 
