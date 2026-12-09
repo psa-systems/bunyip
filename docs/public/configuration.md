@@ -62,7 +62,7 @@ Required; no default. One of `environment`, `database`, `infisical`. Governs whe
 ## Rate limiting
 
 - The baseline per-IP cap every api route sits under is the fixed constant `RateLimitConfig::API_UNAUTH`; there is no environment override. Individual routes may add tighter per-user caps on top; the floor never raises them.
-- The whitelist that bypasses the floor is not an environment variable: it is the admin-managed `rate_limit_whitelist` table, edited on the admin Rate Limits page.
+- The whitelist that bypasses the floor is not an environment variable: it is the admin-managed `rate_limit_whitelist` table, edited on the admin Rate Limits page. Each entry is an exact `email:`, `ip:`, or `user:` value; matching is exact, with no range support. Reserved for trusted internal callers, not for broad allow-listing.
 
 ## Feature flags
 
