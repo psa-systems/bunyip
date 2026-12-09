@@ -337,6 +337,15 @@ mod tests {
     #[test]
     fn apply_path_calls_every_required_reload() {
         const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        // `include_str!` pulls in this whole file, including this test's own
+        // needle array below, so scanning `SOURCE` directly would make every
+        // needle match its own quoted literal here regardless of whether the
+        // real call site exists. Scan only the production code that precedes
+        // this test module.
+        let production_source = SOURCE
+            .split_once("#[cfg(test)]")
+            .map(|(before, _)| before)
+            .unwrap_or(SOURCE);
         for needle in [
             "reload_tier_config",
             "pricing_cache.invalidate",
@@ -344,10 +353,10 @@ mod tests {
             "email_service.reload",
             "stripe_service.reload",
             "auto_ban.reload",
-            "RateLimitConfigRepository::cache().invalidate",
+            "RateLimitConfigRepository::invalidate_cache()",
         ] {
             assert!(
-                SOURCE.contains(needle),
+                production_source.contains(needle),
                 "reload call site missing from the apply path: {needle}"
             );
         }
