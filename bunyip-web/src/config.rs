@@ -54,6 +54,7 @@ pub struct Config {
     /// footer and the newsletter section (e.g. `https://blog.psa.systems` in
     /// production, `https://blog.a8n.systems` on staging). Empty hides the
     /// link entirely so a deploy without a blog never shows a dead link.
+    /// Also the source of the landing page's announcements (`<blog>/feed.xml`).
     /// Read from `BUNYIP_BLOG_URL`.
     pub blog_url: String,
     /// URL of the external product-docs site linked from the
