@@ -46,7 +46,7 @@ all iterate the registry and the table.
 |--------------------|------------------------------------------------------------------------------------------------|
 | `pricing`          | public pricing surface. Surface-only: the admin page and the setup-status probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads |
 | `tenant_hostnames` | tenant hostnames. Nothing reads it yet; the routing writer that will gate on it is |
-| `url_health_enabled` | application URL health worker. Off keeps the worker a no-op and the admin Last-check column empty; the migration and column are present either way |
+| `url_health_enabled` | application URL health worker. Off keeps the worker a no-op and the admin Last-check column empty; the migration and column are present either way. On, `GET /v1/applications` hides any tile whose latest probe is not `ok`; a tile with no probe row yet, or one whose application is marked Coming soon, stays visible |
 
 Organizations and teams (`tier_config.orgs_enabled`) are still a `tier_config` column, not a registry
 entry. `pricing_enabled` gained a registry entry via (surface-only: the admin page and the setup-status
