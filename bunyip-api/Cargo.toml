@@ -131,30 +131,29 @@ async-stripe = { version = "0.37", features = ["runtime-tokio-hyper", "checkout"
 # decompression. `infer` sniffs the magic bytes to identify the file
 # type; `imagesize` reads image dimensions without decoding the pixels,
 # which is the cheap defence against decompression bombs.
-# DEV-531: content-based upload validation (magic-byte type sniffing, the
-# header-only dimension guard, the avatar policy) extracted from
-# handlers/avatar.rs in DEV-525 and shared with a8n-tools. Brings `infer` and
-# `imagesize` in transitively.
+# Content-based upload validation (magic-byte type sniffing, the header-only
+# dimension guard, the avatar policy) extracted from handlers/avatar.rs and
+# shared with a8n-tools. Brings `infer` and `imagesize` in transitively.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-image-upload = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "ae62c276ab187852578daad1c4b9c823579b194a" }
-# DEV-526: bunyip-api consumes dunite-core directly for the Origin/Referer CSRF
+# bunyip-api consumes dunite-core directly for the Origin/Referer CSRF
 # guard (`dunite_core::middleware::OriginGuard`), wired in main.rs. Same rev as
 # the dunite-core graph in bunyip-domain/oci/oidc.
 # Wave 1 bump: moves with the dunite-core graph in bunyip-domain/oci/oidc so
 # every crate shares one AppError type after the bump.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-core = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9c7c4dbc0142bbc49d2a287f9940958d" }
-# DEV-530: the self-hosted update checker (polls Forgejo releases/latest, semver
+# The self-hosted update checker (polls Forgejo releases/latest, semver
 # compare, TTL cache), extracted from version.rs. Leaf crate, pins independently.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-update-check = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2fa32b4db3df95945c444ee3ad7530fc57" }
-# DEV-528: the actix SSE adapter (sse_response) consumed by handlers/events.rs.
+# The actix SSE adapter (sse_response) consumed by handlers/events.rs.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-events = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2fa32b4db3df95945c444ee3ad7530fc57" }
 # Still direct for the feedback-attachment path, whose allowlist
 # admits non-images (text/plain) and so does not fit `ImagePolicy`. Folding that
 # surface into the shared crate is a separate decision, not a side effect of
-# DEV-531.
+# the upload-validation extraction above.
 infer = "0.16"
 imagesize = "0.13"
 # Derive the favicon set (five PNG sizes + apple-touch-icon +
