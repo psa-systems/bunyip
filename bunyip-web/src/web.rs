@@ -49,6 +49,10 @@ pub struct AppState {
     /// payloads: it changes only when an admin publishes a page or deactivates
     /// an application.
     pub documented_apps_cache: Arc<TtlCache<Vec<DocumentedApp>>>,
+    // SPEC-11.29.18
+    /// The blog's newest Announcement posts for the landing page, with the
+    /// feed's ETag. Read only when `BUNYIP_BLOG_URL` is set.
+    pub announcements_cache: Arc<TtlCache<crate::announcements::AnnouncementFeed>>,
 }
 
 impl AppState {
