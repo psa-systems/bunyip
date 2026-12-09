@@ -220,6 +220,12 @@ pub struct EmailService {
     suppression: std::sync::RwLock<Option<std::sync::Arc<dyn SuppressionList>>>,
 }
 
+/// Path under `base_url` that `bunyip-web` mounts the member's membership and
+/// payment controls at (`bunyip-web/src/main.rs::.route("/membership", ...)`).
+/// Shared by every billing email so the two senders cannot drift apart again
+/// or point at a path the web app does not mount.
+const MEMBERSHIP_PATH: &str = "/membership";
+
 impl EmailService {
     /// Build the fallback transport from `SMTP_FALLBACK_*`.
     /// Shape mirrors `build_transport` for the primary; the fallback has no
@@ -1576,7 +1582,7 @@ impl EmailService {
         let mut context = self.base_context(&config);
         context.insert(
             "billing_url",
-            &format!("{}/dashboard/membership", config.base_url),
+            &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
         );
         context.insert("days_remaining", &days_remaining);
 
@@ -1611,7 +1617,7 @@ impl EmailService {
         let mut context = self.base_context(&config);
         context.insert(
             "billing_url",
-            &format!("{}/dashboard/membership", config.base_url),
+            &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
         );
         context.insert("days_remaining", &days_remaining);
 
@@ -2382,6 +2388,52 @@ mod tests {
         assert_ne!(PAGE_BG, CARD_BG);
         assert_ne!(CARD_BG, FOOTER_BG);
         assert_ne!(PAGE_BG, FOOTER_BG);
+    }
+
+    /// Both billing emails build `billing_url` as `{base_url}/membership` from
+    /// the shared `MEMBERSHIP_PATH` constant. `bunyip-web` mounts the member's
+    /// membership and payment controls at `/membership` (not `/dashboard/membership`),
+    /// so a sender that drifts onto the old path hands the user a 404.
+    #[test]
+    fn billing_emails_link_to_the_mounted_membership_route() {
+        assert_eq!(
+            MEMBERSHIP_PATH, "/membership",
+            "the shared constant must match bunyip-web's mounted route"
+        );
+
+        let service = service_all_templates();
+        let config = service.config();
+        let expected = format!("{}{}", config.base_url, MEMBERSHIP_PATH);
+
+        for template in ["payment_failed", "grace_period_reminder"] {
+            let mut ctx = service.base_context(&config);
+            ctx.insert(
+                "billing_url",
+                &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
+            );
+            ctx.insert("days_remaining", &3i32);
+
+            let (html, text) = service
+                .render_template(template, &ctx)
+                .unwrap_or_else(|e| panic!("{template} renders: {e:?}"));
+
+            assert!(
+                html.contains(&expected),
+                "{template}: html must link to {expected}, got:\n{html}"
+            );
+            assert!(
+                text.contains(&expected),
+                "{template}: text must link to {expected}, got:\n{text}"
+            );
+            assert!(
+                !html.contains("/dashboard/membership"),
+                "{template}: html must not link to the unmounted /dashboard/membership path"
+            );
+            assert!(
+                !text.contains("/dashboard/membership"),
+                "{template}: text must not link to the unmounted /dashboard/membership path"
+            );
+        }
     }
 
     /// The account-created email prompts "verify your email" only on
