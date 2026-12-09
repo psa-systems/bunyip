@@ -135,10 +135,13 @@ cargo registry and target dir (so repeated runs stay incremental).
 
 The image's rustup honours `rust-toolchain.toml`, so the pin (not the image
 default) decides the compiler version. CI (`.forgejo/workflows/check.yml`)
-runs fmt/clippy/build/test on every push to main; on a pull request, the
-shared `classify-diff` action skips Clippy, the lockfile-sync
-check, Unit tests and the docker build when the diff is non-code, and skips
-`cargo fmt` too when the diff has no comment changes either.
+gates on the pull request target. A pull request into `develop` runs `guards`,
+`secrets`, `dependency-scan` and the `check` job, where the shared
+`classify-diff` action labels the diff `code`, `comments-only` or `non-code`:
+`cargo fmt --check` runs unless the diff is `non-code`, and Clippy runs only on
+a `code` diff. A pull request into `main` also runs `check-full` (fmt, Clippy,
+the `Cargo.lock` sync check, unit tests, the Docker builder stage) whatever the
+diff. A push to either branch (path-filtered) runs only `guards` and `secrets`.
 
 ## Critical conventions
 
