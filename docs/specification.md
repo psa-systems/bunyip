@@ -8721,6 +8721,16 @@ All calls forward the supplied admin cookie and return a non-2xx answer as the `
   and "News and release notes, straight to your inbox." when not.
 - `SPEC-11.29.17` The final call-to-action sentence must be `try_phrase(brand)`, a space, `trial_phrase(trial_days)`
   and ". Bring your team along.".
+- `SPEC-11.29.18` When `BUNYIP_BLOG_URL` is set, a `section id="announcements"` must render directly above the
+  newsletter section, headed "Latest announcements" with a "Visit the blog" link to the blog. Its cards are the newest 3
+  items of `<blog>/feed.xml` carrying a `category` equal to `Announcement` (ASCII case-insensitive) whose link starts
+  with `<blog>/`, each showing the title linked to the post, the publish date and a tag-free summary cut near 160
+  characters on a word boundary, all as escaped text. With at least one card an "All announcements" link to
+  `<blog>/blog/tag/announcement` follows; with none the line "News and updates are on the blog." replaces the cards.
+  The feed must be fetched over HTTPS only, with no redirect off the blog host, a 3-second timeout and a 256 KiB body
+  cap, through a 15-minute `TtlCache` that revalidates with `If-None-Match`, keeps its list on a 304 and serves the last
+  list on an error. With `BUNYIP_BLOG_URL` unset there is no section and no request. Links are plain anchors with
+  44-pixel targets, and the section loads no script.
 
 ### 11.30 Not-found and unknown-host pages
 
