@@ -344,7 +344,7 @@ mod tests {
             "email_service.reload",
             "stripe_service.reload",
             "auto_ban.reload",
-            "RateLimitConfigRepository::cache().invalidate",
+            "RateLimitConfigRepository::invalidate_cache()",
         ] {
             assert!(
                 SOURCE.contains(needle),
