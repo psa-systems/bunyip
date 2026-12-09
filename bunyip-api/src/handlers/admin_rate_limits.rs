@@ -18,6 +18,8 @@
 //! shared resend constants), never re-hardcoded here, and `retry_after` is
 //! computed from `window_start`, never stored. Read-only, no mutation.
 
+use std::collections::HashMap;
+
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
@@ -150,7 +152,15 @@ pub async fn list_rate_limits(
     //    this view judges active-ness by the same numbers the enforcement path
     //    does. A row whose action has no preset is skipped (we cannot judge it).
     //    The overrides are read once here rather than per row.
+    //
+    // Two-pass build: collect every row's resolved subject first, then do one
+    // batched email lookup and one batched id lookup across the whole set, so
+    // the handler issues O(1) user queries rather than one per row (mirrors the
+    // overview handler's shape).
     let overrides = RateLimitConfigRepository::list(pool.get_ref()).await?;
+    let mut collected: Vec<(RateLimit, RateLimitConfig, u64, KeySubject)> = Vec::new();
+    let mut emails_to_look_up: Vec<String> = Vec::new();
+    let mut ids_to_look_up: Vec<Uuid> = Vec::new();
     for row in RateLimitRepository::list_active(pool.get_ref()).await? {
         let Some(cfg) = RateLimitConfig::by_action(&row.action).map(|cfg| {
             match overrides.iter().find(|o| o.action == cfg.action) {
@@ -174,16 +184,33 @@ pub async fn list_rate_limits(
         };
 
         let subject = cfg.subject(&row.key);
+        match &subject {
+            KeySubject::Email(email) => emails_to_look_up.push(email.clone()),
+            KeySubject::UserId(id) => ids_to_look_up.push(*id),
+            KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => {}
+        }
+        collected.push((row, cfg, retry_after, subject));
+    }
+
+    let users_by_email: HashMap<String, (Uuid, String)> =
+        UserRepository::find_by_email_batch(pool.get_ref(), &emails_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.email.to_lowercase(), (u.id, u.email)))
+            .collect();
+    let users_by_id: HashMap<Uuid, (Uuid, String)> =
+        UserRepository::find_by_id_batch(pool.get_ref(), &ids_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, (u.id, u.email)))
+            .collect();
+
+    for (row, cfg, retry_after, subject) in collected {
         let user = match &subject {
-            KeySubject::Email(email) => UserRepository::find_by_email(pool.get_ref(), email)
-                .await?
-                .map(|u| (u.id, u.email)),
-            KeySubject::UserId(id) => UserRepository::find_by_id(pool.get_ref(), *id)
-                .await?
-                .map(|u| (u.id, u.email)),
+            KeySubject::Email(email) => users_by_email.get(&email.to_lowercase()).cloned(),
+            KeySubject::UserId(id) => users_by_id.get(id).cloned(),
             KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => None,
         };
-
         entries.push(build_table_entry(&row, &cfg, &subject, user, retry_after));
     }
 
@@ -590,22 +617,50 @@ pub async fn list_rate_limit_history(
 
     let rows = RateLimitHistoryRepository::list(pool.get_ref(), since, limit).await?;
 
+    // Two-pass: collect each row's subject first so one batched email lookup
+    // and one batched id lookup cover every row, independent of the `limit`.
+    // At `limit = 1000` that replaces up to 1000 per-row queries with two.
+    let resolved_subjects: Vec<Option<KeySubject>> = rows
+        .iter()
+        .map(|row| RateLimitConfig::by_action(&row.action).map(|cfg| cfg.subject(&row.key)))
+        .collect();
+    let mut emails_to_look_up: Vec<String> = Vec::new();
+    let mut ids_to_look_up: Vec<Uuid> = Vec::new();
+    for subject in resolved_subjects.iter().flatten() {
+        match subject {
+            KeySubject::Email(email) => emails_to_look_up.push(email.clone()),
+            KeySubject::UserId(id) => ids_to_look_up.push(*id),
+            KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => {}
+        }
+    }
+    let users_by_email: HashMap<String, (Uuid, String)> =
+        UserRepository::find_by_email_batch(pool.get_ref(), &emails_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.email.to_lowercase(), (u.id, u.email)))
+            .collect();
+    let users_by_id: HashMap<Uuid, (Uuid, String)> =
+        UserRepository::find_by_id_batch(pool.get_ref(), &ids_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, (u.id, u.email)))
+            .collect();
+
     let mut entries = Vec::with_capacity(rows.len());
-    for row in rows {
-        let (user_id, user_email, ip) = match RateLimitConfig::by_action(&row.action) {
-            Some(cfg) => match cfg.subject(&row.key) {
-                KeySubject::Email(email) => {
-                    let u = UserRepository::find_by_email(pool.get_ref(), &email).await?;
-                    (u.as_ref().map(|u| u.id), u.map(|u| u.email), None)
-                }
-                KeySubject::UserId(id) => {
-                    let u = UserRepository::find_by_id(pool.get_ref(), id).await?;
-                    (u.as_ref().map(|u| u.id), u.map(|u| u.email), None)
-                }
-                KeySubject::Ip(ip) => (None, None, Some(ip)),
-                KeySubject::ClientId(_) | KeySubject::Unknown(_) => (None, None, None),
+    for (row, subject) in rows.into_iter().zip(resolved_subjects) {
+        let (user_id, user_email, ip) = match subject {
+            Some(KeySubject::Email(email)) => match users_by_email.get(&email.to_lowercase()) {
+                Some((id, email)) => (Some(*id), Some(email.clone()), None),
+                None => (None, None, None),
             },
-            None => (None, None, None),
+            Some(KeySubject::UserId(id)) => match users_by_id.get(&id) {
+                Some((id, email)) => (Some(*id), Some(email.clone()), None),
+                None => (None, None, None),
+            },
+            Some(KeySubject::Ip(ip)) => (None, None, Some(ip)),
+            Some(KeySubject::ClientId(_)) | Some(KeySubject::Unknown(_)) | None => {
+                (None, None, None)
+            }
         };
         entries.push(RateLimitHistoryEntry {
             action: row.action,
@@ -704,7 +759,6 @@ pub async fn list_rate_limit_overview(
 ) -> Result<HttpResponse, AppError> {
     use crate::repositories::{RateLimitConfigRepository, RateLimitTrafficRepository};
     use bunyip_domain::repositories::rate_limit_traffic::BUCKET_WIDTH_SECS;
-    use std::collections::HashMap;
     let request_id = get_request_id(&req);
     RateLimitRepository::check_rate_limit(
         pool.get_ref(),
