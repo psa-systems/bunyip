@@ -267,7 +267,7 @@ component the browser talks to directly.
   check-justfile`, `just check-migration-versions`, `just check-migration-immutability` and `just check-workflows`.
 - `SPEC-3.5.3` For each of the guards `check-workflow-shell`, `check-serde-compat`, `check-env-parity`,
   `check-compose-env-parity`, `check-argon2-offload`, `check-scrollbars`, `check-css-current`, `check-ui-copy`,
-  `check-price-literals`, `check-em-dash`, `check-brand-literals`, `check-theme-colors`, `check-doc-surface`,
+  `check-price-literals`, `check-brand-literals`, `check-theme-colors`, `check-doc-surface`,
   `check-claude-md`, `check-cache-mount-sharing`, `check-build-cache-keys` and `check-publish-triggers`, the job must
   run `./scripts/<guard>.nu --self-test` first and `./scripts/<guard>.nu` second.
 - `SPEC-3.5.4` The job must run `./scripts/check-runner-labels.nu`, `./scripts/check-security-invariants.nu`,
@@ -275,6 +275,7 @@ component the browser talks to directly.
   `--self-test` step.
 - `SPEC-3.5.5` Any non-zero guard exit must fail the job, no guard step may be conditional, and the job must end with
   the job-metrics report under `if: always()`.
+- `SPEC-3.5.6` The job must run `just check-em-dash` (`SPEC-3.29.5`) with no self-test step.
 
 ### 3.6 Check workflow: secrets scan job
 
@@ -677,18 +678,15 @@ component the browser talks to directly.
 - `SPEC-3.28.4` For both guards an unreadable file must be reported as a problem, any problem must exit 1, and
   `--self-test` must exit 1 unless each compliant and violating fixture and an unreadable file are classified as expected.
 
-### 3.29 Em-dash guard (`scripts/check-em-dash.nu`)
+### 3.29 Em-dash guard (common's check-em-dash)
 
-- `SPEC-3.29.1` The guard must exit 1 with an error when `git ls-files` returns no file, and must otherwise scan every
-  tracked path that is a regular file for the character U+2014, built from its codepoint so the script itself does not
-  contain it.
-- `SPEC-3.29.2` Every line holding U+2014 must be reported as `<path>:<line>: contains an em-dash` and the guard must
-  exit 1; the two committed migrations `20260417000040_create_oidc_clients.sql` and `20260417000042_create_oidc_tokens.sql`
-  under `bunyip-api/migrations/` are the only exempt paths.
-- `SPEC-3.29.3` A file containing a NUL byte must be skipped and counted; a file that cannot be opened or is not valid
-  UTF-8 must be reported as an error naming the path and must exit 1.
-- `SPEC-3.29.4` On success the guard must print the numbers of files checked and skipped; `--self-test` must exit 1
-  unless a hyphen passes, an em-dash is caught, an undecodable file fails naming its path and a binary file is skipped.
+- `SPEC-3.29.1` through `SPEC-3.29.4` Retired: they described the local `scripts/check-em-dash.nu`, which the shared
+  guard (`SPEC-3.29.5`) replaced.
+- `SPEC-3.29.5` The em-dash guard must be common's `check-em-dash` recipe (common SPEC-4.3.7, script behavior in
+  common section 7.3); bunyip must define no `check-em-dash` recipe of its own and no `scripts/check-em-dash.nu`.
+- `SPEC-3.29.6` `em_dash_paths` must be left empty, so every tracked file is scanned, and `em_dash_exempt` must list
+  exactly `bunyip-api/migrations/20260417000040_create_oidc_clients.sql` and
+  `bunyip-api/migrations/20260417000042_create_oidc_tokens.sql`, the two committed migrations that predate the ban.
 
 ### 3.30 Response-model compatibility guard (`scripts/check-serde-compat.nu`)
 
@@ -10850,7 +10848,7 @@ All `POST /settings/...` actions below must pass `guard`, answer 303, and on fai
   `check-dependency-audit`, `check-build`, `check-clippy`, `check-fmt`, and `check-docker`.
 - `SPEC-14.14.2` Each guard recipe that has a self-test (`check-workflow-shell`, `check-serde-compat`,
   `check-env-parity`, `check-compose-env-parity`, `check-argon2-offload`, `check-scrollbars`, `check-css-current`,
-  `check-ui-copy`, `check-price-literals`, `check-brand-literals`, `check-em-dash`, `check-theme-colors`,
+  `check-ui-copy`, `check-price-literals`, `check-brand-literals`, `check-theme-colors`,
   `check-doc-surface`, `check-claude-md`, `check-cache-mounts`, `check-cache-keys`, `check-publish-triggers`,
   `check-dependency-audit`) must run the guard script with `--self-test` before the real run, and a failing
   self-test must fail the recipe before the real run starts; `check-config-docs` does the same with
