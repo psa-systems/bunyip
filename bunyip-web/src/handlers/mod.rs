@@ -479,6 +479,7 @@ pub(crate) fn unreachable_api_state() -> AppState {
             "the test chrome",
             Duration::from_secs(1),
         )),
+        announcements_cache: Arc::new(crate::announcements::new_cache(Duration::from_secs(1))),
     }
 }
 
