@@ -14,9 +14,9 @@ workspace = true
 [dependencies]
 # Generic kernel (errors, responses, validation, middleware, primitive services).
 # Pinned by rev, not branch, so a dunite bump is an explicit reviewable diff
-# instead of whatever `main` happened to point at when the lock was refreshed
-# (BUNYIP-426 F6). dunite publishes no tags; switch to `tag` when it does.
-# BUNYIP-1044: comment was stale (named 82f9baa / 8617fc8, with a cross-ref to
+# instead of whatever `main` happened to point at when the lock was refreshed.
+# dunite publishes no tags; switch to `tag` when it does.
+# Prior comment was stale (named 82f9baa / 8617fc8, with a cross-ref to
 # c5730bc); the dunite-core / dunite-download / dunite-oidc-op subgraph now
 # pins at 10e90faf and still moves as one rev so bunyip-domain, bunyip-oci and
 # bunyip-oidc share one `AppError` type. The leaf crates below (stripe*,
@@ -29,17 +29,17 @@ dunite-core = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9
 # SPEC-7.1.4, SPEC-7.1.5: same rev as dunite-core
 dunite-download = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9c7c4dbc0142bbc49d2a287f9940958d" }
 # OIDC OP-session kernel: the shared `check_op_session_alive` tri-arm liveness
-# predicate (BUNYIP-885). bunyip-oidc already pins this crate at the same rev;
+# predicate. bunyip-oidc already pins this crate at the same rev;
 # the hub refresh path here calls the same predicate so the two op-session
 # checks cannot drift apart again. Moves with dunite-core.
 # SPEC-7.1.4, SPEC-7.1.5: same rev as dunite-core
 dunite-oidc-op = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9c7c4dbc0142bbc49d2a287f9940958d" }
 # Shared Stripe primitives (DEV-495 / DEV-514): the constant-time webhook
 # signature verifier, shared with a8n-tools and mokosh.
-# BUNYIP-513/516: carries the classified `StripeServiceError::Stripe` variant
-# BUNYIP-516 maps and the `unarchive_price` BUNYIP-513 uses (both from the
+# Carries the classified `StripeServiceError::Stripe` variant the
+# error-mapping work maps and the `unarchive_price` helper uses (both from the
 # DUNITE-10 merge).
-# BUNYIP-822/823: current rev 91e27f2 picks up DUNITE-16 (deterministic ranking
+# Current rev 91e27f2 picks up DUNITE-16 (deterministic ranking
 # in `get_customer_subscription`, so a canceled+active customer resolves to
 # active) and DUNITE-17 (`list_products`/`list_prices` walk `has_more` instead
 # of silently truncating to the first 100 rows).
@@ -55,13 +55,13 @@ dunite-feedback = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "ae62c
 # Shared Stripe service layer (DEV-495 / DEV-515). This slice provides the
 # async-stripe response DTOs, re-exported from this crate's models; the service
 # + runtime config land in a follow-up.
-# BUNYIP-513/516: at 5dab94d. It carries StripeService::unarchive_price (the
-# reverse of the BUNYIP-512 archive, BUNYIP-513) and, being a descendant of the
+# At 5dab94d. Carries StripeService::unarchive_price (the
+# reverse of the earlier archive helper) and, being a descendant of the
 # DUNITE-10 merge, the classified `StripeServiceError::Stripe { message, details }`
 # (HTTP status + Stripe `error.code` / `error.type`, no free-text Stripe message)
-# plus the `list_webhook_endpoints` 403-check that BUNYIP-516's `stripe_err`
+# plus the `list_webhook_endpoints` 403-check that the `stripe_err`
 # permission mapping depends on. Moves in lock-step with dunite-stripe-core above.
-# BUNYIP-822/823: bumped to 91e27f2 for the DUNITE-16 / DUNITE-17 fixes.
+# Bumped to 91e27f2 for the DUNITE-16 / DUNITE-17 fixes.
 # SPEC-7.1.4, SPEC-7.1.6: moves in lock-step with dunite-stripe-core
 dunite-stripe = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "91e27f2b798128aa2cf54f742df8248564888bf0" }
 # Shared account vocabulary (DEV-495 / DEV-517): the role / membership-status /
@@ -76,7 +76,7 @@ dunite-user-core = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "ae62
 # DEV-525 and shared with a8n-tools.
 # SPEC-7.1.4: rev pin
 dunite-geoip = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "ae62c276ab187852578daad1c4b9c823579b194a" }
-# BUNYIP-437: the ASN / VPN enrichment counterpart to dunite-geoip. Reads an
+# The ASN / VPN enrichment counterpart to dunite-geoip. Reads an
 # IP2Proxy PX .BIN (address -> ASN, owning org, network category, VPN/proxy
 # likelihood); advisory only, never a spam verdict. Same offline, leaf, owns-its-
 # error contract as dunite-geoip.
@@ -92,13 +92,13 @@ dunite-hibp = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "82f9baa96
 # signature verifier (DUNITE-22, mirrors the outbound signing scheme).
 # SPEC-7.1.4, SPEC-7.1.5: same rev as dunite-core
 dunite-webhook = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9c7c4dbc0142bbc49d2a287f9940958d" }
-# BUNYIP-553/827: the semaphore-bounded blocking-pool wrapper that keeps a
+# The semaphore-bounded blocking-pool wrapper that keeps a
 # ~100 ms / 64 MiB Argon2 hash off the request future. Extracted from
 # bunyip-domain into its own leaf (DUNITE-20); this crate's `argon2_offload`
 # module is now a thin shim mapping `OffloadError` to `AppError`.
 # SPEC-7.1.4, SPEC-7.1.5: same rev as dunite-core
 dunite-argon2-offload = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9c7c4dbc0142bbc49d2a287f9940958d" }
-# Wave 2 bump: shared mailer vocabulary (BUNYIP-602/603/604) extracted into
+# Wave 2 bump: shared mailer vocabulary extracted into
 # its own leaf (DUNITE-24): the `SuppressionList` + `SuppressionReason` +
 # `NoSuppression` + `RelayMessage` + `normalize_address` primitives that
 # `services/mailer_relay.rs` and `services/mailer_webhook.rs` used to carry
@@ -121,7 +121,7 @@ futures-util = "0.3"
 # Serialization.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# BUNYIP-579: the file-based system-config layer (sys_config.rs) reads/writes YAML.
+# The file-based system-config layer (sys_config.rs) reads/writes YAML.
 serde_yaml = "0.9"
 
 # Config / logging.
@@ -141,10 +141,10 @@ password-hash = "0.5"
 aes-gcm = "0.10"
 rand = "0.8"
 sha2 = "0.10"
-# Constant-time comparison of secret-derived material (BUNYIP-375 login-approval
+# Constant-time comparison of secret-derived material (login-approval
 # code check). Same crate bunyip-oidc uses for PKCE verification.
 subtle = "2"
-# BUNYIP-253: HIBP k-anonymity uses SHA-1 (it's the documented hash for
+# HIBP k-anonymity uses SHA-1 (it's the documented hash for
 # the Pwned Passwords range query). Not used for any other purpose.
 sha1 = "0.10"
 base64 = "0.21"

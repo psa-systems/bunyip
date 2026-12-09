@@ -45,7 +45,7 @@ migrations_dir := "bunyip-api/migrations"
 # SPEC-14.13.1, SPEC-14.14.6: 14-digit migration prefix
 # bunyip stamps every migration with a 14-digit `yyyyMMddHHmmss` prefix
 #. Pass the width to the shared `check-migration-versions` recipe
-# so it also fails a shorter prefix, not just a duplicate (PC-79,).
+# so it also fails a shorter prefix, not just a duplicate.
 migration_version_width := "14"
 
 # SPEC-14.13.1, SPEC-14.39.3, SPEC-14.1.2: version lives at workspace.package
@@ -70,7 +70,7 @@ check: check-justfile check-migrations check-migration-immutability check-workfl
 
 # SPEC-14.14.6: alias of the shared recipe
 # Gate migration version numbers: unique + uniform width. Delegates
-# to the shared `check-migration-versions` recipe (PC-79,); the old
+# to the shared `check-migration-versions` recipe; the old
 # "strictly increasing" rule is subsumed because a pinned 14-digit width makes
 # filename order equal numeric order, so uniqueness is the only remaining way
 # to fail.
@@ -105,7 +105,7 @@ check-serde-compat:
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate the runner labels: the native cargo job stays on the HEAVY label, every
 # label carries its reason, no workflow installs at run time what the image
-# provides (C toolchain,; browser system libraries,).
+# provides (C toolchain; browser system libraries).
 [group: 'checks']
 check-runners:
     ./scripts/check-runner-labels.nu
@@ -345,7 +345,7 @@ check-docker:
 # The build cache is mounted OUTSIDE /work and reached through CARGO_TARGET_DIR
 # (what common's pre-commit-docker does): a volume nested under the bind mount
 # makes Docker create the missing mountpoint on the host as root, which then
-# fails check-tree-ownership (DEV-371,).
+# fails check-tree-ownership.
 [group: 'checks']
 check-container:
     docker run --rm \

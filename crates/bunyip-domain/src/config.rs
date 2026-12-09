@@ -2215,7 +2215,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
         "DRILLMARK_PROVIDER_STATUS_URL",
         "the suite provider-status aggregate cannot reach Drillmark: its row on the \
          admin page reads as unreachable rather than being fetched",
-        "Set it to Drillmark's admin provider-status JSON endpoint (DMARC-41), reachable over the \
+        "Set it to Drillmark's admin provider-status JSON endpoint, reachable over the \
          shared Docker network through Traefik.",
     ),
     EnvVarSpec::gating(
