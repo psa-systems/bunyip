@@ -71,7 +71,7 @@ on:
     branches:
       - develop
       - main
-    # No `paths-ignore:` here (PSTD-1.3.1,): a workflow-level filter
+    # No `paths-ignore:` here (PSTD-1.3.1): a workflow-level filter
     # on a `pull_request` trigger drops the whole workflow when it does not
     # match, so a required check never reports for the PRs it was meant to
     # cost nothing. The `guards` and `secrets` jobs still run on every PR
@@ -252,7 +252,7 @@ jobs:
         # Build the api image's builder stage only - catches Docker-build drift
         # cheaply, mirroring `just check-docker`. The runner reuses its image
         # store between jobs, and buildkit's exporter refuses to overwrite an
-        # existing tag ("image... already exists",). Drop any
+        # existing tag ("image... already exists"). Drop any
         # builder image a prior run left behind so the rebuild can re-tag;
         # piping through `complete` captures the exit code and stderr instead
         # of raising, so the first run (tag absent) stays green, matching the
@@ -496,14 +496,15 @@ jobs:
           ./scripts/check-em-dash.nu --self-test
           ./scripts/check-em-dash.nu
 
-      - name: Check for PSTD-1.2.5 scrub artifacts in Markdown and the justfile
+      - name: Check for PSTD-1.2.5 scrub artifacts in prose and comments
         # BUNYIP-1133's tracker-ref scrub left a dangling comma before a
-        # closing paren at five sites where the removed token was a
-        # parenthetical list item's sole content (BUNYIP-1143); nothing
-        # caught that class in prose, unlike the Nushell string literals
-        # `3448f90e` fixed, where nu's own parser failed on the result.
-        # --self-test first, so a gate that stopped detecting anything fails
-        # the build instead of passing vacuously.
+        # closing paren wherever the removed token was a parenthetical
+        # list item's sole content. BUNYIP-1143 fixed Markdown and
+        # justfiles; this step also covers JavaScript, TypeScript and
+        # Forgejo workflow YAML comments, so the gate catches a new
+        # artifact wherever the scrub reaches. --self-test first, so a
+        # gate that stopped detecting anything fails the build instead
+        # of passing vacuously.
         run: |
           ./scripts/check-scrub-artifacts.nu --self-test
           ./scripts/check-scrub-artifacts.nu

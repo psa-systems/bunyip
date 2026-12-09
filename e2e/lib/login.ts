@@ -215,7 +215,7 @@ export async function setInputValue(loc: Locator, value: string): Promise<void> 
 
 // Scrape bunyip's login error_box (token `text-destructive-text` since
 // , views/ui.rs; matched via the `text-destructive` class substring so
-// a token rename does not re-break it,) into a single-line string, or
+// a token rename does not re-break it) into a single-line string, or
 // null when no error is rendered. The box holds an icon (svg, no text) plus the
 // message, so innerText is the message.
 async function readLoginError(page: Page): Promise<string | null> {

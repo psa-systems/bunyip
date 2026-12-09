@@ -43,7 +43,7 @@ function retryAfterMs(res: APIResponse): number {
 // by IP in confirm_password_reset), a bucket the whole suite shares because
 // every spec hits the API from the same CI IP. A busy run can fill that window
 // before this spec confirms, so bunyip answers 429 RATE_LIMITED with a
-// Retry-After (run #1332,). That is transient - the window resets on
+// Retry-After (run #1332). That is transient - the window resets on
 // its own - and the rate-limit check runs BEFORE the token is consumed, so the
 // reset token survives a 429; honour the Retry-After and resubmit the SAME
 // token rather than failing the spec on a harness-timing blip. A Playwright
