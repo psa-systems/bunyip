@@ -167,9 +167,7 @@ fn dashboard_apps_grid(
                         }
                         div class="p-6 pt-0 mt-auto" {
                             @if app.coming_soon {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    "Coming Soon"
-                                }
+                                (disabled_button("default", "default", "w-full", "Coming Soon"))
                             } @else if app.is_accessible {
                                 // no declared host, nothing to launch.
                                 // also absent for the Community app
@@ -184,11 +182,13 @@ fn dashboard_apps_grid(
                                     (disabled_button("default", "default", "w-full", "Not configured"))
                                 }
                             } @else {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    @if !is_member { "Membership Required" }
-                                    @else if app.maintenance_mode { "Under Maintenance" }
-                                    @else { "Not Available" }
-                                }
+                                (disabled_button("default", "default", "w-full", if !is_member {
+                                    "Membership Required"
+                                } else if app.maintenance_mode {
+                                    "Under Maintenance"
+                                } else {
+                                    "Not Available"
+                                }))
                             }
                         }
                     }
@@ -412,9 +412,13 @@ fn app_card(
                         (disabled_button("default", "default", "w-full", "Not configured"))
                     }
                 } @else {
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                        @if !is_member { "Membership Required" } @else if app.maintenance_mode { "Under Maintenance" } @else { "Not Available" }
-                    }
+                    (disabled_button("default", "default", "w-full", if !is_member {
+                        "Membership Required"
+                    } else if app.maintenance_mode {
+                        "Under Maintenance"
+                    } else {
+                        "Not Available"
+                    }))
                 }
                 @if let Some(g) = downloads { (download_affordance(g, is_member)) }
                 // link to the app's release notes (its Forgejo
@@ -849,7 +853,7 @@ fn download_only_card(g: &AppDownloadGroup, is_member: bool) -> Markup {
                 } @else {
                     // a restricted product the user can't access.
                     // Docs stay public, but the download/pull surface is locked.
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) { "Requires access" }
+                    (disabled_button("default", "default", "w-full", "Requires access"))
                 }
                 // docs link, only when the app actually has pages.
                 @if g.has_docs {
@@ -3170,6 +3174,23 @@ mod tests {
         assert!(
             !html.contains("Not Available"),
             "coming-soon replaces the Not Available fallback: {html}"
+        );
+    }
+
+    /// `dashboard_apps_grid`'s Coming Soon branch must call `disabled_button()`
+    /// rather than hand-roll the same markup, so a future change to the helper
+    /// reaches both this surface and `app_card`. Asserts the grid's button is
+    /// byte-identical to the helper's own output, which fails if the call site
+    /// reverts to an inline `button disabled` block.
+    #[test]
+    fn dashboard_grid_coming_soon_button_matches_disabled_button_helper() {
+        let mut app = app_with_release_notes(None);
+        app.coming_soon = true;
+        let grid = dashboard_apps_grid(&[app], None, "example.com", true).into_string();
+        let expected = disabled_button("default", "default", "w-full", "Coming Soon").into_string();
+        assert!(
+            grid.contains(&expected),
+            "grid's Coming Soon button must equal disabled_button()'s output: {grid}"
         );
     }
 
