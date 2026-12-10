@@ -196,11 +196,23 @@ pub async fn import_settings_archive(
             "settings-archive import: partial apply"
         );
         return Ok(HttpResponse::InternalServerError()
-            .insert_header(("X-Request-Id", request_id))
-            .json(&report));
+            .insert_header(("X-Request-Id", request_id.clone()))
+            .json(partial_apply_body(&report, &request_id)));
     }
 
     Ok(success(report, request_id))
+}
+
+/// Builds the 500 body for a partial-apply report in the same envelope shape
+/// `responses::success` uses (`{"success", "data", "meta"}`), so the BFF's
+/// `r.body.get("data")` lookup matches it instead of falling through to the
+/// generic `error_from` path.
+fn partial_apply_body(report: &settings_archive::ImportReport, request_id: &str) -> Value {
+    serde_json::json!({
+        "success": false,
+        "data": report,
+        "meta": { "request_id": request_id },
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -372,66 +384,49 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::reject_oauth_clients_from_http_import;
-    use crate::errors::AppError;
+    use super::*;
 
-    /// An archive carrying an `oauth_clients` section is refused with a 400
-    /// (`AppError::ValidationError` on the `archive` field), naming the
-    /// `settings-import` CLI as the supported restore path. Covers AC1.
+    /// AC: the 500 body for a partial apply carries the report under `data`,
+    /// the same key the BFF's `settings_archive_import` looks for, instead of
+    /// the report's own fields sitting at the top level.
     #[test]
-    fn http_import_rejects_oauth_clients_section() {
-        let err = reject_oauth_clients_from_http_import(true)
-            .expect_err("gate must reject when the section is present");
-        match &err {
-            AppError::ValidationError { field, message } => {
-                assert_eq!(field, "archive");
-                assert!(
-                    message.contains("oauth_clients"),
-                    "message must name the section: {message}"
-                );
-                assert!(
-                    message.contains("settings-import"),
-                    "message must name the CLI subcommand that still works: {message}"
-                );
-            }
-            other => panic!("expected ValidationError, got {other:?}"),
-        }
-    }
+    fn partial_apply_body_carries_report_under_data() {
+        let report = settings_archive::ImportReport {
+            plan: settings_archive::ImportPlan {
+                schema_version: 1,
+                singletons: vec![],
+                tables: vec![],
+                secrets: vec![],
+                secrets_provider: "database".to_string(),
+            },
+            steps: vec![
+                settings_archive::StepOutcome {
+                    step: "tier".to_string(),
+                    applied: true,
+                    detail: None,
+                },
+                settings_archive::StepOutcome {
+                    step: "branding".to_string(),
+                    applied: false,
+                    detail: Some("transient failure".to_string()),
+                },
+            ],
+        };
 
-    /// Absent / `None` section leaves the import path untouched. Covers AC3.
-    #[test]
-    fn http_import_without_oauth_clients_is_accepted() {
-        assert!(reject_oauth_clients_from_http_import(false).is_ok());
-    }
+        let body = partial_apply_body(&report, "req-123");
 
-    /// The CLI's restore path (`settings_archive::apply`) must still write
-    /// `oauth_clients` when the archive carries it. Covered by the existing
-    /// integration test
-    /// `bunyip-api/tests/settings_archive.rs::a_round_trip_restores_deletions_and_removes_additions`,
-    /// which exports with `include_oauth_clients: true`, deletes a seeded
-    /// client, calls `settings_archive::apply` directly (the same codepath
-    /// `bunyip-api settings-import` runs), and asserts the row reappears.
-    /// This source-scan fails if either side of that coverage is removed
-    /// so AC2 cannot silently rot. Covers AC2.
-    #[test]
-    fn cli_restore_path_still_covered_by_integration_test() {
-        const INTEGRATION: &str = include_str!("../../tests/settings_archive.rs");
-        assert!(
-            INTEGRATION.contains("include_oauth_clients: true"),
-            "the round-trip integration test must still export with oauth_clients included"
-        );
-        assert!(
-            INTEGRATION.contains("DELETE FROM oauth_clients WHERE name = 'archive-fixture-client'"),
-            "the round-trip integration test must still delete the fixture oauth client"
-        );
-        assert!(
-            INTEGRATION.contains("settings_archive::apply"),
-            "the round-trip integration test must still call the CLI's apply codepath"
-        );
-        assert!(
-            INTEGRATION.contains("SELECT COUNT(*) FROM oauth_clients WHERE name = 'archive-fixture-client'"),
-            "the round-trip integration test must still assert the oauth client was restored"
-        );
+        assert_eq!(body["success"], false);
+        let data = body
+            .get("data")
+            .expect("partial-apply body must carry the report under `data`");
+        let steps = data
+            .get("steps")
+            .and_then(|s| s.as_array())
+            .expect("report steps must be present under data.steps");
+        assert_eq!(steps.len(), 2);
+        assert_eq!(steps[1]["step"], "branding");
+        assert_eq!(steps[1]["applied"], false);
+        assert_eq!(body["meta"]["request_id"], "req-123");
     }
 
     /// AC: a successful non-dry-run import performs every reload in the

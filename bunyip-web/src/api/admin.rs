@@ -1766,8 +1766,15 @@ pub async fn settings_archive_import(
     let r = api
         .post("/admin/settings-archive/import", cookie, Some(body))
         .await?;
+    handle_settings_archive_import_response(&r)
+}
+
+// Split out of `settings_archive_import` so the response-decoding branch
+// (partial-apply 500 vs. generic failure) is unit-testable against a
+// constructed `Resp` without a real HTTP round trip.
+fn handle_settings_archive_import_response(r: &super::Resp) -> Result<Value, ApiError> {
     if r.ok() {
-        return ok_data(&r).cloned();
+        return ok_data(r).cloned();
     }
     // Partial-apply 500 carries the ImportReport body; surface it to the caller
     // so the admin page can render it under an error-box rather than the
@@ -1784,5 +1791,57 @@ pub async fn settings_archive_import(
             });
         }
     }
-    Err(super::error_from(&r))
+    Err(super::error_from(r))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// AC: a mocked 500 response shaped like the corrected api body (the
+    /// report under `data`) decodes to `PARTIAL_APPLY`, not the generic
+    /// `error_from` fallback.
+    #[test]
+    fn settings_archive_import_decodes_partial_apply_from_data_key() {
+        let r = super::super::Resp {
+            path: "/admin/settings-archive/import".to_string(),
+            status: 500,
+            body: json!({
+                "success": false,
+                "data": {
+                    "plan": { "schema_version": 1, "singletons": [], "tables": [], "secrets": [], "secrets_provider": "database" },
+                    "steps": [
+                        { "step": "tier", "applied": true, "detail": null },
+                        { "step": "branding", "applied": false, "detail": "transient failure" },
+                    ],
+                },
+                "meta": { "request_id": "req-123" },
+            }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: Some("req-123".to_string()),
+        };
+
+        let err = handle_settings_archive_import_response(&r).expect_err("500 must be an error");
+        assert_eq!(err.status, 500);
+        assert_eq!(err.code, "PARTIAL_APPLY");
+        assert!(err.message.contains("branding"));
+    }
+
+    /// A 500 with no `data` key (the pre-fix api shape) still falls back to
+    /// the generic `error_from` decoding, not a panic or a false PARTIAL_APPLY.
+    #[test]
+    fn settings_archive_import_falls_back_without_data_key() {
+        let r = super::super::Resp {
+            path: "/admin/settings-archive/import".to_string(),
+            status: 500,
+            body: json!({ "plan": {}, "steps": [] }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: Some("req-456".to_string()),
+        };
+
+        let err = handle_settings_archive_import_response(&r).expect_err("500 must be an error");
+        assert_ne!(err.code, "PARTIAL_APPLY");
+    }
 }
