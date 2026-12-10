@@ -121,7 +121,6 @@ See [Branding](branding.md).
 - `PUT /v1/organization` updates the caller's organization.
 - `GET /v1/organization/teams` lists teams.
 - `POST /v1/organization/teams` creates a team.
-- `GET /v1/organization/teams/{id}` returns a team.
 - `PUT /v1/organization/teams/{id}` updates a team.
 - `DELETE /v1/organization/teams/{id}` deletes a team.
 - `GET /v1/organization/teams/{id}/members` lists a team's members.
