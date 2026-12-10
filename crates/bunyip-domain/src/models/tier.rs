@@ -36,7 +36,7 @@ pub struct TierConfigRow {
     pub updated_by: Option<Uuid>,
 }
 
-// DEV-517: the response shape is shared with a8n-tools via `dunite-user-core`.
+// The response shape is shared with a8n-tools via `dunite-user-core`.
 // `TierConfigRow` above stays here because it derives `sqlx::FromRow` and the two
 // consumers are on different sqlx majors (a8n 0.7, bunyip 0.8).
 // SPEC-7.2.6: shared response, row stays local.

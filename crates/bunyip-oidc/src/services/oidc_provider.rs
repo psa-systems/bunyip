@@ -26,7 +26,7 @@ use crate::services::oidc_keys::OidcKeySet;
 
 // Wave 4 adoption: the OP-session row + sliding-idle predicate + rotated
 // refresh-token deadlines + opaque-token generator + at_hash_eddsa now live
-// upstream in `dunite_oidc_op` (DUNITE-26..29). Re-exported so call sites
+// upstream in `dunite_oidc_op`. Re-exported so call sites
 // in this crate and the one external caller
 // (`bunyip-api/src/machine_client.rs::generate_opaque_token`) resolve
 // unchanged.
