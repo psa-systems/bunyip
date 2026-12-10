@@ -1,9 +1,9 @@
-# The suite provider-status contract (BUNYIP-634)
+# The suite provider-status contract
 
 Bunyip aggregates a live view of which configuration/secret providers every
 application in the suite is actually using: its own state (from the existing
-`secrets-status` / `config-status` surveys), Mokosh's (PMS-989), and
-Drillmark's (DMARC-41), on one admin page (`GET /admin/providers/status` in
+`secrets-status` / `config-status` surveys), Mokosh's, and
+Drillmark's, on one admin page (`GET /admin/providers/status` in
 bunyip-web, backed by `GET /v1/admin/providers/status` in bunyip-api). This is
 the wire contract every application serves so that page can render one shape
 for all three, defined here and consumed by the Rust type
@@ -53,7 +53,7 @@ older or newer contract never reads as silently broken.
 | `recorded_served_by`   | string or `null` | The provider that resolved this key at the last generation/read. |
 | `live_holds`           | bool            | Live presence at collection time. |
 | `state`                | string          | `unchanged` / `appeared` / `disappeared` / `changed_provider` when tracked, else empty. |
-| `providers`            | array of string, default `[]` | **Bunyip extension**: every provider observed to hold this key, when the reporting application tracks full per-key membership. PMS-989 and DMARC-41 report only `recorded_served_by`/`live_holds` (a single provider) today and may leave this empty; the aggregator degrades its "present in more than one provider" detection to a coarser, kind-level signal (more than one entry in `enabled`) when it is. |
+| `providers`            | array of string, default `[]` | **Bunyip extension**: every provider observed to hold this key, when the reporting application tracks full per-key membership. Mokosh and Drillmark report only `recorded_served_by`/`live_holds` (a single provider) today and may leave this empty; the aggregator degrades its "present in more than one provider" detection to a coarser, kind-level signal (more than one entry in `enabled`) when it is. |
 
 Every field beyond `kind` / `hosting_profile` / `schema_version` carries a
 tolerant default on the Bunyip side (`#[serde(default)]`), so an application
@@ -71,13 +71,12 @@ from the configuration or secret itself.
 
 Bunyip calls each application's endpoint with the machine credential it
 already issues for application-to-application calls (`oauth_clients`,
-`bunyip_oidc::machine_client`, the same mechanism the mailer relay uses,
-BUNYIP-602), presented as HTTP Basic. Mokosh's and Drillmark's shipped
+`bunyip_oidc::machine_client`, the same mechanism the mailer relay uses), presented as HTTP Basic. Mokosh's and Drillmark's shipped
 endpoints today gate on their own admin-session check
 (`RequireAdmin`/`RequireAdminAccess`) rather than that credential, a deferral
 both tickets recorded explicitly pending this document; swapping their gate to
 accept the machine credential is tracked as a follow-up
-(`BUNYIP-634`'s subtask). Until that swap ships, Bunyip's aggregator reaches
+(``'s subtask). Until that swap ships, Bunyip's aggregator reaches
 them, is rejected, and correctly shows each as `Unauthenticated` rather than
 omitting the row or reporting it as healthy: that outcome is expected, not a
 bug in the aggregator.
@@ -102,5 +101,5 @@ over every application whose fetch resolved to `Ok`:
 - Bunyip's own: `bunyip-api/src/provider_status.rs`, built from
   `bunyip-api/src/secrets.rs` (`secrets-status`) and
   `bunyip-api/src/config_status.rs` (`config-status`); no parallel survey.
-- Mokosh: `src/providers/status/mod.rs` (PMS-989).
-- Drillmark: `dmarc-reporter-backend/src/providers/status/mod.rs` (DMARC-41).
+- Mokosh: `src/providers/status/mod.rs`.
+- Drillmark: `dmarc-reporter-backend/src/providers/status/mod.rs`.

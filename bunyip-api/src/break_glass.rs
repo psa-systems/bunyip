@@ -1,4 +1,4 @@
-//! BUNYIP-1096 Option E: break-glass password-reset CLI body, factored out of
+//! Break-glass password-reset CLI body, factored out of
 //! `main.rs` so an integration test can drive it against a real database.
 //!
 //! The subcommand mints a one-time password-reset token for the named user and
@@ -23,6 +23,7 @@ use bunyip_domain::models::{
     normalize_email, AuditAction, CreateAuditLog, CreatePasswordResetToken,
 };
 use bunyip_domain::repositories::{AuditLogRepository, TokenRepository, UserRepository};
+use bunyip_domain::services::email::password_reset_confirm_url;
 use bunyip_domain::services::{JwtConfig, JwtService};
 
 /// Output of the subcommand: the URL to print to stdout, the user's email for
@@ -75,11 +76,7 @@ pub async fn mint_break_glass_reset(
         }));
     AuditLogRepository::create(pool, audit).await?;
 
-    let url = format!(
-        "{}/reset-password?token={}",
-        config.email.base_url.trim_end_matches('/'),
-        raw_token
-    );
+    let url = password_reset_confirm_url(&config.email.base_url, &raw_token);
     Ok(BreakGlassOutcome {
         url,
         target_email: user.email,

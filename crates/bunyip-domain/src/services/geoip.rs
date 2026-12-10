@@ -1,7 +1,7 @@
-//! IP -> country resolution via an IP2Location LITE database (BUNYIP-366).
+//! IP -> country resolution via an IP2Location LITE database.
 //!
-//! DEV-531: the implementation moved to the shared `dunite-geoip` crate, which
-//! a8n-tools consumes too (DEV-525). This module is kept as the seam so every
+//! The implementation moved to the shared `dunite-geoip` crate, which
+//! a8n-tools consumes too. This module is kept as the seam so every
 //! `crate::services::GeoIpService` path in bunyip is unchanged.
 //!
 //! Behaviour is identical to the copy it replaces: lookups read the same
@@ -16,7 +16,7 @@
 //! `dunite_geoip::GeoIpError` rather than [`crate::errors::AppError`]. The
 //! shared crate owns its error deliberately - returning `dunite_core::AppError`
 //! would force every consumer onto one `dunite-core` revision, the version
-//! cascade DEV-515 backed out of. bunyip's only caller logs it via `Display`,
+//! cascade this split backed out of. bunyip's only caller logs it via `Display`,
 //! so nothing needed converting.
 
 // SPEC-8.3.1, SPEC-8.3.2, SPEC-8.3.3: behavior lives in dunite-geoip; this is the seam

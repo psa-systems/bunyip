@@ -1,11 +1,10 @@
-//! BUNYIP-1011: the non-secret suite facts bunyip serves to a registered
-//! calling app.
+//! The non-secret suite facts bunyip serves to a registered calling app.
 //!
 //! The configuration twin of [`crate::host_secrets`]. Same shape, same
 //! reasoning, one difference that is the whole point of a second route: these
 //! values are not secrets, so they travel under their own entitlement
 //! (`oauth_clients.allowed_config_keys`) and a credential that may read them is
-//! not thereby allowed to read a secret (BUNYIP-855 D9).
+//! not thereby allowed to read a secret.
 //!
 //! ## Why a registry here too
 //!
@@ -21,7 +20,7 @@
 //! owns the monitored support mailbox, and Mokosh carries the same address as
 //! `ABUSE_CONTACT_EMAIL` for its abuse and legal surfaces. Today changing
 //! mailbox means editing every product's environment, which is the same
-//! two-homes-for-one-value problem BUNYIP-983 removed for the Google client.
+//! two-homes-for-one-value problem a prior change removed for the Google client.
 
 use bunyip_domain::config::Config;
 
@@ -30,7 +29,7 @@ use bunyip_domain::config::Config;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostConfig {
     /// `mokosh/abuse_contact_email`: the monitored support mailbox, which
-    /// Mokosh renders on its abuse and legal surfaces (PMS-1553 reads it).
+    /// Mokosh renders on its abuse and legal surfaces.
     MokoshAbuseContactEmail,
 }
 
@@ -98,8 +97,9 @@ mod tests {
 
     /// The two registries stay apart: a configuration credential naming a
     /// secret's key gets a 404 from this route, not the secret. That is what
-    /// makes two allow-lists worth having rather than one shared entitlement
-    /// (BUNYIP-855 D9).
+    /// makes two allow-lists worth having rather than one shared
+    /// entitlement that would give a configuration credential reach into
+    /// the secret registry.
     #[test]
     fn no_governed_secret_is_servable_as_configuration() {
         for secret in bunyip_domain::config::GovernedSecret::ALL {

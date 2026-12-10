@@ -6,6 +6,7 @@
 /bunyip-api/seed/minimal.json
 /bunyip-api/src/handlers/user.rs
 /bunyip-api/src/seed.rs
+/bunyip-api/tests/break_glass_password_reset.rs
 /bunyip-api/tests/country_gate.rs
 /bunyip-api/tests/feature_toggles.rs
 /bunyip-api/tests/feedback_new_count.rs

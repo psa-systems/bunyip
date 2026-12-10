@@ -64,14 +64,14 @@ on:
       - ".sqlx/**"
       - "scripts/**"
       # All workflows, not just this one: the secret-scope gate below reads
-      # e2e.yml / e2e-pr.yml (BUNYIP-425).
+      # e2e.yml / e2e-pr.yml.
       - ".forgejo/workflows/**"
 
   pull_request:
     branches:
       - develop
       - main
-    # No `paths-ignore:` here (STD-3.1, BUNYIP-1040): a workflow-level filter
+    # No `paths-ignore:` here (PSTD-1.3.1): a workflow-level filter
     # on a `pull_request` trigger drops the whole workflow when it does not
     # match, so a required check never reports for the PRs it was meant to
     # cost nothing. The `guards` and `secrets` jobs still run on every PR
@@ -96,7 +96,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     # HEAVY: native cargo fmt + clippy on the host; the dev image carries the
     # C toolchain crate build scripts need, and classify-diff may deepen the
-    # shallow checkout (BUNYIP-444, DEV-769).
+    # shallow checkout (DEV-769).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -105,7 +105,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
       CARGO_INCREMENTAL: "0"
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -128,7 +128,7 @@ jobs:
       # SPEC-3.4.4
       - name: Classify diff
         # Skips `cargo fmt` only when the diff is non-code, and `cargo clippy`
-        # unless the diff is `code` (PC-134, BUNYIP-1040, STD-3.1/3.2). The
+        # unless the diff is `code` (per PSTD-1.3.1/1.3.2). The
         # action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
@@ -146,13 +146,13 @@ jobs:
       - name: Check formatting
         # Skipped only when the diff is non-code; still runs on comments-only,
         # since whitespace/formatting is exactly what a comment-only edit can
-        # break (PC-134, BUNYIP-1040).
+        # break.
         if: ${{ steps.classify-diff.outputs.result != 'non-code' }}
         run: cargo fmt --all --check
 
       # SPEC-3.4.5, SPEC-3.4.6
       - name: Clippy
-        # Skipped unless the diff contains code (PC-134, BUNYIP-1040).
+        # Skipped unless the diff contains code.
         if: ${{ steps.classify-diff.outputs.result == 'code' }}
         run: cargo clippy --workspace --all-targets -- -D warnings
 
@@ -162,7 +162,7 @@ jobs:
         # that runs as root leaves files only sudo can remove (DEV-371), and
         # the compose dispatcher exits early on no-Rust diffs, which is the
         # file set (justfile, compose.dev.yml, scripts/) that reintroduces one
-        # (BUNYIP-647).
+        #.
         run: just check-tree-ownership
 
       - name: Report job metrics
@@ -182,8 +182,7 @@ jobs:
     # dependency-scan); the heavy leg lands when the change is about to ship.
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
     # HEAVY: native cargo build/test plus a docker build; the dev image carries
-    # the C toolchain and OpenSSL headers crate build scripts need (BUNYIP-444,
-    # DEV-769).
+    # the C toolchain and OpenSSL headers crate build scripts need (# DEV-769).
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -198,7 +197,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
       CARGO_INCREMENTAL: "0"
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -234,7 +233,7 @@ jobs:
       - name: Verify Cargo.lock is in sync
         # --locked errors if the lockfile would need updating, catching a
         # manifest bump (e.g. a release) that forgot to sync Cargo.lock
-        # (BUNYIP-59). `cargo check` walks the full resolution graph and
+        #. `cargo check` walks the full resolution graph and
         # fingerprints every workspace member the same way `cargo build`
         # would; the preceding clippy step above already compiled every
         # target (`cargo clippy --workspace --all-targets`) and `--locked`
@@ -245,7 +244,7 @@ jobs:
       - name: Unit tests
         # --all-targets (not --lib) so binary-crate tests run too: bunyip-web
         # is a bin-only crate, and `--lib` silently skips its entire test suite
-        # (BUNYIP-271). The registration-form field-error guards live there.
+        #. The registration-form field-error guards live there.
         run: cargo test --workspace --all-targets
 
       # SPEC-3.4.5, SPEC-3.4.9
@@ -253,13 +252,13 @@ jobs:
         # Build the api image's builder stage only - catches Docker-build drift
         # cheaply, mirroring `just check-docker`. The runner reuses its image
         # store between jobs, and buildkit's exporter refuses to overwrite an
-        # existing tag ("image ... already exists", BUNYIP-231). Drop any
+        # existing tag ("image... already exists"). Drop any
         # builder image a prior run left behind so the rebuild can re-tag;
         # piping through `complete` captures the exit code and stderr instead
         # of raising, so the first run (tag absent) stays green, matching the
         # `docker image rm` cleanup in the justfile's `dev-clean-all` recipe.
         #
-        # BUNYIP-241: buildkit's default-on provenance / SBOM attestation makes
+        # buildkit's default-on provenance / SBOM attestation makes
         # the exporter emit BOTH an image manifest AND an attestation manifest
         # list and name both under the requested tag, which collides inside a
         # single run ("image already exists" after `naming to ... done`). The
@@ -281,7 +280,7 @@ jobs:
         # be relied on to catch it because the compose dispatcher exits early
         # when no Rust or Cargo path is staged - which is exactly the file
         # set (justfile, compose.dev.yml, scripts/) that reintroduces one
-        # (BUNYIP-647).
+        #.
         run: just check-tree-ownership
 
       - name: Report job metrics
@@ -300,7 +299,7 @@ jobs:
     # rule, both of which this split preserves.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -317,7 +316,7 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
         with:
           # Full history so the migration-immutability gate can diff against the
-          # merge-base with origin/main (BUNYIP-293).
+          # merge-base with origin/main.
           fetch-depth: 0
           # The root justfile opens with `import 'common/common.just'`, so an
           # absent submodule is a parse error and every `just` step below fails.
@@ -339,26 +338,26 @@ jobs:
         # The hook, tree-ownership and release recipes come from
         # common/common.just, and `set allow-duplicate-recipes` lets a local
         # copy silently win. This is what stops the fork coming back
-        # (BUNYIP-567).
+        #.
         run: just check-justfile
 
       - name: Check migration version numbers
         # Unique + uniform 14-digit prefix; blocks the suffix collisions that
-        # parallel branches reintroduce (BUNYIP-79). Delegates to the shared
-        # recipe in common.just (PC-79, BUNYIP-870).
+        # parallel branches reintroduce. Delegates to the shared
+        # recipe in common.just.
         run: just check-migration-versions
 
       - name: Check migration immutability
         # Reject edits/renames/deletes of already-committed migrations; sqlx
         # checksums applied migrations and a deployed DB refuses to boot if one
-        # changes. Add a new migration instead. Shared recipe (PC-82).
+        # changes. Add a new migration instead. Shared recipe.
         run: just check-migration-immutability
 
       - name: Check PR-triggered workflows hold no credentials
         # A pull_request run executes the PR head's workflow, lifecycle scripts
         # and specs, so any secret it can read leaks to anyone who can push a
         # branch. Keeps the E2E suite off pull_request and the PR gate down to
-        # the two base URLs (BUNYIP-425). Runs the justfile recipe so the
+        # the two base URLs. Runs the justfile recipe so the
         # negative fixture runs first, so a gate that stopped detecting
         # anything fails the build instead of passing vacuously.
         run: just check-workflows
@@ -367,7 +366,7 @@ jobs:
       - name: Check every workflow step runs under Nushell
         # Every job declares `defaults.run.shell: nu {0}` and no step opts back
         # into another shell, so a new step cannot silently inherit Bash
-        # (BUNYIP-489). --self-test first, so a gate that stopped detecting
+        #. --self-test first, so a gate that stopped detecting
         # anything fails the build instead of passing vacuously.
         run: |
           ./scripts/check-workflow-shell.nu --self-test
@@ -377,7 +376,7 @@ jobs:
         # Every field of a Deserialize struct in bunyip-web/src/api/types.rs
         # defaults unless it is in the guard's ESSENTIAL_FIELDS table, so a
         # field renamed or added by a newer bunyip-api degrades instead of
-        # breaking the decode (BUNYIP-506). --self-test first, so a gate that
+        # breaking the decode. --self-test first, so a gate that
         # stopped detecting anything fails the build instead of passing vacuously.
         run: |
           ./scripts/check-serde-compat.nu --self-test
@@ -386,11 +385,11 @@ jobs:
       # SPEC-3.5.4
       - name: Check runner labels
         # Keep the native cargo job on the HEAVY (dev image) label, every label
-        # annotated, and no run-time toolchain install (BUNYIP-444, DEV-769).
+        # annotated, and no run-time toolchain install (DEV-769).
         run: ./scripts/check-runner-labels.nu
 
       - name: Check security invariants
-        # Grep-assert the shapes the BUNYIP-426 audit sweep removed: cookie
+        # Grep-assert the shapes the audit sweep removed: cookie
         # Secure derived from the transport, dunite pinned by rev, no signup
         # enumeration oracle, base images pinned by digest. None of these fails
         # a compile, so they need an explicit gate.
@@ -399,19 +398,19 @@ jobs:
       - name: Check Stripe config stays DB-only
         # No STRIPE_* env surface outside the e2e harness. An env read compiles
         # fine but reinstates the "container env overrides the admin" behaviour
-        # removed in BUNYIP-482.
+        # removed in.
         run: ./scripts/check-no-stripe-env.nu
 
       - name: Check the retired env names stay gone
         # The at-rest key stays single - TOTP, Stripe and SMTP secrets are all
-        # protected by APP_ENCRYPTION_KEY (BUNYIP-483) - and the dead
-        # BUNYIP_OIDC_* relying-party variables stay removed (BUNYIP-539).
+        # protected by APP_ENCRYPTION_KEY - and the dead
+        # BUNYIP_OIDC_* relying-party variables stay removed.
         run: ./scripts/check-no-retired-env.nu
 
       - name: Check bunyip-web env vars stay documented
         # Every variable Config::from_env reads in bunyip-web/src/config.rs
         # must have a .env.example entry, or a deployer has no way to
-        # discover it exists (BUNYIP-720). --self-test first, so a gate that
+        # discover it exists. --self-test first, so a gate that
         # stopped detecting anything fails the build instead of passing
         # vacuously.
         run: |
@@ -422,7 +421,7 @@ jobs:
         # Every compose file that runs bunyip-api must set APP_URL and
         # BUNYIP_WEB_ORIGIN explicitly to that stage's real web origin, or the
         # OIDC login bounce and every transactional-email link silently
-        # resolve to CORS_ORIGIN's first entry instead (BUNYIP-749).
+        # resolve to CORS_ORIGIN's first entry instead.
         # --self-test first, so a gate that stopped detecting anything fails
         # the build instead of passing vacuously.
         run: |
@@ -431,7 +430,7 @@ jobs:
 
       - name: Check Argon2 stays off the actix workers
         # Every hash and verify goes through services::argon2_offload, so a
-        # ~100 ms Argon2 never blocks a worker arbiter (BUNYIP-553). A direct
+        # ~100 ms Argon2 never blocks a worker arbiter. A direct
         # call compiles fine, so it needs an explicit gate. --self-test first,
         # so a gate that stopped detecting fails the job rather than passing.
         run: |
@@ -439,13 +438,13 @@ jobs:
           ./scripts/check-argon2-offload.nu
 
       - name: Check scripts/ stays Nushell
-        # The guards above are Nushell (BUNYIP-490). Nothing else stops a
+        # The guards above are Nushell. Nothing else stops a
         # contributor adding a .sh back, so gate the extension and the shebang.
         run: ./scripts/check-no-bash.nu
 
       - name: Check the scrollbar contract
         # Thumb-only 14px webkit bars, `scrollbar-*` in the Firefox block only, and the app.js
-        # idle hold (BUNYIP-848); --self-test first so a blind gate cannot pass vacuously.
+        # idle hold; --self-test first so a blind gate cannot pass vacuously.
         run: |
           ./scripts/check-scrollbars.nu --self-test
           ./scripts/check-scrollbars.nu
@@ -455,7 +454,7 @@ jobs:
         # missed rebuild ships a stylesheet thinner than the markup needs and
         # nothing reports it. Rebuild to a temporary path and compare byte for
         # byte, and check every crates/*/src that emits markup is named by an
-        # `@source` line in input.css (BUNYIP-598). Uses the runner's bun, else
+        # `@source` line in input.css. Uses the runner's bun, else
         # the rust-builder-glibc image; it never installs a toolchain.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
@@ -466,9 +465,9 @@ jobs:
       - name: Check user-facing copy stays on one glyph and one voice
         # No three-dot ellipsis, no emoticon and no internal issue key in any
         # string literal under bunyip-web/src: the ellipsis is the
-        # single-character glyph everywhere (BUNYIP-472, closed for copy in
-        # BUNYIP-551), the empty states are terse noun phrases, and a tracker id
-        # stays in the code and its comments rather than on screen (BUNYIP-624).
+        # single-character glyph everywhere (closed for copy in
+        # ), the empty states are terse noun phrases, and a tracker id
+        # stays in the code and its comments rather than on screen.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -481,7 +480,7 @@ jobs:
         # period and no `within N days` in any string literal under
         # `bunyip-web/src` or `crates/web-kit/src` (both trees the guard
         # scans), and every legitimate non-copy occurrence carries a
-        # `// price-literal-ok:` reason (BUNYIP-590).
+        # `// price-literal-ok:` reason.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -489,19 +488,27 @@ jobs:
           ./scripts/check-price-literals.nu
 
       - name: Check the em-dash ban
-        # CLAUDE.md bans the em-dash (U+2014) in any output or artifact, so no
-        # tracked file may contain one (BUNYIP-694). --self-test first, so a
-        # gate that stopped detecting anything fails the build instead of
-        # passing vacuously.
+        # No tracked file may contain U+2014; the shared guard comes from common.
+        run: just check-em-dash
+
+      - name: Check for PSTD-1.2.5 scrub artifacts in prose and comments
+        # BUNYIP-1133's tracker-ref scrub left a dangling comma before a
+        # closing paren wherever the removed token was a parenthetical
+        # list item's sole content. BUNYIP-1143 fixed Markdown and
+        # justfiles; this step also covers JavaScript, TypeScript and
+        # Forgejo workflow YAML comments, so the gate catches a new
+        # artifact wherever the scrub reaches. --self-test first, so a
+        # gate that stopped detecting anything fails the build instead
+        # of passing vacuously.
         run: |
-          ./scripts/check-em-dash.nu --self-test
-          ./scripts/check-em-dash.nu
+          ./scripts/check-scrub-artifacts.nu --self-test
+          ./scripts/check-scrub-artifacts.nu
 
       - name: Check no product name is compiled into bunyip-web
         # The brand is an admin-managed database record, not a literal: no
         # standalone `Bunyip` in bunyip-web/src/{views,handlers,skin}, and every
         # legitimate non-copy occurrence carries a `// brand-literal-ok:` reason
-        # (BUNYIP-561).
+        #.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -509,11 +516,11 @@ jobs:
           ./scripts/check-brand-literals.nu
 
       - name: Check no new hard-coded hostname is seeded by a migration
-        # BUNYIP-858 slipped a staging hostname into a migration unnoticed;
-        # BUNYIP-861 gates every new .sql file in bunyip-api/migrations for a
+        # slipped a staging hostname into a migration unnoticed;
+        # gates every new.sql file in bunyip-api/migrations for a
         # quoted hostname literal. The six migrations already carrying
-        # hostnames on main are allowlisted by filename because BUNYIP-293
-        # forbids editing their bytes (sqlx checksums each file; BUNYIP-862
+        # hostnames on main are allowlisted by filename because
+        # forbids editing their bytes (sqlx checksums each file;
         # separately teaches startup to overwrite the seeded values from
         # configuration). An inline `-- domain-literal-ok: <reason>` marker
         # exempts a line case-by-case.
@@ -528,7 +535,7 @@ jobs:
         # pills were emerald / red / slate, the only surfaces that ignored dark
         # and high-contrast) and no colour literal in the framework shell (the
         # two `theme-color` metas were hex, so a skin left the browser chrome
-        # bunyip reed-green) - BUNYIP-549.
+        # bunyip reed-green) -.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -540,8 +547,7 @@ jobs:
         # and SYSTEM_LEVEL_ENV_KEYS (crates/bunyip-domain/src/sys_config.rs) are
         # hand-written copies of docs/configuration.md's tables, and nothing
         # compared them: five consecutive doc-drift audits found the doc's
-        # "machine-generated" claim unchanged while the gap widened (BUNYIP-783,
-        # absorbing BUNYIP-734's system-level-only check). --self-test first, so
+        # "machine-generated" claim unchanged while the gap widened (# absorbing a system-level-only check). --self-test first, so
         # a gate that stopped detecting anything fails the build instead of
         # passing vacuously.
         run: |
@@ -552,7 +558,7 @@ jobs:
         # CLAUDE.md loads into every agent session, so each convention is one
         # index line there and its full text lives in docs/invariants/. Fails
         # over 20,000 bytes, on an unfenced line over 400 characters, or on a
-        # docs/ link or anchor that does not resolve (BUNYIP-854).
+        # docs/ link or anchor that does not resolve.
         run: |
           ./scripts/check-claude-md.nu --self-test
           ./scripts/check-claude-md.nu
@@ -561,7 +567,7 @@ jobs:
         # Every `--mount=type=cache` carries an `id=` and `sharing=locked`, so
         # the concurrent builds of a release commit (main push plus tag push,
         # sharing one buildkit) cannot unpack crates into the same registry
-        # directory and fail with `.cargo-ok: File exists` (BUNYIP-534).
+        # directory and fail with `.cargo-ok: File exists`.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -573,7 +579,7 @@ jobs:
         # carrying a per-build value (BUILD_DATE, GIT_COMMIT) above the
         # cargo-chef cook makes that layer uncacheable on every single build.
         # Measured: the cook was DONE, never CACHED, on 20 of 20 API runs, 68%
-        # of the build (BUNYIP-519).
+        # of the build.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -584,7 +590,7 @@ jobs:
         # bunyip-api:latest and bunyip-web:latest are read as a matched pair, so
         # both build workflows declare one shared `paths:` filter and the e2e
         # deploy gate replays it. When the lists drifted the pair named different
-        # commits on 63% of merges (BUNYIP-519).
+        # commits on 63% of merges.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -609,7 +615,7 @@ jobs:
   # SPEC-3.6.1
   secrets:
     # Base image, medium size: the scanners read the tree and compile nothing, so
-    # the dev image's C toolchain is not needed (BUNYIP-786).
+    # the dev image's C toolchain is not needed.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     # A reusable-workflow caller cannot carry `defaults`, so the shared composite
     # runs as steps of this job and each scanner reports as its own step.
@@ -632,9 +638,9 @@ jobs:
           # object path, so they need the value regex (`kingfisher_excludes`
           # is a working-tree-only filter and does not reach a blob that
           # ever appeared in history, per the check-secrets action doc).
-          # BUNYIP-864: the OIDC provider's test module carries a known
+          # the OIDC provider's test module carries a known
           # synthetic Ed25519 keypair for the logout-token JWKS round-trip
-          # test, copied from dunite-oidc's own tests (DUNITE-29). The
+          # test, copied from dunite-oidc's own tests. The
           # unique base64 blob `MC4CAQA...sNtVKR` is the whole private key
           # material; matching it as a substring (unanchored, outside the
           # anchored short-token group) suppresses the finding wherever it
@@ -643,7 +649,7 @@ jobs:
           # returns the one test fixture and nothing else.
           # SPEC-3.6.3
           kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
-          # BUNYIP-1078: two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
+          # two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
           # (postgres:postgres@localhost and test:test@localhost) are test
           # fixture connection strings for the disposable Postgres container the
           # test boots; neither is a live credential.
@@ -665,7 +671,7 @@ jobs:
     # cargo-audit; no cargo native compile, no docker build.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     defaults:
       run:
         shell: nu {0}

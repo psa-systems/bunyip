@@ -48,7 +48,7 @@ pub use errors::AppError;
 pub use responses::{ApiResponse, ResponseMeta};
 
 // SPEC-9.1.12: single source for the bootstrap bin and the probe
-/// The two seeded E2E account emails (BUNYIP-52 / BUNYIP-163). Single source of
+/// The two seeded E2E account emails. Single source of
 /// truth shared by the `bunyip-e2e-bootstrap` binary (which seeds exactly these)
 /// and the `GET /e2e-bootstrapped` readiness probe (`routes/health.rs`, which
 /// checks both exist + are active). Keep in lock-step with the suite's login

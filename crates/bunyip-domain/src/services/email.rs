@@ -5,7 +5,7 @@ use lettre::{
     message::header::ContentType, transport::smtp::authentication::Credentials, AsyncSmtpTransport,
     AsyncTransport, Message, Tokio1Executor,
 };
-// BUNYIP-433: lower-level SMTP client pieces for the "Test connection" probe,
+// Lower-level SMTP client pieces for the "Test connection" probe,
 // which drives the handshake by hand (connect -> TLS -> AUTH -> QUIT) so it can
 // report the specific stage that failed instead of a generic send error.
 use lettre::transport::smtp::authentication::Mechanism;
@@ -21,10 +21,21 @@ use crate::errors::AppError;
 use crate::models::Feedback;
 use dunite_mailer::SuppressionList;
 
+/// Build the password-reset-confirm URL for a raw token. The one call site
+/// both the reset email and the break-glass CLI (`bunyip-api/src/break_glass.rs`)
+/// use, so the two cannot diverge onto different paths again.
+pub fn password_reset_confirm_url(base_url: &str, token: &str) -> String {
+    format!(
+        "{}/password-reset/confirm?token={}",
+        base_url.trim_end_matches('/'),
+        token
+    )
+}
+
 /// Where a built message is handed off.
 ///
 /// `Smtp` is the real relay. `Stub` records the message instead of connecting,
-/// so the mailer-relay path (BUNYIP-602) is provable end to end without an SMTP
+/// so the mailer-relay path is provable end to end without an SMTP
 /// server; it is reachable only through [`EmailService::new_capturing`], which
 /// nothing in either binary calls.
 #[derive(Clone)]
@@ -37,7 +48,7 @@ impl MailTransport {
     /// Hand `message` to the transport. Both arms map a transport failure to the
     /// same error, so no caller can tell a stub apart by its error shape.
     ///
-    /// BUNYIP-612: every failure names the non-secret config of the transport
+    /// Every failure names the non-secret config of the transport
     /// that attempted it (host, port, TLS mode, username, EHLO name), so a relay
     /// rejection such as `500 5.5.6 Invalid challenge` says which relay and
     /// which credential it came from instead of arriving as a bare lettre
@@ -64,9 +75,9 @@ impl MailTransport {
     }
 }
 
-/// Reloadable SMTP transport + config, swapped on admin update (BUNYIP-351).
+/// Reloadable SMTP transport + config, swapped on admin update.
 ///
-/// BUNYIP-1096: carries an optional secondary (fallback) transport set at boot
+/// Carries an optional secondary (fallback) transport set at boot
 /// from `SMTP_FALLBACK_*` env vars. The primary is reloaded on admin update;
 /// the fallback is NOT (it is an operator-only outage knob, not an admin
 /// surface), so an admin save of the email settings leaves it untouched.
@@ -79,7 +90,7 @@ struct EmailRuntime {
     fallback_summary: Option<FallbackSummary>,
 }
 
-/// BUNYIP-1096: non-secret fallback-transport metadata used by `deliver` to
+/// Non-secret fallback-transport metadata used by `deliver` to
 /// name which relay rescued (or failed to rescue) a primary send. Never
 /// carries the password.
 #[derive(Debug, Clone)]
@@ -108,7 +119,7 @@ impl FallbackSummary {
     }
 
     /// Build an `EmailConfig` whose transport-shaped fields reflect this
-    /// fallback, so `MailTransport::send`'s BUNYIP-612 error context names the
+    /// fallback, so `MailTransport::send`'s error context names the
     /// fallback relay (not the primary). The non-transport fields (from_name,
     /// from_email, templates, etc.) come from the primary unchanged: the
     /// fallback does not change the identity the message is sent as, only the
@@ -124,10 +135,10 @@ impl FallbackSummary {
     }
 }
 
-/// BUNYIP-433: which stage of the SMTP handshake a `test_connection` probe
+/// Which stage of the SMTP handshake a `test_connection` probe
 /// reached before it failed. Lets the admin UI say *what* is wrong (the host,
 /// the TLS layer, or the credentials) instead of a single generic error, which
-/// is the whole point of the Test connection button: PMS-669 was a rotated
+/// is the whole point of the Test connection button: an earlier incident was a rotated
 /// password that silently broke delivery, and only the Auth stage names that.
 // SPEC-8.19.9
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,7 +162,7 @@ impl SmtpTestStage {
     }
 }
 
-/// BUNYIP-433: a failed SMTP connection test - the stage that failed plus an
+/// A failed SMTP connection test - the stage that failed plus an
 /// admin-facing reason. `Ok(())` from `test_connection` means connect + TLS +
 /// (when a username is set) authentication all succeeded.
 #[derive(Debug, Clone)]
@@ -160,7 +171,7 @@ pub struct SmtpTestError {
     pub message: String,
 }
 
-/// RFC 2606 / RFC 6761 reserved recipient check (BUNYIP-863).
+/// RFC 2606 / RFC 6761 reserved recipient check.
 ///
 /// `true` when the recipient's domain is, or ends in, `.test`, `.invalid`,
 /// `.example` or `.localhost`, or is exactly `example.com`, `example.net`,
@@ -199,18 +210,18 @@ pub fn is_reserved_recipient(address: &str) -> bool {
 
 /// Email service for sending transactional emails
 pub struct EmailService {
-    /// Reloadable SMTP transport + config, swapped on admin update (BUNYIP-351).
+    /// Reloadable SMTP transport + config, swapped on admin update.
     runtime: std::sync::RwLock<EmailRuntime>,
     /// Template engine (immutable; unaffected by config reloads).
     templates: Tera,
-    /// BUNYIP-561: the admin-managed branding record. Every subject and the
+    /// The admin-managed branding record. Every subject and the
     /// `app_name` template value read the product name from here rather than
     /// from the `APP_NAME` baked into `EmailConfig` at construction, so an
     /// admin rename reaches the next email without a restart. `None` before
     /// `main` attaches it (and in the dev/test constructors), where the
     /// `EmailConfig` value stands.
     branding: std::sync::RwLock<Option<std::sync::Arc<crate::models::BrandingCache>>>,
-    /// BUNYIP-762: the shared `mailer_suppressions` list, consulted by
+    /// The shared `mailer_suppressions` list, consulted by
     /// [`Self::send_email`] and [`Self::send_support_reply`] before every
     /// send so a bounce/complaint recipient stops receiving mail through
     /// every path, not only the mailer relay (which already checked it
@@ -220,8 +231,14 @@ pub struct EmailService {
     suppression: std::sync::RwLock<Option<std::sync::Arc<dyn SuppressionList>>>,
 }
 
+/// Path under `base_url` that `bunyip-web` mounts the member's membership and
+/// payment controls at (`bunyip-web/src/main.rs::.route("/membership", ...)`).
+/// Shared by every billing email so the two senders cannot drift apart again
+/// or point at a path the web app does not mount.
+const MEMBERSHIP_PATH: &str = "/membership";
+
 impl EmailService {
-    /// BUNYIP-1096: build the fallback transport from `SMTP_FALLBACK_*`.
+    /// Build the fallback transport from `SMTP_FALLBACK_*`.
     /// Shape mirrors `build_transport` for the primary; the fallback has no
     /// `enabled` gate (if the operator set one, they want it live) and
     /// defaults its EHLO name to its own host.
@@ -255,7 +272,7 @@ impl EmailService {
             host = %cfg.smtp_host,
             port = cfg.smtp_port,
             tls = ?cfg.smtp_tls,
-            "SMTP fallback transport built (BUNYIP-1096)"
+            "SMTP fallback transport built"
         );
         Ok(MailTransport::Smtp(Box::new(transport)))
     }
@@ -272,7 +289,7 @@ impl EmailService {
 
         let creds = Credentials::new(config.smtp_username.clone(), config.smtp_password.clone());
 
-        // BUNYIP-507: announce the operator-controlled name, not lettre's
+        // Announce the operator-controlled name, not lettre's
         // default (the OS hostname = the container id). Logged here so the
         // operator sees it on start and on every reload without reading the
         // relay's log.
@@ -301,11 +318,11 @@ impl EmailService {
         Ok(Some(MailTransport::Smtp(Box::new(transport))))
     }
 
-    /// BUNYIP-433: verify SMTP settings by opening a real connection,
+    /// Verify SMTP settings by opening a real connection,
     /// negotiating TLS, and authenticating, WITHOUT sending a message (it
     /// issues QUIT after AUTH). Returns the specific [`SmtpTestStage`] that
     /// failed so the admin can tell a bad host from bad TLS from a rejected
-    /// password - the failure PMS-669 hit, where a rotated password broke
+    /// password - the failure that earlier incident hit, where a rotated password broke
     /// delivery while everything still "looked" configured.
     ///
     /// Callers pass the currently *saved* config; no mail is delivered to any
@@ -405,7 +422,7 @@ impl EmailService {
         } else {
             Self::authenticate(&mut conn, &config.smtp_username, &config.smtp_password).await
         };
-        // BUNYIP-1047: previously `let _ = conn.quit().await;` discarded a
+        // Previously `let _ = conn.quit().await;` discarded a
         // failed QUIT (mostly observable when the relay closed early). Log at
         // warn naming the host so the drop is not invisible; the probe's
         // verdict (`auth`) is still what the caller gets.
@@ -419,7 +436,7 @@ impl EmailService {
         auth
     }
 
-    /// BUNYIP-433: run SMTP AUTH on an already-connected session and classify a
+    /// Run SMTP AUTH on an already-connected session and classify a
     /// rejection as [`SmtpTestStage::Auth`]. Split out from `test_connection` so
     /// the success and authentication-failure paths are unit-testable against an
     /// in-process mock relay without standing up TLS.
@@ -439,13 +456,13 @@ impl EmailService {
             })
     }
 
-    /// BUNYIP-561: attach the process-wide branding cache. Called once from
+    /// Attach the process-wide branding cache. Called once from
     /// `main` before the listener binds; safe to call again (it replaces).
     pub fn set_branding_cache(&self, cache: std::sync::Arc<crate::models::BrandingCache>) {
         *self.branding.write().unwrap_or_else(|e| e.into_inner()) = Some(cache);
     }
 
-    /// BUNYIP-762: attach the shared mailer suppression list. Called once
+    /// Attach the shared mailer suppression list. Called once
     /// from `main` before the listener binds, alongside the same list handed
     /// to `MailerRelay`, so the read on every EmailService send path and the
     /// read on the relay path consult the one table.
@@ -476,7 +493,7 @@ impl EmailService {
 
     /// Snapshot the current config (cheap clone under a short read lock; never held across .await).
     ///
-    /// BUNYIP-561: `app_name` is overridden from the branding record when one
+    /// `app_name` is overridden from the branding record when one
     /// is attached, so every subject and the template context follow the admin
     /// panel rather than the `APP_NAME` fixed at construction.
     // SPEC-8.18.11
@@ -507,7 +524,7 @@ impl EmailService {
             .clone()
     }
 
-    /// BUNYIP-1096: snapshot the current fallback transport + its summary, or
+    /// Snapshot the current fallback transport + its summary, or
     /// `None` if no `SMTP_FALLBACK_*` was set at boot.
     fn fallback(&self) -> Option<(MailTransport, FallbackSummary)> {
         let rt = self.runtime.read().expect("EmailService lock poisoned");
@@ -517,7 +534,7 @@ impl EmailService {
         }
     }
 
-    /// BUNYIP-1096: deliver `email` through the primary transport, trying the
+    /// Deliver `email` through the primary transport, trying the
     /// fallback once if the primary fails for any reason. Returns `Ok(())` when
     /// either transport accepted the message. Logs both attempts so an
     /// operator sees the primary failure in the record even when the fallback
@@ -540,14 +557,14 @@ impl EmailService {
                             primary_relay = %config.smtp_host,
                             fallback_relay = %fb_summary.host,
                             error = %primary_err,
-                            "primary SMTP send failed; trying SMTP_FALLBACK_* (BUNYIP-1096)"
+                            "primary SMTP send failed; trying SMTP_FALLBACK_*"
                         );
                         match fb_transport.send(&fb_cfg, email).await {
                             Ok(()) => {
                                 tracing::info!(
                                     primary_relay = %config.smtp_host,
                                     fallback_relay = %fb_summary.host,
-                                    "SMTP fallback delivered the message after a primary failure (BUNYIP-1096)"
+                                    "SMTP fallback delivered the message after a primary failure"
                                 );
                                 Ok(())
                             }
@@ -557,7 +574,7 @@ impl EmailService {
                                     fallback_relay = %fb_summary.host,
                                     primary_error = %primary_err,
                                     fallback_error = %fallback_err,
-                                    "both primary and SMTP_FALLBACK_* relays failed (BUNYIP-1096)"
+                                    "both primary and SMTP_FALLBACK_* relays failed"
                                 );
                                 Err(fallback_err)
                             }
@@ -581,7 +598,7 @@ impl EmailService {
 
     /// Create a new email service.
     ///
-    /// BUNYIP-1096: delegates to [`Self::new_with_fallback`] with no fallback
+    /// Delegates to [`Self::new_with_fallback`] with no fallback
     /// transport. New call sites that want the resilience knob should pass
     /// `SmtpFallbackConfig::from_env()?` through `new_with_fallback` instead.
     // SPEC-8.18.12
@@ -589,7 +606,7 @@ impl EmailService {
         Self::new_with_fallback(config, None)
     }
 
-    /// BUNYIP-1096: create the email service with an optional operator-set
+    /// Create the email service with an optional operator-set
     /// secondary SMTP transport. The primary transport is reload-swappable via
     /// [`Self::reload`]; the fallback is set once at boot from
     /// `SMTP_FALLBACK_*` and stays constant across admin saves of the email
@@ -883,7 +900,7 @@ impl EmailService {
             )
             .map_err(|e| AppError::internal(format!("Template error: {}", e)))?;
 
-        // BUNYIP-508: the admin "Test email" probe. Deliberately its own
+        // The admin "Test email" probe. Deliberately its own
         // template: reusing `welcome` would state a price and account status
         // that are fabricated for the test.
         templates
@@ -943,7 +960,7 @@ impl EmailService {
         }
     }
 
-    /// BUNYIP-602 test seam: a service whose transport RECORDS every message
+    /// Test seam: a service whose transport RECORDS every message
     /// instead of connecting to a relay, returned alongside the stub so a test
     /// can read exactly what was handed off (envelope + formatted bytes).
     ///
@@ -970,7 +987,7 @@ impl EmailService {
         (service, stub)
     }
 
-    /// BUNYIP-1096 test seam: like `new_capturing`, but also installs a
+    /// Test seam: like `new_capturing`, but also installs a
     /// fallback stub. The two stubs are returned so a test can seed one to
     /// error and the other to succeed, then assert that `deliver` routed the
     /// message through the fallback.
@@ -1013,7 +1030,7 @@ impl EmailService {
 
     /// The `<uuid@domain>` Message-ID (header form and bare form), with `domain`
     /// taken from `config.from_email` so it aligns with the `From:` / DKIM `d=`
-    /// domain (BUNYIP-334).
+    /// domain.
     // SPEC-8.18.6
     fn new_message_id(config: &EmailConfig) -> (String, String) {
         let domain = config
@@ -1027,7 +1044,7 @@ impl EmailService {
         (bare, header)
     }
 
-    /// Relay a message composed by another app in the suite (BUNYIP-602) and
+    /// Relay a message composed by another app in the suite and
     /// return its bare Message-ID.
     ///
     /// The `From:` identity is ALWAYS this deployment's configured sending
@@ -1059,7 +1076,7 @@ impl EmailService {
             ));
         };
 
-        // BUNYIP-863: a reserved-domain recipient cannot be delivered. Skip
+        // A reserved-domain recipient cannot be delivered. Skip
         // the transport and return the bare Message-ID the caller would have
         // got on a real send, so the relay client (an E2E flow, say) treats
         // the result as success rather than an error. Runs after the
@@ -1108,7 +1125,7 @@ impl EmailService {
         };
 
         tracing::info!(to = %to, subject = %subject, "Relayed message queued for delivery");
-        // BUNYIP-1096: route through `deliver` so a primary failure falls over
+        // Route through `deliver` so a primary failure falls over
         // to `SMTP_FALLBACK_*` when the operator has configured one.
         let _ = transport; // retained here to keep the earlier `transport = self.transport().filter(...)` null-check as a gate.
         self.deliver(&config, email).await?;
@@ -1118,7 +1135,7 @@ impl EmailService {
 
     /// Build an RFC 5322 message ready for the transport.
     ///
-    /// BUNYIP-334: every message carries exactly one `Message-ID` header,
+    /// Every message carries exactly one `Message-ID` header,
     /// `<uuid@domain>`, with `domain` derived from `config.from_email` so it
     /// aligns with the `From:` / DKIM `d=` domain. Gmail (and other RFC-strict
     /// receivers) reject messages that arrive without a `Message-ID`
@@ -1153,7 +1170,7 @@ impl EmailService {
             .subject(subject)
             .message_id(Some(message_id));
 
-        // BUNYIP-571: point replies at the monitored support inbox so a reply to
+        // Point replies at the monitored support inbox so a reply to
         // any system mail lands where the inbound poller ingests it, not at the
         // unattended from_email (noreply@).
         if let Some(support) = config.support_inbox_email.as_deref() {
@@ -1162,7 +1179,7 @@ impl EmailService {
             })?);
         }
 
-        // BUNYIP-571 slice 4: thread an app-composed reply back onto the
+        // Thread an app-composed reply back onto the
         // original (angle-bracket header form; the caller formats the ids).
         if let Some(irt) = in_reply_to {
             builder = builder.in_reply_to(irt.to_string());
@@ -1199,7 +1216,7 @@ impl EmailService {
         html_body: String,
         text_body: String,
     ) -> Result<(), AppError> {
-        // BUNYIP-762: every template sender routes through here, so this is
+        // Every template sender routes through here, so this is
         // the one place a suppressed recipient (a hard bounce or a spam
         // complaint) is guaranteed to be stopped, rather than depending on
         // each of the ~19 callers to check for itself.
@@ -1207,7 +1224,7 @@ impl EmailService {
             tracing::warn!(to = %to, subject = %subject, "Email skipped: recipient is suppressed");
             return Ok(());
         }
-        // BUNYIP-863: an RFC 2606 / RFC 6761 reserved recipient (`.test`,
+        // An RFC 2606 / RFC 6761 reserved recipient (`.test`,
         // `.invalid`, `.example`, `.localhost`, `example.{com,net,org}`) has
         // no MX record anywhere, so handing it to a relay is always a bounce.
         // Logged by domain only (never the full address, to avoid printing
@@ -1223,12 +1240,12 @@ impl EmailService {
             let (email, _message_id) =
                 self.build_message(config, to, subject, html_body, text_body, None, None)?;
 
-            // BUNYIP-309: log the handoff to the transport so an attempt is
+            // Log the handoff to the transport so an attempt is
             // visible even when the send below fails. Pairs with the
             // "Email sent successfully" line to bracket every delivery.
             tracing::info!(to = %to, subject = %subject, "Email queued for delivery");
 
-            // BUNYIP-1096: route through `deliver` for the fallback path.
+            // Route through `deliver` for the fallback path.
             let _ = transport;
             self.deliver(config, email).await?;
 
@@ -1246,7 +1263,7 @@ impl EmailService {
 
     /// Send an app-composed reply to a support ticket, threaded onto the
     /// original via In-Reply-To / References. Returns the bare Message-ID of the
-    /// sent reply, to store on the outbound support message (BUNYIP-571).
+    /// sent reply, to store on the outbound support message.
     // SPEC-8.18.9
     pub async fn send_support_reply(
         &self,
@@ -1257,7 +1274,7 @@ impl EmailService {
         references: Option<String>,
     ) -> Result<String, AppError> {
         let config = self.config();
-        // BUNYIP-825: a disabled or unbuilt transport is an ERROR here, not
+        // A disabled or unbuilt transport is an ERROR here, not
         // the silent dev-mode no-op the template senders take (mirrors
         // `send_relay`): the admin needs to know the reply did not go out,
         // so the caller must never record a phantom sent message.
@@ -1267,7 +1284,7 @@ impl EmailService {
             ));
         };
 
-        // BUNYIP-762: this sender does not route through `send_email`, so it
+        // This sender does not route through `send_email`, so it
         // carries its own check. An admin reply is not best-effort like the
         // template sends above: the admin needs to know the reply did not go
         // out, so a suppressed recipient is an error here rather than a
@@ -1279,7 +1296,7 @@ impl EmailService {
                 "This recipient is on the mailer suppression list and cannot be sent to.",
             ));
         }
-        // BUNYIP-863: refuse rather than silently skip. A support reply is
+        // Refuse rather than silently skip. A support reply is
         // typed by an admin; a reserved-domain recipient here is a misuse
         // (the ticket's original sender address needs correcting), not a
         // seed row to silently drop.
@@ -1305,7 +1322,7 @@ impl EmailService {
             references.as_deref(),
         )?;
         tracing::info!(to = %to, subject = %subject, "Support reply queued for delivery");
-        // BUNYIP-1096: route through `deliver` for the fallback path.
+        // Route through `deliver` for the fallback path.
         let _ = transport;
         self.deliver(&config, email).await?;
         tracing::info!(to = %to, subject = %subject, "Support reply sent");
@@ -1343,7 +1360,7 @@ impl EmailService {
         if !config.enabled {
             // Never log the token (or any URL containing it) at INFO: the
             // single-use token is a bearer credential and this path also runs
-            // in production deployments without SMTP (BUNYIP-204).
+            // in production deployments without SMTP.
             tracing::info!(email = %email, "Magic link (dev mode) - token suppressed");
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %magic_link_url, "Magic link URL (EMAIL_LOG_TOKENS)");
@@ -1366,7 +1383,7 @@ impl EmailService {
     }
 
     /// Send password reset email. `country` is the full name of the country the
-    /// request came from (BUNYIP-397), or `None` when it could not be resolved
+    /// request came from, or `None` when it could not be resolved
     /// (admin-initiated reset, a local IP, or no GeoIP DB); the template shows
     /// the "(from ...)" clause only when it is present.
     // SPEC-8.19.1, SPEC-8.19.2, SPEC-8.19.3, SPEC-8.19.4, SPEC-8.19.5
@@ -1377,7 +1394,7 @@ impl EmailService {
         country: Option<&str>,
     ) -> Result<(), AppError> {
         let config = self.config();
-        let reset_url = format!("{}/password-reset/confirm?token={}", config.base_url, token);
+        let reset_url = password_reset_confirm_url(&config.base_url, token);
 
         if !config.enabled {
             tracing::info!(email = %email, "Password reset link (dev mode) - token suppressed");
@@ -1407,7 +1424,7 @@ impl EmailService {
     /// email" clause: password signup leaves the address unverified (the
     /// onboarding page fires the verify step), while magic-link signup verifies
     /// it as part of the flow, so that path passes `true` to suppress the prompt
-    /// (BUNYIP-570).
+    ///.
     // SPEC-8.19.1, SPEC-8.19.4
     pub async fn send_account_created(
         &self,
@@ -1458,7 +1475,7 @@ impl EmailService {
         .await
     }
 
-    /// BUNYIP-366: alert the user that a sign-in came from a country they have
+    /// Alert the user that a sign-in came from a country they have
     /// not signed in from before. Best-effort at the call site (login must never
     /// fail if this does not send).
     // SPEC-8.19.1, SPEC-8.19.4
@@ -1494,7 +1511,7 @@ impl EmailService {
         .await
     }
 
-    /// BUNYIP-373: email a one-time code to approve a suspicious sign-in. The
+    /// Email a one-time code to approve a suspicious sign-in. The
     /// code is a bearer credential, so like the magic link it is never logged at
     /// INFO and is emitted at DEBUG only under EMAIL_LOG_TOKENS. Best-effort at
     /// the call site (login must never fail if this does not send).
@@ -1576,7 +1593,7 @@ impl EmailService {
         let mut context = self.base_context(&config);
         context.insert(
             "billing_url",
-            &format!("{}/dashboard/membership", config.base_url),
+            &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
         );
         context.insert("days_remaining", &days_remaining);
 
@@ -1611,7 +1628,7 @@ impl EmailService {
         let mut context = self.base_context(&config);
         context.insert(
             "billing_url",
-            &format!("{}/dashboard/membership", config.base_url),
+            &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
         );
         context.insert("days_remaining", &days_remaining);
 
@@ -1717,7 +1734,7 @@ impl EmailService {
         let verify_url = format!("{}/settings/verify-email?token={}", config.base_url, token);
 
         if !config.enabled {
-            // BUNYIP-1047: previously logged the single-use token link at
+            // Previously logged the single-use token link at
             // INFO. Match the magic-link / reset / change-verify shape: info
             // without the token, debug with the link only under
             // `EMAIL_LOG_TOKENS`.
@@ -1811,7 +1828,7 @@ impl EmailService {
         email: &str,
         feedback: &Feedback,
     ) -> Result<(), AppError> {
-        // BUNYIP-1047: refuse to send when there is no admin response. A blank
+        // Refuse to send when there is no admin response. A blank
         // reply body is never the intended content of a feedback response
         // email, and the previous `unwrap_or("")` would mail the user an
         // empty-body form letter if an admin somehow invoked this with the
@@ -1860,7 +1877,7 @@ impl EmailService {
         let invite_url = format!("{}/invite/accept?token={}", config.base_url, token);
 
         if !config.enabled {
-            // BUNYIP-1047: previously logged the single-use invite token at
+            // Previously logged the single-use invite token at
             // INFO. Same shape as magic-link / reset: info without the token,
             // debug with the link only under `EMAIL_LOG_TOKENS`.
             tracing::info!(email = %email, "Admin invite (dev mode - token suppressed)");
@@ -1887,7 +1904,7 @@ impl EmailService {
         .await
     }
 
-    /// BUNYIP-508: send the admin "Test email" probe to `to` (always the
+    /// Send the admin "Test email" probe to `to` (always the
     /// signed-in admin's own address) through the live transport.
     ///
     /// Unlike every other sender, a disabled email service is an error here
@@ -1902,7 +1919,7 @@ impl EmailService {
             ));
         }
 
-        // BUNYIP-1047: `send_email` returns `Ok(())` for a suppressed or
+        // `send_email` returns `Ok(())` for a suppressed or
         // RFC-reserved recipient so transactional senders degrade gracefully,
         // but this probe exists precisely so the operator can learn whether
         // mail actually leaves. Refuse those recipients up front rather than
@@ -1951,7 +1968,7 @@ mod tests {
     use async_trait::async_trait;
     use dunite_mailer::SuppressionReason;
 
-    /// BUNYIP-863 predicate table: each row is `(address, expected_reserved,
+    /// Predicate table: each row is `(address, expected_reserved,
     /// why)`. Covers each reserved TLD (RFC 2606 / RFC 6761), each reserved
     /// SLD (RFC 2606), the AC cases named on the ticket, and the shape
     /// gotchas (trailing dot, mixed case, no `@`, empty domain).
@@ -2015,7 +2032,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-762: `send_email` is the shared choke point behind every
+    /// `send_email` is the shared choke point behind every
     /// template sender. A suppressed recipient is skipped before the
     /// transport is ever touched, and the call still reports success (the
     /// caller's template send is best-effort, matching the mailer relay's own
@@ -2046,7 +2063,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-762: `send_support_reply` does not route through `send_email`,
+    /// `send_support_reply` does not route through `send_email`,
     /// so it carries its own suppression check. Unlike the template sends,
     /// this one surfaces as an error: the admin composing the reply needs to
     /// know it did not go out.
@@ -2074,7 +2091,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-1096: a primary-transport failure falls over to `SMTP_FALLBACK_*`.
+    /// A primary-transport failure falls over to `SMTP_FALLBACK_*`.
     /// The fallback stub reports success, so `send_email` returns Ok, and the
     /// primary stub's own `messages()` log shows the message was still handed
     /// to it (lettre's stub appends on send_raw regardless of the response).
@@ -2113,7 +2130,7 @@ mod tests {
         assert_eq!(primary.messages().await.len(), 1, "primary was tried first");
     }
 
-    /// BUNYIP-1096: when BOTH the primary and the fallback fail, the error is
+    /// When BOTH the primary and the fallback fail, the error is
     /// the fallback's (last one tried); the primary's error is in the log.
     #[tokio::test]
     async fn both_relays_failing_surfaces_the_fallback_error() {
@@ -2132,7 +2149,7 @@ mod tests {
             )
             .await
             .expect_err("both transports failed, send must return Err");
-        // The error names the fallback relay (BUNYIP-612 context on the final
+        // The error names the fallback relay (error context on the final
         // attempt), not the primary.
         assert!(
             err.to_string().contains("fallback.example.test"),
@@ -2140,7 +2157,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-1096: without a fallback configured, today's single-transport
+    /// Without a fallback configured, today's single-transport
     /// behaviour is unchanged. A primary success returns Ok as before.
     #[tokio::test]
     async fn no_fallback_keeps_single_transport_semantics() {
@@ -2162,7 +2179,7 @@ mod tests {
         assert_eq!(stub.messages().await.len(), 1);
     }
 
-    /// BUNYIP-825: with `config.enabled = false`, `send_support_reply` must
+    /// With `config.enabled = false`, `send_support_reply` must
     /// error before any template renders or Message-ID is generated, rather
     /// than the sibling template senders' silent dev-mode no-op, because the
     /// caller treats `Ok` as proof the reply was actually sent.
@@ -2187,7 +2204,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-863: a seed row or an E2E address at a reserved domain never
+    /// A seed row or an E2E address at a reserved domain never
     /// reaches the transport. The template-send surface returns the usual
     /// `Ok(())` so the caller behaves as if the mail went out; the relay
     /// surface returns the bare Message-ID it would have minted. Both
@@ -2221,7 +2238,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-863: the relay surface returns a bare Message-ID even on the
+    /// The relay surface returns a bare Message-ID even on the
     /// skip, so the calling app (E2E or another suite member) treats the
     /// result as a real delivery would and never records a failure.
     #[tokio::test]
@@ -2247,7 +2264,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-863: a support reply typed by an admin to a reserved domain is
+    /// A support reply typed by an admin to a reserved domain is
     /// refused (not silently skipped). The admin needs to know the reply
     /// did not go out so they can correct the ticket's sender address.
     #[tokio::test]
@@ -2301,7 +2318,7 @@ mod tests {
         .expect("email service builds and all templates parse")
     }
 
-    /// BUNYIP-569: transactional emails render on a layered dark palette, not a
+    /// Transactional emails render on a layered dark palette, not a
     /// single black fill. The shared shell gives three visually distinct tones
     /// (outer page, raised card, footer panel) and keeps green for accents and
     /// CTAs only, so body copy never renders green-on-near-black. Covers the
@@ -2312,13 +2329,13 @@ mod tests {
         let service = service_all_templates();
         let config = service.config();
 
-        // Palette tokens locked by BUNYIP-569. Update these only when the
+        // Palette tokens locked. Update these only when the
         // palette is deliberately revised (they are the redesign's contract).
         const PAGE_BG: &str = "#0c0f0c";
         const CARD_BG: &str = "#232b22";
         const FOOTER_BG: &str = "#141a13";
         const ACCENT_GREEN: &str = "#74c47c";
-        // Retired by BUNYIP-569: the flat near-black card fill and the
+        // Retired: the flat near-black card fill and the
         // a8n-tools blue heading that leaked in from the visual reference.
         const RETIRED_CARD_BG: &str = "#1c211c";
         const RETIRED_BLUE: &str = "#e0e0e8";
@@ -2384,7 +2401,56 @@ mod tests {
         assert_ne!(PAGE_BG, FOOTER_BG);
     }
 
-    /// BUNYIP-570: the account-created email prompts "verify your email" only on
+    /// Both billing emails build `billing_url` as `{base_url}/membership` from
+    /// the shared `MEMBERSHIP_PATH` constant. `bunyip-web` mounts the member's
+    /// membership and payment controls at `/membership` (not `/dashboard/membership`),
+    /// so a sender that drifts onto the old path hands the user a 404.
+    #[test]
+    fn billing_emails_link_to_the_mounted_membership_route() {
+        assert_eq!(
+            MEMBERSHIP_PATH, "/membership",
+            "the shared constant must match bunyip-web's mounted route"
+        );
+
+        let service = service_all_templates();
+        let config = service.config();
+        let expected = format!("{}{}", config.base_url, MEMBERSHIP_PATH);
+
+        for template in ["payment_failed", "grace_period_reminder"] {
+            let mut ctx = service.base_context(&config);
+            ctx.insert(
+                "billing_url",
+                &format!("{}{}", config.base_url, MEMBERSHIP_PATH),
+            );
+            ctx.insert("days_remaining", &3i32);
+
+            let (html, text) = service
+                .render_template(template, &ctx)
+                .unwrap_or_else(|e| panic!("{template} renders: {e:?}"));
+
+            // Tera autoescapes `/` to `&#x2F;` inside the `.html` template's
+            // `href="{{ billing_url }}"`, so the rendered href is not a raw URL.
+            let expected_html = expected.replace('/', "&#x2F;");
+            assert!(
+                html.contains(&expected_html),
+                "{template}: html must link to {expected} (autoescaped as {expected_html}), got:\n{html}"
+            );
+            assert!(
+                text.contains(&expected),
+                "{template}: text must link to {expected}, got:\n{text}"
+            );
+            assert!(
+                !html.contains("/dashboard/membership"),
+                "{template}: html must not link to the unmounted /dashboard/membership path"
+            );
+            assert!(
+                !text.contains("/dashboard/membership"),
+                "{template}: text must not link to the unmounted /dashboard/membership path"
+            );
+        }
+    }
+
+    /// The account-created email prompts "verify your email" only on
     /// the password path; magic-link signup verifies the address in its own flow
     /// and passes `email_verified = true` to suppress the clause. The stale
     /// "finish setting up your profile" instruction is gone from both paths (it
@@ -2467,7 +2533,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-561: subjects and the template `app_name` follow the branding
+    /// Subjects and the template `app_name` follow the branding
     /// record, not the `APP_NAME` fixed at construction. An empty record keeps
     /// the bootstrap default, so an unbranded deployment is unchanged.
     #[test]
@@ -2532,7 +2598,7 @@ mod tests {
             .collect()
     }
 
-    /// BUNYIP-334: every message carries exactly one RFC 5322-compliant
+    /// Every message carries exactly one RFC 5322-compliant
     /// `Message-ID` header whose domain matches `config.from_email`.
     #[test]
     fn build_message_sets_single_message_id_with_from_domain() {
@@ -2611,7 +2677,7 @@ mod tests {
         assert_ne!(first[0], second[0], "Message-IDs must differ per send");
     }
 
-    /// BUNYIP-571: system mail carries a Reply-To pointing at the monitored
+    /// System mail carries a Reply-To pointing at the monitored
     /// support inbox when one is configured, so a reply lands where the inbound
     /// poller ingests it instead of the unattended from_email. With no support
     /// inbox set the header is absent (unchanged behaviour).
@@ -2668,7 +2734,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-571 slice 4: a reply carries In-Reply-To and References so the
+    /// Threading: a reply carries In-Reply-To and References so the
     /// recipient's client threads it under the original, and build_message
     /// returns the bare Message-ID for storage on the outbound support message.
     #[test]
@@ -2701,7 +2767,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-397: the reset email drops the alarming "Someone asked" wording and
+    /// The reset email drops the alarming "Someone asked" wording and
     /// shows the request country only when one is provided. Building the service
     /// through `EmailService::new` also proves the reworded templates parse (Tera
     /// compiles every template there).
@@ -2759,7 +2825,7 @@ mod tests {
         }
     }
 
-    // ---- BUNYIP-433: SMTP "Test connection" ---------------------------------
+    // ---- SMTP "Test connection" ---------------------------------
 
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader as TokioBufReader};
     use tokio::net::TcpListener;
@@ -2793,7 +2859,7 @@ mod tests {
     /// advertisement, then accepts (235) or rejects (535) the first AUTH
     /// command before QUIT. Plaintext, so the tests exercise the AUTH
     /// classification in `authenticate` without standing up TLS. The receiver
-    /// yields the EHLO command line as the relay saw it (BUNYIP-507).
+    /// yields the EHLO command line as the relay saw it.
     async fn spawn_mock_smtp(
         accept_auth: bool,
     ) -> (std::net::SocketAddr, tokio::sync::oneshot::Receiver<String>) {
@@ -2919,7 +2985,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-507: the configured name reaches the relay on the wire, rather
+    /// The configured name reaches the relay on the wire, rather
     /// than the container hostname lettre would pick by default.
     #[tokio::test]
     async fn ehlo_announces_the_configured_name_on_the_wire() {
@@ -2943,7 +3009,7 @@ mod tests {
         assert_eq!(line, "EHLO mail.example.com");
     }
 
-    /// BUNYIP-507 regression guard: every SMTP session this file opens
+    /// Regression guard: every SMTP session this file opens
     /// announces the resolved [`EmailConfig::ehlo_name`]. lettre's default
     /// client id is the OS hostname (the container id inside a container), so
     /// it belongs only in that resolver's last fallback, never here.
@@ -2967,7 +3033,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-612: a rejected send names the transport that attempted it, so an
+    /// A rejected send names the transport that attempted it, so an
     /// operator reading `Failed to send magic link email` can tell which relay,
     /// port, TLS mode, credential and EHLO name produced the rejection (the
     /// production symptom was a bare `500 5.5.6 Invalid challenge` with none of
@@ -2992,7 +3058,7 @@ mod tests {
             .expect("EmailService lock poisoned")
             .transport = Some(MailTransport::Stub(AsyncStubTransport::new_error()));
 
-        // BUNYIP-863: pick a non-reserved recipient so this test exercises
+        // Pick a non-reserved recipient so this test exercises
         // the transport-failure path, not the pre-transport reserved-skip
         // one. `.io` is a public TLD and `a8n.systems` is this project's
         // real deployment domain.

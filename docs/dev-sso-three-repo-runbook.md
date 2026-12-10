@@ -166,7 +166,7 @@ Optionally, to also serve the distribution proxy (member downloads + the OCI
 registry on `<user>-bunyip-registry.a8n.run`), add the Forgejo service
 credentials; see section 9.
 
-Optionally, to enable **account backup/restore** (BUNYIP-356 - the Backup add-on
+Optionally, to enable **account backup/restore** (- the Backup add-on
 under Integrations captures the account's Mokosh tenant data), set
 `MOKOSH_BACKUP_API_URL=https://<user>-mokosh-api.a8n.run` in bunyip's `.env`
 (same mokosh host as `MOKOSH_WEBHOOK_URL`) and re-up bunyip-api. Left unset,
@@ -174,7 +174,7 @@ bunyip mints nothing and the Backup add-on records Mokosh as "unavailable" - so
 this is opt-in per box. bunyip mints a short-lived Mokosh-audience `at+jwt` for
 the acting admin and calls Mokosh `/api/v1/data/{export,import}`. Backup/export
 works immediately; the tenant data import endpoint
-[PMS-648](https://niceguyit.myjetbrains.com/issue/PMS-648) added is available,
+[](https://niceguyit.myjetbrains.com/issue/) added is available,
 but the restore round-trip in this runbook has not been re-tested against that
 shipped endpoint, so its current reliability here is unverified.
 
@@ -262,7 +262,7 @@ folded into `fix/dev-sso-nebula-secure-list`.
 Symptom: web SSR could not reach `api:4401`. Cause: the api **crash-looped on
 config** - the `.env` was the **old-architecture** one (missing ~20 new keys), so
 `APP_ENCRYPTION_KEY` was empty (must be 32-byte hex) and the api refused to
-start (since BUNYIP-537 it reports every unusable variable as a startup
+start (since it reports every unusable variable as a startup
 configuration `ERROR` and exits 1; before that it panicked); plus
 `secrets/oidc/` had no Ed25519 OIDC keys. Fix: regenerate `.env`
 from the new template (generated secret keys, kept the registered client_id + uid),
@@ -270,7 +270,7 @@ generate `secrets/oidc/dev-2026.pem`, recreate the api. Durable fix: `ensure-oid
 recipe (`feat/dev-ensure-oidc-keys`) + the existing `ensure-env` key generation.
 See 3.7.
 
-### 6.10 Audit log / access log shows a Docker IP, not the real client (BUNYIP-476)
+### 6.10 Audit log / access log shows a Docker IP, not the real client
 Symptom: an audited login's `actor_ip_address` (or the access-log IP) is a
 `172.x` / `10.x` container address, not the browser's public IP. Cause: the
 client IP travels the two-hop BFF path (Traefik -> bunyip-web -> bunyip-api), and
@@ -294,7 +294,7 @@ and `ls -lad <path>` shows `root root`. Cause: `compose.dev.yml` nests the
 `cargo-target` and `web-node-modules` named volumes under the `.:/app` bind mount,
 so when the daemon resolves a mount point that does not exist yet it creates it
 inside the working tree `root:root`, before the container's `user:` mapping applies
-(DEV-371 Cause 2, the named-volume sibling of the `secrets/oidc` bind source in
+(the named-volume sibling of the `secrets/oidc` bind source in
 3.7). Prevention: both paths are listed in `dev_bind_sources`, so
 `just ensure-bind-sources` (a dependency of the dev and pre-commit recipes) creates
 each host-owned before any container starts. Recovery for a path already created
@@ -332,12 +332,12 @@ one (a container wrote into it, as `bunyip-web/node_modules` does) needs
   mokosh-server already carries the nebula-secure change.
 - ~~The milestone-1 handoff (now distilled into `docs/dev-docs/CHANGELOG.md`) and
   `docs/dev-docs/bunyip-on-dunite-scaffold.md` predate the rebuild landing and are
-  stale on "mock backend / don't persist in bunyip-api".~~ RECONCILED (BUNYIP-628):
+  stale on "mock backend / don't persist in bunyip-api".~~ RECONCILED:
   every file under `docs/dev-docs/` now carries a historical-archive banner at its
   top that dates it and points to the current docs, so those dated snapshots are
   kept for provenance and are no longer read as current.
 
-## 9. OCI registry subdomain (distribution proxy, BUNYIP-32)
+## 9. OCI registry subdomain (distribution proxy)
 
 The dev-sso overlay routes the bunyip OCI registry through Traefik on its own
 per-developer hostname, `<user>-bunyip-registry.a8n.run`, with a real
@@ -406,10 +406,10 @@ Add the registry hostname to the same `/etc/hosts` line as the other dev
 hostnames (section 4): `<nebula-ip>  <user>-bunyip-registry.a8n.run`. Docker
 Desktop on macOS resolves through the host's `/etc/hosts`.
 
-## 10. Distribution e2e smoke test (BUNYIP-35)
+## 10. Distribution e2e smoke test
 
 The full customer-flow verification matrix, first executed 2026-06-02 against
-the local dev stack. Full pass/fail results live as a comment on BUNYIP-35.
+the local dev stack. Full pass/fail results live as a comment on.
 
 This section does NOT repeat what is already automated or documented
 elsewhere:
@@ -417,7 +417,7 @@ elsewhere:
 - **OCI basics** (auth challenge, admin docker login, entitled pull,
   pinned-tag enforcement): run `just verify-oci` - it checks all of them with
   pass/fail output. The manual procedure behind it is
-  `docs/oci-registry-verification.md` (the BUNYIP-31 runbook).
+  `docs/oci-registry-verification.md` (the runbook).
 - **Traefik-hostname routing**: section 9 above.
 
 What this section adds: the credential matrix (including non-member denials),
@@ -537,5 +537,5 @@ let user_name = (^whoami | str trim)
   `bunyip-api/src/handlers/download.rs`, not by this live matrix.
 - Blob cache hits/misses are not observable in logs (why A6 needs the
   dead-upstream method).
-- Defects found during the 2026-06-02 run are recorded on BUNYIP-35 and were
-  fixed under BUNYIP-40, BUNYIP-41, BUNYIP-42 and BUNYIP-43.
+- Defects found during the 2026-06-02 run are recorded on and were
+  fixed under,, and.

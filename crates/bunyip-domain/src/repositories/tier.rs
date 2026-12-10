@@ -19,7 +19,7 @@ impl TierConfigRepository {
 
     /// Updates only the fields that are `Some`. `None` leaves the existing DB value unchanged.
     ///
-    /// BUNYIP-527: the six Stripe id columns are three-state. `None` (omitted)
+    /// The six Stripe id columns are three-state. `None` (omitted)
     /// keeps the stored value; `Some("")` (an explicit empty string) CLEARS the
     /// column to NULL; `Some(id)` sets it. This is what lets the catalog "(none)"
     /// selection actually unmap a tier, distinct from a slots/trial-only save that

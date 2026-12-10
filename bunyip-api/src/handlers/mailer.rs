@@ -1,5 +1,5 @@
 //! Mailer relay: send-only transactional mail for the other apps in the suite
-//! (BUNYIP-602).
+//! (send-only mailer relay).
 //!
 //! `POST /v1/mailer/send` takes a compose-ready message from a calling app and
 //! relays it through Bunyip's own SMTP infrastructure and verified sending
@@ -218,7 +218,7 @@ pub struct RelayFeedbackResponse {
 /// Ingest one signed bounce/complaint feedback event from the SMTP provider (or
 /// a shim normalizing its payload) and record the recipient on the shared
 /// suppression list, so the relay stops sending to an address known to bounce or
-/// complain (BUNYIP-603).
+/// complain.
 ///
 /// Verification comes first: an unconfigured secret fails closed (500
 /// Internal Server Error, logged at `error`), a missing signature is 401, and a body
@@ -234,7 +234,7 @@ pub async fn relay_feedback_webhook(
     let request_id = get_request_id(&req);
 
     // Fail closed when no signing secret is configured, mirroring the Stripe
-    // webhook (BUNYIP-203): an endpoint that cannot verify a signature must
+    // webhook: an endpoint that cannot verify a signature must
     // reject before it trusts anything, or a forged bounce could suppress an
     // arbitrary recipient's mail.
     let Some(secret) = secret.0.as_deref() else {
@@ -255,7 +255,7 @@ pub async fn relay_feedback_webhook(
 
     // A suppression is a consequential state change: it stops future mail to a
     // recipient. Logged at `warn` to match the relay's own suppressed-send line
-    // (BUNYIP-603 AC3, Error Visibility).
+    // (Error Visibility AC).
     tracing::warn!(
         address = %outcome.address,
         reason = outcome.reason.as_str(),
@@ -303,7 +303,7 @@ mod tests {
     }
 
     /// The relay's two throttles must stay resolvable by `action` string, or the
-    /// admin rate-limit page cannot show (or override) them (BUNYIP-413).
+    /// admin rate-limit page cannot show (or override) them.
     #[test]
     fn both_relay_limits_are_registered_presets() {
         let send = RateLimitConfig::by_action("mailer_send").expect("mailer_send preset");
@@ -313,7 +313,7 @@ mod tests {
         assert_eq!(failures.key_kind, crate::models::KeyKind::Ip);
     }
 
-    /// Regression guard (BUNYIP-602): `EmailService::new_capturing` builds a
+    /// Regression guard: `EmailService::new_capturing` builds a
     /// transport that RECORDS messages instead of sending them. It exists for
     /// the relay tests and must never be wired into a running deployment, where
     /// it would swallow every email while reporting success.

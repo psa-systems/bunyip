@@ -68,7 +68,7 @@ impl OciBlobCacheRepository {
         // Postgres `SUM(bigint)` returns NUMERIC (to avoid overflow), which does
         // NOT decode into i64 and made this query fail on every non-empty table
         // ("mismatched types ... INT8 vs NUMERIC"), so LRU eviction silently
-        // failed on every blob store (BUNYIP-41). COALESCE to 0 and cast back to
+        // failed on every blob store. COALESCE to 0 and cast back to
         // BIGINT so the result is a non-null i64 the row decodes cleanly. The
         // per-blob-cache byte cap is far below i64::MAX, so the cast cannot
         // overflow in practice.
@@ -248,8 +248,8 @@ mod tests {
 
     #[actix_rt::test]
     async fn total_size_bytes_sums_without_decode_error() {
-        // Regression for BUNYIP-41: SUM(bigint) is NUMERIC in Postgres and used
-        // to fail decoding into i64, breaking LRU eviction. This must return the
+        // Regression guard: SUM(bigint) is NUMERIC in Postgres and used to
+        // fail decoding into i64, breaking LRU eviction. This must return the
         // summed bytes, not error.
         let Some(repo) = maybe_repo().await else {
             return;
@@ -278,7 +278,7 @@ mod tests {
         // Use >= (not ==): total_size_bytes is a GLOBAL sum and the sibling
         // DB-gated tests run in parallel against the same table, so an exact
         // delta would be flaky. The point is that the query DECODES (the
-        // BUNYIP-41 bug) and includes our rows; >= proves both.
+        // original NUMERIC-vs-i64 bug) and includes our rows; >= proves both.
         let after = repo.total_size_bytes().await.unwrap();
         assert!(
             after >= before + 3345,

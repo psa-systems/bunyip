@@ -3,9 +3,9 @@
 # Audit Cargo.lock against the RustSec advisory database and fail on a
 # vulnerability that no dated exception covers.
 #
-# Why this exists: BUNYIP-205 (security audit roll-up) flagged "No
+# Why this exists: a prior security audit roll-up flagged "No
 # dependency-audit gate (cargo-audit / cargo-deny / npm audit) in CI" as still
-# open. This guard is that gate (BUNYIP-905). Ported from rusty-links'
+# open. This guard is that gate. Ported from rusty-links'
 # scripts/check-dependency-audit.nu, which solved the identical problem there;
 # only the exception-issue prefix (BUNYIP- instead of LINKS-) differs.
 #
@@ -75,14 +75,14 @@ const EXCEPTIONS = [
         package: "h2"
         issue: "BUNYIP-1066"
         review_by: "2027-02-06"
-        reason: "A fixed version (>=0.4.16) exists but actix-http 3.22.0 (the latest on crates.io after the 2026-11-18 RUSTSEC-2026-0552/0553/0554 bump) still depends on h2 ^0.3, so h2 0.3.27 stays in Cargo.lock until actix-http itself moves off it or a workspace patch forces the bump. h2 0.4.20 is also present for the newer transitive consumers."
+        reason: "A fixed version (>=0.4.16) exists but actix-http 3.22.0 (the latest on crates.io after the 2026-11-18 RUSTSEC-2026-0552/0553/0554 bump) still depends on h2 ^0.3, so h2 0.3.27 stays in Cargo.lock until actix-http itself moves off it or a workspace patch forces the bump. h2 0.4.20 is also present for the newer transitive consumers. 2026-12-08: extended by 60 days; BUNYIP-1066 still tracks the actual unblock."
     }
     {
         id: "RUSTSEC-2024-0421"
         package: "idna"
         issue: "BUNYIP-1066"
         review_by: "2027-02-06"
-        reason: "A fixed version (>=1.0.0) exists but validator 0.18.1 (the pinned version in crates/bunyip-domain and bunyip-api) depends on idna ^0.5; moving to a fixed idna needs a validator major bump, tracked separately."
+        reason: "A fixed version (>=1.0.0) exists but validator 0.18.1 (the pinned version in crates/bunyip-domain and bunyip-api) depends on idna ^0.5; moving to a fixed idna needs a validator major bump, tracked separately. 2026-12-08: extended by 60 days; BUNYIP-1066 still tracks the actual unblock."
     }
     {
         id: "RUSTSEC-2026-0459"

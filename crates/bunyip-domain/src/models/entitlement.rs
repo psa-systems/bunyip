@@ -1,4 +1,4 @@
-//! Per-product entitlement models (BUNYIP-39).
+//! Per-product entitlement models.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,7 @@ pub mod entitlement_source {
     pub const ADMIN: &str = "admin";
     pub const STRIPE: &str = "stripe";
     pub const BACKFILL: &str = "backfill";
-    /// Granted by the demo-seed loader (`bunyip-api/src/seed.rs`, PMS-709). A
+    /// Granted by the demo-seed loader (`bunyip-api/src/seed.rs`). A
     /// demo-domain reset removes these via the user CASCADE, so they never need
     /// a source-scoped revoke the way Stripe grants do; the distinct value just
     /// keeps demo provenance legible. Permitted by the

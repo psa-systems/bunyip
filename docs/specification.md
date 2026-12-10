@@ -59,7 +59,7 @@ different point releases of the same dependency.
   (`dunite_core::middleware::OriginGuard`, wired in `main.rs`), `dunite-image-upload` for upload content
   validation, `dunite-update-check` for the self-hosted update checker, and `dunite-events` for its own event
   emission. `bunyip-web`'s dependency on
-  `bunyip-domain` is for shared response DTOs and CIDR-parsing types only (`bunyip-web/Cargo.toml`, BUNYIP-761):
+  `bunyip-domain` is for shared response DTOs and CIDR-parsing types only (`bunyip-web/Cargo.toml`):
   it must not call a `bunyip-domain` repository, service, or anything else that opens a database connection
   (`SPEC-1.5`). No `dunite-*` crate may depend on anything in `crates/` or either binary crate.
   `[workspace.lints.clippy] too_many_arguments = "allow"` is the one workspace-wide lint relaxation; no other lint
@@ -267,7 +267,7 @@ component the browser talks to directly.
   check-justfile`, `just check-migration-versions`, `just check-migration-immutability` and `just check-workflows`.
 - `SPEC-3.5.3` For each of the guards `check-workflow-shell`, `check-serde-compat`, `check-env-parity`,
   `check-compose-env-parity`, `check-argon2-offload`, `check-scrollbars`, `check-css-current`, `check-ui-copy`,
-  `check-price-literals`, `check-em-dash`, `check-brand-literals`, `check-theme-colors`, `check-doc-surface`,
+  `check-price-literals`, `check-brand-literals`, `check-theme-colors`, `check-doc-surface`,
   `check-claude-md`, `check-cache-mount-sharing`, `check-build-cache-keys` and `check-publish-triggers`, the job must
   run `./scripts/<guard>.nu --self-test` first and `./scripts/<guard>.nu` second.
 - `SPEC-3.5.4` The job must run `./scripts/check-runner-labels.nu`, `./scripts/check-security-invariants.nu`,
@@ -275,6 +275,7 @@ component the browser talks to directly.
   `--self-test` step.
 - `SPEC-3.5.5` Any non-zero guard exit must fail the job, no guard step may be conditional, and the job must end with
   the job-metrics report under `if: always()`.
+- `SPEC-3.5.6` The job must run `just check-em-dash` (`SPEC-3.29.5`) with no self-test step.
 
 ### 3.6 Check workflow: secrets scan job
 
@@ -677,18 +678,15 @@ component the browser talks to directly.
 - `SPEC-3.28.4` For both guards an unreadable file must be reported as a problem, any problem must exit 1, and
   `--self-test` must exit 1 unless each compliant and violating fixture and an unreadable file are classified as expected.
 
-### 3.29 Em-dash guard (`scripts/check-em-dash.nu`)
+### 3.29 Em-dash guard (common's check-em-dash)
 
-- `SPEC-3.29.1` The guard must exit 1 with an error when `git ls-files` returns no file, and must otherwise scan every
-  tracked path that is a regular file for the character U+2014, built from its codepoint so the script itself does not
-  contain it.
-- `SPEC-3.29.2` Every line holding U+2014 must be reported as `<path>:<line>: contains an em-dash` and the guard must
-  exit 1; the two committed migrations `20260417000040_create_oidc_clients.sql` and `20260417000042_create_oidc_tokens.sql`
-  under `bunyip-api/migrations/` are the only exempt paths.
-- `SPEC-3.29.3` A file containing a NUL byte must be skipped and counted; a file that cannot be opened or is not valid
-  UTF-8 must be reported as an error naming the path and must exit 1.
-- `SPEC-3.29.4` On success the guard must print the numbers of files checked and skipped; `--self-test` must exit 1
-  unless a hyphen passes, an em-dash is caught, an undecodable file fails naming its path and a binary file is skipped.
+- `SPEC-3.29.1` through `SPEC-3.29.4` Retired: they described the local `scripts/check-em-dash.nu`, which the shared
+  guard (`SPEC-3.29.5`) replaced.
+- `SPEC-3.29.5` The em-dash guard must be common's `check-em-dash` recipe (common SPEC-4.3.7, script behavior in
+  common section 7.3); bunyip must define no `check-em-dash` recipe of its own and no `scripts/check-em-dash.nu`.
+- `SPEC-3.29.6` `em_dash_paths` must be left empty, so every tracked file is scanned, and `em_dash_exempt` must list
+  exactly `bunyip-api/migrations/20260417000040_create_oidc_clients.sql` and
+  `bunyip-api/migrations/20260417000042_create_oidc_tokens.sql`, the two committed migrations that predate the ban.
 
 ### 3.30 Response-model compatibility guard (`scripts/check-serde-compat.nu`)
 
@@ -945,8 +943,8 @@ tests, docker builder stage, audit); the heavy job gates itself at the job level
 `dependency-scan` is deliberately not target-gated: every PR pays a Cargo.lock audit so a known advisory never lands
 on `develop` first and gets forgotten. Push events carry only the lightweight set: `guards` and `secrets` run on a
 push to either branch, and the image is cut from `main` (the image-build workflows retire `develop` from their push
-triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion,
-BUNYIP-1127). The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
+triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion).
+The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
 `develop`. Tag pushes `v*` publish `:vX.Y.Z` unchanged.
 
 Where this section's requirements differ from the trigger-list text of SPEC-3.2, SPEC-3.3 and SPEC-3.4, this section
@@ -962,7 +960,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   test suite (`cargo test --workspace --all-targets`), the docker builder-stage build and
   `./scripts/check-dependency-audit.nu` (if the audit is not already covered by SPEC-3.40.6 on the same PR). Gating on
   the PR target keeps a merge into `develop` fast and makes the `develop`-to-`main` promotion the point where the
-  heavy suite is required to pass (BUNYIP-1127).
+  heavy suite is required to pass.
 - `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branches `develop` and `main`, and must
   carry the same paths filter it carries today (`bunyip-api/**`, `bunyip-web/**`, `crates/**`, `Cargo.toml`,
   `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`, `scripts/**`, `.forgejo/workflows/**`). The
@@ -970,7 +968,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   either; heavy jobs do not run on push and are gated at the job level to `pull_request` via SPEC-3.40.2 and
   SPEC-3.40.6.
 - `SPEC-3.40.4` The Check workflow's `pull_request:` trigger must list exactly the branches `develop` and `main`, with
-  no paths filter (STD-3.1), so the required-check report reaches the PR for every diff.
+  no paths filter (PSTD-1.3.1), so the required-check report reaches the PR for every diff.
 - `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `develop` or `main`
   must never be cancelled by another concurrent push, so the merge commit that produces `:latest` always runs to
   completion.
@@ -984,7 +982,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   on `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
   `release`, a push to `main` is `latest`. Any other trigger must fail the resolver with a message naming the event
   and ref_name. `main` owns `:latest`: the image is cut from `main`, not `develop`, so the ~20 min docker buildx runs
-  only after the `develop`-to-`main` promotion and never twice (BUNYIP-1127). `develop` runs the heavy test and lint
+  only after the `develop`-to-`main` promotion and never twice. `develop` runs the heavy test and lint
   gate but does not build the image.
 - `SPEC-3.40.8` The Web image build workflow (SPEC-3.3) must have the same triggers, the same resolver and the same
   shared `paths:` filter as the API image build workflow. `scripts/check-publish-triggers.nu` enforces the parity.
@@ -992,7 +990,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   the same single-entry `[main]` list.
 - `SPEC-3.40.9` The deployed-instance E2E workflow (SPEC-3.10) must trigger on `push` to `develop` only (the
   `workflow_dispatch` entry is unchanged). A push to `main` must not trigger the suite: the develop push already ran
-  the suite against staging for the same commits (BUNYIP-1127). The credential-free PR gate (SPEC-3.9) must still
+  the suite against staging for the same commits. The credential-free PR gate (SPEC-3.9) must still
   trigger on `pull_request` against `develop` and `main`, with the label-gated classify-diff cost control unchanged.
   Routing `develop` runs to a separate staging environment, distinct from `main`'s staging route, is deliberately out
   of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
@@ -1137,7 +1135,8 @@ or extension, so no behavior below is implemented by a trigger and enumerations 
   `version VARCHAR(50)`; `source_code_url VARCHAR(500)`; `subdomain VARCHAR(100)`; `webhook_url VARCHAR(500)`;
   `sort_order INTEGER NOT NULL DEFAULT 0`; `is_hosted BOOLEAN NOT NULL DEFAULT TRUE`;
   `requires_entitlement BOOLEAN NOT NULL DEFAULT FALSE`; `release_notes_url TEXT`;
-  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`.
+  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`;
+  `coming_soon BOOLEAN NOT NULL DEFAULT FALSE`.
 - `SPEC-4.6.2` The `applications` table must have the download-proxy columns `forgejo_owner TEXT`, `forgejo_repo TEXT`,
   `pinned_release_tag TEXT`, `forgejo_package TEXT` and
   `artifact_source TEXT NOT NULL DEFAULT 'release' CHECK (artifact_source IN ('release', 'generic_package'))`.
@@ -8721,6 +8720,16 @@ All calls forward the supplied admin cookie and return a non-2xx answer as the `
   and "News and release notes, straight to your inbox." when not.
 - `SPEC-11.29.17` The final call-to-action sentence must be `try_phrase(brand)`, a space, `trial_phrase(trial_days)`
   and ". Bring your team along.".
+- `SPEC-11.29.18` When `BUNYIP_BLOG_URL` is set, a `section id="announcements"` must render directly above the
+  newsletter section, headed "Latest announcements" with a "Visit the blog" link to the blog. Its cards are the newest 3
+  items of `<blog>/feed.xml` carrying a `category` equal to `Announcement` (ASCII case-insensitive) whose link starts
+  with `<blog>/`, each showing the title linked to the post, the publish date and a tag-free summary cut near 160
+  characters on a word boundary, all as escaped text. With at least one card an "All announcements" link to
+  `<blog>/blog/tag/announcement` follows; with none the line "News and updates are on the blog." replaces the cards.
+  The feed must be fetched over HTTPS only, with no redirect off the blog host, a 3-second timeout and a 256 KiB body
+  cap, through a 15-minute `TtlCache` that revalidates with `If-None-Match`, keeps its list on a 304 and serves the last
+  list on an error. With `BUNYIP_BLOG_URL` unset there is no section and no request. Links are plain anchors with
+  44-pixel targets, and the section loads no script.
 
 ### 11.30 Not-found and unknown-host pages
 
@@ -10840,7 +10849,7 @@ All `POST /settings/...` actions below must pass `guard`, answer 303, and on fai
   `check-dependency-audit`, `check-build`, `check-clippy`, `check-fmt`, and `check-docker`.
 - `SPEC-14.14.2` Each guard recipe that has a self-test (`check-workflow-shell`, `check-serde-compat`,
   `check-env-parity`, `check-compose-env-parity`, `check-argon2-offload`, `check-scrollbars`, `check-css-current`,
-  `check-ui-copy`, `check-price-literals`, `check-brand-literals`, `check-em-dash`, `check-theme-colors`,
+  `check-ui-copy`, `check-price-literals`, `check-brand-literals`, `check-theme-colors`,
   `check-doc-surface`, `check-claude-md`, `check-cache-mounts`, `check-cache-keys`, `check-publish-triggers`,
   `check-dependency-audit`) must run the guard script with `--self-test` before the real run, and a failing
   self-test must fail the recipe before the real run starts; `check-config-docs` does the same with

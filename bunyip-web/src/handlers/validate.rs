@@ -1,7 +1,7 @@
 //! Web-edge form validators.
 //!
-//! BUNYIP-112 / 113 / 115 (and BUNYIP-117 as a follow-up sweep) called out a
-//! shared gap: form handlers in this crate posted unbounded / unformatted
+//! Several prior sweeps called out a shared gap: form handlers in this crate
+//! used to post unbounded / unformatted
 //! input to the API, so over-length values surfaced as raw 500s when they hit
 //! DB VARCHAR caps, malformed values round-tripped, and numeric inputs
 //! silently coerced to 0 on a parse failure.
@@ -98,7 +98,7 @@ pub fn url_opt<'a>(value: &'a str, field: &str, max: usize) -> Result<Option<&'a
 
 // SPEC-12.43.5: no silent coercion to 0
 /// `i32` parse with explicit range + numeric guards. Used for sort_order
-/// (BUNYIP-113) where the column is `INTEGER` and the prior code did
+/// where the column is `INTEGER` and prior code did
 /// `parse::<i64>().unwrap_or(0)`, silently mapping `"abc"` to `0` and
 /// truncating `> i32::MAX`.
 pub fn parse_i32(value: &str, field: &str) -> Result<i32, String> {
@@ -125,7 +125,7 @@ pub fn parse_i32_opt(value: &str, field: &str) -> Result<Option<i32>, String> {
 }
 
 // SPEC-12.43.7: UX shape check, not a security boundary
-/// BUNYIP-115: minimal RFC-5321-ish email shape check. Bounded at 254 bytes
+/// Minimal RFC-5321-ish email shape check. Bounded at 254 bytes
 /// (the RFC 5321 max), and the simple rule "exactly one `@`, non-empty on
 /// both sides, dot in the domain" is enough to reject "garbage" / typos at
 /// the edge. The real authoritative check happens at delivery time; this is
@@ -155,7 +155,7 @@ pub fn email<'a>(value: &'a str, field: &str) -> Result<&'a str, String> {
 }
 
 // SPEC-12.43.8: blank means absent
-/// BUNYIP-115: optional email. Empty -> Ok(None); non-empty subject to the
+/// Optional email. Empty -> Ok(None); non-empty subject to the
 /// same shape check.
 pub fn email_opt<'a>(value: &'a str, field: &str) -> Result<Option<&'a str>, String> {
     if value.trim().is_empty() {

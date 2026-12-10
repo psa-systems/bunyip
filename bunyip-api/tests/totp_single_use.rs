@@ -1,4 +1,4 @@
-//! BUNYIP-428 TOTP acceptance-window + single-use regression.
+//! TOTP acceptance-window + single-use regression.
 //!
 //! Proves against a real database what the `services::totp` unit tests can only
 //! model in memory: `TotpService::verify_code` accepts a code once and refuses
@@ -170,7 +170,7 @@ async fn concurrent_submission_of_one_code_has_exactly_one_winner() {
     );
 }
 
-/// BUNYIP-826 regression: two concurrent redemptions of the same recovery
+/// Regression: two concurrent redemptions of the same recovery
 /// code must have exactly one winner. Before the fix, `mark_recovery_code_used`
 /// was an unguarded `UPDATE ... WHERE id = $1` with no `used_at IS NULL`
 /// check, so both racing verifies (each having already matched the code

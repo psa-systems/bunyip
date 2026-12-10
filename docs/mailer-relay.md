@@ -2,7 +2,7 @@
 
 The send-only API other apps in the PSA suite call instead of holding their own SMTP credentials. Bunyip owns one
 verified sending domain (DKIM/SPF/DMARC published for the address in the Email settings' *From*), so every calling app
-inherits that deliverability. Added in BUNYIP-602.
+inherits that deliverability. Added in.
 
 ## Request
 
@@ -46,12 +46,12 @@ suppression list (see below). Branch on `status`, not on the HTTP code alone, so
 undeliverable in its own data instead of retrying.
 
 A recipient on a reserved domain (RFC 2606/6761: `.test`, `.invalid`, `.example`, `.localhost`,
-`example.com`/`.net`/`.org`) never reaches SMTP (BUNYIP-863). The relay returns `200 {"status": "sent", "message_id":
+`example.com`/`.net`/`.org`) never reaches SMTP. The relay returns `200 {"status": "sent", "message_id":
 "<generated>"}` as if delivery succeeded, so an E2E suite or integration test can safely target these domains without a
 real mailbox or a bounce. This is indistinguishable from a real send at the API level: there is no third `status`
 value and no other signal in the response that marks the skip.
 
-## Suppression list and the feedback webhook (BUNYIP-603)
+## Suppression list and the feedback webhook
 
 Because every app in the suite relays through one shared sending domain, a single misbehaving recipient (a dead address
 that hard-bounces, or someone who marks the mail as spam) degrades that domain's reputation for every other app. Bunyip
@@ -92,7 +92,7 @@ this endpoint; the trust boundary is the signed body.
 `/v1/mailer/webhooks/feedback` is in `rate_limit_floor::EXEMPT_PATHS` for the same reason `/v1/webhooks/stripe` is: an
 external provider posts every bounce from one address, and the HMAC (not the per-IP floor) is what gates it.
 
-## Admin: viewing and lifting suppressions (BUNYIP-762)
+## Admin: viewing and lifting suppressions
 
 The feedback webhook above is the write side of the suppression list; these two endpoints are the read/delete side, for
 an operator who needs to see who is suppressed and why, and lift a suppression so that address can be mailed again.

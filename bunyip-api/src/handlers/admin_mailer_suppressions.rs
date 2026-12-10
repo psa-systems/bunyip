@@ -1,6 +1,6 @@
-//! Admin surface for the shared mailer suppression list (BUNYIP-762).
+//! Admin surface for the shared mailer suppression list.
 //!
-//! `mailer_suppressions` (BUNYIP-603) had a write path (the bounce/complaint
+//! `mailer_suppressions` had a write path (the bounce/complaint
 //! webhook) and a read path used only internally by the send guard, but no
 //! way for an operator to see or remove a suppressed address. This is the
 //! missing list/delete half: an admin can page through who is suppressed and

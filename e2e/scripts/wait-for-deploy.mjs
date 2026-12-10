@@ -20,13 +20,13 @@
 // The script polls <op>/v1/version every 15s for up to 10 minutes and
 // compares the reported `commit` (the SHORT git hash baked from the
 // GIT_COMMIT build arg, `git rev-parse --short HEAD`) against the resolved
-// expected SHA via `expectedSha.startsWith(result.commit)`. BUNYIP-1041:
+// expected SHA via `expectedSha.startsWith(result.commit)`.:
 // the header earlier wrote this as `GITHUB_SHA.startsWith(commit)`, but
 // the actual check (line 240) tests whether the RESOLVED expected SHA
 // (`expectedSha`, derived in this script) begins with the SHORT commit
 // returned by /v1/version, not the raw GITHUB_SHA env var. The root
 // /version reports
-// the same GIT_COMMIT value under `.revision` (BUNYIP-752); /v1/version is
+// the same GIT_COMMIT value under `.revision`; /v1/version is
 // used here only because it was already the established gate.
 //
 // On bunyip the OIDC OP and the `/v1/*` JSON API share one host (api.<tld>).
@@ -34,8 +34,9 @@
 // E2E_BASE_URL; otherwise fall back to E2E_BASE_URL (same-origin only).
 
 import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 
-// Replays the shared publish filter both build workflows declare (BUNYIP-519).
+// Replays the shared publish filter both build workflows declare.
 // This gate polls bunyip-API's /v1/version, so it must track exactly the paths
 // that rebuild the bunyip-API image (and thus change its baked GIT_COMMIT). A
 // path here the workflows do not list makes the gate poll for a SHA the API
@@ -200,7 +201,7 @@ try {
   // commit re-creates the very problem this gate is meant to avoid -
   // polling for 10m on a SHA the deployment never serves. Skip the gate
   // entirely with a loud warning and let the suite run against whatever the
-  // deployment is currently serving. Record that served commit (BUNYIP-448)
+  // deployment is currently serving. Record that served commit
   // so the run log always states exactly what was tested, not merely that the
   // gate skipped. fetchCommit is a hoisted function declaration (defined
   // below); versionUrl is already assigned by the time this catch runs.
@@ -209,8 +210,17 @@ try {
   console.warn('============================================================');
   console.warn(`SKIPPING deploy-sync gate: ${String(err)}`);
   console.warn(`Deployment is currently serving: ${servedDesc}`);
-  console.warn('Tests will run against that commit.');
+  console.warn('Tests will not run against that commit.');
   console.warn('============================================================');
+  // Signal the caller so the Playwright suite skips too: an unchanged
+  // staging deployment on a sync push returns a stale SHA from /v1/version
+  // and nothing in the suite resets the login rate-limit against it, so
+  // spurious failures (net::ERR_TIMED_OUT at /login) are the expected
+  // outcome. The e2e.yml step reads this output and skips the suite.
+  const outputFile = process.env.GITHUB_OUTPUT;
+  if (outputFile) {
+    appendFileSync(outputFile, 'skipped=true\n');
+  }
   process.exit(0);
 }
 

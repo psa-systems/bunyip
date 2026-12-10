@@ -3,7 +3,7 @@ use std::env;
 use tracing::info;
 use url::Url;
 
-/// BUNYIP-643: the declared configuration providers the three admin-managed
+/// the declared configuration providers the three admin-managed
 /// configs resolve through. The environment provider is `ENV_INVENTORY` below
 /// as it stands, so the default resolution is unchanged.
 use crate::config_providers::{ConfigProviderKind, ConfigStack, DatabaseProvider};
@@ -22,12 +22,12 @@ pub struct Config {
     pub database_url: String,
     /// Optional connection URL for the unprivileged, NOBYPASSRLS `bunyip_app`
     /// role used to serve self-service reads under per-user row level security
-    /// (BUNYIP-344). When unset, self-service handlers fall back to the primary
+    /// . When unset, self-service handlers fall back to the primary
     /// `database_url` pool, so RLS is a runtime no-op (the primary role bypasses
     /// RLS). Point this at a NOBYPASSRLS role to activate DB-level per-user
     /// isolation. Supports the `_FILE` secret convention like `database_url`.
     pub app_database_url: Option<String>,
-    /// Password for the unprivileged `bunyip_app` RLS role (BUNYIP-360). When
+    /// Password for the unprivileged `bunyip_app` RLS role. When
     /// set, bunyip-api idempotently provisions the role (NOSUPERUSER
     /// NOBYPASSRLS) at startup over the primary superuser pool and sets this
     /// password on it; the value must match the password embedded in
@@ -56,7 +56,7 @@ pub struct Config {
     pub email: EmailConfig,
     /// Cookie domain (e.g., ".yourdomain.com" for production, empty for localhost)
     pub cookie_domain: Option<String>,
-    /// BUNYIP-266: when `true`, the OP session cookie respects
+    /// when `true`, the OP session cookie respects
     /// `cookie_domain` and is sent to every sibling subdomain. When `false`
     /// (the default), `cookie_domain` is ignored on the OP session cookie
     /// and the cookie is host-scoped to the OP origin only, closing the
@@ -76,7 +76,7 @@ pub struct Config {
     /// (comma-separated CIDRs); empty by default, meaning forwarding headers
     /// are never trusted.
     pub trusted_proxies: Vec<ipnetwork::IpNetwork>,
-    /// BUNYIP-483: the one at-rest key (32 bytes) protecting every secret
+    /// the one at-rest key (32 bytes) protecting every secret
     /// bunyip encrypts in Postgres: TOTP secrets, Stripe credentials and the
     /// SMTP password.
     pub app_encryption_key: [u8; 32],
@@ -94,7 +94,7 @@ pub struct Config {
     pub oci: OciConfig,
     /// OIDC / OpenID Provider configuration.
     pub oidc: OidcConfig,
-    /// BUNYIP-290: email of the bootstrap admin. When set (via
+    /// email of the bootstrap admin. When set (via
     /// `BOOTSTRAP_ADMIN_EMAIL`, trimmed + lowercased) and no admin yet exists,
     /// the user who authenticates with this email is promoted to `admin` on
     /// sign-up or sign-in. Inert once any admin exists; further admin changes
@@ -102,36 +102,36 @@ pub struct Config {
     /// unset/empty: the site still comes up, just without an auto-created admin.
     pub bootstrap_admin_email: Option<String>,
     /// Path to the IP2Location LITE `.BIN` database used to resolve a login's
-    /// client IP to a country for login-location alerts (BUNYIP-366). `None`
+    /// client IP to a country for login-location alerts. `None`
     /// when unset: the login-location-alert feature is disabled.
     pub ip2location_db_path: Option<String>,
     /// Path to the IP2Proxy PX `.BIN` database used to enrich a client IP with
     /// its ASN, owning organization, network category and VPN/proxy likelihood
-    /// (BUNYIP-437). `None` when unset: the enrichment feature is disabled and
+    /// . `None` when unset: the enrichment feature is disabled and
     /// admin views simply show no enrichment. Advisory only; never drives an
     /// automatic abuse verdict.
     pub ip2proxy_db_path: Option<String>,
-    /// BUNYIP-373: opt-in switch for the suspicious-login notify-and-approve
+    /// opt-in switch for the suspicious-login notify-and-approve
     /// gate (`LOGIN_APPROVAL_ENABLED`). Off by default: the gate can withhold a
     /// login, so it is enabled per deployment for a staged rollout.
     pub login_approval_enabled: bool,
-    /// BUNYIP-377: opt-in switch for the signup bot guard (honeypot + submit
+    /// opt-in switch for the signup bot guard (honeypot + submit
     /// timing) at `/register` (`SIGNUP_BOT_GUARD_ENABLED`). Off by default: it
     /// rejects registrations, so it stays off until every register form (bunyip-
     /// web and the mokosh-apps SPA) carries the hidden honeypot + timing token,
     /// then is flipped on per deployment.
     pub signup_bot_guard_enabled: bool,
-    /// BUNYIP-579/581: ISO 3166-1 alpha-2 country codes allowed / denied to sign
+    /// ISO 3166-1 alpha-2 country codes allowed / denied to sign
     /// in, resolved through the YAML system-config layer. `country_allow` empty
     /// means allow all; `country_deny` is applied after allow. Enforced in the
     /// login path.
     pub country_allow: Vec<String>,
     pub country_deny: Vec<String>,
-    /// BUNYIP-525: how to reach the Infisical provider of the Group-2 integration
+    /// how to reach the Infisical provider of the Group-2 integration
     /// secrets. Group-1 startup secrets stay file/SOPS-based and are never held
     /// here. Whether this provider is read at all is `secrets_provider`.
     pub infisical: InfisicalSettings,
-    /// BUNYIP-542: the ONE provider the deployment declares for its governed
+    /// the ONE provider the deployment declares for its governed
     /// integration secrets (`SECRETS_STORAGE`). Required, with no default: the
     /// app consults only this provider, so which copy is live is an operator
     /// declaration rather than a precedence chain.
@@ -139,7 +139,7 @@ pub struct Config {
 }
 
 // SPEC-7.1.52: closed set; unknown spellings are a startup failure
-/// BUNYIP-542: where a deployment keeps its governed integration secrets.
+/// where a deployment keeps its governed integration secrets.
 ///
 /// Declared by `SECRETS_STORAGE` and required, because inferring it from what
 /// happens to be populated cannot tell "deliberately in the database" from
@@ -147,7 +147,7 @@ pub struct Config {
 /// consulted: there is no fallback to a second provider.
 ///
 /// The variable keeps its `SECRETS_STORAGE` spelling while the type says
-/// provider (BUNYIP-642): renaming it would break every running deployment and
+/// provider: renaming it would break every running deployment and
 /// every runbook for a vocabulary change with no functional gain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecretsProvider {
@@ -205,7 +205,7 @@ impl std::fmt::Display for SecretsProvider {
 }
 
 // SPEC-7.1.54: name() doubles as the Infisical key
-/// BUNYIP-542: an integration secret with more than one possible provider, and
+/// an integration secret with more than one possible provider, and
 /// so governed by `SECRETS_STORAGE`.
 ///
 /// Group-1 startup secrets are structurally excluded (the database cannot hold
@@ -213,7 +213,7 @@ impl std::fmt::Display for SecretsProvider {
 /// exactly one provider today is excluded because the declaration would be a
 /// no-op. Either joins this list the moment it gains a second provider.
 ///
-/// The name stays `GovernedSecret` (BUNYIP-642): it names the registry entry,
+/// The name stays `GovernedSecret`: it names the registry entry,
 /// not the provider, and "governed" is the accurate word for a secret with more
 /// than one possible home.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,12 +224,12 @@ pub enum GovernedSecret {
     StripeSecretKey,
     /// `stripe_config.webhook_secret` / `STRIPE_WEBHOOK_SECRET`.
     StripeWebhookSecret,
-    /// `email_config.imap_password` / `SUPPORT_IMAP_PASSWORD` (BUNYIP-571).
+    /// `email_config.imap_password` / `SUPPORT_IMAP_PASSWORD`.
     SupportImapPassword,
-    /// `mirzam_config.api_token` / `MIRZAM_API_TOKEN` (BUNYIP-997).
+    /// `mirzam_config.api_token` / `MIRZAM_API_TOKEN`.
     MirzamApiToken,
     /// `mokosh_config.google_client_secret` / `MOKOSH_GOOGLE_CLIENT_SECRET`
-    /// (BUNYIP-983). The secret half of the Google OAuth client bunyip serves
+    /// . The secret half of the Google OAuth client bunyip serves
     /// to a hosted Mokosh; the id half is public and lives on the same row as
     /// an ordinary setting.
     MokoshGoogleClientSecret,
@@ -322,7 +322,7 @@ impl GovernedSecret {
     ///
     /// File-backed ONLY: the plain variable is deliberately not consulted. A
     /// `STRIPE_SECRET_KEY=sk_live_...` in a compose `environment:` block is the
-    /// exposure BUNYIP-38 removed - it is visible to `docker inspect` and to
+    /// exposure removed - it is visible to `docker inspect` and to
     /// every child process - so the environment provider means a `{NAME}_FILE`
     /// compose secret, in every mode.
     pub fn read_environment(self) -> Option<String> {
@@ -332,7 +332,7 @@ impl GovernedSecret {
 
 // SPEC-7.1.57: unreadable path is logged, never silent
 /// Read one secret from a `{NAME}_FILE` compose secret, and only from there
-/// (BUNYIP-542). An unreadable path is reported at `error` and treated as
+/// . An unreadable path is reported at `error` and treated as
 /// absent, so the boot enforcement below turns it into either the fatal
 /// "declared provider is empty but another provider holds it" report or the
 /// feature-off warning, never a silent success.
@@ -358,7 +358,7 @@ fn secret_file_env(name: &str) -> Option<String> {
     }
 }
 
-/// BUNYIP-525: how to reach the Infisical provider of the Group-2 (integration)
+/// how to reach the Infisical provider of the Group-2 (integration)
 /// secrets. Credentials honour the `{NAME}_FILE` convention like every other
 /// secret. Whether this provider is READ is [`SecretsProvider`]; `enabled` only
 /// decides whether it is inspected outside `SECRETS_STORAGE=infisical`, which
@@ -443,7 +443,7 @@ pub struct EmailConfig {
     /// SMTP password
     pub smtp_password: String,
     /// EHLO/HELO name announced to the relay (`SMTP_EHLO_NAME`), when the
-    /// operator pins one. Empty/whitespace is treated as unset (BUNYIP-507).
+    /// operator pins one. Empty/whitespace is treated as unset.
     pub smtp_ehlo_name: Option<String>,
     /// From email address
     pub from_email: String,
@@ -456,17 +456,17 @@ pub struct EmailConfig {
     /// Whether to log magic-link/reset/email-change URLs (token included) at
     /// DEBUG when email sending is disabled. Opt-in for local development only
     /// (EMAIL_LOG_TOKENS=true); forced off in production so single-use bearer
-    /// tokens are never written to logs (BUNYIP-204).
+    /// tokens are never written to logs.
     pub log_tokens: bool,
     /// Application name for email subjects and templates
     pub app_name: String,
     /// Admin recipients for operational notifications
     pub admin_notification_emails: Vec<String>,
     /// Reply-To for all system mail: the monitored support inbox that inbound
-    /// replies are ingested from (BUNYIP-571). `None` emits no Reply-To, so a
+    /// replies are ingested from. `None` emits no Reply-To, so a
     /// reply falls back to `from_email` (typically an unattended noreply@).
     pub support_inbox_email: Option<String>,
-    /// BUNYIP-571: inbound IMAP poller settings. An empty host/username or
+    /// inbound IMAP poller settings. An empty host/username or
     /// `imap_enabled == false` means the support-queue poller does not run. The
     /// password is the governed secret [`GovernedSecret::SupportImapPassword`],
     /// resolved separately at the call site.
@@ -478,7 +478,7 @@ pub struct EmailConfig {
     pub imap_poll_secs: u64,
 }
 
-/// BUNYIP-1096: operator-set secondary SMTP transport the email service tries
+/// operator-set secondary SMTP transport the email service tries
 /// when the primary relay fails. Deliberately OUT of `EmailConfig` + its admin
 /// row: this is an outage knob, not something the admin page edits. Set once
 /// at boot from `SMTP_FALLBACK_*` env vars; `None` means "no fallback, keep
@@ -569,7 +569,7 @@ impl EmailConfig {
     }
 
     // SPEC-7.1.69: holds only columns that win the old per-field fallback
-    /// The `email_config` row as a configuration provider (BUNYIP-643).
+    /// The `email_config` row as a configuration provider.
     ///
     /// This is where `from_db_row`'s per-field fallback went. A column is held
     /// only when it would have won that fallback, so an existing deployment
@@ -621,9 +621,9 @@ impl EmailConfig {
     }
 
     // SPEC-7.1.60: smtp_password is passed in, never a config key
-    /// Resolve the email configuration through the provider stack (BUNYIP-643).
+    /// Resolve the email configuration through the provider stack.
     ///
-    /// BUNYIP-542: `smtp_password` is passed in, already resolved from the ONE
+    /// `smtp_password` is passed in, already resolved from the ONE
     /// provider `SECRETS_STORAGE` declares. It is a governed secret and never a
     /// configuration key.
     ///
@@ -641,7 +641,7 @@ impl EmailConfig {
         // EMAIL_LOG_TOKENS lets local development log the full magic-link /
         // reset / email-change URL (token included) at DEBUG when email sending
         // is disabled. It defaults off and is forced off in production so the
-        // single-use bearer token can never reach a production log (BUNYIP-204).
+        // single-use bearer token can never reach a production log.
         let log_tokens = !is_production
             && env::var("EMAIL_LOG_TOKENS")
                 .map(|v| v == "true" || v == "1")
@@ -720,14 +720,14 @@ impl EmailConfig {
                 .filter(|value| !value.is_empty())
                 .map(ToOwned::to_owned)
                 .collect(),
-            // BUNYIP-571: the monitored support inbox, emitted as Reply-To so
+            // the monitored support inbox, emitted as Reply-To so
             // replies to system mail land where the inbound poller ingests them.
             support_inbox_email: env::var("SUPPORT_INBOX_EMAIL")
                 .ok()
                 .map(|v| v.trim().to_string())
                 .filter(|v| !v.is_empty()),
             // SPEC-7.1.68: IMAP poller settings
-            // BUNYIP-571: inbound IMAP poller config. The poll interval is the
+            // inbound IMAP poller config. The poll interval is the
             // one field with no database column, so it stays an env read.
             imap_host: stack.get("SUPPORT_IMAP_HOST").unwrap_or_default(),
             imap_port: stack.get_parsed::<u16>("SUPPORT_IMAP_PORT").unwrap_or(993),
@@ -740,14 +740,14 @@ impl EmailConfig {
                 .get("SUPPORT_IMAP_ENABLED")
                 .map(|v| v == "true" || v == "1")
                 .unwrap_or(false),
-            // BUNYIP-1044: warn on malformed values (see `env_parse_or_default`).
+            // warn on malformed values (see `env_parse_or_default`).
             imap_poll_secs: env_parse_or_default("SUPPORT_IMAP_POLL_SECS", 60),
         }
     }
 
     // SPEC-7.1.70: undecryptable ciphertext is logged, not fatal
     /// The `database` provider's copy of the SMTP password: the decrypted
-    /// `email_config.smtp_password` ciphertext (BUNYIP-542).
+    /// `email_config.smtp_password` ciphertext.
     ///
     /// `None` when the row holds no ciphertext. A ciphertext no key in the set
     /// can read is logged at `error` and reported as absent, so the boot
@@ -779,7 +779,7 @@ impl EmailConfig {
     }
 
     // SPEC-7.1.70: undecryptable ciphertext is logged, not fatal
-    /// Decrypt the governed IMAP password from the DB row (BUNYIP-571),
+    /// Decrypt the governed IMAP password from the DB row,
     /// mirroring [`Self::db_smtp_password`]. A ciphertext no key decrypts is
     /// treated as no password, not a fatal, so a stale row never blocks boot.
     pub fn db_imap_password(
@@ -806,7 +806,7 @@ impl EmailConfig {
     }
 
     // SPEC-7.1.71: relays reject a container-id EHLO name
-    /// Resolve the EHLO/HELO name announced on every SMTP session (BUNYIP-507).
+    /// Resolve the EHLO/HELO name announced on every SMTP session.
     ///
     /// Order: `SMTP_EHLO_NAME`, else the host of `base_url` (`APP_URL`), else
     /// the domain of `from_email`, else lettre's default. The fallback chain
@@ -848,7 +848,7 @@ impl EmailConfig {
 /// (case-insensitively) is implicit TLS, which is what the environment read has
 /// always done; the database provider only ever holds one of the two spellings.
 ///
-/// BUNYIP-1044: a typo or whitespace-mangled value (e.g. `start tls`,
+/// a typo or whitespace-mangled value (e.g. `start tls`,
 /// `implict`) silently fell through to implicit TLS, so an operator who
 /// typed `SMTP_TLS=starttls ` with a trailing space sent plaintext on the
 /// SMTPS port. The set is still closed to the two canonical spellings; a
@@ -889,7 +889,7 @@ fn client_id_from_host(host: &str) -> ClientId {
 /// Parse email address from SMTP_FROM.
 /// Supports "Display Name <email>" or plain "email" format.
 ///
-/// BUNYIP-1044: the earlier `smtp_from[start+1..end]` slice panicked when
+/// the earlier `smtp_from[start+1..end]` slice panicked when
 /// the first `>` preceded the first `<` (e.g. `a> <b`), hitting
 /// index-out-of-bounds at startup. A malformed value now falls through to
 /// the plain-string branch (trim and return) rather than panicking;
@@ -923,7 +923,7 @@ pub(crate) fn parse_smtp_from_name(smtp_from: &str) -> String {
 /// Parse a comma-separated list of CIDR ranges into trusted-proxy networks.
 /// Invalid entries are logged and skipped rather than aborting startup, so a
 /// single typo cannot take the whole service down; an empty or all-invalid
-/// BUNYIP-1044: parse `env::var(name)` as `T`, falling back to `default` on
+/// parse `env::var(name)` as `T`, falling back to `default` on
 /// unset or malformed values. Unset is quiet (the documented case); a value
 /// that is set but does not parse now warns naming the key, the raw value
 /// and the fallback, so an operator can see why the default kicked in. Used
@@ -971,7 +971,7 @@ fn parse_trusted_proxies(raw: &str) -> Vec<ipnetwork::IpNetwork> {
 ///
 /// `Copy` so the [`AutoBanService`](crate::middleware::auto_ban::AutoBanService)
 /// can cheaply snapshot it out from behind its `RwLock` on the hot request path
-/// without cloning (BUNYIP-351).
+/// without cloning.
 #[derive(Debug, Clone, Copy)]
 pub struct AutoBanConfig {
     /// Whether auto-banning is enabled
@@ -991,7 +991,7 @@ impl AutoBanConfig {
     }
 
     // SPEC-7.1.73: negative or over-wide values are not held
-    /// The `auto_ban_config` row as a configuration provider (BUNYIP-643).
+    /// The `auto_ban_config` row as a configuration provider.
     ///
     /// The `BIGINT` columns are stored as `i64` and narrowed back to the
     /// in-memory `u32`/`u64` widths here; a stored negative or over-wide value
@@ -1055,7 +1055,7 @@ pub struct TierConfig {
     pub early_adopter_trial_days: i64,
     /// Trial duration in days for standard tier
     pub standard_trial_days: i64,
-    /// Stripe Price ID for lifetime members ($0 recurring). BUNYIP-482: the
+    /// Stripe Price ID for lifetime members ($0 recurring).: the
     /// `tier_config` DB row (admin tier-settings page) is the only source.
     pub free_price_id: Option<String>,
     /// Stripe Price ID unlocked after early adopter trial ends.
@@ -1068,15 +1068,15 @@ pub struct TierConfig {
     pub early_adopter_product_id: Option<String>,
     /// Stripe Product ID that maps to the Standard tier.
     pub standard_product_id: Option<String>,
-    /// BUNYIP-487: whether the public `/pricing` page is published. DB only
+    /// whether the public `/pricing` page is published. DB only
     /// (admin Pricing tiers page); false until an admin turns it on.
     pub pricing_enabled: bool,
-    /// BUNYIP-527: per-tier visibility on the public `/pricing` page. DB only,
+    /// per-tier visibility on the public `/pricing` page. DB only,
     /// default true; a hidden tier is not advertised even when mapped.
     pub lifetime_visible: bool,
     pub early_adopter_visible: bool,
     pub standard_visible: bool,
-    /// BUNYIP-493: whether the organizations and teams feature is switched on.
+    /// whether the organizations and teams feature is switched on.
     /// DB only (admin Pricing tiers page); false until an admin turns it on, so
     /// the feature is dark from its first commit rather than after a retrofit.
     pub orgs_enabled: bool,
@@ -1089,12 +1089,12 @@ impl TierConfig {
     }
 
     // SPEC-7.1.75: only the four slot and trial columns have two providers
-    /// The `tier_config` row as a configuration provider (BUNYIP-643).
+    /// The `tier_config` row as a configuration provider.
     ///
     /// Only the four slot/trial columns are here. The price and product ids and
     /// the `pricing_enabled` / visibility / `orgs_enabled` switches have exactly
     /// ONE possible provider - the admin pages write them and no environment
-    /// variable exists for them (BUNYIP-482/487/493/527) - so they are not
+    /// variable exists for them - so they are not
     /// declared keys, for the same reason `GovernedSecret` excludes a secret
     /// with one provider: the declaration would be a no-op, and declaring them
     /// would hand the file provider a feature flag `CLAUDE.md` requires to be
@@ -1139,17 +1139,17 @@ impl TierConfig {
             standard_trial_days: stack
                 .get_parsed::<i64>("TIER_STANDARD_TRIAL_DAYS")
                 .unwrap_or(30),
-            // BUNYIP-482: database only; NULL means no $0 price is configured.
+            // database only; NULL means no $0 price is configured.
             free_price_id: row.and_then(|row| row.free_price_id.clone()),
             early_adopter_price_id: row.and_then(|row| row.early_adopter_price_id.clone()),
             standard_price_id: row.and_then(|row| row.standard_price_id.clone()),
             lifetime_product_id: row.and_then(|row| row.lifetime_product_id.clone()),
             early_adopter_product_id: row.and_then(|row| row.early_adopter_product_id.clone()),
             standard_product_id: row.and_then(|row| row.standard_product_id.clone()),
-            // BUNYIP-487/493: database only, off until an admin turns it on.
+            // database only, off until an admin turns it on.
             pricing_enabled: row.is_some_and(|row| row.pricing_enabled),
             orgs_enabled: row.is_some_and(|row| row.orgs_enabled),
-            // BUNYIP-527: database only, visible until an admin hides it.
+            // database only, visible until an admin hides it.
             lifetime_visible: row.is_none_or(|row| row.lifetime_visible),
             early_adopter_visible: row.is_none_or(|row| row.early_adopter_visible),
             standard_visible: row.is_none_or(|row| row.standard_visible),
@@ -1182,7 +1182,7 @@ impl DownloadConfig {
             forgejo_api_token: secret_env("FORGEJO_API_TOKEN"),
             cache_dir: env::var("DOWNLOAD_CACHE_DIR")
                 .unwrap_or_else(|_| "/var/cache/bunyip-downloads".to_string()),
-            // BUNYIP-1044: unset falls back quietly; a set-but-malformed
+            // unset falls back quietly; a set-but-malformed
             // value now warns via `env_parse_or_default` naming the key.
             cache_max_bytes: env_parse_or_default("DOWNLOAD_CACHE_MAX_BYTES", 10_737_418_240),
             concurrency_per_user: env_parse_or_default("DOWNLOAD_CONCURRENCY_PER_USER", 2),
@@ -1213,7 +1213,7 @@ pub struct OciConfig {
     pub manifest_cache_ttl_secs: u64,
     pub concurrent_manifests_per_user: u32,
     /// Daily cap on pulls per user, metered per TAG-addressed manifest request
-    /// (BUNYIP-43). Digest-addressed requests (the multi-arch platform-manifest
+    /// . Digest-addressed requests (the multi-arch platform-manifest
     /// follow-ups within a pull) are NOT metered, so one `docker pull` no longer
     /// burns 3+; a client that issues both HEAD and GET by tag meters twice, so
     /// effective logical pulls are roughly half this number for such clients.
@@ -1287,7 +1287,7 @@ impl OciConfig {
             enabled: env::var("OCI_REGISTRY_ENABLED")
                 .map(|v| v == "true" || v == "1")
                 .unwrap_or(false),
-            // BUNYIP-1044: set-but-malformed values warn via
+            // set-but-malformed values warn via
             // `env_parse_or_default` instead of silently taking the default.
             port: env_parse_or_default("OCI_REGISTRY_PORT", 18081),
             service: env::var("OCI_REGISTRY_SERVICE")
@@ -1338,13 +1338,13 @@ pub struct OidcConfig {
     pub refresh_idle_ttl_secs: u32,
     /// Authorization code TTL in seconds (default 60, max 120).
     pub code_ttl_secs: u32,
-    /// BUNYIP-636: OP session sliding-idle deadline for a regular sign-in,
+    /// OP session sliding-idle deadline for a regular sign-in,
     /// in seconds (default 8 h = 28_800). Applied at `create_op_session` and
     /// rolled forward by every refresh rotation (PR 2 onwards). The absolute
     /// deadline is `refresh_token_ttl_secs` and stays the hard ceiling: the
     /// idle deadline is what makes an unattended session end within a day.
     pub session_idle_ttl_secs: u32,
-    /// BUNYIP-636: OP session sliding-idle deadline when the user opted into
+    /// OP session sliding-idle deadline when the user opted into
     /// "remember me", in seconds (default 14 d = 1_209_600). The absolute
     /// deadline in that mode is unchanged (30 d, i.e. `refresh_token_ttl_secs`).
     pub session_idle_ttl_remember_secs: u32,
@@ -1353,7 +1353,7 @@ pub struct OidcConfig {
     /// parties, so deployments that already publish a specific URI must pin it
     /// via `OIDC_LIFECYCLE_EVENT_KEY`. Defaults to a generic URN.
     pub lifecycle_event_key: String,
-    /// BUNYIP-252: audience value bunyip-API enforces on `Bearer at+jwt`
+    /// audience value bunyip-API enforces on `Bearer at+jwt`
     /// presentations to `/v1/*` via the `AtJwtVerifier` extractor. An at+jwt
     /// whose `aud` claim does NOT equal this value is rejected by
     /// `verify_at_jwt_for_rs`, closing the cross-RP confused-deputy that
@@ -1375,7 +1375,7 @@ impl OidcConfig {
                 .unwrap_or_else(|_| "dev-key".to_string()),
             jwt_public_keys_dir: env::var("OIDC_JWT_PUBLIC_KEYS_DIR")
                 .unwrap_or_else(|_| "secrets".to_string()),
-            // BUNYIP-1044: set-but-malformed values warn via
+            // set-but-malformed values warn via
             // `env_parse_or_default` instead of silently taking the default.
             // SPEC-7.1.82: clamped to 60..=900
             access_token_ttl_secs: env_parse_or_default("OIDC_ACCESS_TOKEN_TTL_SECONDS", 600)
@@ -1419,13 +1419,13 @@ impl Config {
         // Load .env file if it exists (ignore errors if not found), then parse
         // the resulting process env. The load is kept separate from parsing so
         // tests can exercise `from_env_inner` against a controlled process env
-        // without a repo-root `.env` re-injecting values mid-test (BUNYIP-102).
+        // without a repo-root `.env` re-injecting values mid-test.
         //
-        // BUNYIP-1044: a malformed `.env` (or any failure other than
+        // a malformed `.env` (or any failure other than
         // not-found) used to be discarded silently with `let _ = ...`. File-
         // not-found is the normal production case so it stays quiet; every
         // other dotenvy error now warns naming the cause, matching the
-        // bunyip-api BUNYIP-1049 fix.
+        // bunyip-api fix.
         match dotenvy::dotenv() {
             Ok(_) | Err(dotenvy::Error::Io(_)) => {}
             Err(e) => {
@@ -1441,7 +1441,7 @@ impl Config {
     /// Unlike [`Config::from_env`], this does NOT load a `.env` file; it reads
     /// solely the variables already present in the process env. Production code
     /// should call [`Config::from_env`]; this exists so tests can pin the env
-    /// deterministically (BUNYIP-102).
+    /// deterministically.
     ///
     /// # Errors
     /// Returns an error if required environment variables are missing.
@@ -1450,25 +1450,25 @@ impl Config {
         let environment = env::var("ENVIRONMENT").unwrap_or_else(|_| "production".to_string());
         let is_production = environment == "production";
 
-        // BUNYIP-537: collect EVERY startup failure in one pass, so an operator
+        // collect EVERY startup failure in one pass, so an operator
         // fixes them all before the next restart instead of discovering the next
         // one each time. Nothing below returns early on a required variable;
         // the single `finish_startup_audit` at the end of this function decides.
         let mut failures = audit_required(is_production);
 
-        // BUNYIP-643/644: the deployment providers (the file layer when there is
+        // the deployment providers (the file layer when there is
         // one, then the environment). The database provider joins the stack in
         // main.rs, once the pool is open and the admin-managed rows have been
         // read.
         let deployment = ConfigStack::deployment();
 
-        // BUNYIP-622/644: the application-level deployment settings (feature
+        // the application-level deployment settings (feature
         // toggles, country access) resolve through that stack like every other
         // declared key: the file layer, then the environment, then the built-in
         // default. The system-level origins and domains (cors_origin,
         // web_origin, cookie_domain) resolve from the environment ONLY inside
-        // `SysConfig`; BUNYIP-579 first placed them in the file, which put them
-        // on the API-writable side of the boundary, and BUNYIP-622 moved them
+        // `SysConfig`; first placed them in the file, which put them
+        // on the API-writable side of the boundary, and moved them
         // out.
         let sys = crate::sys_config::SysConfig::load(&deployment);
 
@@ -1480,11 +1480,11 @@ impl Config {
         // this Config is built.
         let database_url = secret_env("DATABASE_URL").unwrap_or_default();
 
-        // Optional NOBYPASSRLS pool for per-user RLS (BUNYIP-344). Absent on
+        // Optional NOBYPASSRLS pool for per-user RLS. Absent on
         // deployments that have not provisioned the `bunyip_app` role yet.
         let app_database_url = secret_env("APP_DATABASE_URL");
 
-        // Password used to self-provision the `bunyip_app` RLS role (BUNYIP-360).
+        // Password used to self-provision the `bunyip_app` RLS role.
         let app_password = secret_env("BUNYIP_APP_PASSWORD");
 
         // SPEC-7.1.27: bind defaults
@@ -1535,7 +1535,7 @@ impl Config {
         let email = EmailConfig::resolve(&deployment, None, is_production);
 
         // SPEC-7.1.31: unknown value is a failure, absent is audited
-        // BUNYIP-542: the declared provider for every governed integration secret.
+        // the declared provider for every governed integration secret.
         // Absence is reported by the presence audit above, so the placeholder in
         // that arm is never observed: a non-empty `failures` returns Err before
         // this Config is built. An unrecognised value is its own failure, named
@@ -1558,10 +1558,10 @@ impl Config {
         };
 
         // SPEC-7.1.32: degraded start with a warning, not a failure
-        // BUNYIP-623: a self-hosted production deployment with email not yet
+        // a self-hosted production deployment with email not yet
         // configured must start, degraded, rather than refuse. A missing
         // integration key must never disable the application (Yousif, 2026-08-24
-        // standup). This was BUNYIP-204's fatal, whose stated risk was the
+        // standup). This was 's fatal, whose stated risk was the
         // disabled dev path logging the single-use magic-link / reset token; that
         // risk is handled independently by `log_tokens`, which is forced off in
         // production (above), so the token can never reach a production log
@@ -1582,7 +1582,7 @@ impl Config {
         // None means cookies are scoped to the exact hostname (suitable for localhost).
         let cookie_domain = sys.cookie_domain.clone();
         // SPEC-7.1.33: opt-in cross-subdomain cookie
-        // BUNYIP-266: opt-in cross-subdomain cookie sharing. When unset,
+        // opt-in cross-subdomain cookie sharing. When unset,
         // the OP session cookie is host-scoped even if `cookie_domain` is
         // set. Mismatch (cookie_domain Some + shared false) logs a warn so
         // an operator who relied on the previous default sees the change.
@@ -1593,7 +1593,7 @@ impl Config {
         if cookie_domain.is_some() && !cookie_shared_domain {
             tracing::warn!(
                 "COOKIE_DOMAIN is set but BUNYIP_COOKIE_SHARED_DOMAIN is not enabled; \
-                 the OP session cookie will be host-only (BUNYIP-266). Set \
+                 the OP session cookie will be host-only. Set \
                  BUNYIP_COOKIE_SHARED_DOMAIN=true to restore cross-subdomain sharing."
             );
         }
@@ -1622,7 +1622,7 @@ impl Config {
             };
         // SPEC-7.1.38: version stamped on newly written rows.
         //
-        // BUNYIP-1044: a set but unparseable `APP_KEY_VERSION` used to silently
+        // a set but unparseable `APP_KEY_VERSION` used to silently
         // become `1`, stamping new rows with the wrong key version and
         // breaking re-encryption. Report it as a startup `ConfigFailure`
         // so the operator fixes it before any row is written.
@@ -1649,7 +1649,7 @@ impl Config {
         let oidc = OidcConfig::from_env();
 
         // SPEC-7.1.39: a dev- kid in production is a paste error
-        // BUNYIP-258: a `dev-` kid in production is the paste-error case (a
+        // a `dev-` kid in production is the paste-error case (a
         // staging .env copied into prod). Tokens minted under it are advertised
         // by JWKS and consumed by RPs as legitimate, masking the
         // misconfiguration until rotation. Presence is covered by the audit;
@@ -1672,7 +1672,7 @@ impl Config {
         }
 
         // SPEC-7.1.40: normalized to compare equal to stored emails
-        // BUNYIP-290: the bootstrap admin email. Trimmed + lowercased so it
+        // the bootstrap admin email. Trimmed + lowercased so it
         // compares equal to stored emails (which `normalize_email` lowercases)
         // and to the rows returned by `find_admin_emails`. Empty = None.
         let bootstrap_admin_email = env::var("BOOTSTRAP_ADMIN_EMAIL")
@@ -1681,29 +1681,29 @@ impl Config {
             .filter(|s| !s.is_empty());
 
         // SPEC-7.1.41: empty disables the feature
-        // BUNYIP-366: IP2Location DB path for login-location alerts (optional).
+        // IP2Location DB path for login-location alerts (optional).
         let ip2location_db_path = env::var("IP2LOCATION_DB_PATH")
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
 
-        // BUNYIP-437: IP2Proxy PX DB path for ASN / VPN enrichment (optional).
+        // IP2Proxy PX DB path for ASN / VPN enrichment (optional).
         let ip2proxy_db_path = env::var("IP2PROXY_DB_PATH")
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
 
         // SPEC-7.1.42: resolved through the provider stack
-        // BUNYIP-373: opt-in switch for the suspicious-login approval gate.
+        // opt-in switch for the suspicious-login approval gate.
         // Default false (the gate can withhold a login; enable per deployment).
         let login_approval_enabled = sys.login_approval_enabled;
 
-        // BUNYIP-377: opt-in switch for the signup bot guard. Default false;
+        // opt-in switch for the signup bot guard. Default false;
         // enable only once every register form carries the honeypot + timing
         // token, or real signups without those fields are rejected.
         let signup_bot_guard_enabled = sys.signup_bot_guard_enabled;
 
-        // BUNYIP-525: app-native Infisical fetch settings for Group-2 secrets.
+        // app-native Infisical fetch settings for Group-2 secrets.
         let infisical = InfisicalSettings::from_env();
 
         let config = Self {
@@ -1741,7 +1741,7 @@ impl Config {
         };
 
         // SPEC-7.1.25: the single place startup failures are reported
-        // BUNYIP-537: the one place startup failures are reported. Every branch
+        // the one place startup failures are reported. Every branch
         // above pushes instead of returning, so a deployment missing four
         // variables learns about all four in this run.
         finish_startup_audit(failures)?;
@@ -1767,7 +1767,7 @@ impl Config {
 
     // SPEC-7.1.45: false means forwarded IPs are ignored
     /// Whether any trusted proxy is configured, i.e. whether bunyip-api will
-    /// honour a forwarded client IP at all (BUNYIP-476).
+    /// honour a forwarded client IP at all.
     ///
     /// With no trusted proxy, every `X-Forwarded-For` is ignored and the socket
     /// peer is used. On the two-hop BFF path (Traefik -> bunyip-web ->
@@ -1783,7 +1783,7 @@ impl Config {
 
     // SPEC-7.1.46: the transport decides, not ENVIRONMENT
     /// Whether a cookie issued for `req` must carry the `Secure` attribute
-    /// (BUNYIP-426 F4).
+    /// .
     ///
     /// Deriving this from `is_production()` alone shipped session cookies
     /// without `Secure` on every TLS deployment whose `ENVIRONMENT` was not
@@ -1823,7 +1823,7 @@ impl Config {
     }
 
     // SPEC-7.1.47: host-scoped unless sharing is opted in
-    /// BUNYIP-266, BUNYIP-793: cookie `Domain` applied to every cookie that
+    /// ,: cookie `Domain` applied to every cookie that
     /// may cross subdomains (the OP session cookie, the hub access/refresh
     /// token pair, the CSRF cookie). Returns the configured `cookie_domain`
     /// only when the operator has explicitly enabled cross-subdomain sharing
@@ -1831,7 +1831,7 @@ impl Config {
     /// host-scoped and siblings never receive it.
     ///
     /// Previously named `op_session_cookie_domain` because only the OP
-    /// session cookie passed through the gate; BUNYIP-793 found the hub
+    /// session cookie passed through the gate; found the hub
     /// access/refresh cookies passed `config.cookie_domain.as_deref()`
     /// directly, bypassing the opt-in. Renamed when every cookie set was
     /// moved behind this one method so a reader does not assume only the
@@ -1849,7 +1849,7 @@ impl Config {
     /// non-production environment AND the operator-set
     /// `BUNYIP_E2E_BOOTSTRAP_ALLOW=true`. Mirrors the `bunyip-e2e-bootstrap`
     /// guards so the `?purge` flag on `DELETE /v1/users/me` and the
-    /// disposable-account reaper can never fire in production (BUNYIP-246).
+    /// disposable-account reaper can never fire in production.
     pub fn e2e_purge_enabled(&self) -> bool {
         let allowed = secret_env("BUNYIP_E2E_BOOTSTRAP_ALLOW")
             .map(|v| v.trim() == "true")
@@ -1858,7 +1858,7 @@ impl Config {
     }
 
     // SPEC-7.1.44: one key set for every encrypted column
-    /// BUNYIP-483: the one at-rest key set, built from `APP_ENCRYPTION_KEY`,
+    /// the one at-rest key set, built from `APP_ENCRYPTION_KEY`,
     /// `APP_ENCRYPTION_KEY_PREV` and `APP_KEY_VERSION`. Every consumer (TOTP,
     /// Stripe, email) gets this same set.
     pub fn app_key_set(&self) -> crate::services::EncryptionKeySet {
@@ -1875,7 +1875,7 @@ impl Config {
     ///
     /// # Errors
     /// Returns the operator-facing failure when the key is absent in production
-    /// or the material is malformed. Never panics (BUNYIP-537).
+    /// or the material is malformed. Never panics.
     fn load_app_encryption_key(environment: &str) -> Result<[u8; 32], ConfigFailure> {
         match secret_env("APP_ENCRYPTION_KEY") {
             Some(hex_str) => parse_encryption_key("APP_ENCRYPTION_KEY", &hex_str),
@@ -1901,11 +1901,11 @@ impl Config {
     /// Load the previous at-rest keys (comma-separated hex, 32 bytes each) from
     /// an env var or its `_FILE` secret. Empty when unset: nothing to fall back
     /// to. A list rather than one key because the consolidation window has to
-    /// read rows written under BOTH retired key families (BUNYIP-483).
+    /// read rows written under BOTH retired key families.
     ///
     /// # Errors
     /// Returns the operator-facing failure on malformed key material. Never
-    /// panics (BUNYIP-537).
+    /// panics.
     fn load_previous_encryption_keys(
         env_var: &'static str,
     ) -> Result<Vec<[u8; 32]>, ConfigFailure> {
@@ -1935,7 +1935,7 @@ pub enum ConfigError {
     #[error("Invalid value for {0}: {1}")]
     InvalidValue(String, String),
 
-    /// The collected startup-configuration failures (BUNYIP-537). Every missing
+    /// The collected startup-configuration failures. Every missing
     /// or malformed required variable found in one pass, so an operator fixes
     /// them all before the next restart instead of one per restart.
     #[error(
@@ -1983,7 +1983,7 @@ pub struct ConfigFailure {
     pub remedy: String,
 }
 
-/// How a variable is reported at startup (BUNYIP-537).
+/// How a variable is reported at startup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnvClass {
     /// Absent means the api must not start, in every environment.
@@ -2078,10 +2078,10 @@ impl EnvVarSpec {
 
 // SPEC-7.1.10, SPEC-7.1.11, SPEC-7.1.12: classification of required variables
 /// The one classified inventory of every environment variable bunyip-api reads
-/// (BUNYIP-537). A new variable is added here with its classification, gated
+/// . A new variable is added here with its classification, gated
 /// feature and remediation text, or `env_inventory_covers_every_env_read`
 /// (bunyip-api/tests/env_inventory.rs, which also scans bunyip-web/src:
-/// BUNYIP-751) fails the build.
+/// ) fails the build.
 ///
 /// The reporting contract:
 ///
@@ -2104,7 +2104,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::required(
         "SECRETS_STORAGE",
         "the deployment has not declared where its integration secrets live, so bunyip cannot \
-         tell a deliberate copy from a leftover one (BUNYIP-542)",
+         tell a deliberate copy from a leftover one",
         "Set SECRETS_STORAGE to environment, database or infisical. `database` matches a \
          deployment whose SMTP and Stripe secrets were entered on the admin pages. See \
          docs/configuration.md.",
@@ -2117,7 +2117,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::required_in_production(
         "APP_ENCRYPTION_KEY",
-        "no at-rest key for the TOTP, Stripe and SMTP secrets (BUNYIP-483)",
+        "no at-rest key for the TOTP, Stripe and SMTP secrets",
         "Set APP_ENCRYPTION_KEY_FILE=/run/secrets/app_encryption_key (compose) or \
          APP_ENCRYPTION_KEY (dev .env) to 32 hex-encoded bytes (`openssl rand -hex 32`); \
          `just init-secrets` generates the secret file.",
@@ -2125,7 +2125,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::required_in_production(
         "BUNYIP_WEBHOOK_SIGNING_SECRET",
         "no HMAC key for outbound webhook dispatches, so every receiving RP would have to \
-         hold bunyip's access-token signing key (BUNYIP-332)",
+         hold bunyip's access-token signing key",
         "Set BUNYIP_WEBHOOK_SIGNING_SECRET_FILE=/run/secrets/webhook_signing_secret (compose) \
          or BUNYIP_WEBHOOK_SIGNING_SECRET (dev .env); `just init-secrets` generates the secret \
          file. The receiving app holds the same value (mokosh-server: BUNYIP_WEBHOOK_SECRET).",
@@ -2139,7 +2139,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::required_in_production(
         "OIDC_JWT_ACTIVE_KID",
         "the OIDC provider is enabled but would advertise a development kid, which RPs would \
-         consume as legitimate (BUNYIP-258)",
+         consume as legitimate",
         "Set it to a production kid name (e.g. prod-2026) matching \
          OIDC_JWT_PRIVATE_KEY_PATH.",
     )
@@ -2149,13 +2149,13 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "APP_DATABASE_URL",
         "per-user row level security is inactive: self-service reads fall back to the primary \
-         pool, which bypasses RLS (BUNYIP-344)",
+         pool, which bypasses RLS",
         "Set APP_DATABASE_URL_FILE=/run/secrets/app_database_url to a NOBYPASSRLS bunyip_app \
          connection URL.",
     ),
     EnvVarSpec::gating(
         "BUNYIP_APP_PASSWORD",
-        "the unprivileged bunyip_app RLS role is not provisioned (BUNYIP-360)",
+        "the unprivileged bunyip_app RLS role is not provisioned",
         "Set BUNYIP_APP_PASSWORD_FILE=/run/secrets/bunyip_app_password to the password embedded \
          in APP_DATABASE_URL.",
     ),
@@ -2163,7 +2163,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
         "MAILER_WEBHOOK_SECRET",
         "the mailer bounce/complaint feedback webhook is disabled: with no signing secret the \
          endpoint fails closed, so the shared suppression list is never fed and the relay keeps \
-         sending to addresses that bounce or complain (BUNYIP-603)",
+         sending to addresses that bounce or complain",
         "Set MAILER_WEBHOOK_SECRET_FILE=/run/secrets/mailer_webhook_secret (compose) or \
          MAILER_WEBHOOK_SECRET (dev .env) to the value shared with the SMTP provider's \
          bounce/complaint webhook.",
@@ -2176,13 +2176,13 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::gating(
         "BOOTSTRAP_ADMIN_EMAIL",
-        "no account is auto-promoted to the first admin / super admin (BUNYIP-290)",
+        "no account is auto-promoted to the first admin / super admin",
         "Set it to the email that signs up first; it is inert once any admin exists.",
     ),
     EnvVarSpec::gating(
         "TRUSTED_PROXY_CIDR",
         "forwarded client IPs are dropped: sessions and audit rows record the proxy address \
-         instead of the end user (BUNYIP-409)",
+         instead of the end user",
         "Set it to the CIDRs of the peers allowed to set X-Forwarded-For (see \
          docs/client-ip-forwarding.md).",
     ),
@@ -2206,28 +2206,28 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::gating(
         "MOKOSH_PROVIDER_STATUS_URL",
-        "the suite provider-status aggregate (BUNYIP-634) cannot reach Mokosh: its row on the \
+        "the suite provider-status aggregate cannot reach Mokosh: its row on the \
          admin page reads as unreachable rather than being fetched",
-        "Set it to Mokosh's admin provider-status JSON endpoint (PMS-989), reachable over the \
+        "Set it to Mokosh's admin provider-status JSON endpoint, reachable over the \
          shared Docker network through Traefik.",
     ),
     EnvVarSpec::gating(
         "DRILLMARK_PROVIDER_STATUS_URL",
-        "the suite provider-status aggregate (BUNYIP-634) cannot reach Drillmark: its row on the \
+        "the suite provider-status aggregate cannot reach Drillmark: its row on the \
          admin page reads as unreachable rather than being fetched",
-        "Set it to Drillmark's admin provider-status JSON endpoint (DMARC-41), reachable over the \
+        "Set it to Drillmark's admin provider-status JSON endpoint, reachable over the \
          shared Docker network through Traefik.",
     ),
     EnvVarSpec::gating(
         "PROVIDER_STATUS_CLIENT_ID",
-        "the suite provider-status aggregate (BUNYIP-634) has no machine credential to present to \
+        "the suite provider-status aggregate has no machine credential to present to \
          Mokosh or Drillmark, so every remote fetch answers unreachable",
         "Set it to the client_id half of the machine credential Bunyip presents to the other \
          applications in the suite (the mailer-relay shape, reversed).",
     ),
     EnvVarSpec::gating(
         "PROVIDER_STATUS_CLIENT_SECRET",
-        "the suite provider-status aggregate (BUNYIP-634) has no machine credential to present to \
+        "the suite provider-status aggregate has no machine credential to present to \
          Mokosh or Drillmark, so every remote fetch answers unreachable",
         "Set PROVIDER_STATUS_CLIENT_SECRET_FILE=/run/secrets/provider_status_client_secret to the \
          secret half of the machine credential.",
@@ -2259,13 +2259,13 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     .gated_by("SMTP_HOST"),
     EnvVarSpec::gating(
         "IP2LOCATION_DB_PATH",
-        "GeoIP enrichment is off: login-location alerts cannot name a country (BUNYIP-366)",
+        "GeoIP enrichment is off: login-location alerts cannot name a country",
         "Set it to the IP2Location .BIN path (see docs/ip2-dataset-refresh.md).",
     ),
     EnvVarSpec::gating(
         "IP2PROXY_DB_PATH",
         "ASN / VPN enrichment is off: login alerts cannot flag proxy or hosting IPs \
-         (BUNYIP-437)",
+",
         "Set it to the IP2Proxy PX .BIN path (see docs/ip2-dataset-refresh.md).",
     ),
     EnvVarSpec::gating(
@@ -2282,7 +2282,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "INFISICAL_ENABLED",
         "the Infisical provider is not inspected: `bunyip-api secrets-status` cannot report \
-         whether SECRETS_STORAGE=infisical is ready to switch to (BUNYIP-525, BUNYIP-542)",
+         whether SECRETS_STORAGE=infisical is ready to switch to",
         "Set INFISICAL_ENABLED=true plus the INFISICAL_* credentials (see \
          docs/secrets-infisical.md). SECRETS_STORAGE=infisical inspects it either way.",
     ),
@@ -2314,12 +2314,12 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "MOKOSH_APPS_REDIRECT_URIS",
         "the mokosh-apps SPA OIDC client is not reconciled from the environment, so it keeps the \
-         redirect URIs the migration seeded (BUNYIP-57)",
+         redirect URIs the migration seeded",
         "Set it to the comma-separated redirect URIs of this deployment's mokosh-apps.",
     ),
     EnvVarSpec::gating(
         "MOKOSH_APPS_AUDIENCE",
-        "the mokosh-apps SPA OIDC client is not reconciled from the environment (BUNYIP-57)",
+        "the mokosh-apps SPA OIDC client is not reconciled from the environment",
         "Set it to the mokosh-apps API audience.",
     ),
     EnvVarSpec::gating(
@@ -2332,7 +2332,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
         "MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI",
         "the mokosh-apps client is reconciled with no back-channel logout URI, so bunyip sends no \
          logout token on sign-out and the mokosh session outlives the bunyip session for up to \
-         the access-token TTL (BUNYIP-858)",
+         the access-token TTL",
         "Set it to this deployment's \
          https://<mokosh-api-host>/api/v1/bunyip/oauth2/backchannel-logout endpoint, or leave \
          unset to send no logout token.",
@@ -2341,12 +2341,12 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "DRILLMARK_REDIRECT_URIS",
         "the drillmark SPA OIDC client is not reconciled from the environment, so it keeps the \
-         redirect URIs the migration seeded (BUNYIP-57)",
+         redirect URIs the migration seeded",
         "Set it to the comma-separated redirect URIs of this deployment's drillmark.",
     ),
     EnvVarSpec::gating(
         "DRILLMARK_AUDIENCE",
-        "the drillmark SPA OIDC client is not reconciled from the environment (BUNYIP-57)",
+        "the drillmark SPA OIDC client is not reconciled from the environment",
         "Set it to the drillmark API audience.",
     ),
     EnvVarSpec::gating(
@@ -2358,7 +2358,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "DRILLMARK_BACKCHANNEL_LOGOUT_URI",
         "the drillmark client is reconciled with no back-channel logout URI, so bunyip sends no \
-         logout token on sign-out (BUNYIP-858)",
+         logout token on sign-out",
         "Set it to this deployment's \
          https://<drillmark-host>/api/v1/bunyip/oauth2/backchannel-logout endpoint, or leave \
          unset to send no logout token.",
@@ -2392,13 +2392,13 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::gating(
         "MOKOSH_WEBHOOK_URL",
         "the mokosh application row has no webhook_url, so account-deleted events are never \
-         dispatched (BUNYIP-336)",
+         dispatched",
         "Set it to mokosh-server's bunyip webhook receiver URL.",
     ),
     EnvVarSpec::gating(
         "MOKOSH_BACKUP_API_URL",
         "account backup/restore falls back to the pending stub: Mokosh tenant data is not \
-         exported or imported (BUNYIP-356)",
+         exported or imported",
         "Set it to mokosh-server's tenant export/import base URL.",
     ),
     // SPEC-7.1.15: everything else, bunyip-web included, is Defaulted
@@ -2409,35 +2409,35 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_CONFIG_FILE",
-        "path to the LEGACY config YAML file (BUNYIP-579/622); default /app/config/config.yaml, \
-         read once and migrated into the file layer, then renamed aside (BUNYIP-644)",
+        "path to the LEGACY config YAML file; default /app/config/config.yaml, \
+         read once and migrated into the file layer, then renamed aside",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_CONFIG_DIR",
         "directory the FILE configuration layer reads and the admin System page writes, one file \
-         per key (BUNYIP-643/644); default /app/config, and a default directory that does not \
+         per key; default /app/config, and a default directory that does not \
          exist means the deployment has no file layer",
     ),
     EnvVarSpec::defaulted(
         "COUNTRY_ALLOW",
         "ISO alpha-2 countries allowed to sign in, comma separated; empty allows all \
-         (BUNYIP-581), and the admin System page writes it into the file layer",
+, and the admin System page writes it into the file layer",
     ),
     EnvVarSpec::defaulted(
         "COUNTRY_DENY",
         "ISO alpha-2 countries refused sign-in, comma separated, applied after COUNTRY_ALLOW \
-         (BUNYIP-581)",
+",
     ),
-    // BUNYIP-1089: how often the URL health worker probes every hosted
+    // how often the URL health worker probes every hosted
     // application entry. Clamped to [60, 3600] seconds by the worker. The
     // `url_health_enabled` feature toggle is the on/off switch; this value is
     // a cadence, not a gate.
     EnvVarSpec::defaulted(
         "URL_HEALTH_CHECK_INTERVAL_SECS",
         "cadence of the application URL health probe, in seconds (default 300, clamped 60-3600). \
-         The url_health_enabled feature toggle is the on/off switch (BUNYIP-1089).",
+         The url_health_enabled feature toggle is the on/off switch.",
     ),
-    // BUNYIP-561: demoted to a bootstrap default. The product name is the
+    // demoted to a bootstrap default. The product name is the
     // admin-managed `branding.brand_name`; this value is used only while that
     // row is still empty, i.e. a database that has never been branded.
     EnvVarSpec::defaulted(
@@ -2449,17 +2449,17 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
         "APP_URL",
         "public base URL used in email bodies and the EHLO name",
     ),
-    // BUNYIP-559 F10: off unless a load run asks for it. The acquire-timeout
+    // off unless a load run asks for it. The acquire-timeout
     // count is always collected; only the periodic size/idle sample is gated.
     EnvVarSpec::defaulted(
         "DB_POOL_METRICS_INTERVAL_SECS",
         "seconds between database pool size/idle samples; unset or 0 means no sampling",
     ),
-    // BUNYIP-827: bounds concurrent Argon2 work independently of tokio's
+    // bounds concurrent Argon2 work independently of tokio's
     // default blocking-thread pool, so a distributed burst of otherwise
     // rate-limit-compliant requests cannot exhaust it. Renamed from
-    // ARGON2_MAX_CONCURRENT / ARGON2_PERMIT_TIMEOUT_SECS with the DUNITE-20
-    // leaf bump (BUNYIP-875); the old names are no longer read.
+    // ARGON2_MAX_CONCURRENT / ARGON2_PERMIT_TIMEOUT_SECS with the
+    // leaf bump; the old names are no longer read.
     EnvVarSpec::defaulted(
         "DUNITE_ARGON2_MAX_CONCURRENT",
         "maximum concurrent in-flight Argon2 hash/verify operations; default 32",
@@ -2482,7 +2482,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_COOKIE_SHARED_DOMAIN",
-        "opt-in cross-subdomain OP session cookie (BUNYIP-266)",
+        "opt-in cross-subdomain OP session cookie",
     ),
     EnvVarSpec::defaulted(
         "APP_ENCRYPTION_KEY_PREV",
@@ -2520,11 +2520,11 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::defaulted("SMTP_FROM", "From address"),
     EnvVarSpec::defaulted(
         "SUPPORT_INBOX_EMAIL",
-        "Reply-To for system mail: the monitored support inbox (BUNYIP-571)",
+        "Reply-To for system mail: the monitored support inbox",
     ),
     EnvVarSpec::defaulted(
         "SUPPORT_IMAP_HOST",
-        "inbound IMAP host for the support-queue poller (BUNYIP-571)",
+        "inbound IMAP host for the support-queue poller",
     ),
     EnvVarSpec::defaulted("SUPPORT_IMAP_PORT", "inbound IMAP port (default 993)"),
     EnvVarSpec::defaulted("SUPPORT_IMAP_USERNAME", "inbound IMAP username"),
@@ -2604,11 +2604,11 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::defaulted("OIDC_CODE_TTL_SECONDS", "authorization code TTL"),
     EnvVarSpec::defaulted(
         "SESSION_IDLE_TTL_SECONDS",
-        "OP session sliding-idle deadline for a regular sign-in (BUNYIP-636)",
+        "OP session sliding-idle deadline for a regular sign-in",
     ),
     EnvVarSpec::defaulted(
         "SESSION_IDLE_TTL_REMEMBER_SECONDS",
-        "OP session sliding-idle deadline for a remember-me sign-in (BUNYIP-636)",
+        "OP session sliding-idle deadline for a remember-me sign-in",
     ),
     EnvVarSpec::defaulted(
         "OIDC_LIFECYCLE_EVENT_KEY",
@@ -2621,15 +2621,15 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::defaulted(
         "INFISICAL_ENVIRONMENT",
-        "Infisical environment slug, e.g. staging / prod (BUNYIP-600)",
+        "Infisical environment slug, e.g. staging / prod",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_E2E_BOOTSTRAP_ALLOW",
-        "non-production e2e hard-delete switch (BUNYIP-246)",
+        "non-production e2e hard-delete switch",
     ),
     EnvVarSpec::defaulted("BUNYIP_E2E_TOTP_SECRET", "e2e bootstrap TOTP seed"),
     EnvVarSpec::defaulted("BUNYIP_SEED_ALLOW", "non-production demo-seed switch"),
-    // ---- bunyip-web (BFF), BUNYIP-751 --------------------------------------
+    // ---- bunyip-web (BFF), --------------------------------------
     // bunyip-web reports a missing variable by falling back to a working
     // default rather than through ConfigFailure / fatal_config_error, so every
     // one of its variables is Defaulted: an absent value never blocks startup.
@@ -2641,7 +2641,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     EnvVarSpec::defaulted(
         "BUNYIP_API_PUBLIC_ORIGIN",
         "public-facing bunyip-api origin the BROWSER hits (SSE/EventSource); \
-         defaults to BUNYIP_API_URL (BUNYIP-192)",
+         defaults to BUNYIP_API_URL",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_BIND_ADDR",
@@ -2657,77 +2657,77 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_COMMUNITY_URL",
-        "Let's Chat instance URL; empty hides the Community button (BUNYIP-329)",
+        "Let's Chat instance URL; empty hides the Community button",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_BLOG_URL",
-        "product blog URL linked from the public header, footer and newsletter section; empty hides every blog link (BUNYIP-1077)",
+        "product blog URL linked from the public header, footer and newsletter section, and read (`/feed.xml`) for the landing page's Latest announcements; empty hides every blog link and the announcements",
     ),
     EnvVarSpec::defaulted(
         "BUNYIP_DOCS_URL",
-        "optional external docs URL linked from the public header and footer additively next to the in-product `/docs` hub; empty hides the entry (BUNYIP-1077)",
+        "optional external docs URL linked from the public header and footer additively next to the in-product `/docs` hub; empty hides the entry",
     ),
     EnvVarSpec::defaulted(
         "MOKOSH_RELEASE_NOTES_URL",
-        "optional override for `applications.release_notes_url` on the mokosh row at boot; empty leaves the migration-seeded Forgejo URL in place (BUNYIP-862)",
+        "optional override for `applications.release_notes_url` on the mokosh row at boot; empty leaves the migration-seeded Forgejo URL in place",
     ),
     EnvVarSpec::defaulted(
         "DRILLMARK_RELEASE_NOTES_URL",
-        "optional override for `applications.release_notes_url` on the drillmark row at boot; empty leaves the migration-seeded Forgejo URL in place (BUNYIP-862)",
+        "optional override for `applications.release_notes_url` on the drillmark row at boot; empty leaves the migration-seeded Forgejo URL in place",
     ),
     EnvVarSpec::defaulted(
         "MOKOSH_SUBDOMAIN",
-        "subdomain of the Mokosh launch tile; written to `applications.subdomain` at boot. Empty clears the a8n-specific `msp` seed so a self-hoster's dashboard shows no bogus launch link (BUNYIP-862)",
+        "subdomain of the Mokosh launch tile; written to `applications.subdomain` at boot. Empty clears the a8n-specific `msp` seed so a self-hoster's dashboard shows no bogus launch link",
     ),
     EnvVarSpec::defaulted(
         "DRILLMARK_SUBDOMAIN",
-        "subdomain of the Drillmark launch tile; written to `applications.subdomain` at boot. Empty clears the a8n-specific `drillmark` seed so a self-hoster's dashboard shows no bogus launch link (BUNYIP-862)",
+        "subdomain of the Drillmark launch tile; written to `applications.subdomain` at boot. Empty clears the a8n-specific `drillmark` seed so a self-hoster's dashboard shows no bogus launch link",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_HOST",
-        "secondary SMTP relay host tried when the primary fails to deliver (BUNYIP-1096); empty disables the fallback",
+        "secondary SMTP relay host tried when the primary fails to deliver; empty disables the fallback",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_PORT",
-        "secondary SMTP relay port (BUNYIP-1096); default 587",
+        "secondary SMTP relay port; default 587",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_TLS",
-        "secondary SMTP relay TLS mode: `implicit` or `starttls` (BUNYIP-1096); default starttls",
+        "secondary SMTP relay TLS mode: `implicit` or `starttls`; default starttls",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_USERNAME",
-        "secondary SMTP relay username (BUNYIP-1096); empty for a relay that needs no AUTH",
+        "secondary SMTP relay username; empty for a relay that needs no AUTH",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_PASSWORD",
-        "secondary SMTP relay password (BUNYIP-1096). Prefer the `SMTP_FALLBACK_PASSWORD_FILE` form, which reads the password from a file (mirroring the primary's governed-secret file-layer convention); the plain env var is read only when the file form is unset",
+        "secondary SMTP relay password. Prefer the `SMTP_FALLBACK_PASSWORD_FILE` form, which reads the password from a file (mirroring the primary's governed-secret file-layer convention); the plain env var is read only when the file form is unset",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_PASSWORD_FILE",
-        "path to a file containing the secondary SMTP relay password (BUNYIP-1096); preferred over `SMTP_FALLBACK_PASSWORD` for secret-mount deployments",
+        "path to a file containing the secondary SMTP relay password; preferred over `SMTP_FALLBACK_PASSWORD` for secret-mount deployments",
     ),
     EnvVarSpec::defaulted(
         "SMTP_FALLBACK_EHLO_NAME",
-        "EHLO/HELO name announced to the secondary relay (BUNYIP-1096); empty falls back to `SMTP_FALLBACK_HOST`",
+        "EHLO/HELO name announced to the secondary relay; empty falls back to `SMTP_FALLBACK_HOST`",
     ),
     EnvVarSpec::defaulted(
         "CSP_CONNECT_SRC",
-        "extra connect-src origins a skin appends to bunyip-web's CSP (BUNYIP-503)",
+        "extra connect-src origins a skin appends to bunyip-web's CSP",
     ),
     EnvVarSpec::defaulted(
         "CSP_FORM_ACTION",
-        "extra form-action origins a skin appends to bunyip-web's CSP (BUNYIP-503)",
+        "extra form-action origins a skin appends to bunyip-web's CSP",
     ),
 ];
 
 // SPEC-7.1.8: written entries plus the generated rate-limit family
 /// The inventory: the variables written down above, plus the generated
-/// `RATE_LIMIT_{ACTION}_*` family (BUNYIP-645).
+/// `RATE_LIMIT_{ACTION}_*` family.
 ///
 /// The family is generated because its names are built from the action, which is
 /// exactly why the caps were left out of the configuration providers when
-/// BUNYIP-643 brought the other configurations in: a key must name an inventory
+/// brought the other configurations in: a key must name an inventory
 /// variable, and a runtime-built name could not be one. Both registries are
 /// generated from the one preset list, so an action added to
 /// `RateLimitConfig::ALL` is classified here and declared in `CONFIG_KEYS` with
@@ -2790,7 +2790,7 @@ fn env_present(name: &str) -> bool {
 // SPEC-7.1.16: presence pass over required entries
 /// The startup presence pass: every [`EnvClass::Required`] /
 /// [`EnvClass::RequiredInProduction`] variable that is absent, in one report
-/// (BUNYIP-537). Gated entries only count when their gate is set, so an
+/// . Gated entries only count when their gate is set, so an
 /// OIDC-less deployment is not asked for OIDC key material.
 pub fn audit_required(is_production: bool) -> Vec<ConfigFailure> {
     ENV_INVENTORY
@@ -2858,8 +2858,8 @@ fn parse_encryption_key(env_var: &'static str, hex_str: &str) -> Result<[u8; 32]
 // SPEC-7.1.48: empty counts as production
 /// Pure half of [`Config::e2e_purge_enabled`]: the environment must be a real
 /// non-production name. Empty / unset (which `Config` treats as production) and
-/// `production` both forbid e2e hard-deletes (BUNYIP-246). `ENVIRONMENT` has
-/// exactly one production spelling, `production` (BUNYIP-600); there is no
+/// `production` both forbid e2e hard-deletes. `ENVIRONMENT` has
+/// exactly one production spelling, `production`; there is no
 /// `prod` variant to recognize.
 pub(crate) fn e2e_env_allows_purge(environment: &str) -> bool {
     let env_name = environment.trim();
@@ -2869,12 +2869,12 @@ pub(crate) fn e2e_env_allows_purge(environment: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    // Crate-wide lock serializing env-var-mutating tests (BUNYIP-36); every
+    // Crate-wide lock serializing env-var-mutating tests; every
     // test below that touches process env must hold it.
     use crate::test_support::env_lock;
     use std::env;
 
-    /// BUNYIP-592/644: point the file configuration layer at a throwaway temp
+    /// point the file configuration layer at a throwaway temp
     /// directory before any call that reaches `SysConfig::load`, which MIGRATES
     /// a legacy YAML file into that directory when it finds one. Unset, the
     /// directory is the in-container default under `/app`, which
@@ -2888,7 +2888,7 @@ mod tests {
         env::remove_var(crate::sys_config::LEGACY_FILE_ENV);
     }
 
-    /// BUNYIP-592: a test reaching `from_env_inner` without the redirect above
+    /// a test reaching `from_env_inner` without the redirect above
     /// resolves and migrates through `config/` in the working tree, so
     /// `git status` is dirty after `just test`. Fails the build on a new call
     /// site that skips it.
@@ -2930,7 +2930,7 @@ mod tests {
     #[test]
     fn e2e_env_allows_purge_only_for_real_non_production_names() {
         // Real non-production names permit the e2e hard-delete path. `prod` is
-        // not a recognized production spelling (BUNYIP-600): `ENVIRONMENT` has
+        // not a recognized production spelling: `ENVIRONMENT` has
         // exactly one production value, `production`.
         for env_name in [
             "staging",
@@ -2948,7 +2948,7 @@ mod tests {
             );
         }
         // `production` and empty/unset forbid it, so `?purge` and the reaper
-        // can never hard-delete on production (BUNYIP-246).
+        // can never hard-delete on production.
         for env_name in ["production", "Production", "PRODUCTION", "", "   "] {
             assert!(
                 !e2e_env_allows_purge(env_name),
@@ -2957,7 +2957,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-600: `INFISICAL_ENVIRONMENT` is read verbatim (trimmed only).
+    /// `INFISICAL_ENVIRONMENT` is read verbatim (trimmed only).
     /// Must match the slug under Infisical > Secrets > Project > Settings > Environments.
     #[test]
     fn infisical_environment_reads_verbatim_and_drops_legacy_alias() {
@@ -2974,7 +2974,7 @@ mod tests {
         assert_eq!(InfisicalSettings::from_env().environment, "");
     }
 
-    /// BUNYIP-483: unset outside production keeps the loud all-zero dev key.
+    /// unset outside production keeps the loud all-zero dev key.
     #[test]
     fn app_encryption_key_falls_back_to_the_dev_zero_key_outside_production() {
         let _env = env_lock();
@@ -2986,8 +2986,8 @@ mod tests {
         );
     }
 
-    /// BUNYIP-483: production still refuses to boot without the key.
-    /// BUNYIP-537: as an operator-facing failure, not a panic.
+    /// production still refuses to boot without the key.
+    /// as an operator-facing failure, not a panic.
     #[test]
     fn app_encryption_key_is_required_in_production() {
         let _env = env_lock();
@@ -2999,7 +2999,7 @@ mod tests {
         assert!(!failure.remedy.is_empty());
     }
 
-    /// BUNYIP-483: the consolidation window lists BOTH retired keys, so the
+    /// the consolidation window lists BOTH retired keys, so the
     /// previous-key var parses as a comma-separated list.
     #[test]
     fn previous_encryption_keys_parse_as_a_comma_separated_list() {
@@ -3028,7 +3028,7 @@ mod tests {
         // called: a repo-root `.env` (e.g. one setting RUST_LOG=info,bunyip_api=debug)
         // can no longer re-inject values after the removals below and clobber the
         // code defaults asserted here. This keeps the test deterministic regardless
-        // of the working tree's `.env` (BUNYIP-102).
+        // of the working tree's `.env`.
         redirect_sys_config_to_temp();
         env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
         // Use development to avoid requiring APP_ENCRYPTION_KEY
@@ -3056,7 +3056,7 @@ mod tests {
 
     #[test]
     fn test_production_without_smtp_is_not_a_startup_failure() {
-        // BUNYIP-623: a production deployment with email not yet configured must
+        // a production deployment with email not yet configured must
         // start, degraded, not refuse. Yousif's point on the 2026-08-24 standup:
         // a missing integration key must never disable the application. The
         // token-leak this once guarded against is handled independently
@@ -3084,7 +3084,7 @@ mod tests {
         env::remove_var("ENVIRONMENT");
     }
 
-    /// BUNYIP-623: turning every integration off can never fail startup, because
+    /// turning every integration off can never fail startup, because
     /// no integration-gating variable is classified Required. Proven statically
     /// over the inventory so a new integration cannot be added as Required by
     /// mistake and quietly break the self-hosting default.
@@ -3114,7 +3114,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-537: several missing required variables are reported in ONE run,
+    /// several missing required variables are reported in ONE run,
     /// so an operator fixes them all before the next restart rather than
     /// discovering the next one each time.
     #[test]
@@ -3158,7 +3158,7 @@ mod tests {
                 "{expected} missing from {reported:?}"
             );
         }
-        // BUNYIP-623: email is an optional integration now, so an unconfigured
+        // email is an optional integration now, so an unconfigured
         // SMTP is a warning, not a startup failure. It must NOT appear here.
         assert!(
             !reported.contains(&"SMTP_HOST"),
@@ -3184,7 +3184,7 @@ mod tests {
         assert!(err.to_string().contains("JWT_SECRET"), "{err}");
     }
 
-    /// BUNYIP-537: outside production the same variables are not required, so a
+    /// outside production the same variables are not required, so a
     /// dev boot needs only DATABASE_URL.
     #[test]
     fn production_only_requirements_do_not_apply_outside_production() {
@@ -3200,7 +3200,7 @@ mod tests {
             env::remove_var(var);
         }
         env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
-        // SECRETS_STORAGE is Required in EVERY environment (BUNYIP-542), so it
+        // SECRETS_STORAGE is Required in EVERY environment, so it
         // is set here: this test is about the production-only entries.
         env::set_var("SECRETS_STORAGE", "database");
 
@@ -3218,7 +3218,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-537: a required variable that is gated (the OIDC key material) is
+    /// a required variable that is gated (the OIDC key material) is
     /// only demanded once its gate is set, so an OIDC-less deployment is not
     /// asked for key material it has no use for.
     #[test]
@@ -3255,7 +3255,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-537: a missing feature-gating variable is reported (one warning
+    /// a missing feature-gating variable is reported (one warning
     /// naming the variable and the functionality that is off) and boot
     /// continues; a defaulted variable is never reported at all.
     #[test]
@@ -3297,7 +3297,7 @@ mod tests {
         env::remove_var("ENVIRONMENT");
     }
 
-    /// BUNYIP-537: a group member only warns once its gate is set, so an
+    /// a group member only warns once its gate is set, so an
     /// unused integration costs one line, not one per variable.
     #[test]
     fn gated_feature_warnings_wait_for_their_gate() {
@@ -3322,7 +3322,7 @@ mod tests {
         env::remove_var("INFISICAL_ENABLED");
     }
 
-    /// BUNYIP-537: every inventory entry is usable as an operator message -
+    /// every inventory entry is usable as an operator message -
     /// unique name, a feature sentence, and a remedy wherever one is reported.
     #[test]
     fn every_inventory_entry_is_complete() {
@@ -3355,7 +3355,7 @@ mod tests {
     #[test]
     fn test_email_log_tokens_forced_off_in_production() {
         // EMAIL_LOG_TOKENS only takes effect outside production; in production it
-        // is forced off so single-use tokens never reach a log (BUNYIP-204).
+        // is forced off so single-use tokens never reach a log.
         let _env = env_lock();
         env::set_var("EMAIL_LOG_TOKENS", "true");
 
@@ -3381,7 +3381,7 @@ mod tests {
         assert!(err.to_string().contains("DATABASE_URL"));
     }
 
-    // -- BUNYIP-542: SECRETS_STORAGE ----------------------------------------
+    // --: SECRETS_STORAGE ----------------------------------------
 
     /// Every legal value round-trips, and nothing else parses: an operator
     /// typo must be a startup error, never a silent fallback to some default
@@ -3435,7 +3435,7 @@ mod tests {
     }
 
     /// The environment provider is `{NAME}_FILE` only. A plain variable holding
-    /// a governed secret is the compose-`environment:` exposure BUNYIP-38
+    /// a governed secret is the compose-`environment:` exposure
     /// removed, so it resolves to nothing rather than quietly working.
     #[test]
     fn the_environment_provider_reads_the_file_and_ignores_the_plain_variable() {
@@ -3500,7 +3500,7 @@ mod tests {
         env::remove_var("TEST_PREV_KEY_HEX");
     }
 
-    /// BUNYIP-537: malformed key material is an operator-facing failure naming
+    /// malformed key material is an operator-facing failure naming
     /// the variable and the remedy, not a panic.
     #[test]
     fn test_previous_encryption_keys_fail_on_invalid_hex() {
@@ -3611,7 +3611,7 @@ mod tests {
 
     // Realm assertions live in ONE self-contained test module (and
     // OCI_REGISTRY_REALM is touched by no env-var test) to avoid the parallel
-    // env-var races tracked in BUNYIP-36. All assertions are computed from
+    // env-var races tracked in. All assertions are computed from
     // explicit structs, never from process env.
     fn oci_cfg(service: &str, realm: Option<&str>) -> OciConfig {
         OciConfig {
@@ -3690,7 +3690,7 @@ mod tests {
             .is_ok());
     }
 
-    // ---- Email config DB-overrides-env merge (BUNYIP-351) ----
+    // ---- Email config DB-overrides-env merge ----
 
     fn test_key_set() -> crate::services::EncryptionKeySet {
         crate::services::EncryptionKeySet {
@@ -3742,7 +3742,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-507: an `EmailConfig` carrying only the fields the EHLO
+    /// an `EmailConfig` carrying only the fields the EHLO
     /// resolution reads; everything else is inert filler.
     fn ehlo_config(ehlo: Option<&str>, base_url: &str, from_email: &str) -> EmailConfig {
         EmailConfig {
@@ -3769,7 +3769,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-507: an explicit `SMTP_EHLO_NAME` beats both fallbacks.
+    /// an explicit `SMTP_EHLO_NAME` beats both fallbacks.
     #[test]
     fn ehlo_name_prefers_the_explicit_override() {
         let cfg = ehlo_config(
@@ -3783,7 +3783,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-507: with no override, `APP_URL`'s host is announced (port and
+    /// with no override, `APP_URL`'s host is announced (port and
     /// path excluded), which is what fixes existing deployments on upgrade.
     #[test]
     fn ehlo_name_falls_back_to_the_app_url_host() {
@@ -3798,7 +3798,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-507: an empty/whitespace override falls through rather than
+    /// an empty/whitespace override falls through rather than
     /// announcing an empty name.
     #[test]
     fn ehlo_name_treats_an_empty_override_as_unset() {
@@ -3816,7 +3816,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-507: with no override and an unusable `APP_URL`, the `from_email`
+    /// with no override and an unusable `APP_URL`, the `from_email`
     /// domain is announced.
     #[test]
     fn ehlo_name_falls_back_to_the_from_email_domain() {
@@ -3827,15 +3827,15 @@ mod tests {
         );
     }
 
-    /// BUNYIP-507: with every source unusable, lettre's default stands (the
-    /// pre-BUNYIP-507 behaviour), never an empty EHLO name.
+    /// with every source unusable, lettre's default stands (the
+    /// pre- behaviour), never an empty EHLO name.
     #[test]
     fn ehlo_name_falls_back_to_the_lettre_default() {
         let cfg = ehlo_config(None, "not a url", "noreply-without-a-domain");
         assert_eq!(cfg.ehlo_name(), ClientId::default());
     }
 
-    /// BUNYIP-507: an IP-literal source goes on the wire as an address literal
+    /// an IP-literal source goes on the wire as an address literal
     /// (`EHLO [10.1.2.3]`), which is what RFC 5321 requires.
     #[test]
     fn ehlo_name_wraps_an_ip_literal_as_an_address_literal() {
@@ -3843,7 +3843,7 @@ mod tests {
         assert_eq!(cfg.ehlo_name().to_string(), "[10.1.2.3]");
     }
 
-    /// BUNYIP-507: `SMTP_EHLO_NAME` reaches the config, and an all-whitespace
+    /// `SMTP_EHLO_NAME` reaches the config, and an all-whitespace
     /// value is read as unset.
     #[test]
     fn smtp_ehlo_name_env_is_trimmed_and_empty_means_unset() {
@@ -3863,7 +3863,7 @@ mod tests {
     }
 
     /// A stack of the database provider over the environment, the shape
-    /// `from_db_row` used to hard-code (BUNYIP-643). The file provider is left
+    /// `from_db_row` used to hard-code. The file provider is left
     /// out so these tests keep asserting exactly the old two-provider answer.
     fn db_over_env(db: DatabaseProvider) -> ConfigStack {
         ConfigStack::new(vec![
@@ -3936,7 +3936,7 @@ mod tests {
         row.smtp_password_nonce = Some(nonce);
         row.key_version = ver;
 
-        // BUNYIP-542: the caller resolves the password from the declared
+        // the caller resolves the password from the declared
         // provider; `db_smtp_password` is the database provider's half of that
         // resolution.
         let from_provider = EmailConfig::db_smtp_password(&row, &key_set);
@@ -3945,7 +3945,7 @@ mod tests {
         let cfg = EmailConfig::resolve(&db_over_env(db.clone()), from_provider, false);
         assert_eq!(cfg.smtp_password, "s3cr3t-relay-pass");
         // The governed secret is NOT a configuration key: the ciphertext column
-        // never enters the provider (BUNYIP-542 owns it, not this stack).
+        // never enters the provider (owns it, not this stack).
         assert!(db.is_empty());
     }
 
@@ -4047,7 +4047,7 @@ mod tests {
         assert_eq!(cfg.smtp_port, 465);
     }
 
-    // ---- Auto-ban config DB-overrides-env merge (BUNYIP-351) ----
+    // ---- Auto-ban config DB-overrides-env merge ----
 
     /// Build an `AutoBanConfigRow` with the given nullable overrides. `id`,
     /// `updated_at`, `updated_by` are fixed since the merge ignores them.
@@ -4140,7 +4140,7 @@ mod tests {
         env::remove_var("OCI_REGISTRY_ENABLED");
     }
 
-    // BUNYIP-476: the boot diagnostic keys off this. A configured CIDR means
+    // the boot diagnostic keys off this. A configured CIDR means
     // forwarded client IPs (audit actor_ip_address, access log, rate-limit key)
     // resolve to the real client; an empty list means they fall back to the
     // socket peer (bunyip-web on the two-hop path).
@@ -4163,7 +4163,7 @@ mod tests {
         assert!(cfg.trusted_proxies.is_empty());
     }
 
-    // -- BUNYIP-426 F4: Secure cookie attribute derives from the transport ----
+    // --: Secure cookie attribute derives from the transport ----
 
     /// A `development` config whose only trusted proxy is `10.0.0.0/8`.
     fn dev_config_with_trusted_proxy() -> Config {

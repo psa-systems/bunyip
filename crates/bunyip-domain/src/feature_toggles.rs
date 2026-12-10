@@ -1,4 +1,4 @@
-//! The feature-toggle registry (BUNYIP-840): one [`Feature`] variant per switch,
+//! The feature-toggle registry: one [`Feature`] variant per switch,
 //! one `feature_toggles` row per stored state. See `docs/feature-toggles.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -8,17 +8,16 @@ use std::sync::{Arc, Mutex, RwLock};
 /// One admin-managed feature switch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Feature {
-    /// Pricing surface (BUNYIP-841). The registry entry is the public
-    /// read surface; the DB column `tier_config.pricing_enabled` is the
-    /// current writer and still drives `GET /v1/pricing`'s 200-unpublished
-    /// branch. A follow-up migration (per the ticket's second AC) will
-    /// move the state here and drop the column.
+    /// Pricing surface. The registry entry is the public read surface; the
+    /// DB column `tier_config.pricing_enabled` is the current writer and
+    /// still drives `GET /v1/pricing`'s 200-unpublished branch. A follow-up
+    /// migration moves the state here and drops the column.
     Pricing,
-    /// Tenant hostnames (BUNYIP-591). Gates nothing yet; the routing writer lands with BUNYIP-679.
+    /// Tenant hostnames. Gates nothing yet; a follow-up adds the routing writer.
     TenantHostnames,
-    /// Application URL health worker (BUNYIP-1089). When off the worker is a
-    /// no-op; the migration and the admin "Last check" column are present either
-    /// way. Flip on to start probing; flip off during an incident to stop writes.
+    /// Application URL health worker. When off the worker is a no-op; the
+    /// migration and the admin "Last check" column are present either way.
+    /// Flip on to start probing; flip off during an incident to stop writes.
     UrlHealth,
 }
 
@@ -68,22 +67,24 @@ impl Feature {
         }
     }
 
-    // SPEC-7.1.127: code and logs only
-    /// The owning issue, for code and logs only (never user-facing copy).
-    pub const fn issue(self) -> &'static str {
-        match self {
-            Feature::Pricing => "BUNYIP-841",
-            Feature::TenantHostnames => "BUNYIP-591",
-            Feature::UrlHealth => "BUNYIP-1089",
-        }
-    }
-
     // SPEC-7.1.128: None for an unknown key
     /// The variant a stored key names, or `None` for a key no variant matches.
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.iter().copied().find(|f| f.key() == key)
     }
 }
+
+// Changing `Feature::ALL`'s length requires bumping the literal below, and
+// that is the one-line cue to also update the toggles table in
+// `docs/feature-toggles.md` and the registry-size prose in
+// `docs/specification.md`. Two prior drifts both landed because nothing
+// failed at compile time.
+const _: () = assert!(
+    Feature::ALL.len() == 3,
+    "Feature::ALL size changed: bump the literal in this assert, then update \
+     docs/feature-toggles.md's toggles table and the registry-size count in \
+     docs/specification.md."
+);
 
 // SPEC-7.1.130: warn once per key per process
 /// Unknown keys already warned about, so a stale row warns once per process.
@@ -162,7 +163,6 @@ mod tests {
             );
             assert_eq!(Feature::from_key(key), Some(*feature));
             assert!(!feature.label().is_empty() && !feature.help().is_empty());
-            assert!(feature.issue().starts_with("BUNYIP-"));
         }
     }
 

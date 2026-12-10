@@ -1,4 +1,4 @@
-//! BUNYIP-925: MX-record lookup for the feedback-intake spam gate. A feedback
+//! MX-record lookup for the feedback-intake spam gate. A feedback
 //! submission whose email domain is NXDOMAIN or holds no MX records is quarantined
 //! as spam, so marketing floods from unregistered domains never reach the Active
 //! queue. An A/AAAA-only domain still counts as no-MX (per David's call), matching
@@ -80,7 +80,7 @@ pub struct HickoryMxResolver {
 impl HickoryMxResolver {
     // SPEC-10.35.9: system resolver config first
     pub fn new() -> Self {
-        // BUNYIP-1052: a `read_system_conf` failure now reaches the operator
+        // A `read_system_conf` failure now reaches the operator
         // log at warn before the fallback, so a malformed resolv.conf is not
         // silent.
         let (config, opts) = match hickory_resolver::system_conf::read_system_conf() {
@@ -114,7 +114,7 @@ impl HickoryMxResolver {
     }
 
     fn cache_put(&self, domain: String, outcome: MxLookupOutcome) {
-        // BUNYIP-1052: an `Unknown` outcome is a resolver error / timeout
+        // An `Unknown` outcome is a resolver error / timeout
         // (fail open); caching it for the full `MX_CACHE_TTL` would pin a
         // transient DNS outage for an hour. Skip the cache entirely so the
         // next lookup re-tries. The sweep still runs on the write path for
@@ -123,7 +123,7 @@ impl HickoryMxResolver {
             return;
         }
         let mut guard = self.cache.write();
-        // BUNYIP-1078: this is the only write path, so sweeping expired
+        // This is the only write path, so sweeping expired
         // entries here (amortized into the write lock already taken on
         // every miss) bounds the resident set to the domains active within
         // `MX_CACHE_TTL`, instead of growing with every distinct domain
@@ -159,7 +159,7 @@ impl MxResolver for HickoryMxResolver {
                 }
                 Ok(Err(e)) => {
                     let out = resolver_error_to_outcome(&e);
-                    // BUNYIP-1052: a resolver failure that maps to Unknown
+                    // A resolver failure that maps to Unknown
                     // (fail-open) now surfaces in the log with the domain so
                     // a DNS outage is not invisible; NoMx is normal flow and
                     // stays quiet.
@@ -248,7 +248,7 @@ mod tests {
         assert_eq!(r.lookup("example.com").await, MxLookupOutcome::NoMx);
     }
 
-    // BUNYIP-1078: `cache_put` is the only write path, so it is the only
+    // `cache_put` is the only write path, so it is the only
     // place that can bound the cache's resident size. These poke the
     // private `cache` map directly (same module) to simulate an entry past
     // its TTL without waiting a real hour.
@@ -281,7 +281,7 @@ mod tests {
         assert!(guard.contains_key("new.example"));
     }
 
-    /// BUNYIP-1052: an `Unknown` outcome (resolver error / timeout) must not
+    /// An `Unknown` outcome (resolver error / timeout) must not
     /// be cached, so a transient DNS outage does not stick for `MX_CACHE_TTL`.
     #[test]
     fn cache_put_skips_unknown_outcomes() {
@@ -293,7 +293,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-1052: `HasMx` and `NoMx` still land in the cache so a spam
+    /// `HasMx` and `NoMx` still land in the cache so a spam
     /// burst from one domain costs one lookup.
     #[test]
     fn cache_put_still_caches_resolved_outcomes() {

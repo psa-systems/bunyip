@@ -1,11 +1,11 @@
-//! Admin: the suite provider-status aggregate (BUNYIP-634).
+//! Admin: the suite provider-status aggregate.
 //!
 //! `GET /v1/admin/providers/status` shows a Bunyip admin the live provider
 //! state of every application in the suite on one page: Bunyip's own (built
 //! from the EXISTING `secrets.rs` / `config_status.rs` surveys, per
 //! `crate::provider_status::own_report`, never a parallel implementation),
 //! plus Mokosh's and Drillmark's, fetched over HTTP with the machine
-//! credential Bunyip presents (the mailer-relay shape, BUNYIP-602, reversed).
+//! credential Bunyip presents (the mailer-relay shape, reversed).
 //!
 //! Reading is enough: there is no write path here, and none is planned by this
 //! issue. Every application appears in the response, healthy or not; an

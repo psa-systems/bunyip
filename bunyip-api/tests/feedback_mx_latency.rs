@@ -1,4 +1,4 @@
-//! BUNYIP-1078: `submit_feedback` must not gate its HTTP response on the
+//! `submit_feedback` must not gate its HTTP response on the
 //! MX-lookup signal of the composite spam classifier. Before this change the
 //! handler awaited `MxResolver::lookup` directly on the request path, so a
 //! cold cache entry paid the full DNS round-trip (up to `MX_LOOKUP_TIMEOUT`)
@@ -34,7 +34,7 @@ async fn test_pool() -> Option<PgPool> {
         .or_else(|_| std::env::var("RLS_TEST_DATABASE_URL"));
     let Ok(url) = url else {
         eprintln!(
-            "BUNYIP_TEST_DATABASE_URL / RLS_TEST_DATABASE_URL unset; skipping BUNYIP-1078 MX latency test"
+            "BUNYIP_TEST_DATABASE_URL / RLS_TEST_DATABASE_URL unset; skipping MX latency test"
         );
         return None;
     };

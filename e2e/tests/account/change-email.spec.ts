@@ -4,12 +4,12 @@ import { env } from '../../lib/env';
 import { registerDisposable, deleteMe, disposableEmail, DISPOSABLE_PASSWORD } from '../../lib/accounts';
 import { waitForLink, tokenFromLink, EMAIL_CHANGE_RE, EMAIL_VERIFY_RE } from '../../lib/mail-sink';
 
-// Change-email coverage (BUNYIP-149).
+// Change-email coverage.
 //
 // POST /v1/users/me/email starts an email-change that bunyip confirms by
 // emailing a verification link to the NEW address; the change only takes effect
 // once that link is followed. Driven over the JSON API + the Stalwart JMAP sink
-// (BUNYIP-150): request the change, read the link out of the mailbox (sent to
+//: request the change, read the link out of the mailbox (sent to
 // the new address), confirm the token, then prove the account's email is now
 // the new value.
 //
@@ -29,7 +29,7 @@ test.use({ storageState: undefined });
 
 test.describe('change email', () => {
   test('request an email change and confirm via the emailed link', async ({ playwright }) => {
-    test.skip(!env.mailSinkURL, 'needs E2E_MAIL_SINK_URL (BUNYIP-150)');
+    test.skip(!env.mailSinkURL, 'needs E2E_MAIL_SINK_URL');
 
     const owner = await playwright.request.newContext({ baseURL: env.apiBaseURL });
     const reauth = await playwright.request.newContext({ baseURL: env.apiBaseURL });
@@ -87,7 +87,7 @@ test.describe('change email', () => {
       expect(me.status(), `GET ${routes.userMe}`).toBe(200);
       expect(await me.text(), 'current user should report the new email').toContain(newEmail);
     } finally {
-      // The email changed but the password did not; purge with it (BUNYIP-246).
+      // The email changed but the password did not; purge with it.
       await deleteMe(reauth, DISPOSABLE_PASSWORD);
       await owner.dispose();
       await reauth.dispose();

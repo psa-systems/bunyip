@@ -1,4 +1,4 @@
-//! BUNYIP-525: app-native runtime fetch of Group-2 (integration) secrets from
+//! App-native runtime fetch of Group-2 (integration) secrets from
 //! Infisical.
 //!
 //! Two-tier secret model. Group-1 startup secrets (postgres, DATABASE_URL,
@@ -7,13 +7,13 @@
 //! app never needs Infisical to boot. Group-2 integration secrets are read from
 //! Infisical by the app itself, which is the deliberate, David-directed
 //! exception to the old "no Rust code knows Infisical" rule. Whether this store
-//! is consulted at all is `SECRETS_STORAGE` (BUNYIP-542). See
+//! is consulted at all is `SECRETS_STORAGE`. See
 //! `docs/secrets-infisical.md`.
 //!
 //! Implemented with the shared `reqwest` stack (raw HTTP), NOT the `infisical`
 //! crate: that crate is v0.0.3 (unstable) and Infisical's REST API is stable.
 //!
-//! BUNYIP-542: every call now reports its failure as an [`InfisicalError`]
+//! Every call reports its failure as an [`InfisicalError`]
 //! instead of collapsing it to `None`. Whether that failure is fatal is the
 //! caller's decision, and it depends on `SECRETS_STORAGE`: with `infisical`
 //! declared as the store of record the read is fail-closed, while the other two
@@ -112,7 +112,7 @@ impl InfisicalClient {
         {
             return None;
         }
-        // BUNYIP-1047: an http client build failure is not "not configured"
+        // An http client build failure is not "not configured"
         // (callers read `None` as missing settings), so log the cause at warn
         // so operators can tell the two apart.
         let http = match reqwest::Client::builder().timeout(HTTP_TIMEOUT).build() {
@@ -230,7 +230,7 @@ impl InfisicalClient {
             })
     }
 
-    /// Create or replace one secret value by name (BUNYIP-542).
+    /// Create or replace one secret value by name.
     ///
     /// The v3 raw endpoint splits create (POST) from update (PATCH), so this
     /// tries the update first and falls back to the create on a 404: an upsert
@@ -263,7 +263,7 @@ impl InfisicalClient {
             // The status IS the reported failure; an unreadable body only costs
             // the extra detail line, so it degrades to empty rather than
             // masking the error with a different one.
-            // BUNYIP-1047: still log the body-read failure at warn so an
+            // Still log the body-read failure at warn so an
             // operator can tell "status without body" from "body not shown".
             let text = updated.text().await.unwrap_or_else(|e| {
                 tracing::warn!(error = %e, secret = %name, status, "infisical: unreadable PUT error body");
@@ -288,7 +288,7 @@ impl InfisicalClient {
             return Ok(());
         }
         let status = created.status().as_u16();
-        // BUNYIP-1047: log body-read failure (see sibling site above).
+        // Log body-read failure (see sibling site above).
         let text = created.text().await.unwrap_or_else(|e| {
             tracing::warn!(error = %e, secret = %name, status, "infisical: unreadable POST error body");
             String::new()
@@ -300,7 +300,7 @@ impl InfisicalClient {
         })
     }
 
-    /// Delete one secret by name, for `secrets-purge` (BUNYIP-542). A key that
+    /// Delete one secret by name, for `secrets-purge`. A key that
     /// is already gone (404) counts as deleted, so the purge is idempotent.
     // SPEC-8.4.7: 404 counts as deleted so purge is idempotent
     pub async fn delete_secret(&self, name: &str) -> Result<(), InfisicalError> {
@@ -321,7 +321,7 @@ impl InfisicalClient {
             return Ok(());
         }
         let status = resp.status().as_u16();
-        // BUNYIP-1047: log body-read failure (see sibling site above).
+        // Log body-read failure (see sibling site above).
         let text = resp.text().await.unwrap_or_else(|e| {
             tracing::warn!(error = %e, secret = %name, status, "infisical: unreadable DELETE error body");
             String::new()
@@ -418,7 +418,7 @@ mod tests {
         assert_eq!(parsed.secret.secret_value, "hunter2");
     }
 
-    /// BUNYIP-542: the write body Infisical's v3 raw endpoint expects, for both
+    /// The write body Infisical's v3 raw endpoint expects, for both
     /// the PATCH (update) and POST (create) halves of the upsert.
     #[test]
     fn write_secret_request_serializes_camel_case() {

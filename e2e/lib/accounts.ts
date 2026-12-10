@@ -1,4 +1,4 @@
-// Disposable test accounts for the email-driven specs (BUNYIP-150).
+// Disposable test accounts for the email-driven specs.
 //
 // password-reset and change-email mutate an account's credentials/email, so
 // they must NOT touch the shared E2E account (that would break the login every
@@ -35,7 +35,7 @@ export function disposableEmail(): string {
 // register-challenge sits under bunyip's per-IP unauthenticated rate-limit
 // floor (RateLimitConfig::API_UNAUTH = 20 req/60s/IP; the route is NOT in
 // rate_limit_floor::EXEMPT_PATHS), and every CI run shares one runner egress
-// IP, so a burst of overlapping runs can 429 it (BUNYIP-449). Retry only on
+// IP, so a burst of overlapping runs can 429 it. Retry only on
 // 429; any other status is returned unchanged for the caller to surface.
 //
 // The disposable specs run in the retries:0 `auth-ui` project under a 60s
@@ -46,7 +46,7 @@ export function disposableEmail(): string {
 // carries a truthful Retry-After (seconds until the window frees); honor it but
 // clamp to the cap, and fall back to exponential backoff when it is absent. A
 // full-window (up to 60s) throttle cannot be waited out in-test - the durable
-// fix is exempting the route from the floor (BUNYIP-450).
+// fix is exempting the route from the floor.
 const CHALLENGE_MAX_RETRIES = 3;
 const PER_WAIT_CAP_MS = 10_000;
 
@@ -81,14 +81,14 @@ async function fetchRegisterChallenge(ctx: APIRequestContext): Promise<APIRespon
 // SPEC-3.39.4
 export async function registerDisposable(ctx: APIRequestContext): Promise<DisposableAccount> {
   const account: DisposableAccount = { email: disposableEmail(), password: DISPOSABLE_PASSWORD };
-  // BUNYIP-384: satisfy the BUNYIP-377 signup bot guard the same way the real
+  // satisfy the signup bot guard the same way the real
   // register form does, so the guard can stay enabled and validated on staging.
   // Fetch the timing-challenge token, leave the honeypot (contact_channel) empty,
   // and submit only after the 2s minimum fill time (SIGNUP_MIN_FILL_SECONDS) so
   // the request is not flagged as submitted-too-fast. When the guard is off
   // (dev / prod) the extra signup_token is simply ignored server-side.
   // fetchRegisterChallenge retries on a transient 429 from the per-IP rate
-  // floor (BUNYIP-449); a non-429 non-ok status still surfaces below.
+  // floor; a non-429 non-ok status still surfaces below.
   const challenge = await fetchRegisterChallenge(ctx);
   if (!challenge.ok()) {
     throw new Error(`register-challenge failed: ${challenge.status()} ${await challenge.text()}`);
@@ -114,7 +114,7 @@ export async function registerDisposable(ctx: APIRequestContext): Promise<Dispos
 // so disposable accounts do not pile up as soft-deleted rows on staging. The
 // purge is honoured only server-side on a non-production deployment that sets
 // BUNYIP_E2E_BOOTSTRAP_ALLOW=true; production ignores the flag and soft-deletes,
-// and the email-driven specs skip there anyway (BUNYIP-246). The endpoint
+// and the email-driven specs skip there anyway. The endpoint
 // requires the same ownership proof as a normal delete, so the caller passes
 // the account's current password (disposable accounts never enable 2FA, so the
 // password alone suffices). The reaper sweeps anything this misses.
@@ -122,7 +122,7 @@ export async function registerDisposable(ctx: APIRequestContext): Promise<Dispos
 export async function deleteMe(ctx: APIRequestContext, password: string): Promise<void> {
   try {
     const resp = await ctx.delete(`${routes.userMe}?purge=1`, { data: { password } });
-    // BUNYIP-1041: a non-2xx reply used to be dropped on the floor, so a
+    // a non-2xx reply used to be dropped on the floor, so a
     // cleanup that HTTP-failed looked identical to one that succeeded.
     // Log the status and a bounded body excerpt; still non-throwing.
     if (!resp.ok()) {
@@ -136,7 +136,7 @@ export async function deleteMe(ctx: APIRequestContext, password: string): Promis
 }
 
 // Best-effort self-delete WITHOUT `?purge=1`, so the row is soft-deleted (the
-// production default). BUNYIP-330 uses this to prove the email reservation
+// production default). uses this to prove the email reservation
 // holds against a subsequent re-registration attempt. Callers should still
 // pair this with a `deleteMe` in `finally` (with the reaper-friendly purge)
 // so a run that crashes mid-spec doesn't leave a permanently reserved email
@@ -146,7 +146,7 @@ export async function deleteMe(ctx: APIRequestContext, password: string): Promis
 export async function softDeleteMe(ctx: APIRequestContext, password: string): Promise<void> {
   try {
     const resp = await ctx.delete(routes.userMe, { data: { password } });
-    // BUNYIP-1041: non-2xx replies were silently dropped; log them.
+    // non-2xx replies were silently dropped; log them.
     if (!resp.ok()) {
       let body = "";
       try { body = (await resp.text()).slice(0, 500); } catch { body = "<unreadable>"; }

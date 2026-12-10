@@ -13,8 +13,8 @@ pub struct UserRepository;
 impl UserRepository {
     /// Create a new user
     ///
-    /// The email is lowercased via [`normalize_email`] before insert (BUNYIP-325)
-    /// so the stored address can never diverge in case from the
+    /// The email is lowercased via [`normalize_email`] before insert so the
+    /// stored address can never diverge in case from the
     /// `LOWER(email)`-based lookups or the verification / welcome mail. This is
     /// the single INSERT choke point, so every signup surface (register,
     /// magic-link auto-create, admin setup) inherits normalization here.
@@ -52,7 +52,7 @@ impl UserRepository {
     }
 
     /// Every live account with a verified address, oldest first: the accounts
-    /// the Mirzam backfill (BUNYIP-999) puts on the two lists.
+    /// the Mirzam backfill puts on the two lists.
     // SPEC-7.3.304
     pub async fn list_verified(pool: &PgPool) -> Result<Vec<User>, AppError> {
         let users = sqlx::query_as::<_, User>(
@@ -83,7 +83,7 @@ impl UserRepository {
         Ok(user)
     }
 
-    /// Batched sibling of [`Self::find_by_id`] (BUNYIP-920): every live user
+    /// Batched sibling of [`Self::find_by_id`]: every live user
     /// among `ids` in a single round trip. Order is not guaranteed; the
     /// caller maps results back by `id`.
     // SPEC-7.3.302, SPEC-7.3.303
@@ -102,7 +102,7 @@ impl UserRepository {
         Ok(users)
     }
 
-    /// Batched sibling of [`Self::find_by_email`] (BUNYIP-920): every live
+    /// Batched sibling of [`Self::find_by_email`]: every live
     /// user among `emails` in a single round trip, matched case-insensitively
     /// like `find_by_email`. Order is not guaranteed; the caller maps results
     /// back by lower-cased email.
@@ -166,11 +166,11 @@ impl UserRepository {
         Ok(())
     }
 
-    /// BUNYIP-139: update the user's optional profile fields (first_name,
+    /// Update the user's optional profile fields (first_name,
     /// last_name, phone). Each parameter is a nested `Option` interpreted at
     /// the SQL level: the outer `None` leaves the column untouched, `Some(None)`
     /// clears it to NULL, `Some(Some(v))` writes `v`. "Untouched" is resolved by
-    /// a `CASE WHEN` inside the same `UPDATE` statement (BUNYIP-951) rather than
+    /// a `CASE WHEN` inside the same `UPDATE` statement rather than
     /// by the caller reading a snapshot and writing it back, so two concurrent
     /// partial updates that each touch a different field can never clobber the
     /// other's write with a stale value. Whitespace normalization (trim, ""
@@ -209,7 +209,7 @@ impl UserRepository {
         Ok(user)
     }
 
-    /// BUNYIP-408: store (or replace) the user's avatar. The bytes land in the
+    /// Store (or replace) the user's avatar. The bytes land in the
     /// dedicated `user_avatars` table (one row per user, UPSERT on re-upload)
     /// and `users.avatar_updated_at` is stamped to NOW() in the SAME transaction
     /// so the cheap "an avatar exists" marker never drifts from the stored blob.
@@ -261,7 +261,7 @@ impl UserRepository {
         Ok(user)
     }
 
-    /// BUNYIP-408: remove the user's avatar. Deletes the `user_avatars` row and
+    /// Remove the user's avatar. Deletes the `user_avatars` row and
     /// clears `users.avatar_updated_at` back to NULL in one transaction, so the
     /// UI falls back to the initials/icon. Idempotent: removing an absent avatar
     /// simply leaves both already-empty and returns the (unchanged) user row.
@@ -290,7 +290,7 @@ impl UserRepository {
         Ok(user)
     }
 
-    /// BUNYIP-408: fetch the stored avatar bytes + MIME for serving. `None` when
+    /// Fetch the stored avatar bytes + MIME for serving. `None` when
     /// the user has no avatar. Only the avatar-serving handler calls this, so the
     /// BYTEA is never loaded on the ordinary user-fetch path.
     // SPEC-7.3.310
@@ -310,7 +310,7 @@ impl UserRepository {
 
     /// Mark the user's email verified. Returns `true` only when this call
     /// changed it from unverified, so a caller can act on the transition (the
-    /// Mirzam sync, BUNYIP-998) and not on every magic-link sign-in.
+    /// Mirzam sync) and not on every magic-link sign-in.
     // SPEC-7.3.311
     pub async fn set_email_verified(pool: &PgPool, user_id: Uuid) -> Result<bool, AppError> {
         Self::set_email_verified_in(pool, user_id).await
@@ -362,7 +362,7 @@ impl UserRepository {
         Ok(())
     }
 
-    /// BUNYIP-209: mark the user as having consumed their signup free trial.
+    /// Mark the user as having consumed their signup free trial.
     /// Called from the `checkout.session.completed` webhook once a trial
     /// session finalizes, so a later subscribe cannot re-grant the trial.
     /// Idempotent: a replayed webhook just re-sets the flag to TRUE.
@@ -584,7 +584,8 @@ impl UserRepository {
     /// Update user's email address
     ///
     /// The new email is lowercased via [`normalize_email`] before write
-    /// (BUNYIP-325), the second and last write path to `users.email`, so an
+    /// (same `normalize_email` call as `create`), the second and last write
+    /// path to `users.email`, so an
     /// email change can no more store a mixed-case address than a fresh signup.
     // SPEC-7.3.306
     pub async fn update_email<'e, E>(
@@ -615,10 +616,10 @@ impl UserRepository {
     /// Lock a user row `FOR UPDATE` to serialize concurrent mutations within a
     /// transaction. Returns whether a non-deleted row was locked.
     ///
-    /// BUNYIP-1046: the earlier SQL had no `deleted_at IS NULL` filter, so a
-    /// soft-deleted row was also locked and returned `true`, contradicting
-    /// the doc. Sibling `find_by_id_for_update` already filters. Now
-    /// consistent: a soft-deleted row returns `false`.
+    /// The earlier SQL had no `deleted_at IS NULL` filter, so a soft-deleted
+    /// row was also locked and returned `true`, contradicting the doc. Sibling
+    /// `find_by_id_for_update` already filters. Now consistent: a soft-deleted
+    /// row returns `false`.
     // SPEC-7.3.314
     pub async fn lock_for_update<'e, E>(executor: E, user_id: Uuid) -> Result<bool, AppError>
     where
@@ -670,7 +671,8 @@ impl UserRepository {
     }
 
     /// Check whether an email is reserved by any user, active OR soft-deleted
-    /// (BUNYIP-330). Register / email-change / invite-accept guard against
+    /// (active or soft-deleted). Register / email-change / invite-accept guard
+    /// against
     /// this so a deleted account's email stays permanently locked and can't
     /// be re-claimed by a new user. Login / OCI-auth continue to use
     /// [`Self::email_exists`] / [`Self::find_by_email`], which filter to
@@ -706,7 +708,7 @@ impl UserRepository {
         Ok(())
     }
 
-    /// BUNYIP-366: record the ISO 3166-1 alpha-2 country of the user's most
+    /// Record the ISO 3166-1 alpha-2 country of the user's most
     /// recent geolocatable login, for the next login's change comparison.
     // SPEC-7.3.313
     pub async fn set_last_login_country(
@@ -722,7 +724,7 @@ impl UserRepository {
         Ok(())
     }
 
-    /// BUNYIP-366: set the per-user opt-out for the new-login-location email
+    /// Set the per-user opt-out for the new-login-location email
     /// alert. `true` (the column default) keeps alerts on; `false` disables them.
     // SPEC-7.3.313
     pub async fn set_login_location_alerts(
@@ -780,11 +782,12 @@ impl UserRepository {
 
     /// Clear the non-cascade dependents that would block deleting `user_ids`,
     /// then delete the user rows - all within the caller's transaction. Shared by
-    /// every hard-delete entry point (BUNYIP-246 / BUNYIP-248). Returns the
+    /// every hard-delete entry point. Returns the
     /// number of user rows removed.
     ///
     /// Most child tables FK `users(id) ON DELETE CASCADE` (including
-    /// `oauth_authorization_codes.user_id` since BUNYIP-248), so the database
+    /// `oauth_authorization_codes.user_id` once the cascade was added), so the
+    /// database
     /// removes them automatically. The exceptions handled here reference
     /// `users(id)` WITHOUT a cascade and would otherwise FK-block the delete:
     /// `audit_logs.actor_id` (written by register / login / reset) and
@@ -827,7 +830,7 @@ impl UserRepository {
         Ok(result.rows_affected())
     }
 
-    /// HARD-delete a single user row and its non-cascade dependents (BUNYIP-246).
+    /// HARD-delete a single user row and its non-cascade dependents.
     /// Only ever reached from non-production e2e cleanup paths (the `?purge`
     /// flag, the disposable reaper, and `bunyip-e2e-bootstrap`). Returns the
     /// number of user rows removed. See [`Self::clear_deps_and_delete_users`].
@@ -839,7 +842,7 @@ impl UserRepository {
         Ok(removed)
     }
 
-    /// HARD-delete every user row matching an exact email (BUNYIP-246). Because
+    /// HARD-delete every user row matching an exact email. Because
     /// the email uniqueness index is partial (`WHERE deleted_at IS NULL`), one
     /// email can name an active row plus soft-deleted rows; this removes them
     /// all, preserving the `bunyip-e2e-bootstrap --cleanup` by-email semantics.
@@ -942,11 +945,11 @@ impl UserRepository {
 
     /// HARD-delete e2e disposable accounts older than `max_age_secs` whose email
     /// matches `pattern` (a SQL `LIKE` pattern, e.g. `%+e2e-%` for the disposable
-    /// subaddress marker) (BUNYIP-246). The reaper safety net for crashed e2e
+    /// subaddress marker). The reaper safety net for crashed e2e
     /// runs. The eligible ids are resolved once (the cutoff uses the transaction
     /// timestamp), then deleted via the shared helper. Returns each removed
     /// row's `(id, email, email_verified, already soft-deleted)`, read before
-    /// the delete, so the caller can tell Mirzam (BUNYIP-998).
+    /// the delete, so the caller can tell Mirzam.
     // SPEC-7.3.332, SPEC-7.3.335
     pub async fn hard_delete_stale_disposable(
         pool: &PgPool,
@@ -1009,7 +1012,7 @@ impl UserRepository {
         Ok(user)
     }
 
-    /// BUNYIP-413: set or clear the super-admin ("first setup account") flag.
+    /// Set or clear the super-admin ("first setup account") flag.
     /// Used by the bootstrap-admin promotion so the first admin of a fresh
     /// install can manage rate limits and IP bans without a second step.
     // SPEC-7.3.338
@@ -1040,8 +1043,8 @@ impl UserRepository {
     /// `active` selects which side of the soft-delete boundary to return:
     /// `Some(true)` lists live accounts (the default admin view), `Some(false)`
     /// lists suspended (soft-deleted) accounts so an admin can find and
-    /// reactivate them (BUNYIP-120), and `None` lists BOTH (the "All" segment
-    /// added in the BUNYIP-410 filter overhaul). Callers wanting the historical
+    /// reactivate them, and `None` lists BOTH (the "All" segment the admin
+    /// users+memberships filter overhaul added). Callers wanting the historical
     /// active-only default must pass `Some(true)` explicitly.
     ///
     /// `sort_by` is a whitelisted column key (`email` / `tier` / `verified` /
@@ -1057,18 +1060,19 @@ impl UserRepository {
         search: Option<&str>,
         status_filter: Option<MembershipStatus>,
         active: Option<bool>,
-        // BUNYIP-410: consolidated users+memberships admin list filters. `tier`
-        // matches `COALESCE(membership_tier,'standard')` (rows may predate the
-        // tier column); `verified` filters on `email_verified`. Both `None` =
-        // unfiltered, preserving the pre-410 behaviour.
+        // Consolidated users+memberships admin list filters. `tier` matches
+        // `COALESCE(membership_tier,'standard')` (rows may predate the tier
+        // column); `verified` filters on `email_verified`. Both `None` =
+        // unfiltered, preserving the previous behaviour.
         tier: Option<&str>,
         verified: Option<bool>,
         sort_by: Option<&str>,
         sort_desc: bool,
     ) -> Result<(Vec<User>, i64), AppError> {
-        // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-        // BUNYIP-946 F14, so a page value large enough to overflow an i32
-        // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
+        // Compute the offset in i64 and saturate, mirroring the sibling
+        // paginated-list saturating-mul pattern, so a page value large enough to
+        // overflow an i32 multiply cannot panic (debug) or wrap to a negative
+        // OFFSET (release).
         // SPEC-7.3.3
         let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);
         let search_pattern = search.map(|s| format!("%{}%", s));
@@ -1165,7 +1169,7 @@ impl UserRepository {
     where
         E: sqlx::Executor<'e, Database = Postgres>,
     {
-        // Trial length is the tier's admin-configured window (BUNYIP-291 AC1);
+        // Trial length is the tier's admin-configured window;
         // lifetime/free never trial and are permanently entitled.
         let trial_ends_at = tier
             .trial_days(early_adopter_trial_days, standard_trial_days)
@@ -1193,13 +1197,13 @@ impl UserRepository {
         Ok(())
     }
 
-    /// BUNYIP-431: move a user to an arbitrary tier as an admin override, in a
+    /// Move a user to an arbitrary tier as an admin override, in a
     /// single UPDATE. Tier slot usage is a live COUNT over `membership_tier`
     /// (see [`Self::count_tier_assignments`]), so this one statement debits the
     /// source tier and credits the destination atomically - there is no separate
     /// counter to keep in sync. Marks the row as an admin override
     /// (`membership_override_by`, so it counts toward caps and shows in Tier
-    /// Settings per BUNYIP-96), sets `lifetime_member` for lifetime/free, and
+    /// Settings), sets `lifetime_member` for lifetime/free, and
     /// computes the trial window for early_adopter/standard from the configured
     /// trial days. The caller performs any Stripe-side work (the $0 invoice
     /// subscription when moving to lifetime) and session revocation.
@@ -1253,13 +1257,13 @@ impl UserRepository {
     /// the same as organically-claimed ones: they occupy a real lifetime slot, so they
     /// must count against the configured cap and be reflected in the admin slot-usage
     /// display. Excluding them let the count read 0 while active lifetimes existed,
-    /// defeating the cap and misleading the Pricing tiers page (BUNYIP-96).
+    /// defeating the cap and misleading the Pricing tiers page.
     ///
     /// Email verification is deliberately NOT a filter: an active `lifetime` /
     /// `early_adopter` subscription occupies a slot whether or not the holder has
     /// verified their email. Gating on `email_verified = true` let unverified
     /// lifetimes read as 0, so they bypassed the cap and the Pricing tiers page
-    /// under-reported usage (BUNYIP-105). Only soft-deleted users (`deleted_at`)
+    /// under-reported usage. Only soft-deleted users (`deleted_at`)
     /// are excluded.
     // SPEC-7.3.344
     pub async fn count_tier_assignments<'e, E>(executor: E) -> Result<(i64, i64), AppError>
@@ -1273,7 +1277,7 @@ impl UserRepository {
     }
 
     /// SQL backing [`Self::count_tier_assignments`]. Held as a named const so the
-    /// BUNYIP-105 regression test can assert the `email_verified` predicate stays
+    /// regression test can assert the `email_verified` predicate stays
     /// dropped without needing a live database.
     // SPEC-7.3.344
     const COUNT_TIER_ASSIGNMENTS_SQL: &'static str = r#"
@@ -1385,7 +1389,7 @@ impl UserRepository {
     }
 
     /// Count of active (non-deleted) users among `emails`. Powers the
-    /// `/e2e-bootstrapped` readiness probe (BUNYIP-163): one indexed lookup, no
+    /// `/e2e-bootstrapped` readiness probe: one indexed lookup, no
     /// per-row data returned.
     // SPEC-7.3.347
     pub async fn count_active_by_emails(pool: &PgPool, emails: &[String]) -> Result<i64, AppError> {
@@ -1399,7 +1403,7 @@ impl UserRepository {
         Ok(row.0)
     }
 
-    /// BUNYIP-719: move every row whose stored grace-period deadline has
+    /// Move every row whose stored grace-period deadline has
     /// passed to `canceled` and clear the window, in one guarded UPDATE
     /// (`WHERE membership_status = 'grace_period' AND grace_period_end <
     /// NOW()`) so a concurrent payment-succeeded event (which clears the
@@ -1429,13 +1433,13 @@ impl UserRepository {
         Ok(rows)
     }
 
-    /// BUNYIP-512: membership statuses that count a user as still "on a plan"
+    /// Membership statuses that count a user as still "on a plan"
     /// for the archive guard. `past_due` counts because a member mid-dunning is
     /// not off the plan yet; `canceled`, `none` and `unpaid` do not.
     // SPEC-7.3.349
     pub const PLAN_MEMBER_STATUSES: [&'static str; 3] = ["active", "grace_period", "past_due"];
 
-    /// BUNYIP-512: count users still attached to a plan, either by an active
+    /// Count users still attached to a plan, either by an active
     /// membership on one of the plan's `tiers` or by holding a grandfathered
     /// `locked_price_id` that is one of the plan's `price_ids`. Backs the admin
     /// Stripe archive guard: a non-zero count refuses the archive before any
@@ -1474,7 +1478,7 @@ impl UserRepository {
               )
             "#;
 
-    /// BUNYIP-512: one grouped snapshot of plan membership, so the admin Stripe
+    /// One grouped snapshot of plan membership, so the admin Stripe
     /// list endpoints can label every product/price row with a member count
     /// without a per-row query (the N+1 the archive guard would otherwise be).
     /// Rows are grouped by the pair `(active_tier, locked_price_id)`, so a caller
@@ -1526,7 +1530,7 @@ struct PlanMemberRow {
     count: i64,
 }
 
-/// BUNYIP-512: a page-wide snapshot of plan membership counts, grouped so a
+/// A page-wide snapshot of plan membership counts, grouped so a
 /// per-plan count is a filter-and-sum over a handful of buckets rather than a
 /// query per row. Built by [`UserRepository::plan_member_index`].
 #[derive(Debug, Clone, Default)]
@@ -1562,7 +1566,7 @@ impl PlanMemberIndex {
 mod tests {
     use super::{PlanMemberIndex, PlanMemberRow, UserRepository};
 
-    /// BUNYIP-105 regression: slot-usage counts must include unverified holders.
+    /// Regression: slot-usage counts must include unverified holders.
     ///
     /// The bug was a `WHERE email_verified = true` predicate that dropped
     /// unverified `lifetime` / `early_adopter` users from the count, letting them
@@ -1575,7 +1579,7 @@ mod tests {
         assert!(
             !sql.contains("email_verified"),
             "count_tier_assignments must not filter on email_verified, or unverified \
-             lifetimes undercount and bypass the cap (BUNYIP-105); SQL was: {sql}"
+             lifetimes undercount and bypass the cap; SQL was: {sql}"
         );
         assert!(
             sql.contains("deleted_at IS NULL"),
@@ -1583,7 +1587,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-512 AC: the archive guard counts `active` / `grace_period` /
+    /// The archive guard counts `active` / `grace_period` /
     /// `past_due` members on the plan's tiers, plus anyone whose
     /// `locked_price_id` is one of the plan's prices, and never a soft-deleted
     /// user. Assert the predicate set on the const SQL (no live DB), same
@@ -1615,7 +1619,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-512: the page-wide index sums the same `OR` set the single-plan
+    /// The page-wide index sums the same `OR` set the single-plan
     /// guard would, counting each user once even when their tier and their
     /// locked price both point at the plan.
     #[test]

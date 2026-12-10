@@ -1,4 +1,4 @@
-//! BUNYIP-623: the per-integration status the admin System Status page renders.
+//! Per-integration status rendered by the admin System Status page.
 //!
 //! A self-hosted deployment starts with every integration switched off and stays
 //! usable; this module turns "what is configured, what is off, what is half-set"
@@ -12,7 +12,7 @@
 //!   broken. The blank SMTP password from the 2026-08-24 standup is this state.
 //!
 //! The reason and remedy text is single-sourced from the same [`ENV_INVENTORY`]
-//! (BUNYIP-537) and [`GovernedSecret::feature`] the boot report uses, not a
+//! and [`GovernedSecret::feature`] the boot report uses, not a
 //! second description of the same thing.
 //!
 //! [`ENV_INVENTORY`]: crate::config::ENV_INVENTORY
@@ -96,25 +96,25 @@ pub struct IntegrationSignals {
     /// release feed failed (`UpdateStatus::error` is set).
     pub update_check_failing: bool,
     /// The `mokosh` application row has a `webhook_url`, so account-deleted
-    /// events are dispatched to it (BUNYIP-336).
+    /// events are dispatched to it.
     pub mokosh_webhook_configured: bool,
     /// `MOKOSH_BACKUP_API_URL` is set, so account backup/restore uses the
-    /// real Mokosh adapter instead of the pending stub (BUNYIP-356).
+    /// real Mokosh adapter instead of the pending stub.
     pub mokosh_backup_url_set: bool,
-    /// The Mirzam integration's on/off switch is on (BUNYIP-997).
+    /// The Mirzam integration's on/off switch is on.
     pub mirzam_enabled: bool,
     /// The Mirzam address and both list slugs are set.
     pub mirzam_settings_complete: bool,
     /// The Mirzam API token is present and non-empty in the declared provider.
     pub mirzam_token_present: bool,
     /// The last sync call to Mirzam that ran out of attempts, if no later call
-    /// has succeeded (BUNYIP-998).
+    /// has succeeded.
     pub mirzam_last_error: Option<String>,
 }
 
 // SPEC-8.21.12: single-sourced from ENV_INVENTORY
 /// The `feature` text an inventory variable carries: what stops working when it
-/// is absent. BUNYIP-1048: a name the inventory does not carry used to silently
+/// is absent. A name the inventory does not carry used to silently
 /// produce an empty detail string; it is now a loud panic naming the var, since
 /// the coverage test in `bunyip-api/tests/env_inventory.rs` is specifically the
 /// gate that keeps a real variable from reaching here unknown.
@@ -125,7 +125,7 @@ fn feature_of(var: &str) -> String {
 }
 
 /// The `remedy` text an inventory variable carries: how the operator supplies it.
-/// BUNYIP-1048: same loud-fail as `feature_of` for the same reason.
+/// Same loud-fail as `feature_of` for the same reason.
 fn remedy_of(var: &str) -> String {
     env_spec(var)
         .map(|s| s.remedy.to_string())
@@ -387,7 +387,7 @@ pub fn integration_statuses(sig: &IntegrationSignals) -> Vec<IntegrationStatus> 
     ));
 
     // Mailer feedback webhook: the SMTP provider's bounce/complaint callback,
-    // fed by one shared HMAC secret (BUNYIP-603).
+    // fed by one shared HMAC secret.
     out.push(single_var(
         "mailer_feedback_webhook",
         "Mailer feedback webhook",
@@ -433,7 +433,7 @@ pub fn integration_statuses(sig: &IntegrationSignals) -> Vec<IntegrationStatus> 
 
     // Mokosh account-deleted webhook: dispatches the account_deleted event to
     // mokosh-server when the mokosh application row carries a webhook_url
-    // (BUNYIP-336).
+    // (dispatched to the mokosh application webhook_url).
     out.push(single_var(
         "mokosh_webhook",
         "Mokosh account-deleted webhook",
@@ -443,7 +443,7 @@ pub fn integration_statuses(sig: &IntegrationSignals) -> Vec<IntegrationStatus> 
 
     // Mokosh backup/restore: account backup/restore calls mokosh-server's
     // tenant export/import API instead of falling back to the pending stub
-    // (BUNYIP-356).
+    // (uses the mokosh-server tenant export/import API).
     out.push(single_var(
         "mokosh_backup",
         "Mokosh backup/restore",
@@ -452,7 +452,7 @@ pub fn integration_statuses(sig: &IntegrationSignals) -> Vec<IntegrationStatus> 
     ));
 
     // SPEC-8.21.11: precedence is the check order
-    // Mirzam newsletter lists (BUNYIP-997): an admin-page switch plus the
+    // Mirzam newsletter lists: an admin-page switch plus the
     // governed MIRZAM_API_TOKEN. Switched on with a setting or the token
     // missing is the broken half-configured state.
     out.push(if !sig.mirzam_enabled {
@@ -487,7 +487,7 @@ pub fn integration_statuses(sig: &IntegrationSignals) -> Vec<IntegrationStatus> 
             format!("Set the Mirzam API token in the {provider} provider (admin Mirzam page)."),
         )
     } else if let Some(error) = &sig.mirzam_last_error {
-        // BUNYIP-998: configured, but the last call to Mirzam failed. The next
+        // Configured, but the last call to Mirzam failed. The next
         // call that succeeds clears it.
         status(
             "mirzam",
@@ -584,7 +584,7 @@ mod tests {
     }
 
     /// The Status page lists all 13 gated third-party capabilities, not just
-    /// the original 8 (BUNYIP-763), Mirzam included (BUNYIP-997).
+    /// the original 8, Mirzam included.
     #[test]
     fn lists_all_thirteen_gated_capabilities() {
         let list = integration_statuses(&nothing_configured());
@@ -731,7 +731,7 @@ mod tests {
         assert_eq!(mirzam.state, IntegrationState::Configured);
         assert!(mirzam.remedy.is_empty());
 
-        // BUNYIP-998: a recorded sync failure turns a complete integration
+        // A recorded sync failure turns a complete integration
         // Failing and names the failure.
         sig.mirzam_last_error =
             Some("Adding user 1 to list notices failed: Mirzam answered 500.".to_string());

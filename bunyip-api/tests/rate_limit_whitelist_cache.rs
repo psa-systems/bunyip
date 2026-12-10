@@ -1,4 +1,4 @@
-//! BUNYIP-962: `is_whitelisted` reads a process-wide cached snapshot of
+//! `is_whitelisted` reads a process-wide cached snapshot of
 //! `rate_limit_whitelist` rather than issuing a `SELECT` per call.
 //!
 //! Env-gated like `rls_isolation.rs`: it needs a throwaway Postgres to

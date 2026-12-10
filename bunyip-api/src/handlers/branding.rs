@@ -1,4 +1,4 @@
-//! Public branding endpoint (BUNYIP-561).
+//! Public branding endpoint.
 //!
 //! `GET /v1/branding` serves the four resolved values bunyip-web renders into
 //! the document head and its copy. Unauthenticated (it is what every visitor
@@ -26,7 +26,7 @@ pub async fn public_branding(
     Ok(success(branding.get().as_ref().clone(), request_id))
 }
 
-/// `GET /v1/branding/assets/{kind}` (BUNYIP-560).
+/// `GET /v1/branding/assets/{kind}`.
 ///
 /// Streams a stored brand image with its stored MIME type. Unauthenticated: a
 /// favicon, a logo and a hero illustration are what every anonymous visitor

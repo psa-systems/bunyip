@@ -1,7 +1,7 @@
-//! PMS-709 regression: the `demo-msp` seed template loads its whole documented
+//! Regression: the `demo-msp` seed template loads its whole documented
 //! dataset, including entitlements.
 //!
-//! The loader grants demo entitlements with `source = 'seed'`. Before PMS-709
+//! The loader grants demo entitlements with `source = 'seed'`. Before the fix
 //! the `application_entitlements_source_check` constraint only permitted
 //! 'admin' | 'stripe' | 'backfill', so every template load failed at the
 //! entitlements step (SQLSTATE 23514) after already writing groups, apps and

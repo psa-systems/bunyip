@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 import { tagged } from '../../lib/factories';
 
-// Self-service registration coverage (BUNYIP-149).
+// Self-service registration coverage.
 //
-// `test.fixme`: blocked on a mail sink (BUNYIP-150). bunyip's /register flow
+// `test.fixme`: blocked on a mail sink. bunyip's /register flow
 // creates the account in an unconfirmed state and emails a confirmation link;
 // the account cannot log in until the link is followed. Without a programmatic
 // mailbox to read that link, the flow cannot complete end-to-end, and creating
 // a real unconfirmed account on staging on every run would be untracked
 // residue. Un-fixme once the suite has a mail sink to read the confirmation
-// token (BUNYIP-150).
+// token.
 //
 // The body below sketches the intended flow against the real server-rendered
 // /register form (email, password, confirm; password policy: >=12 chars
@@ -35,7 +35,7 @@ test.describe('registration', () => {
       .fill(password);
     await form.getByRole('button', { name: /register|sign ?up|create/i }).first().click();
 
-    // 3. BUNYIP-150: read the confirmation link from the mail sink, GET it, then
+    // 3. read the confirmation link from the mail sink, GET it, then
     //    log in with the new credentials and assert the session is live. Until
     //    the sink exists this leg cannot run.
     expect(env.baseURL).toBeTruthy();

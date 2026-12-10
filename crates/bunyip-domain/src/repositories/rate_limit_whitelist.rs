@@ -1,4 +1,4 @@
-//! BUNYIP-933: admin-managed whitelist of principals exempt from rate
+//! Admin-managed whitelist of principals exempt from rate
 //! limits.
 //!
 //! A row names a `(kind, value)` pair in the same vocabulary rate-limit
@@ -68,8 +68,7 @@ pub type WhitelistSet = Arc<HashSet<(String, String)>>;
 // SPEC-7.3.210
 pub const RATE_LIMIT_WHITELIST_CACHE_TTL_SECS: u64 = 30;
 
-/// Single-slot TTL cache for the whole `rate_limit_whitelist` table
-/// (BUNYIP-962).
+/// Single-slot TTL cache for the whole `rate_limit_whitelist` table.
 ///
 /// Shaped on `RateLimitConfigCache`: a TTL slot with an explicit
 /// [`invalidate`] for the admin write path. One `list` refreshes the whole
@@ -219,9 +218,9 @@ impl RateLimitWhitelistRepository {
     /// the `kind:value` convention; a key without that shape is never
     /// whitelisted.
     ///
-    /// BUNYIP-962: reads the cached snapshot (`WhitelistCache`, TTL
+    /// Reads the cached snapshot (`WhitelistCache`, TTL
     /// [`RATE_LIMIT_WHITELIST_CACHE_TTL_SECS`]) rather than issuing a
-    /// per-call `SELECT`, mirroring `RateLimitConfigCache` (BUNYIP-556).
+    /// per-call `SELECT`, mirroring `RateLimitConfigCache`.
     // SPEC-7.3.209
     pub async fn is_whitelisted(pool: &PgPool, key: &str) -> Result<bool, AppError> {
         let Some((kind_str, value)) = key.split_once(':') else {
@@ -260,7 +259,7 @@ mod tests {
         }
     }
 
-    /// The whole point of BUNYIP-962: N whitelist lookups inside one TTL
+    /// The whole point of the cache: N whitelist lookups inside one TTL
     /// window read the table ONCE, not N times.
     #[tokio::test]
     async fn ten_lookups_load_the_table_once() {
@@ -364,7 +363,7 @@ mod tests {
         rest[..end].to_string()
     }
 
-    /// Regression guard (BUNYIP-962): `is_whitelisted` resolves from the
+    /// Regression guard: `is_whitelisted` resolves from the
     /// cached snapshot. A reinstated per-call `SELECT` would put the query
     /// back on every non-exempt request.
     #[test]

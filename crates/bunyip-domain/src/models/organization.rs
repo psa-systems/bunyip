@@ -1,6 +1,6 @@
 //! Organization, team, and team-member models for the Bunyip-side identity
-//! layer (BUNYIP-626 child 1). Every read and write of these rows is gated at
-//! the service layer on `TierConfig::orgs_enabled`.
+//! layer. Every read and write of these rows is gated at the service layer
+//! on `TierConfig::orgs_enabled`.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

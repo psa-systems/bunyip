@@ -1,10 +1,10 @@
-//! BUNYIP-1096 Option E: the break-glass password-reset CLI mints a one-time
+//! Break-glass password-reset CLI: mints a one-time
 //! reset URL out-of-band of SMTP. These tests drive the helper against a real
 //! Postgres (gated on `BUNYIP_TEST_DATABASE_URL`; skips if unset) and assert:
 //!
-//! - minting returns a URL containing the configured base + `/reset-password?token=…`
+//! - minting returns a URL containing the configured base + `/password-reset/confirm?token=…`
 //! - the stored hash matches the raw token when fed back through the server's
-//!   JWT HMAC pepper, so the `/reset-password` handler can verify it
+//!   JWT HMAC pepper, so the `/password-reset/confirm` handler can verify it
 //! - the audit row names `break-glass-cli` + `system`, with `actor_id` NULL
 //! - an unknown email returns NotFound, not a silent success
 
@@ -60,11 +60,11 @@ async fn seed_user(pool: &PgPool, email: &str) -> bunyip_api::models::User {
     .expect("seed user")
 }
 
-/// The URL carries `{APP_URL}/reset-password?token=<raw>`, and the stored
-/// token_hash matches the raw token when hashed with the same JWT HMAC.
-/// Without that match the `/reset-password` handler would reject every URL
-/// the subcommand prints, which is the whole break-glass gap this exists to
-/// close.
+/// The URL carries `{APP_URL}/password-reset/confirm?token=<raw>`, and the
+/// stored token_hash matches the raw token when hashed with the same JWT
+/// HMAC. Without that match the `/password-reset/confirm` handler would
+/// reject every URL the subcommand prints, which is the whole break-glass gap
+/// this exists to close.
 #[actix_rt::test]
 async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
     let Some(pool) = test_pool().await else {
@@ -81,7 +81,7 @@ async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
 
     assert!(outcome
         .url
-        .starts_with("https://psa.systems/reset-password?token="));
+        .starts_with("https://psa.systems/password-reset/confirm?token="));
     let raw = outcome
         .url
         .rsplit_once("token=")
@@ -106,7 +106,7 @@ async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
     );
 }
 
-/// BUNYIP-1096: the audit row names the operator as `break-glass-cli` /
+/// The audit row names the operator as `break-glass-cli` /
 /// `system` with `actor_id = NULL`, so an incident review can tell this path
 /// apart from the normal admin-UI reset which carries the admin's user id.
 #[actix_rt::test]

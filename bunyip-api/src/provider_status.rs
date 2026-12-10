@@ -1,4 +1,4 @@
-//! BUNYIP-634: Bunyip's own row on the suite provider-status aggregate.
+//! Bunyip's own row on the suite provider-status aggregate.
 //!
 //! Maps the EXISTING governed-secrets survey (`crate::secrets`) and
 //! configuration-provider stack (`crate::config_status` /
@@ -132,7 +132,7 @@ fn secrets_application_kind(survey: &Survey) -> ProviderKindReport {
 // SPEC-9.17.11: never omitted
 /// Every remote application in the suite, and the machine credential Bunyip
 /// presents to each. Both Mokosh and Drillmark appear here unconditionally
-/// (BUNYIP-634's "never omitted" rule): an unset URL or credential means a
+/// (the provider-status "never omitted" rule): an unset URL or credential means a
 /// `None`, and [`bunyip_domain::services::provider_status::fetch_remote`]
 /// reports that as `Unreachable` rather than dropping the row.
 pub fn remote_apps() -> Vec<RemoteProviderApp> {

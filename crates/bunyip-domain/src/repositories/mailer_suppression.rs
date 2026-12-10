@@ -1,7 +1,7 @@
-//! BUNYIP-603: the shared mailer suppression list (`mailer_suppressions`).
+//! The shared mailer suppression list (`mailer_suppressions`).
 //!
 //! One row per recipient address the SMTP provider reported as a hard bounce or
-//! a spam complaint. The mailer relay (BUNYIP-602) reads it before every send;
+//! a spam complaint. The mailer relay reads it before every send;
 //! the bounce/complaint feedback webhook writes it. The list is shared across
 //! every calling app because it protects the one sending domain's reputation.
 
@@ -12,8 +12,8 @@ use sqlx::PgPool;
 use crate::errors::AppError;
 
 /// One row of the suppression list, as read back for the admin surface
-/// (BUNYIP-762): the operator needs to see why and when an address was
-/// suppressed, not just that it is.
+/// The operator needs to see why and when an address was suppressed,
+/// not just that it is.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, sqlx::FromRow)]
 pub struct MailerSuppression {
     pub address: String,
@@ -24,7 +24,7 @@ pub struct MailerSuppression {
 }
 
 /// Case-insensitive recipient-address folding, now in the shared
-/// `dunite_mailer` leaf (DUNITE-24). Re-exported from this module's old
+/// `dunite_mailer` leaf. Re-exported from this module's old
 /// path so call sites that reference
 /// `crate::repositories::mailer_suppression::normalize_address` stay
 /// unchanged.
@@ -86,8 +86,8 @@ impl MailerSuppressionRepository {
         Ok(count)
     }
 
-    /// Page through the suppression list, newest first, for the admin surface
-    /// (BUNYIP-762).
+    /// Page through the suppression list, newest first, for the admin
+    /// surface.
     // SPEC-7.3.125
     pub async fn list(
         pool: &PgPool,
@@ -107,8 +107,8 @@ impl MailerSuppressionRepository {
         Ok(rows)
     }
 
-    /// Remove `address` from the suppression list so it can be mailed again
-    /// (BUNYIP-762). Returns whether a row existed to delete.
+    /// Remove `address` from the suppression list so it can be mailed
+    /// again. Returns whether a row existed to delete.
     // SPEC-7.3.123, SPEC-7.3.126
     pub async fn delete(pool: &PgPool, address: &str) -> Result<bool, AppError> {
         let normalized = normalize_address(address);

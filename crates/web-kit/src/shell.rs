@@ -1,4 +1,4 @@
-//! Generic SSR page-shell scaffolding (lifted from bunyip-web in BUNYIP-589).
+//! Generic SSR page-shell scaffolding (lifted from bunyip-web).
 //!
 //! Consumer-agnostic building blocks the page shells compose: the versioned
 //! `/assets` helper, the process-wide install/read `OnceLock`s a `main` sets
@@ -25,10 +25,9 @@ static SSE_API_ORIGIN: OnceLock<String> = OnceLock::new();
 /// Install the public-facing API origin used by the SSE subscriber. Called once
 /// from `main` before any request is served. Idempotent.
 ///
-/// BUNYIP-1042: a rejected second install (different value) used to be
-/// silently dropped. The second value is still ignored (first install wins),
-/// but it now logs at warn naming the attempted second value so an operator
-/// can see the misuse.
+/// A rejected second install (different value) used to be silently dropped.
+/// The second value is still ignored (first install wins), but it now logs at
+/// warn naming the attempted second value so an operator can see the misuse.
 pub fn install_sse_api_origin(origin: impl Into<String>) {
     let value = origin.into().trim_end_matches('/').to_string();
     if let Err(rejected) = SSE_API_ORIGIN.set(value) {
@@ -44,11 +43,11 @@ pub fn install_sse_api_origin(origin: impl Into<String>) {
 // SPEC-13.6.4: localhost default when nothing was installed
 fn sse_api_origin() -> &'static str {
     SSE_API_ORIGIN.get().map(String::as_str).unwrap_or_else(|| {
-        // BUNYIP-1042: previously fell back to `http://localhost:4401` with
-        // no trace, so a deployment that forgot to install the origin
-        // served markup pointing at localhost. Log once at the first read
-        // (the warn_once gate below) so the misconfiguration is visible;
-        // the fallback stays so the shell still renders.
+        // Previously fell back to `http://localhost:4401` with no trace, so
+        // a deployment that forgot to install the origin served markup
+        // pointing at localhost. Log once at the first read (the warn_once
+        // gate below) so the misconfiguration is visible; the fallback stays
+        // so the shell still renders.
         warn_once(
             &MISSING_SSE_WARNED,
             "web-kit sse_api_origin: install_sse_api_origin was never called; falling back to http://localhost:4401",
@@ -81,8 +80,7 @@ static ASSET_VERSION_CELL: OnceLock<&'static str> = OnceLock::new();
 /// Install the consumer's build asset version. Called once from `main` before
 /// serving. Idempotent.
 ///
-/// BUNYIP-1042: rejected second install is logged, same shape as
-/// `install_sse_api_origin`.
+/// A rejected second install is logged, same shape as `install_sse_api_origin`.
 pub fn install_asset_version(version: &'static str) {
     if let Err(rejected) = ASSET_VERSION_CELL.set(version) {
         tracing::warn!(
@@ -112,14 +110,14 @@ pub fn asset(path: &str) -> String {
     format!("{path}?v={}", asset_version())
 }
 
-/// BUNYIP-329: whether an optional external-community nav entry is shown. Set
-/// once from `main`, so a shell can gate the item without threading config
-/// through every response caller.
+/// Whether an optional external-community nav entry is shown. Set once from
+/// `main`, so a shell can gate the item without threading config through
+/// every response caller.
 static COMMUNITY_ENABLED: OnceLock<bool> = OnceLock::new();
 
 // SPEC-13.6.3: first install wins
 /// Install the community feature flag. Called once from `main`. Idempotent.
-/// BUNYIP-1042: rejected second install is logged.
+/// A rejected second install is logged.
 pub fn install_community_enabled(enabled: bool) {
     if let Err(rejected) = COMMUNITY_ENABLED.set(enabled) {
         tracing::warn!(
@@ -136,9 +134,9 @@ pub fn community_enabled() -> bool {
     *COMMUNITY_ENABLED.get().unwrap_or(&false)
 }
 
-/// BUNYIP-493: whether the organizations and teams feature is switched on.
-/// Installed once from `main` for the same reason [`COMMUNITY_ENABLED`] is: a
-/// nav list is built by a free function with no access to per-request state.
+/// Whether the organizations and teams feature is switched on. Installed
+/// once from `main` for the same reason [`COMMUNITY_ENABLED`] is: a nav list
+/// is built by a free function with no access to per-request state.
 ///
 /// An `AtomicBool` rather than a `OnceLock` because the value comes from an
 /// admin switch, not from the environment: a process that read `false` at
@@ -159,7 +157,7 @@ pub fn orgs_enabled() -> bool {
     ORGS_ENABLED.load(Ordering::Relaxed)
 }
 
-/// BUNYIP-840: the admin feature toggles by key, as last read from the api probe.
+/// The admin feature toggles by key, as last read from the api probe.
 /// Re-installable like [`ORGS_ENABLED`]; an absent key reads as OFF.
 static FEATURES: RwLock<BTreeMap<String, bool>> = RwLock::new(BTreeMap::new());
 
@@ -188,7 +186,7 @@ static DEFAULT_SHARE_IMAGE: OnceLock<Option<String>> = OnceLock::new();
 
 // SPEC-13.6.3: first install wins
 /// Install the fallback share image. Called once from `main`. Idempotent.
-/// BUNYIP-1042: rejected second install is logged.
+/// A rejected second install is logged.
 pub fn install_default_share_image(url: Option<String>) {
     if let Err(rejected) = DEFAULT_SHARE_IMAGE.set(url) {
         tracing::warn!(
@@ -206,11 +204,11 @@ pub fn default_share_image() -> Option<&'static str> {
 }
 
 // SPEC-13.8.1: empty record means omit the markup, no compiled-in colour
-/// BUNYIP-560/568: resolve one palette value (a `theme-color` meta, the `:root`
-/// ramp): the brand record's value when non-empty, else nothing at all. There is
-/// no second source and no compiled-in colour, so an unbranded deployment omits
-/// the markup rather than painting one product's palette. Pure, so the omission
-/// rule is unit-testable.
+/// Resolve one palette value (a `theme-color` meta, the `:root` ramp): the
+/// brand record's value when non-empty, else nothing at all. There is no
+/// second source and no compiled-in colour, so an unbranded deployment omits
+/// the markup rather than painting one product's palette. Pure, so the
+/// omission rule is unit-testable.
 pub fn palette_value(record: &str) -> Option<&str> {
     if record.is_empty() {
         None
@@ -220,10 +218,9 @@ pub fn palette_value(record: &str) -> Option<&str> {
 }
 
 // SPEC-13.8.3: origin travels as a data attribute, never as script text
-/// BUNYIP-145 / BUNYIP-424: the browser-facing origin the dashboard's
-/// `EventSource` connects to, handed to the SSE client script as a `data-`
-/// attribute. Server values reach the client as passive markup, never as
-/// executable JavaScript.
+/// The browser-facing origin the dashboard's `EventSource` connects to,
+/// handed to the SSE client script as a `data-` attribute. Server values
+/// reach the client as passive markup, never as executable JavaScript.
 pub fn sse_subscriber_script() -> Markup {
     html! {
         script src=(asset("/assets/js/sse.js")) data-api-origin=(sse_api_origin()) defer {}
@@ -231,9 +228,9 @@ pub fn sse_subscriber_script() -> Markup {
 }
 
 // SPEC-13.8.2: data attributes replace inline handlers
-/// The light/dark and high-contrast toggle buttons. BUNYIP-424:
-/// `data-theme-toggle` / `data-contrast-toggle` replace inline click handlers;
-/// `assets/js/theme.js` binds them.
+/// The light/dark and high-contrast toggle buttons. `data-theme-toggle` /
+/// `data-contrast-toggle` replace inline click handlers; `assets/js/theme.js`
+/// binds them.
 pub fn theme_controls(icon_class: &str) -> Markup {
     html! {
         button type="button" aria-label="Toggle theme" class=(button_class("ghost", "icon", "")) data-theme-toggle {
@@ -247,7 +244,7 @@ pub fn theme_controls(icon_class: &str) -> Markup {
 }
 
 // SPEC-13.10.1, SPEC-13.10.2, SPEC-13.10.3, SPEC-13.10.4: count bubble or failure marker
-/// An optional attention badge on a [`NavItem`] (BUNYIP-919): a small count
+/// An optional attention badge on a [`NavItem`]: a small count
 /// bubble, or a failure marker when the count could not be fetched. `Copy` so a
 /// consumer can hand the same badge to the sidebar and the below-`md`
 /// disclosure, which each build their own nav list.
@@ -270,7 +267,7 @@ pub struct NavItem {
     pub href: &'static str,
     pub icon: &'static str,
     pub external: bool,
-    /// Optional attention badge (BUNYIP-919). `None` for nearly every item.
+    /// Optional attention badge. `None` for nearly every item.
     pub badge: Option<NavBadge>,
 }
 
@@ -280,7 +277,7 @@ pub struct NavItem {
 /// carries every class. A zero count renders nothing (the row reads as "nothing
 /// new"); a count over 99 renders `99+`; an unavailable count renders a `!`
 /// marker carrying its tooltip. It always carries an accessible label, so the
-/// marker is never colour- or position-only (BUNYIP-919).
+/// marker is never colour- or position-only.
 fn nav_badge(badge: NavBadge) -> Markup {
     const PILL: &str =
         "ml-auto inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors";
@@ -310,9 +307,9 @@ const NAV_ACTIVE: &str =
 const NAV_INACTIVE: &str = "text-muted-foreground hover:bg-accent hover:text-accent-foreground";
 
 // SPEC-13.9.1, SPEC-13.9.2, SPEC-13.9.3, SPEC-13.9.4: one renderer for the sidebar and the below-md list
-/// The nav rows, shared by the sidebar and the below-`md` disclosure
-/// (BUNYIP-547) so the two cannot drift in destinations, active styling, or
-/// external-link handling. Sections are divider-separated.
+/// The nav rows, shared by the sidebar and the below-`md` disclosure so the
+/// two cannot drift in destinations, active styling, or external-link
+/// handling. Sections are divider-separated.
 pub fn nav_links(sections: &[Vec<NavItem>], active: &str) -> Markup {
     html! {
         @for (i, section) in sections.iter().enumerate() {
@@ -326,15 +323,15 @@ pub fn nav_links(sections: &[Vec<NavItem>], active: &str) -> Markup {
                   class={ "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all " (if active == item.href { NAV_ACTIVE } else { NAV_INACTIVE }) } {
                     (icon(item.icon, "h-4 w-4"))
                     (item.title)
-                    // BUNYIP-919: an attention badge (e.g. the Feedback new-items
-                    // count) sits at the row end. An item is never both badged and
+                    // An attention badge (e.g. the Feedback new-items count)
+                    // sits at the row end. An item is never both badged and
                     // external, so the two `ml-auto` end-slots never collide.
                     @if let Some(badge) = item.badge {
                         (nav_badge(badge))
                     }
-                    // BUNYIP-341: flag the external launch with a trailing
-                    // external-link glyph, so the row reads as "leaves this app"
-                    // before it is clicked.
+                    // Flag the external launch with a trailing external-link
+                    // glyph, so the row reads as "leaves this app" before it
+                    // is clicked.
                     @if item.external {
                         (icon("external-link", "ml-auto h-3.5 w-3.5 opacity-60"))
                     }
@@ -345,8 +342,8 @@ pub fn nav_links(sections: &[Vec<NavItem>], active: &str) -> Markup {
 }
 
 // SPEC-13.11.1: viewport-pinned shell classes from md up
-/// BUNYIP-368: the authenticated shells pin themselves to the viewport from the
-/// `md` breakpoint up, so the sidebar and `<main>` are each their own scroll
+/// The authenticated shells pin themselves to the viewport from the `md`
+/// breakpoint up, so the sidebar and `<main>` are each their own scroll
 /// container. Below `md` there is no sidebar, so the page keeps its natural
 /// full-document scroll.
 pub const APP_SHELL_CLASS: &str = "flex min-h-screen md:h-screen md:overflow-hidden";
@@ -356,9 +353,9 @@ pub const APP_COLUMN_CLASS: &str = "flex flex-1 flex-col overflow-hidden";
 pub const APP_MAIN_CLASS: &str = "relative flex-1 overflow-y-auto p-6";
 
 // SPEC-13.11.2: card with optional subtitle
-/// A single settings/content block: a card with a title, an optional subtitle,
-/// and a body. The building unit of the two-column admin block layout
-/// (BUNYIP-415), so sparse full-width screens group related controls into blocks
+/// A single settings/content block: a card with a title, an optional
+/// subtitle, and a body. The building unit of the two-column admin block
+/// layout, so sparse full-width screens group related controls into blocks
 /// instead of one long narrow column.
 pub fn admin_block(title: &str, subtitle: Option<&str>, body: Markup) -> Markup {
     html! {
@@ -376,7 +373,7 @@ pub fn admin_block(title: &str, subtitle: Option<&str>, body: Markup) -> Markup 
 
 // SPEC-13.11.3: two columns from lg, one below
 /// Lay a set of blocks out in a responsive two-column grid that collapses to a
-/// single column below the `lg` breakpoint (BUNYIP-415). `items-start` so blocks
+/// single column below the `lg` breakpoint. `items-start` so blocks
 /// of unequal height top-align, and `gap-6` matches the single-column rhythm.
 pub fn admin_block_grid(blocks: Vec<Markup>) -> Markup {
     html! {
@@ -400,8 +397,8 @@ mod tests {
         }]]
     }
 
-    // BUNYIP-919: a positive count renders a bubble carrying both the number and
-    // an accessible label, so the marker is not colour- or position-only.
+    // A positive count renders a bubble carrying both the number and an
+    // accessible label, so the marker is not colour- or position-only.
     #[test]
     fn nav_links_renders_a_count_bubble() {
         let html = nav_links(&feedback_item(Some(NavBadge::Count(1))), "/x").into_string();

@@ -17,7 +17,7 @@ pub struct UserTotp {
     pub key_version: i16,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-    /// BUNYIP-355: a re-keyed secret staged by `begin_rekey`, left NULL until an
+    /// A re-keyed secret staged by `begin_rekey`, left NULL until an
     /// authenticator reset is in progress. `confirm_rekey` verifies a code
     /// against it and promotes it into `encrypted_secret`/`nonce`/`key_version`,
     /// so the active secret above keeps working until then.
@@ -25,11 +25,11 @@ pub struct UserTotp {
     pub pending_nonce: Option<Vec<u8>>,
     pub pending_key_version: Option<i16>,
     pub pending_created_at: Option<DateTime<Utc>>,
-    /// BUNYIP-428: highest TOTP step already consumed by a successful
+    /// Highest TOTP step already consumed by a successful
     /// verification, NULL until the first one. Per user, monotonic; a code
     /// whose step is at or below this value is refused as a replay.
     pub last_used_step: Option<i64>,
-    /// BUNYIP-886: SHA-256 (hex) of the one-time setup token `begin_setup`
+    /// SHA-256 (hex) of the one-time setup token `begin_setup`
     /// returned; NULL when no setup is in progress.
     pub setup_token_hash: Option<String>,
     pub setup_token_expires_at: Option<DateTime<Utc>>,

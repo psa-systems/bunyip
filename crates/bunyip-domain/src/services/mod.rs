@@ -32,10 +32,10 @@ pub mod totp;
 pub mod url_health;
 pub mod webhook;
 
-// BUNYIP-491 closes BUNYIP-483: `EncryptionKeySet` now owns multi-previous
-// key support upstream (DUNITE-23), so the bunyip-local wrapper is gone.
-// Generic kernel services (re-exported from dunite-core). BUNYIP-876
-// dropped the backward-compat alias; call sites name the kernel type
+// `EncryptionKeySet` owns multi-previous key support upstream in the
+// shared kernel, so the bunyip-local wrapper is gone.
+// Generic kernel services (re-exported from dunite-core). The
+// backward-compat alias was dropped; call sites name the kernel type
 // `EncryptionKeySet` directly, matching the shape the saas-sync plan's A2
 // wave finished folding.
 // SPEC-8.22.6: keeps old import paths valid
@@ -87,7 +87,7 @@ pub use ip_enrich::{IpEnrichService, IpEnrichment, NetworkCategory, VpnLikelihoo
 pub use jwt::{AccessTokenClaims, JwtService, RefreshTokenClaims, TwoFactorChallengeClaims};
 pub use mailer_relay::{DbSuppressionList, MailerRelay};
 // Mailer vocabulary + validator + no-suppression zero-impl now live upstream
-// in the shared `dunite-mailer` leaf (DUNITE-24). Re-exported here so call
+// in the shared `dunite-mailer` leaf. Re-exported here so call
 // sites that reference `services::SuppressionList` etc. stay unchanged.
 pub use dunite_mailer::{
     NoSuppression, RelayMessage, RelayOutcome, SuppressionList, SuppressionReason, MAX_ADDRESS_LEN,

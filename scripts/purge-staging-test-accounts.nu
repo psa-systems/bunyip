@@ -1,13 +1,13 @@
 #!/usr/bin/env nu
 
 # Purge accumulated seeded / manual test accounts from a NON-PRODUCTION
-# bunyip database (BUNYIP-273).
+# bunyip database.
 #
 # Why this exists: the admin "delete user" endpoint (DELETE /admin/users/{id})
 # is a SOFT delete, which would leave soft-delete residue and eventually clash
-# with the BUNYIP-161 partial unique index on (email) WHERE deleted_at IS NULL.
+# with the partial unique index on (email) WHERE deleted_at IS NULL.
 # This script instead performs a HARD delete that mirrors, statement for
-# statement, the supported BUNYIP-246 path
+# statement, the supported path
 # `UserRepository::clear_deps_and_delete_users`
 # (crates/bunyip-domain/src/repositories/user.rs): clear the non-cascade
 # dependents (audit_logs.actor_id, admin_notifications.user_id / .read_by),
@@ -15,7 +15,7 @@
 # ON DELETE CASCADE, exactly as in the Rust path.
 #
 # It does NOT touch encryption keys, so it cannot orphan retained encrypted
-# data (the destructive-rotation risk called out in BUNYIP-273).
+# data (the destructive-rotation risk called out in).
 #
 # SAFETY MODEL
 #   - Dry-run by DEFAULT. You only ever delete with an explicit --commit.
@@ -24,7 +24,7 @@
 #   - role = 'admin' rows are always excluded.
 #   - --commit additionally requires you to type the confirmation phrase, and
 #     refuses to run unless the --i-know-this-is-not-prod flag is also passed
-#     (guard against pointing it at prod by mistake). BUNYIP-1041 note: the
+# (guard against pointing it at prod by mistake). note: the
 #     flag is a declarative opt-in; the script does NOT inspect the --database-url
 #     to verify it is non-prod. Pass the flag only when you know the URL is a
 #     staging/dev database.
@@ -45,7 +45,7 @@
 # The --pattern value is a raw SQL LIKE pattern matched against users.email
 # (e.g. '%+test%' for plus-addressed test mail, '%@example.com' for a test
 # domain). Run the preview first and confirm the count matches the ~400 stale
-# accounts and that no intentional QA-seed accounts (PMS-331 / PMS-239) are in
+# accounts and that no intentional QA-seed accounts are in
 # the list before committing.
 def main [
     --database-url: string = ""          # target DB (defaults to $env.DATABASE_URL)
@@ -153,7 +153,7 @@ WHERE email LIKE :'pattern'
   AND role <> 'admin';
 
 -- Non-cascade dependents, in the same order as
--- UserRepository::clear_deps_and_delete_users (BUNYIP-246).
+-- UserRepository::clear_deps_and_delete_users.
 DELETE FROM audit_logs WHERE actor_id IN (SELECT id FROM _purge_ids);
 DELETE FROM admin_notifications WHERE user_id IN (SELECT id FROM _purge_ids);
 UPDATE admin_notifications SET read_by = NULL WHERE read_by IN (SELECT id FROM _purge_ids);

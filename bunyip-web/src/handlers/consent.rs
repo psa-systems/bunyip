@@ -1,4 +1,4 @@
-//! BUNYIP-140: OIDC consent screen.
+//! OIDC consent screen.
 //!
 //! The `/oauth2/authorize` handler in bunyip-api redirects here when a
 //! relying party's requested scope set contains any scope the user has not
@@ -57,11 +57,11 @@ fn scope_label(scope: &str) -> &'static str {
 
 // SPEC-12.53.6: brand-aware lead sentence
 /// The consent card's lead sentence. Names the requesting application when the
-/// authorize handler passed a client name (BUNYIP-342); falls back to the
+/// authorize handler passed a client name; falls back to the
 /// generic wording for a hand-crafted URL or an older backend that sends none.
 /// Rendered as escaped text by Maud, so a spoofed name cannot inject markup.
 ///
-/// BUNYIP-561: the account being accessed is named from the admin-managed brand
+/// The account being accessed is named from the admin-managed brand
 /// record. An unbranded deployment says "your account" rather than carrying a
 /// product name compiled into the binary.
 fn consent_description(client_name: Option<&str>, brand_name: &str) -> String {
@@ -81,7 +81,7 @@ fn consent_description(client_name: Option<&str>, brand_name: &str) -> String {
 }
 
 // SPEC-12.53.5: https or same-origin only, matches page CSP
-/// BUNYIP-406: only an `https://` or same-origin (`/…`) logo URL is rendered as
+/// Only an `https://` or same-origin (`/…`) logo URL is rendered as
 /// an `<img>`; any other scheme (`javascript:`, `data:`, plaintext `http:` on
 /// an https page) degrades to the initial badge. Maud already escapes the
 /// attribute so a spoofed value cannot inject markup - this additionally keeps a
@@ -121,7 +121,7 @@ fn app_identity(client_name: Option<&str>, logo_uri: Option<&str>) -> Markup {
 /// absolute URL under the OP issuer origin (the `/oauth2/authorize` round-trip),
 /// not an attacker-supplied absolute URL. The trailing-slash boundary stops a
 /// look-alike host (`https://issuer.evil.com/...`) from passing the prefix
-/// check. Closes an open redirect on both the Allow and Deny paths (BUNYIP-342).
+/// check. Closes an open redirect on both the Allow and Deny paths.
 fn continue_under_issuer(continue_url: &str, oidc_issuer: &str) -> bool {
     let u = continue_url.trim();
     let origin = oidc_issuer.trim_end_matches('/');
@@ -149,13 +149,13 @@ pub async fn consent_get(
         return redirect("/dashboard");
     }
 
-    // BUNYIP-697: the rendered name/logo come from a client_id-keyed lookup
+    // The rendered name/logo come from a client_id-keyed lookup
     // against the client registry, never from the query string - a
     // hand-crafted `client_name`/`logo_uri` param (e.g. a phishing link) is
     // not accepted as input at all. A lookup failure (unknown client_id,
     // API unreachable) falls back to the generic "An application" card rather
     // than failing the whole page.
-    // BUNYIP-1057: the `.ok()` discarded both "unknown client_id" and "API
+    // The `.ok()` used to discard both "unknown client_id" and "API
     // unreachable" without a log, so the "An application" fallback card was
     // the first and only trace. Log cause + client_id at warn and keep the
     // fallback so the page still renders.
@@ -177,7 +177,7 @@ pub async fn consent_get(
     let logo_uri = identity.as_ref().and_then(|i| i.logo_uri.as_deref());
 
     let body = html! {
-        // BUNYIP-406 / BUNYIP-697: name + icon of the requesting application.
+        // Name + icon of the requesting application.
         (app_identity(client_name, logo_uri))
         ul class="mb-4 space-y-2 list-disc list-inside text-sm" {
             @for s in &scopes {
@@ -203,7 +203,7 @@ pub async fn consent_get(
         body,
     );
 
-    // BUNYIP-223: render through `auth_page` so the public shell wraps the
+    // Render through `auth_page` so the public shell wraps the
     // card with `<head>` + stylesheet link + brand chrome - matching every
     // other auth-flow page (`/login`, `/register`, `/magic-link`, etc.).
     // The prior `render_html(card)` shipped bare Markup with no CSS so the
@@ -228,7 +228,7 @@ pub async fn consent_post(
     };
 
     if f.action != "allow" {
-        // BUNYIP-342 Deny: bounce back through the authorize handler with
+        // Deny: bounce back through the authorize handler with
         // consent=denied. bunyip-api validated redirect_uri on its side, so it
         // returns the spec `access_denied` error to the RP (RFC 6749 4.1.2.1)
         // instead of leaving the RP hanging. Only follow a continue_url under
@@ -260,7 +260,7 @@ pub async fn consent_post(
     {
         Ok(r) => r,
         Err(e) => {
-            // BUNYIP-1057: the Err(_) arm used to drop the transport cause;
+            // The Err(_) arm used to drop the transport cause;
             // the user sees a generic banner and the operator had no trace.
             tracing::warn!(
                 error = %e.user_message(),
@@ -272,7 +272,7 @@ pub async fn consent_post(
         }
     };
     if !r.ok() {
-        // BUNYIP-1057: a non-2xx envelope (validation, upstream error) also
+        // A non-2xx envelope (validation, upstream error) also
         // needs to leave a trace; same banner, extra signal for the operator.
         tracing::warn!(
             status = r.status,
@@ -288,14 +288,14 @@ pub async fn consent_post(
     // there lets it re-evaluate the granted scope set (now widened by our
     // POST) and mint the auth code.
     // Only resume to a continue_url under the OP issuer origin; an
-    // attacker-supplied absolute URL is refused to the dashboard (BUNYIP-342
+    // attacker-supplied absolute URL is refused to the dashboard (per the open-redirect guard
     // open-redirect fix, same guard as the Deny path).
     let dest = if continue_under_issuer(&f.continue_url, &st.cfg.oidc_issuer) {
         f.continue_url.clone()
     } else {
         "/dashboard".to_string()
     };
-    // BUNYIP-234: log the redirect target + scopes so the consent-loop
+    // Log the redirect target + scopes so the consent-loop
     // investigation can confirm the user is actually being sent back to
     // /oauth2/authorize (and not, e.g., a stale or malformed continue_url
     // that loops within bunyip-web). Pair with `consent_grant` and
@@ -305,7 +305,7 @@ pub async fn consent_post(
         client_id = %f.client_id,
         scopes = ?f.scopes,
         continue_url = %dest,
-        "BUNYIP-234: consent saved, redirecting to authorize"
+        "consent saved, redirecting to authorize"
     );
     redirect_cookies(&dest, &c.set_cookies)
 }
@@ -335,8 +335,8 @@ mod tests {
         );
     }
 
-    /// BUNYIP-406: the copy names the account being accessed, both when the
-    /// client is named and in the generic fallback. BUNYIP-561: that name is
+    /// The copy names the account being accessed, both when the
+    /// client is named and in the generic fallback. That name is
     /// the admin-managed brand, and an unbranded deployment says "your account"
     /// rather than falling back to a compiled-in product name.
     #[test]
@@ -347,7 +347,7 @@ mod tests {
         assert!(consent_description(None, "").contains("access to your account"));
     }
 
-    /// BUNYIP-406: only https / same-origin logo URLs are honoured; every other
+    /// Only https / same-origin logo URLs are honoured; every other
     /// scheme degrades to the initial badge (and never gets requested).
     #[test]
     fn safe_logo_uri_allows_https_and_self_only() {
@@ -372,7 +372,7 @@ mod tests {
         assert_eq!(safe_logo_uri(None), None);
     }
 
-    /// BUNYIP-406: a spoofed client name or logo URL cannot inject markup, and a
+    /// A spoofed client name or logo URL cannot inject markup, and a
     /// hostile logo scheme is not emitted as an `<img src>` at all.
     #[test]
     fn app_identity_escapes_spoofed_name_and_rejects_hostile_logo() {

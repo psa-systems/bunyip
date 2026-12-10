@@ -22,7 +22,7 @@ use super::with_attachment_hardening;
 use super::PageQuery;
 
 // SPEC-12.9.2
-/// BUNYIP-938: query shape for the three live feedback tabs (Active /
+/// Query shape for the three live feedback tabs (Active /
 /// Closed / Spam). The Archive view has its own handler and its own
 /// query. Dedicated struct so adding filters here does not force every
 /// pager in the admin area to carry them.
@@ -59,8 +59,8 @@ fn tri_state(value: Option<&str>) -> Option<bool> {
 /// Top-of-page tabs that bucket the feedback queue by triage state.
 /// Active is the working queue (new/reviewed/responded, not spam).
 /// Closed is the resolved bin (status=closed, not spam). Spam is
-/// quarantine. Archive is the long-term cold storage (BUNYIP-85).
-/// BUNYIP-92 added Closed + Spam so "Close" produces a visible effect
+/// quarantine. Archive is the long-term cold storage. Closed + Spam were
+/// added so "Close" produces a visible effect
 /// (row leaves Active, lands in Closed) and spam never clutters
 /// triage.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -95,7 +95,8 @@ impl FeedbackTab {
 
     /// Slug for the detail page's `?from=` param, tying a detail view back to
     /// the list tab it was opened from so its actions redirect there
-    /// (BUNYIP-422). Distinct from [`bucket`](Self::bucket), which collapses
+    /// (so a detail-page action redirects to the same tab). Distinct from
+    /// [`bucket`](Self::bucket), which collapses
     /// Archive onto the active list endpoint; this preserves Archive.
     pub(super) fn query_slug(self) -> &'static str {
         match self {
@@ -146,7 +147,7 @@ pub async fn feedback(
     render_feedback_list(st, headers, q, FeedbackTab::Active).await
 }
 
-/// GET /admin/feedback/closed - BUNYIP-92. Rows where the admin clicked
+/// GET /admin/feedback/closed. Rows where the admin clicked
 /// Close (status=closed) land here, out of the active triage queue.
 pub async fn feedback_closed(
     State(st): State<AppState>,
@@ -156,7 +157,7 @@ pub async fn feedback_closed(
     render_feedback_list(st, headers, q, FeedbackTab::Closed).await
 }
 
-/// GET /admin/feedback/spam - BUNYIP-92. Honeypot-detected rows plus
+/// GET /admin/feedback/spam. Honeypot-detected rows plus
 /// any admin-flagged spam. The default Active tab never surfaces these
 /// (the repository now filters is_spam=false).
 pub async fn feedback_spam(
@@ -268,7 +269,7 @@ async fn render_feedback_list(
             div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
                 div class="flex flex-col space-y-1.5 p-6" {
                     h3 class="text-2xl font-semibold leading-none tracking-tight" { (section_title) }
-                    // BUNYIP-938: filter chips. One form wraps the row so a
+                    // Filter chips. One form wraps the row so a
                     // submit on any chip carries every filter to the server.
                     form method="get" action=(tab.path()) class="mt-4 flex flex-wrap items-center gap-2" {
                         (filter_chip_select("tag", q.tag.as_deref().unwrap_or(""), FEEDBACK_TAG_OPTIONS))
@@ -304,7 +305,7 @@ async fn render_feedback_list(
 // SPEC-12.9.5
 /// Inline status chip for a feedback row / detail header, mirroring the
 /// users-list verification indicator (icon + short label, color-coded) so the
-/// two admin lists read the same (BUNYIP-422).
+/// two admin lists read the same.
 fn feedback_status_chip(status: &FeedbackStatus) -> Markup {
     let (classes, icon_name, label) = match status {
         FeedbackStatus::New => ("text-amber-700 dark:text-amber-400", "alert-circle", "New"),
@@ -315,7 +316,7 @@ fn feedback_status_chip(status: &FeedbackStatus) -> Markup {
         ),
         FeedbackStatus::Responded => ("text-teal-600 dark:text-teal-400", "mail", "Responded"),
         FeedbackStatus::Closed => ("text-muted-foreground", "check", "Closed"),
-        // BUNYIP-506: a status this build does not know renders neutrally.
+        // A status this build does not know renders neutrally.
         FeedbackStatus::Unknown => ("text-muted-foreground", "help-circle", "Unknown"),
     };
     html! {
@@ -326,7 +327,7 @@ fn feedback_status_chip(status: &FeedbackStatus) -> Markup {
 }
 
 // SPEC-12.9.4
-/// One feedback row: a whole-row link into the detail view (BUNYIP-422),
+/// One feedback row: a whole-row link into the detail view,
 /// matching the users-list row-as-link pattern. The row surfaces subject,
 /// submitter identity, source page, a message excerpt, the relative
 /// submission time, and a status chip - no inline action buttons. All triage
@@ -376,7 +377,7 @@ pub(super) fn feedback_row(
 
 // SPEC-12.9.6
 /// The tab-aware triage actions for one feedback item, shown on the detail
-/// page (BUNYIP-422 moved these off the list rows). Mirrors the previous
+/// page (moved off the list rows). Mirrors the previous
 /// per-row action set: Active gets review / close / archive / spam / delete,
 /// Closed gets reopen / archive / spam / delete, Spam gets not-spam / archive
 /// / delete, Archive gets delete. Each POSTs a `from` hidden field carrying
@@ -457,7 +458,7 @@ pub(super) fn feedback_detail_actions(
 #[derive(Deserialize)]
 pub struct StatusForm {
     pub status: String,
-    /// BUNYIP-92: the tab slug (active/closed/spam) the admin clicked
+    /// The tab slug (active/closed/spam) the admin clicked
     /// from, so we redirect back to that view with a toast confirming
     /// the action.
     #[serde(default)]
@@ -488,7 +489,7 @@ pub async fn feedback_status(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1055: match the four UI-submitted values explicitly; reject
+    // Match the four UI-submitted values explicitly; reject
     // anything else with a redirect + error toast so a tampered value no
     // longer silently re-opens the row.
     let status = match f.status.as_str() {
@@ -522,8 +523,8 @@ pub async fn feedback_status(
                 from_tab_path(f.from.as_deref()),
                 urlencoding::encode(toast),
             ),
-            // BUNYIP-1055: log the cause with the feedback id so the toast
-            // is matched to a real log line.
+            // Log the cause with the feedback id so the toast is matched to
+            // a real log line.
             Err(e) => {
                 tracing::warn!(
                     error = ?e,
@@ -546,7 +547,7 @@ pub struct FromForm {
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/mark-spam (BUNYIP-92).
+/// POST /admin/feedback/:id/mark-spam.
 pub async fn feedback_mark_spam(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -563,7 +564,7 @@ pub async fn feedback_mark_spam(
             from_tab_path(f.from.as_deref()),
         ),
         Err(e) => {
-            // BUNYIP-1055: log the cause so the toast ties to a log line.
+            // Log the cause so the toast ties to a log line.
             tracing::warn!(error = ?e, feedback_id = %id, "feedback_mark_spam failed");
             format!(
                 "{}?toast_err=Could%20not%20mark%20spam",
@@ -575,7 +576,7 @@ pub async fn feedback_mark_spam(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/unmark-spam (BUNYIP-92).
+/// POST /admin/feedback/:id/unmark-spam.
 pub async fn feedback_unmark_spam(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -603,9 +604,9 @@ pub async fn feedback_unmark_spam(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/archive (BUNYIP-93). Per-row archive: the
+/// POST /admin/feedback/:id/archive. Per-row archive: the
 /// row moves out of `feedback` and into `feedback_archive`. Reversible
-/// from the Archive tab via the existing Restore button (BUNYIP-85).
+/// from the Archive tab via the existing Restore button.
 pub async fn feedback_archive_action(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -630,7 +631,7 @@ pub async fn feedback_archive_action(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/delete (BUNYIP-92). Hard delete, gated by a
+/// POST /admin/feedback/:id/delete. Hard delete, gated by a
 /// JS confirm() on the form; the BFF does NOT add a second confirmation.
 pub async fn feedback_delete(
     State(st): State<AppState>,
@@ -717,8 +718,8 @@ pub async fn feedback_export(State(st): State<AppState>, headers: HeaderMap) -> 
 // SPEC-12.10.1
 /// GET /admin/feedback/:id
 ///
-/// Detail subpage for a single feedback submission. BUNYIP-94 renders the
-/// address masked (not unmasked), full message, captured
+/// Detail subpage for a single feedback submission. Renders the address
+/// masked (not unmasked), full message, captured
 /// `page_path`, current status, and either the existing admin response
 /// or an inline form to send one.
 pub async fn feedback_detail(
@@ -731,14 +732,14 @@ pub async fn feedback_detail(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-422: the list rows link here with `?from=<tab>` so the triage
+    // The list rows link here with `?from=<tab>` so the triage
     // actions (now hosted on this page) render for the right tab and redirect
     // back to the list the admin came from.
     let tab = FeedbackTab::from_query(q.from.as_deref());
     let detail = match admin_api::feedback_detail(&st.api, c.forward.as_deref(), &id).await {
         Ok(d) => d,
         Err(e) => {
-            // BUNYIP-1055: previously `Err(_)` redirected with no toast and
+            // Previously `Err(_)` redirected with no toast and
             // no log, so a failed detail fetch looked identical to clicking
             // the back link. Warn-log the id and cause.
             tracing::warn!(
@@ -755,7 +756,7 @@ pub async fn feedback_detail(
 }
 
 /// Query for the feedback detail page. `from` names the list tab the admin
-/// clicked from (BUNYIP-422); absent / unknown falls back to Active.
+/// clicked from; absent / unknown falls back to Active.
 #[derive(Deserialize)]
 pub struct FeedbackDetailQuery {
     #[serde(default)]
@@ -767,14 +768,14 @@ pub struct FeedbackDetailQuery {
 /// textarea's pre-fill with a just-submitted (and possibly rejected) draft;
 /// `None` falls back to the persisted `admin_response` (the plain GET case).
 /// `error` renders inline inside the response form when a submit was
-/// rejected (BUNYIP-810).
+/// rejected.
 pub(super) fn feedback_detail_view(
     f: &AdminFeedbackDetail,
     tab: FeedbackTab,
     response_value: Option<&str>,
     error: Option<&str>,
 ) -> Markup {
-    // BUNYIP-94: render the masked email, never the raw one. Admins do
+    // Render the masked email, never the raw one. Admins do
     // not need the raw address to reply (the API holds it and routes the
     // response server-side); leaking the raw address on the detail page
     // would violate the same masking posture the row list already uses.
@@ -790,7 +791,7 @@ pub(super) fn feedback_detail_view(
         (None, Some(e)) => Some(e.to_string()),
         (None, None) => None,
     };
-    // BUNYIP-94: explicit signal when the row has no email at all. The
+    // Explicit signal when the row has no email at all. The
     // reply form will still save the response to the DB, but no email
     // can be delivered. Surfacing this means an admin does not silently
     // assume the submitter received the reply.
@@ -842,7 +843,7 @@ pub(super) fn feedback_detail_view(
                         (feedback_attachments_view(&f.id, &f.attachments))
                     }
                     div { h3 class="text-sm font-semibold" { "Received" } p class="text-sm text-muted-foreground" { (rel_time(&f.created_at)) } }
-                    // BUNYIP-934: the composite spam classifier's reason
+                    // The composite spam classifier's reason
                     // (sender-domain mimicry, URL + >=3 tags, or hosting
                     // IP ASN). Shown so an admin reversing the flag has
                     // the WHY; honeypot-only hits have no reason row.
@@ -852,12 +853,12 @@ pub(super) fn feedback_detail_view(
                             p class="text-sm text-muted-foreground" { (reason) }
                         }
                     }
-                    // BUNYIP-411: request metadata for spam tracing. Shown only
-                    // when captured (dev / direct-hit submissions resolve no
-                    // forwarded IP). Maud escapes both values.
-                    // BUNYIP-436: link the captured IP into the existing ban
-                    // flow (the /admin/ip-bans add form prefills from `?ip=`),
-                    // so a repeat spam source can be banned in one hop.
+                    // Request metadata for spam tracing. Shown only when
+                    // captured (dev / direct-hit submissions resolve no forwarded
+                    // IP). Maud escapes both values. The captured IP links into
+                    // the existing ban flow (the /admin/ip-bans add form
+                    // prefills from `?ip=`), so a repeat spam source can be
+                    // banned in one hop.
                     @if let Some(ip) = f.submitter_ip.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
                         div {
                             h3 class="text-sm font-semibold" { "IP address" }
@@ -871,7 +872,7 @@ pub(super) fn feedback_detail_view(
                     }
                 }
             }
-            // BUNYIP-422: the triage actions now live here (moved off the
+            // The triage actions now live here (moved off the
             // list rows). They are tab-aware and each POSTs `from` = the tab
             // slug, so on success the admin lands back on the list view they
             // came from, not on a detail page for a row they just deleted.
@@ -879,7 +880,7 @@ pub(super) fn feedback_detail_view(
             div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
                 div class="flex flex-col space-y-1.5 p-6" { h3 class="text-2xl font-semibold leading-none tracking-tight" { "Response" } }
                 div class="p-6 pt-0 space-y-4" {
-                    // BUNYIP-94: when the submitter left no email, the
+                    // When the submitter left no email, the
                     // reply form still saves the response to the DB but
                     // no email goes out. Make that explicit so admins do
                     // not silently assume the submitter received it.
@@ -888,7 +889,7 @@ pub(super) fn feedback_detail_view(
                             "No email on record - the submitter did not provide an address. Your response will be saved but cannot be delivered."
                         }
                     }
-                    // BUNYIP-123: a sent response is editable and
+                    // A sent response is editable and
                     // resendable rather than one-shot. The respond route
                     // upserts admin_response, so re-submitting the
                     // (pre-filled) form overwrites the stored reply and,
@@ -903,7 +904,7 @@ pub(super) fn feedback_detail_view(
                     // either way. On success the POST bounces back to this
                     // same detail page with a `?toast_ok=` confirmation.
                     @let existing_response = f.admin_response.as_deref().map(str::trim).filter(|s| !s.is_empty());
-                    // BUNYIP-810: a rejected or failed submit re-renders this
+                    // A rejected or failed submit re-renders this
                     // page with the admin's just-typed text, not the stored
                     // value or an empty field.
                     @let display_response = response_value.or(existing_response);
@@ -953,13 +954,13 @@ pub async fn feedback_respond(
         return refusal;
     }
     let response = body.response.trim();
-    // BUNYIP-117: bound the admin response at the web edge. The body is
+    // Bound the admin response at the web edge. The body is
     // emailed verbatim and stored in feedback_responses (TEXT); 16k chars
     // is generous for a support reply while still rejecting a runaway
     // paste. Authoritative validation happens in
     // `services::feedback::respond` once the API tightens its own bound.
     const RESPONSE_MAX: usize = 16_000;
-    // BUNYIP-810: every rejection path (empty, over-length, failed send)
+    // Every rejection path (empty, over-length, failed send)
     // re-renders this same detail page with the submitted text still in the
     // textarea, instead of redirecting to a fresh GET that would drop it.
     let error = if response.is_empty() {
@@ -968,7 +969,7 @@ pub async fn feedback_respond(
         // redirect, so the empty state is not special-cased.
         Some("Response cannot be empty".to_string())
     } else if response.chars().count() > RESPONSE_MAX {
-        // BUNYIP-1055: previously `response.len()` (bytes) while the message
+        // Previously `response.len()` (bytes) while the message
         // says characters. Count characters so the enforced bound matches
         // the copy.
         Some(format!(
@@ -978,7 +979,7 @@ pub async fn feedback_respond(
         match admin_api::respond_to_feedback(&st.api, c.forward.as_deref(), &id, response).await {
             Ok(()) => None,
             Err(e) => {
-                // BUNYIP-1055: previously `Err(_)` lost the cause. Log it
+                // Previously `Err(_)` lost the cause. Log it
                 // naming the feedback id; toast text remains generic so a
                 // raw API error does not leak to the admin UI.
                 tracing::warn!(
@@ -1003,7 +1004,7 @@ pub async fn feedback_respond(
     let detail = match admin_api::feedback_detail(&st.api, c.forward.as_deref(), &id).await {
         Ok(d) => d,
         Err(e) => {
-            // BUNYIP-1055: previously `Err(_)` lost the cause for the
+            // Previously `Err(_)` lost the cause for the
             // reload-after-failed-respond path. Log naming the id.
             tracing::warn!(
                 feedback_id = %id,
@@ -1213,7 +1214,7 @@ pub async fn feedback_restore(
     {
         Ok(()) => "/admin/feedback/archive?toast_ok=Restored".to_string(),
         Err(e) => {
-            // BUNYIP-1055: `Err(_)` previously dropped the cause; the toast
+            // `Err(_)` previously dropped the cause; the toast
             // text is deliberately generic (no API message leaked), but
             // the operator log now names the id and status.
             tracing::warn!(

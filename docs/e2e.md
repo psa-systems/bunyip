@@ -1,4 +1,4 @@
-# E2E suite: structure, provisioning, and CI (BUNYIP-148/149)
+# E2E suite: structure, provisioning, and CI
 
 How the bunyip Playwright E2E suite is wired, how its secrets are provisioned,
 how CI gates a run on a live deploy, and how to add a new spec. The suite runs
@@ -97,7 +97,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   container env). It seeds the dedicated E2E account(s) + tenant. Pass-through
   flags exist (`--dry-run`, `--cleanup`, `--enable-2fa`). Record the resulting
   `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_TENANT_ID`. For 2FA, prefer `--enable-2fa`
-  (BUNYIP-359): choose a base32 secret, export it as `BUNYIP_E2E_TOTP_SECRET` in
+: choose a base32 secret, export it as `BUNYIP_E2E_TOTP_SECRET` in
   the api-container env, and run `just e2e-bootstrap --enable-2fa`; the bootstrap
   enrolls that PRESET secret and enables 2FA on the seeded accounts, so the
   matching `E2E_TOTP_SECRET` stays STABLE: the account's stored secret is a fixed
@@ -105,7 +105,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   external volume that no deploy or reseed wipes, so one correct enrollment
   holds. The alternative is manual UI enrollment (below), which mints a fresh
   secret you must then re-capture. Note that bunyip consumes a TOTP code the
-  moment it accepts it (BUNYIP-428, single use per RFC 6238 section 5.2), so two
+  moment it accepts it (single use per RFC 6238 section 5.2), so two
   logins on the SAME account inside one 30s step collide: the second sees
   "Invalid verification code". `lib/login.ts` absorbs that by waiting out the
   step and resubmitting a fresh code once; specs that log in repeatedly should
@@ -125,7 +125,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   > enrollment persists, per the note above). Distinguish it from the single-use
   > collision: a secret mismatch fails the FIRST login every time, whereas a
   > collision only bites a SECOND login in the same 30s step and `lib/login.ts`
-  > already recovers it by waiting out the step (BUNYIP-453).
+  > already recovers it by waiting out the step.
 
 - **Production:** provisioned manually (the bootstrap binary is gated to
   non-production by design). Create the account + tenant by hand, enable 2FA,
@@ -135,11 +135,11 @@ PR gate is a separate workflow that declares only the two base URLs (see
   `E2E_OIDC_CLIENT_ID` and the exact registered `E2E_OIDC_REDIRECT_URI`. A
   mismatch makes `/oauth2/authorize` return `invalid_redirect_uri`. If authorize
   bounces the E2E session to `/login` (no code), the OP-session cookie scoping
-  is wrong (COOKIE_DOMAIN vs the OP host); see BUNYIP-146.
-- **Mail sink (staging only, BUNYIP-150):** staging bunyip-api keeps sending
+  is wrong (COOKIE_DOMAIN vs the OP host); see.
+- **Mail sink (staging only):** staging bunyip-api keeps sending
   through the existing Stalwart relay (`mail.a8n.run`); a mailbox there
   (currently `nate@a8n.run`; a dedicated `e2e@a8n.run` once it can be created;
-  tracked in BUNYIP-978) receives the E2E mail, and the email-driven specs
+  tracked in) receives the E2E mail, and the email-driven specs
   (`password-reset`, `magic-link`, `change-email`) read the token-links from
   it over Stalwart's JMAP API (`https://mail.a8n.run`). Each spec
   self-registers a throwaway bunyip
@@ -158,7 +158,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   shared state is touched. (This replaced an earlier Mailpit-on-c-01 design and
   the plaintext SMTP app change; both were dropped in favour of reusing
   Stalwart.)
-- **Disposable-account hard delete + reaper (staging only, BUNYIP-246):** the
+- **Disposable-account hard delete + reaper (staging only):** the
   per-spec self-delete calls `DELETE /v1/users/me?purge=1`, which HARD-deletes
   the row instead of soft-deleting it, so disposable accounts do not pile up as
   soft-deleted rows. The purge is honoured ONLY on a non-production deployment
@@ -170,7 +170,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   bunyip-api that hourly hard-deletes any disposable row (email matching the
   `+e2e-` subaddress marker) older than 6h, a safety net for a crashed run whose
   `finally` never ran. The reaper is never spawned in production.
-- **Registration rate limit (BUNYIP-150 / 196 / 197, BUNYIP-601):** `/v1/auth/register`
+- **Registration rate limit (/ 196 / 197):** `/v1/auth/register`
   is capped 3/hour/IP as a production anti-abuse control. The deployed-instance
   e2e suite self-provisions disposable accounts from the single CI runner egress
   IP, so registrations accumulate across serial runs in the one-hour window and
@@ -183,12 +183,12 @@ PR gate is a separate workflow that declares only the two base URLs (see
   cap), or an admin-set `rate_limit_configs` row for the `registration` action,
   which is that database provider. The long-running non-production deployment the e2e suite
   provisions against (staging) sets those variables in its own bunyip-api server
-  environment; there is no in-repo compose knob and no code branch. BUNYIP-601
+  environment; there is no in-repo compose knob and no code branch.
   removed the earlier `if config.is_production()` branch (and its
   `REGISTRATION_NON_PROD` preset), which selected a second compile-time preset
-  instead of using the env override that already existed; BUNYIP-426 F7 had itself
+  instead of using the env override that already existed; F7 had itself
   replaced a still-earlier below-prod skip that left the endpoint unthrottled.
-  Since BUNYIP-426 F7 the
+  Since F7 the
   `RateLimitFloor` middleware also caps every non-exempt endpoint at
   `API_UNAUTH` (20/min/IP) for anonymous callers, so a burst-heavy spec can trip
   that floor even where the per-endpoint cap is generous. NOTE: because the suite
@@ -196,25 +196,25 @@ PR gate is a separate workflow that declares only the two base URLs (see
   staging environment carries `RATE_LIMIT_REGISTRATION_MAX_REQUESTS` and the new
   image is deployed, so a PR's own pre-merge e2e run can still 429 against a
   not-yet-redeployed staging; it goes green on the post-merge run.
-- **JMAP apiUrl origin (BUNYIP-150):** Stalwart advertises its session `apiUrl`
+- **JMAP apiUrl origin:** Stalwart advertises its session `apiUrl`
   as the internal `http://mail.a8n.run:8080/jmap/`, which the CI runner cannot
   reach. `lib/mail-sink.ts:jmapSession` keeps only the apiUrl PATH and forces the
   origin back to the public sink base (the `.well-known/jmap` GET already proved
   443 reachability).
-- **change-email verifies first (BUNYIP-150):** `request_email_change`
+- **change-email verifies first:** `request_email_change`
   (`crates/bunyip-domain/src/services/auth.rs`) changes an UNVERIFIED account's
   email immediately with NO confirmation email; only a VERIFIED account gets the
   emailed `/settings/confirm-email` link. A freshly registered disposable account
   is unverified, so `tests/account/change-email.spec.ts` first verifies it via
   the verify-email flow (over the same sink) so the change takes the
   link-confirmed path it is meant to exercise.
-- **Stripe billing (staging only, BUNYIP-151):** staging bunyip runs Stripe in
+- **Stripe billing (staging only):** staging bunyip runs Stripe in
   TEST mode. How it was provisioned:
   1. In a Stripe TEST-mode account, create the membership product + a recurring
      price; note the price id.
   2. Configure the staging bunyip-api with the test-mode secret key
      (`sk_test_...`), the webhook signing secret (`whsec_...`), and the price id
-     on the admin UI (`/admin/stripe`, stored encrypted in the DB). BUNYIP-482:
+     on the admin UI (`/admin/stripe`, stored encrypted in the DB).:
      that page is the only source; there is no env fallback. Point a Stripe
      test-mode webhook endpoint at `https://api.a8n.systems/v1/webhook` (or
      wherever the webhook route is) using that `whsec_`.
@@ -228,7 +228,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   `/membership/cancel` only engages when `membership_status` is active, which the
   `customer.subscription.created` webhook flips - so a setup step must create a
   test-mode subscription on the account's customer and wait for the webhook
-  before the spec can un-fixme (tracked as the `cancel` row, not BUNYIP-151,
+  before the spec can un-fixme (tracked as the `cancel` row, not,
   which already landed the test-mode config above).
 
 **Rotation source (record per secret).** So each value can be rotated later,
@@ -248,8 +248,8 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    `.forgejo/workflows/e2e.yml` + `.forgejo/workflows/e2e-pr.yml`.
 
 2. **Seed the staging E2E account + tenant.** On the c-01 host, from the docker
-   repo, run the bootstrap recipe (DEV-378). It runs the `bunyip-e2e-bootstrap`
-   binary shipped in the deployed image (BUNYIP-156) as a one-off container, and
+   repo, run the bootstrap recipe. It runs the `bunyip-e2e-bootstrap`
+   binary shipped in the deployed image as a one-off container, and
    creates `e2e-user@a8n.run` + `e2e-admin@a8n.run` (idempotent):
 
    ```nu
@@ -290,8 +290,8 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
 
    Record the **tenant UUID**, the **email**, and the **password**.
 
-3. **Enroll 2FA on the E2E account(s)** (BUNYIP-152). The suite logs in with 2FA
-   on, so this is required, not optional. Preferred (BUNYIP-359): let the
+3. **Enroll 2FA on the E2E account(s)**. The suite logs in with 2FA
+   on, so this is required, not optional. Preferred: let the
    bootstrap enroll a PRESET secret so it survives re-seeds without rotating the
    Forgejo secret. Choose a base32 secret, then in the api container run
    `BUNYIP_E2E_TOTP_SECRET=<base32> just e2e-bootstrap --enable-2fa` (needs the
@@ -301,7 +301,7 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    password, capture the base32 secret shown at enrollment, verify a code, and
    record it - but this mints a NEW secret each time, so you must re-capture it
    after every account re-seed. It only works while 2FA is off: setup refuses an
-   enrolled account (BUNYIP-886), so a re-capture means disabling 2FA first or
+   enrolled account, so a re-capture means disabling 2FA first or
    using Reset authenticator app.
 
 4. **Pick a public PKCE OIDC client.** There is NO `bunyip-web` OIDC client to
@@ -328,14 +328,13 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    with the token, never bunyip `/v1` (that bearer comes from the hub-login
    cookie capture). `global.setup` drives the consent Allow for this
    `(user, client)` pair, so the token-flow specs get a `code` rather than
-   bouncing to `/oauth2/consent` (the gate that broke mokosh's headless replay -
-   BUNYIP-146).
+   bouncing to `/oauth2/consent` (the gate that broke mokosh's headless replay -).
 
    `global.setup` is the ONE place a real browser follows that redirect and
    renders mokosh's callback, and rendering it killed the browser in run #2175:
-   the next `storageState` call failed with the BUNYIP-148 "Target page, context
+   the next `storageState` call failed with the "Target page, context
    or browser has been closed" signature and took setup, plus all 11 dependent
-   specs, down with it. Two guards (BUNYIP-402): the consent drive runs on a
+   specs, down with it. Two guards: the consent drive runs on a
    throwaway page in the same context, so a renderer death on the callback cannot
    reach the page whose session setup persists (cookies are context-scoped, so
    the grant still lands); and the post-consent re-save is wrapped, since both
@@ -366,12 +365,12 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    E2E_STAGING_OIDC_REDIRECT_URI = <step 4>
    E2E_STAGING_TOTP_SECRET       = <base32, step 3>
    # optional, teardown-only, once staging Stripe test mode is configured (see
-   # "Stripe billing" above, BUNYIP-151):
+   # "Stripe billing" above):
    E2E_STAGING_STRIPE_SECRET_KEY = sk_test_...
    ```
 
 6. **Enforce the check.** Forgejo -> repo Settings -> Branch protection on `main`
-   -> add `e2e-pr` to the required status checks (not `e2e`: since BUNYIP-425 the
+   -> add `e2e-pr` to the required status checks (not `e2e`: since the
    suite does not run on `pull_request`, so it never reports a PR status). The
    suite itself is a post-merge signal: a push to `main` turns the run red after
    the fact.
@@ -381,15 +380,15 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    `cp e2e/.env.example e2e/.env`, fill the same values, then
    `cd e2e && npm ci && npx playwright install chromium && just e2e`.
 
-After this the **runnable** specs pass. BUNYIP-150 (staging mail sink),
-BUNYIP-151 (staging Stripe test mode) and BUNYIP-152 (the 2FA enrollment in
+After this the **runnable** specs pass. (staging mail sink),
+ (staging Stripe test mode) and (the 2FA enrollment in
 step 3) have all landed, which is why `password-reset`, `magic-link`,
 `change-email`, `subscribe`, and `billing-portal` already run. Three specs
 still stay `test.fixme` for a narrower, spec-specific reason each -
 `signup` (see "Mail sink" above), `cancel` (see "Stripe billing" above), and
 `two-factor` (needs a disposable account, see `e2e/README.md`'s
 [Blocked specs](../e2e/README.md#blocked-specs-testfixme-and-their-blockers)
-table for the current picture). BUNYIP-149 (bunyip-web `/healthz`) is for a
+table for the current picture). (bunyip-web `/healthz`) is for a
 future web reachability gate, not a spec blocker.
 
 ## Deploy gating: the gate scripts
@@ -416,7 +415,7 @@ trigger runs a pre-flight gate before the Playwright suite.
   gate would always time out for PRs; this just confirms staging is up and the
   suite has something to talk to. The Playwright suite is the actual coverage
   gate. Endpoint: `GET /health`.
-- **`scripts/check-bootstrapped.mjs`** (E2E seed readiness, BUNYIP-163). After
+- **`scripts/check-bootstrapped.mjs`** (E2E seed readiness). After
   the reachability/deploy gate, probes `GET <api>/e2e-bootstrapped` (15s) and
   writes `bootstrapped=<bool>` to `$GITHUB_OUTPUT`. The bunyip-api endpoint
   returns `{ "bootstrapped": <bool> }` - true iff both seeded accounts
@@ -435,7 +434,7 @@ secret string as unset.
 
 ## CI workflow
 
-Two workflows, split by whether the run may hold credentials (BUNYIP-425).
+Two workflows, split by whether the run may hold credentials.
 `.forgejo/workflows/e2e.yml` is the suite and never triggers on
 `pull_request`; `.forgejo/workflows/e2e-pr.yml` is the PR gate and holds no
 credential. The suite is serialised through a single concurrency group (it
@@ -463,14 +462,14 @@ that, the billing WRITE specs carry `test.skip(env.isProductionApex, ...)` so
 even a production dispatch cannot start or touch a live subscription. That guard
 is independent of the `test.fixme` blockers and stays after they lift.
 
-**Bootstrap skip (BUNYIP-163).** After the pre-flight gate,
+**Bootstrap skip.** After the pre-flight gate,
 `check-bootstrapped.mjs` decides whether the suite runs: on a staging run the
 Playwright suite executes only when `GET /e2e-bootstrapped` reports the seed is
 present; otherwise it is skipped and the job still passes. A missing or removed
 seed degrades to "no coverage this run", never a hard failure, including for the
 PR that might re-enable bootstrapping.
 
-**Required status check (BUNYIP-425).** The `e2e` job no longer runs on
+**Required status check.** The `e2e` job no longer runs on
 `pull_request`, so it can no longer be a required check on `main`: requiring a
 job that never reports would block every PR. The PR-side required check is
 `e2e-pr` instead. Updating branch protection (drop `e2e`, add `e2e-pr` to the

@@ -1,4 +1,4 @@
-//! Admin panel: Application Groups (BUNYIP-100).
+//! Admin panel: Application Groups.
 
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
@@ -32,11 +32,9 @@ pub struct GroupForm {
     pub sort_order: String,
 }
 
-// BUNYIP-1055: `group_form` reads an `Option<&ApplicationGroup>` for the
-// typed-value side; synthesize one from the submitted `GroupForm` so a
-// rejected create/save re-renders with the admin's typed input instead of
-// blank fields. The sibling application/email/branding forms already do
-// this; this brings groups in line.
+// `group_form` reads an `Option<&ApplicationGroup>` for the typed-value side;
+// synthesize one from the submitted `GroupForm` so a rejected create/save
+// re-renders with the admin's typed input instead of blank fields.
 fn submitted_group(id: &str, f: &GroupForm) -> ApplicationGroup {
     let description = f.description.trim();
     let icon_url = f.icon_url.trim();
@@ -56,8 +54,8 @@ fn submitted_group(id: &str, f: &GroupForm) -> ApplicationGroup {
 /// bounded and slug-checked; description / icon_url collapse empty to null;
 /// sort_order is parsed as a bounded `i32` so non-numeric and out-of-INTEGER
 /// inputs surface as inline errors instead of silently becoming 0 or
-/// truncating (BUNYIP-113). Name / slug / icon_url validation lands here as
-/// part of the BUNYIP-112 sweep so create + edit share the same edge.
+/// truncating. Name / slug / icon_url validation lands here so create + edit
+/// share the same edge.
 fn group_body(f: &GroupForm) -> Result<serde_json::Value, String> {
     use crate::handlers::validate;
     let name = validate::trim_bounded(&f.name, "Name", 200)?;
@@ -92,9 +90,9 @@ pub(super) fn group_form(
     html! {
         div class="space-y-6" {
             div { h1 class="text-3xl font-bold" { (heading) } p class="mt-2 text-muted-foreground" { "Group related applications under one heading on the Applications page." } }
-            // BUNYIP-435: two-column block layout (Identity | Presentation),
-            // matching Email/Pricing tiers, inside one form so a single Save
-            // persists everything.
+            // Two-column block layout (Identity | Presentation), matching
+            // Email/Pricing tiers, inside one form so a single Save persists
+            // everything.
             form method="post" action=(action) class="space-y-6" {
                 @if let Some(err) = error { (error_box(err)) }
                 (admin_block_grid(vec![
@@ -127,22 +125,22 @@ pub(super) fn group_form(
 /// dedicated set-group endpoint so it never collides with the distribution save
 /// (which COALESCEs and cannot clear group_id).
 ///
-/// BUNYIP-948 (F8): `groups_fetch_failed` is `true` when the groups list came
-/// back from a degraded fetch (so `groups` is an empty placeholder, not the
-/// real state). In that case the app's current assignment may not be
-/// representable in the `<select>` at all, so submitting it would silently
-/// clear a real group assignment; render the control disabled with a notice
-/// instead of letting that submission happen.
+/// `groups_fetch_failed` is `true` when the groups list came back from a
+/// degraded fetch (so `groups` is an empty placeholder, not the real state).
+/// In that case the app's current assignment may not be representable in the
+/// `<select>` at all, so submitting it would silently clear a real group
+/// assignment; render the control disabled with a notice instead of letting
+/// that submission happen.
 pub(super) fn group_assignment_form(
     app_id: &str,
     current: Option<&str>,
     groups: &[ApplicationGroup],
     groups_fetch_failed: bool,
 ) -> Markup {
-    // BUNYIP-460: same card treatment (title scale + subtitle) as the Details /
-    // Distribution / Danger Zone sections so "Group" reads as a peer section, and
-    // its own "Save group" is unmistakably scoped to the group assignment rather
-    // than the Details + Distribution form above.
+    // Same card treatment (title scale + subtitle) as the Details /
+    // Distribution / Danger Zone sections so "Group" reads as a peer section,
+    // and its own "Save group" is unmistakably scoped to the group assignment
+    // rather than the Details + Distribution form above.
     admin_block(
         "Group",
         Some("Assign this application to a group, or leave it ungrouped."),
@@ -235,7 +233,7 @@ pub async fn application_group_create(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1055: preserve typed input on validation and API-reject paths.
+    // Preserve typed input on validation and API-reject paths.
     let submitted = submitted_group("", &f);
     let body = match group_body(&f) {
         Ok(b) => b,
@@ -315,7 +313,7 @@ pub async fn application_group_save(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1055: preserve typed input on validation and API-reject paths.
+    // Preserve typed input on validation and API-reject paths.
     let submitted = submitted_group(&id, &f);
     let heading = if submitted.display_name.trim().is_empty() {
         "Edit group".to_string()
@@ -438,8 +436,8 @@ pub async fn application_set_group(
 mod tests {
     use super::group_assignment_form;
 
-    /// BUNYIP-948 (F8): a degraded groups fetch must never let "Save group"
-    /// submit a value that silently clears a real group assignment. With
+    /// A degraded groups fetch must never let "Save group" submit a value
+    /// that silently clears a real group assignment. With
     /// `groups=&[]` and `current=Some("g1")`, the "Ungrouped" option would be
     /// the only selectable one (the invalid shape this guards against), so
     /// assert the save control is gone instead of rendering that select.

@@ -72,7 +72,7 @@ async fn a_burst_over_the_cap_writes_one_history_row() {
         "one throttle event, one history row, got {for_key:?}"
     );
     let row = &for_key[0];
-    // expires_at is window_start + window_seconds (BUNYIP-915: unchanged by
+    // expires_at is window_start + window_seconds (unchanged by
     // the fired_at fix); fired_at is the wall-clock time of the breaching
     // request, a few DB round trips after window_start opened, so the gap is
     // window_seconds minus that small elapsed time, not an exact match.

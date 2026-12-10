@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 
-// Subscription-checkout coverage (BUNYIP-149). Runs in the `account-ui` project
+// Subscription-checkout coverage. Runs in the `account-ui` project
 // with a live, already-authenticated browser session; does NOT call loginViaHub.
 //
 // PRODUCTION SAFETY GATE: skip on the production apex so a manual prod dispatch
@@ -9,14 +9,14 @@ import { env } from '../../lib/env';
 // lifted - it is the hard backstop against a real charge.
 test.skip(env.isProductionApex, 'no live subscriptions on production');
 
-// Skips until staging Stripe test mode is provisioned (BUNYIP-151): gated on
+// Skips until staging Stripe test mode is provisioned: gated on
 // E2E_STRIPE_SECRET_KEY, which the operator sets (as E2E_STAGING_STRIPE_SECRET_KEY)
 // alongside the staging Stripe test-mode keys/price. POST /membership/subscribe
 // 302s to checkout.stripe.com; asserting the redirect target needs a configured
 // Stripe test-mode price on staging.
 test.describe('billing subscribe', () => {
   test('subscribe redirects to the Stripe checkout host', async ({ page }) => {
-    test.skip(!env.stripeSecretKey, 'needs staging Stripe test mode (BUNYIP-151)');
+    test.skip(!env.stripeSecretKey, 'needs staging Stripe test mode');
     await page.goto('/membership');
 
     // bunyip's Subscribe control POSTs /membership/subscribe and 302s to

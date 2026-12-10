@@ -1,4 +1,4 @@
-//! Public pricing endpoint (BUNYIP-487) plus its admin diagnosis (BUNYIP-515).
+//! Public pricing endpoint plus its admin diagnosis.
 //!
 //! `GET /v1/pricing` is the single source the marketing site reads: the admin
 //! Pricing tiers page owns the switch and the tier -> Stripe price mapping, and
@@ -12,7 +12,7 @@
 //! (tier config, Stripe config, price create / archive), so an admin edit shows
 //! up immediately rather than after the TTL.
 //!
-//! BUNYIP-515: not publishing is never silent. Every branch that produces an
+//! Not publishing is never silent. Every branch that produces an
 //! empty payload names itself in an [`UnpublishedReason`], which is logged once
 //! per resolve and served (admin-only) by `GET /v1/admin/pricing/status`. The
 //! public body is unchanged: reasons name price ids and configuration state, so
@@ -53,12 +53,12 @@ pub struct PublicPricingTier {
     pub currency: String,
     pub interval: Option<String>,
     pub trial_days: i64,
-    /// BUNYIP-526: whether this tier can still be signed up for. A slot-limited
+    /// Whether this tier can still be signed up for. A slot-limited
     /// tier (Lifetime, Early Adopter) is `false` once its usage reaches its cap;
     /// Standard is unlimited and always `true`. The public page renders a sold-out
     /// CTA rather than inviting a purchase that cannot be honoured.
     pub available: bool,
-    /// BUNYIP-526: remaining slots for a limited tier, for an honest scarcity
+    /// Remaining slots for a limited tier, for an honest scarcity
     /// line. `None` for an unlimited tier (Standard), so the page shows no count.
     pub slots_remaining: Option<i64>,
 }
@@ -97,7 +97,7 @@ pub struct PricingCache {
     /// consulted). Read by `/v1/pricing`'s test and available for ops probes;
     /// it is what makes "N page loads is not N Stripe calls" observable.
     resolves: AtomicU64,
-    /// Single-flight gate (BUNYIP-790): held across the resolve so concurrent
+    /// Single-flight gate: held across the resolve so concurrent
     /// misses queue behind one `load()` instead of each calling Stripe.
     flight: tokio::sync::Mutex<()>,
 }
@@ -121,7 +121,7 @@ impl PricingCache {
 
     /// Cached payload, or `load()` on miss / expiry.
     ///
-    /// BUNYIP-790: the miss path is single-flight. The route is exempt from the
+    /// The miss path is single-flight. The route is exempt from the
     /// rate-limit floor, so concurrent callers past an expiry must not each hit
     /// Stripe: the first takes `flight` and loads, the rest queue on it and
     /// re-check the slot. The slot's `RwLock` is never held across an await, and
@@ -159,7 +159,7 @@ impl PricingCache {
     }
 }
 
-/// Why one mapped price did not become a published tier (BUNYIP-515). Each
+/// Why one mapped price did not become a published tier. Each
 /// variant is a distinct fix, so they never collapse into one message.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PriceUnresolved {
@@ -192,7 +192,7 @@ pub enum UnpublishedReason {
         price_id: String,
         detail: PriceUnresolved,
     },
-    /// BUNYIP-1052: the tier-assignment count query failed, so Lifetime /
+    /// The tier-assignment count query failed, so Lifetime /
     /// Early-adopter availability is rendered optimistically on the public
     /// page. Admin needs to see this; the public page does not.
     UsageCountFailed { detail: String },
@@ -287,7 +287,7 @@ impl UnpublishedReason {
                 "/pricing publishes nothing: {}",
                 self.message()
             ),
-            // BUNYIP-1052: UsageCountFailed is already warned at the count
+            // UsageCountFailed is already warned at the count
             // site, so admin surfacing does not double-log.
             Self::UsageCountFailed { .. } => {}
             _ => tracing::warn!(
@@ -343,7 +343,7 @@ fn tier_label(tier: &str) -> &'static str {
 }
 
 /// One tier as configured for advertising: its price id, its own trial length,
-/// and its availability (BUNYIP-526), before the Stripe price is matched.
+/// and its availability, before the Stripe price is matched.
 struct MappedTier {
     tier: &'static str,
     price_id: String,
@@ -352,7 +352,7 @@ struct MappedTier {
     slots_remaining: Option<i64>,
 }
 
-/// BUNYIP-526: availability for one tier from its slot cap and live usage.
+/// Availability for one tier from its slot cap and live usage.
 /// Standard is unlimited (`(true, None)`); Lifetime and Early Adopter are capped
 /// and sell out once usage reaches the cap. `usage` is `(lifetime_used,
 /// early_adopter_used)`, straight from `count_tier_assignments`.
@@ -440,7 +440,7 @@ async fn resolve(
     // Early Adopter, Standard. `free_price_id` is the Lifetime tier's price;
     // the model carries that naming asymmetry and we mirror it rather than
     // re-aliasing. A lifetime membership has no trial, so its trial length is 0.
-    // BUNYIP-526: each tier also carries its availability, resolved from its
+    // Each tier also carries its availability, resolved from its
     // slot cap and the live usage counts.
     let mapped: Vec<MappedTier> = [
         ("lifetime", &cfg.free_price_id, 0, cfg.lifetime_visible),
@@ -459,7 +459,7 @@ async fn resolve(
     ]
     .into_iter()
     .filter_map(|(tier, id, trial, visible)| {
-        // BUNYIP-527: a tier the admin hid is not advertised even when it maps to
+        // A tier the admin hid is not advertised even when it maps to
         // a usable price. This is deliberate, so it produces no unpublished reason.
         if !visible {
             return None;
@@ -530,11 +530,11 @@ pub async fn public_pricing(
     let pool = pool.get_ref().clone();
     // The reasons are dropped here, not swallowed: `resolve` has already logged
     // each one, and the public body must not name price ids or config state.
-    // BUNYIP-526: the slot-usage counts ride inside the cached resolve, so they
+    // The slot-usage counts ride inside the cached resolve, so they
     // refresh on the same TTL as the prices rather than per request.
     let body = cache
         .get_or_resolve(|| async move {
-            // BUNYIP-1052: public body drops the usage-count reason; admin
+            // Public body drops the usage-count reason; admin
             // status surfaces it at `/v1/admin/pricing/status`.
             let (usage, _usage_reason) = slot_usage(&pool).await;
             resolve(cfg, stripe, usage).await.0
@@ -543,9 +543,9 @@ pub async fn public_pricing(
     Ok(HttpResponse::Ok().json(body.as_ref()))
 }
 
-/// BUNYIP-526: live `(lifetime_used, early_adopter_used)` for the availability
+/// Live `(lifetime_used, early_adopter_used)` for the availability
 /// computation. A count failure degrades to `(0, 0)` - it must not 500 the
-/// public page - which reads as "not sold out" and is logged. BUNYIP-1052: a
+/// public page - which reads as "not sold out" and is logged. A
 /// failure now also carries a `UsageCountFailed` reason so the admin pricing
 /// status surfaces the degraded state instead of seeing the same optimistic
 /// output as the public page.
@@ -569,7 +569,7 @@ async fn slot_usage(pool: &PgPool) -> ((i64, i64), Option<UnpublishedReason>) {
 }
 
 /// `GET /v1/admin/pricing/status` - the same resolve the public page runs, with
-/// its reasons attached (BUNYIP-515).
+/// its reasons attached.
 ///
 /// Deliberately bypasses [`PricingCache`]: an admin who just fixed a mapping is
 /// asking what is true now, not what a visitor was served up to a minute ago.
@@ -585,7 +585,7 @@ pub async fn admin_pricing_status(
     let cfg = snapshot(&tier_config);
     let (usage, usage_reason) = slot_usage(pool.get_ref()).await;
     let (payload, mut reasons) = resolve(cfg, stripe.get_ref().clone(), usage).await;
-    // BUNYIP-1052: surface the degraded count state to admin.
+    // Surface the degraded count state to admin.
     if let Some(r) = usage_reason {
         r.log();
         reasons.push(r);
@@ -614,7 +614,7 @@ mod tests {
 
     #[actix_rt::test]
     async fn repeat_reads_resolve_once() {
-        // BUNYIP-487: the acceptance criterion is that N public page loads do
+        // The acceptance criterion is that N public page loads do
         // not become N Stripe lookups.
         let cache = PricingCache::new(PRICING_CACHE_TTL_SECS);
         for _ in 0..5 {
@@ -654,7 +654,7 @@ mod tests {
 
     #[actix_rt::test]
     async fn concurrent_misses_past_expiry_resolve_once() {
-        // BUNYIP-790: the route is floor-exempt, so N concurrent callers past
+        // The route is floor-exempt, so N concurrent callers past
         // an expired TTL must share one load.
         let mut cache = PricingCache::new(0);
         cache.ttl = Duration::from_millis(50);
@@ -683,7 +683,7 @@ mod tests {
             unit_amount: amount,
             currency: "usd".into(),
             recurring_interval: Some("month".into()),
-            // DUNITE-9: added to the shared DTO by the dunite-stripe bump; a
+            // Added to the shared DTO by the dunite-stripe bump; a
             // plain monthly test price bills every 1 interval.
             recurring_interval_count: Some(1),
             active,
@@ -713,7 +713,7 @@ mod tests {
         assert_eq!(reasons, vec![UnpublishedReason::NoTierMapped]);
     }
 
-    /// BUNYIP-515: a blank id in the DB column is "not mapped", not a price id
+    /// A blank id in the DB column is "not mapped", not a price id
     /// that will fail to resolve later.
     #[actix_rt::test]
     async fn blank_price_ids_count_as_unmapped() {
@@ -747,7 +747,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-515 AC1 / BUNYIP-526: every mapped tier publishes, in ladder
+    /// Every mapped tier publishes, in ladder
     /// order, each carrying its own trial length AND its availability.
     #[test]
     fn every_mapped_tier_that_resolves_is_published() {
@@ -778,7 +778,7 @@ mod tests {
         assert_eq!(tiers[0].amount, 0, "a zero lifetime price is a real price");
         assert_eq!(tiers[1].trial_days, 90, "each tier carries its own trial");
         assert_eq!(tiers[2].amount, 300);
-        // BUNYIP-526: availability rides through the match untouched.
+        // Availability rides through the match untouched.
         assert_eq!(tiers[0].slots_remaining, Some(3));
         assert!(
             !tiers[1].available,
@@ -790,7 +790,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-526: Standard is uncapped; Lifetime / Early Adopter sell out once
+    /// Standard is uncapped; Lifetime / Early Adopter sell out once
     /// usage reaches the cap.
     #[test]
     fn tier_availability_caps_limited_tiers_only() {
@@ -815,7 +815,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-515 AC10: archived resolves to the archived reason, not a
+    /// Archived resolves to the archived reason, not a
     /// generic miss, and one broken tier does not unpublish the others.
     #[test]
     fn an_archived_price_is_named_as_archived() {
@@ -855,7 +855,7 @@ mod tests {
         ));
     }
 
-    /// BUNYIP-515 AC5: a price absent from the (app-tag filtered) list names
+    /// A price absent from the (app-tag filtered) list names
     /// the tag as a possible cause and quotes it.
     #[test]
     fn an_invisible_price_quotes_the_app_tag() {

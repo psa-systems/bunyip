@@ -110,7 +110,7 @@ async fn traffic_aggregates_per_15_minute_bucket_and_rolls_up_on_read() {
 }
 
 /// `check_and_increment` records traffic on every call, over-cap or not.
-/// Two under-cap calls land one row with count=2. BUNYIP-898 detached the
+/// Two under-cap calls land one row with count=2. The traffic path detached the
 /// write into `tokio::spawn`, so it lands some scheduler ticks after the
 /// awaited call returns; poll instead of asserting immediately.
 #[tokio::test]

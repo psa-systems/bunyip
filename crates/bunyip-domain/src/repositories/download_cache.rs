@@ -148,8 +148,8 @@ impl DownloadCacheRepository {
     pub async fn total_size_bytes(&self) -> Result<i64, AppError> {
         // Postgres `SUM(bigint)` returns NUMERIC, which does NOT decode into
         // i64 and made this query fail on every non-empty table, silently
-        // breaking download-cache LRU eviction (the download-vertical twin of
-        // BUNYIP-41). COALESCE to 0 and cast back to BIGINT for a clean i64.
+        // breaking download-cache LRU eviction. COALESCE to 0 and cast back
+        // to BIGINT for a clean i64.
         let (total,): (i64,) =
             sqlx::query_as("SELECT COALESCE(SUM(size_bytes), 0)::BIGINT FROM download_cache")
                 .fetch_one(&self.pool)

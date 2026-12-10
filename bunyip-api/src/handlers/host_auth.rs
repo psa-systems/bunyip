@@ -1,13 +1,13 @@
-//! BUNYIP-1011: the machine-caller preamble both host routes share.
+//! The machine-caller preamble both host routes share.
 //!
-//! BUNYIP-983 shipped it inside the host-secrets handler, and the config route
+//! The host-secrets handler originally shipped it inline, and the config route
 //! needs the same five steps in the same order. Two copies of an
 //! authentication sequence is two places for the order to drift, and the order
 //! is the security property: credential, then entitlement, then existence, so a
 //! caller who cannot authenticate learns nothing about which keys exist and one
 //! who can learns nothing about the keys it may not read.
 //!
-//! The mailer relay keeps its own copy (BUNYIP-602). It is deliberately not
+//! The mailer relay keeps its own copy. It is deliberately not
 //! folded in here: its caps, its log text and its 429 shape are its own, and
 //! rewriting a live mail path to share four lines is a change with no upside.
 

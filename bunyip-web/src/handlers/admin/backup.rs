@@ -1,4 +1,4 @@
-//! Admin panel: Account backup & restore (BUNYIP-353).
+//! Admin panel: Account backup & restore.
 
 use axum::body::Body;
 use axum::extract::{Multipart, State};
@@ -21,7 +21,7 @@ use super::with_attachment_hardening;
 const BACKUP_MAX_UPLOAD_BYTES: usize = 8 * 1024 * 1024;
 
 // SPEC-12.18.1
-/// BUNYIP-561: what the bundle covers, naming the platform from the
+/// What the bundle covers, naming the platform from the
 /// admin-managed brand record. Unbranded, it says "the account's own state".
 fn bundle_note(brand_name: &str) -> String {
     let state = if brand_name.is_empty() {
@@ -51,7 +51,7 @@ fn backup_settings_content(report: Option<&RestoreReport>, error: Option<&str>) 
             div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
                 div class="flex flex-col space-y-1.5 p-6" {
                     h3 class="text-2xl font-semibold leading-none tracking-tight" { "What's included" }
-                    // BUNYIP-561: named from the admin-managed brand record.
+                    // Named from the admin-managed brand record.
                     p class="text-sm text-muted-foreground" { (bundle_note(&crate::views::layout::brand_name())) }
                 }
                 div class="p-6 pt-0" {

@@ -1,4 +1,4 @@
-//! Per-application documentation models (BUNYIP-388).
+//! Per-application documentation models.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -30,7 +30,7 @@ pub struct ApplicationDocSummary {
 
 // SPEC-7.2.37: sourced from the docs side, not the catalog.
 /// An ACTIVE application that has at least one documentation page, for the
-/// public `/docs` hub (BUNYIP-635). Sourced from the docs side rather than the
+/// public `/docs` hub. Sourced from the docs side rather than the
 /// application catalog: `/v1/applications` filters `is_hosted = TRUE` and would
 /// return none of the apps whose docs are published here.
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]

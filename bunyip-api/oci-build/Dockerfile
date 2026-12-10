@@ -21,7 +21,7 @@
 # (include_str!) at compile time, so the runtime image is just the static binary.
 
 # ---- Stage 1: build (cargo-chef) --------------------------------------------
-# Dependency caching via cargo-chef (BUNYIP-389): deterministic, with no source
+# Dependency caching via cargo-chef: deterministic, with no source
 # stubbing, no artifact-deleting globs, no mtime touching, and no stub-leak
 # guard. `chef` carries the toolchain + cargo-chef; `planner` distils the
 # dependency recipe; `builder` cooks the deps (cached unless the recipe changes)
@@ -33,7 +33,7 @@
 # compile-time sqlx::query! macros; resolve them against the committed .sqlx
 # offline cache instead of a live database.
 # Base images carry both the human-readable tag and the immutable digest
-# (BUNYIP-426 F10), so two builds of the same commit cannot pick up different
+# (F10), so two builds of the same commit cannot pick up different
 # layers and a bump is a deliberate, reviewable edit. Re-resolve a digest with
 # `docker buildx imagetools inspect <ref> --raw | sha256sum` when bumping a tag.
 # SPEC-14.32.1, SPEC-14.32.2, SPEC-14.32.3, SPEC-14.2.2: tag and digest pinned; tag tracks the toolchain pin
@@ -43,7 +43,7 @@ ENV RUSTFLAGS="-C link-arg=-fuse-ld=lld" \
     CARGO_NET_GIT_FETCH_WITH_CLI=true \
     SQLX_OFFLINE=true
 # The cargo cache mounts here and below carry a per-image `id` and
-# `sharing=locked` (BUNYIP-534): an unnamed, shared mount is keyed by target path
+# `sharing=locked`: an unnamed, shared mount is keyed by target path
 # alone, so concurrent builds (a release fires both a main push and a tag push
 # onto one buildkit) unpack crates into the same directory and die with
 # `.cargo-ok: File exists`. Cargo's own `.package-cache` lock lives outside the
@@ -88,7 +88,7 @@ RUN --mount=type=secret,id=dunite_token \
 # Build metadata (passed from CI; build.rs reads these env vars instead of git).
 # MUST stay BELOW the cook: a RUN's buildkit cache key includes its exec env, and
 # CI passes a fresh BUILD_DATE every build, so an ENV above the cook made that
-# layer uncacheable on all 20 runs measured (BUNYIP-519, governance CI.md
+# layer uncacheable on all 20 runs measured (governance CI.md
 # "Version stamping"). scripts/check-build-cache-keys.nu gates the ordering.
 # SPEC-14.32.6: must stay below the cook
 ARG GIT_COMMIT=unknown
@@ -120,7 +120,7 @@ COPY --from=builder /build/target/release/bunyip-api /bunyip-api
 
 # ---- Stage 2: runtime -------------------------------------------------------
 # alpine 3.23 matches the `postgres:18.2-alpine3.23` pin in compose.yml, so the
-# repo validates one Alpine release rather than three (BUNYIP-426 F10).
+# repo validates one Alpine release rather than three (F10).
 # SPEC-14.32.2, SPEC-14.33.1: digest pinned runtime base
 FROM alpine:3.23@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63 AS runtime
 
@@ -131,19 +131,19 @@ ARG BUILD_DATE=unknown
 WORKDIR /app
 
 # shadow provides usermod/groupmod, which gosu-entrypoint.sh needs for the
-# PUID/PGID remap; gosu is in the alpine 3.23 community repo (BUNYIP-957).
+# PUID/PGID remap; gosu is in the alpine 3.23 community repo.
 # SPEC-14.33.1: shadow for usermod, gosu for the drop
 RUN apk add --no-cache ca-certificates tzdata curl gosu shadow
 RUN addgroup -g 1001 appuser && adduser -D -H -u 1001 -G appuser appuser
 
-# BUNYIP-981: read_only mounts an empty tmpfs over /etc, so the entrypoint's
+# read_only mounts an empty tmpfs over /etc, so the entrypoint's
 # root-phase usermod/groupmod rewrite needs a pristine copy to restore from.
 # Must come after every RUN above that touches /etc (package installs, the
 # appuser group/user creation) and before the ENTRYPOINT runs.
 # SPEC-14.33.2: entrypoint restores /etc from this copy
 RUN cp -a /etc /etc.dist
 
-# Shared, byte-identical entrypoint (BUNYIP-957): never edit it here, edit the
+# Shared, byte-identical entrypoint: never edit it here, edit the
 # copy in the issue/CONTAINER_UID_GID.md and resync both images.
 # SPEC-14.33.3: shared entrypoint, byte-identical across images
 COPY bunyip-api/oci-build/gosu-entrypoint.sh /usr/local/bin/gosu-entrypoint.sh
@@ -151,7 +151,7 @@ RUN chmod 0755 /usr/local/bin/gosu-entrypoint.sh
 
 # Binary, migrations (run on startup), and the email templates.
 COPY --from=builder /build/target/release/bunyip-api /app/bunyip-api
-# One-off staging seeder (BUNYIP-156). Shipped in the image so c-01 can run it
+# One-off staging seeder. Shipped in the image so c-01 can run it
 # via `docker compose run --entrypoint /app/bunyip-e2e-bootstrap`. Inert on
 # production: it refuses to run unless BUNYIP_E2E_BOOTSTRAP_ALLOW=true AND
 # ENVIRONMENT is non-production. ENTRYPOINT below is unchanged.
@@ -162,8 +162,8 @@ COPY --from=builder /build/crates/bunyip-domain/templates /app/templates
 
 # Distribution cache dirs: pre-created WITH ownership so named volumes mounted
 # here inherit it on first use; root-owned mounts would fail every blob/asset
-# write with Permission denied (found during BUNYIP-31 verification).
-# BUNYIP-643/644: /app/config is the file configuration layer, one file per key,
+# write with Permission denied (found during verification).
+# /app/config is the file configuration layer, one file per key,
 # read by the file provider and written by the admin System settings page, so it
 # must be appuser-writable (and normally a mounted volume so edits persist
 # across restarts). /app/config is first in DATA_DIRS: it is the volume

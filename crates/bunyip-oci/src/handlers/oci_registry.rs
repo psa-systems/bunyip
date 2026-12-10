@@ -100,9 +100,9 @@ pub async fn get_manifest(
     // Reference must be the pinned tag or a sha256 digest. Child manifests
     // (multi-arch) are fetched via digest references and hash-verified by
     // upstream; we allow them through.
-    // BUNYIP-386: allow the pinned tag, any sha256 digest, OR any recorded
-    // non-yanked historical version (application_versions), so a pin bump no
-    // longer makes older tags unpullable through the proxy.
+    // Allow the pinned tag, any sha256 digest, OR any recorded non-yanked
+    // historical version (application_versions), so a pin bump no longer
+    // makes older tags unpullable through the proxy.
     // SPEC-6.10.5, SPEC-6.10.6: pinned tag, any digest, or a recorded non-yanked version
     let is_digest = reference.starts_with("sha256:");
     if !is_digest
@@ -119,8 +119,8 @@ pub async fn get_manifest(
         return Err(OciError::ManifestUnknown);
     }
 
-    // Meter (daily pull cap + concurrency) only TAG-addressed manifest requests
-    // (BUNYIP-43). A logical `docker pull` resolves the tag (HEAD and/or GET by
+    // Meter (daily pull cap + concurrency) only TAG-addressed manifest
+    // requests. A logical `docker pull` resolves the tag (HEAD and/or GET by
     // tag) and then fetches the platform manifest by DIGEST; counting the
     // digest follow-ups made one multi-arch pull consume 3+ of the daily
     // allowance (default 50 yielded ~16 real pulls). Digest-addressed requests
@@ -242,7 +242,7 @@ pub async fn get_manifest(
             .await
     };
 
-    // BUNYIP-386 (option b): self-heal the version history on the serve path. A
+    // Self-heal the version history on the serve path (option b). A
     // tag that reached here is already allowed (the pinned tag or a recorded
     // non-yanked version), so recording it guarantees the pinned tag is always
     // in the history even if the admin-bump append missed it, and it fills the
@@ -410,7 +410,7 @@ fn log_forgejo_credential_rejection(status: u16) {
 
 // SPEC-6.11.1: digest-addressed requests are free so one pull is not billed several times
 /// Whether a manifest request should be metered toward the daily pull cap +
-/// concurrency limit (BUNYIP-43). Only TAG-addressed requests count as a
+/// concurrency limit. Only TAG-addressed requests count as a
 /// logical pull; digest-addressed requests are the multi-arch platform-manifest
 /// follow-ups within a pull (or a direct by-digest pull) and are not metered.
 fn should_meter(reference: &str) -> bool {
@@ -529,7 +529,7 @@ async fn audit_failed_upstream(
 }
 
 // SPEC-6.15.1, SPEC-6.15.2: denial is audited and disguised as NAME_UNKNOWN; lookup errors are 500s
-/// Entitlement gate for a restricted product (BUNYIP-39). The decision is the
+/// Entitlement gate for a restricted product. The decision is the
 /// shared `EntitlementRepository::is_allowed` (open products and admins pass
 /// without a DB hit). Denials are audited and surface as `NameUnknown` (404),
 /// the same code as a non-pullable product, so an unentitled member cannot
@@ -572,7 +572,7 @@ mod tests {
         assert!(should_meter("v0.1.1"));
         assert!(should_meter("latest"));
         // Digest-addressed requests are multi-arch follow-ups / by-digest pulls
-        // -> not metered (BUNYIP-43: prevents one pull burning 3+ of the cap).
+        // -> not metered (prevents one pull burning 3+ of the daily cap).
         assert!(!should_meter(
             "sha256:0000000000000000000000000000000000000000000000000000000000000000"
         ));

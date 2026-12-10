@@ -14,7 +14,7 @@ use crate::models::{
 };
 
 /// One user who is at or over an email-resend limiter's threshold within the
-/// rolling window (BUNYIP-315). Carries what the admin read path needs to
+/// rolling window. Carries what the admin read path needs to
 /// synthesize a rate-limit entry: the resolved user, the in-window `count`, and
 /// the `oldest` in-window `created_at` for computing `retry_after`.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -56,7 +56,7 @@ impl TokenRepository {
         Ok(token)
     }
 
-    /// BUNYIP-636 PR 3b: bind a just-minted hub refresh token to the OP
+    /// Bind a just-minted hub refresh token to the OP
     /// session that authorised its login, so the hub refresh path can gate
     /// and slide the session on rotation. Called by every login handler
     /// AFTER `establish_op_session` succeeds; a failure here is warned but
@@ -145,7 +145,7 @@ impl TokenRepository {
         Ok(tokens)
     }
 
-    /// A page of a user's active refresh tokens, newest first (BUNYIP-177).
+    /// A page of a user's active refresh tokens, newest first.
     // SPEC-7.3.244
     pub async fn find_user_refresh_tokens_paginated(
         pool: &PgPool,
@@ -170,7 +170,7 @@ impl TokenRepository {
         Ok(tokens)
     }
 
-    /// Count of a user's active refresh tokens, for pagination totals (BUNYIP-177).
+    /// Count of a user's active refresh tokens, for pagination totals.
     // SPEC-7.3.244
     pub async fn count_user_refresh_tokens(pool: &PgPool, user_id: Uuid) -> Result<i64, AppError> {
         let row: (i64,) = sqlx::query_as(
@@ -237,7 +237,7 @@ impl TokenRepository {
         Ok(())
     }
 
-    /// BUNYIP-1047: single-use consume of a refresh token. Returns `true` when
+    /// Single-use consume of a refresh token. Returns `true` when
     /// this call is the one that revoked the token (the token-rotation step
     /// on the refresh path owns), `false` when it was already revoked by a
     /// concurrent refresh. Callers that detect `false` must refuse to mint
@@ -342,7 +342,7 @@ impl TokenRepository {
     }
 
     /// Revoke every OIDC refresh-token family (and its `refresh_tokens_v2`
-    /// rows) for one `(user, client)` pair. BUNYIP-200: an admin tenant
+    /// rows) for one `(user, client)` pair. An admin tenant
     /// unassign/reassign must kill outstanding refresh tokens for that client
     /// so a rotated token can no longer keep minting the stale tenant claim.
     /// `client_id` is the public `oauth_clients.client_id` UUID, the same
@@ -387,7 +387,7 @@ impl TokenRepository {
     }
 
     /// Revoke all of a user's active refresh tokens EXCEPT one (the caller's
-    /// current session). Powers "log out all other devices" (BUNYIP-137).
+    /// current session). Powers "log out all other devices".
     /// Scoped to the legacy `refresh_tokens` table, which is the surface the
     /// active-sessions panel lists; OIDC SSO sessions are managed separately.
     /// Returns the number of sessions revoked.
@@ -457,7 +457,7 @@ impl TokenRepository {
         Ok(token)
     }
 
-    /// Atomically claim a magic link token as used (BUNYIP-426 F9).
+    /// Atomically claim a magic link token as used.
     ///
     /// The `used_at IS NULL` guard makes `rows_affected` the race arbiter, the
     /// same shape as [`Self::claim_login_approval_code`]: exactly one of N
@@ -527,7 +527,7 @@ impl TokenRepository {
         Ok(token)
     }
 
-    /// BUNYIP-256: mark every still-valid password reset token for the user
+    /// Mark every still-valid password reset token for the user
     /// as used, returning the count cleared. Called by
     /// `request_password_reset` so a fresh reset request invalidates any
     /// older outstanding tokens for the same user. Cuts the surface to one
@@ -572,7 +572,7 @@ impl TokenRepository {
         Ok(token)
     }
 
-    /// Atomically claim a password reset token as used (BUNYIP-426 F9).
+    /// Atomically claim a password reset token as used.
     ///
     /// Returns `false` when another request already consumed it, so the caller
     /// must refuse rather than proceed to the password write.
@@ -615,7 +615,7 @@ impl TokenRepository {
     }
 
     // =========================
-    // Login Approval (BUNYIP-373)
+    // Login Approval
     // =========================
 
     /// Store a new login-approval challenge (a flagged login's pending code).
@@ -648,7 +648,7 @@ impl TokenRepository {
     }
 
     /// The still-valid (unused, unexpired) approval challenge matching this
-    /// user + challenge jti. BUNYIP-375: bound by jti so a presented challenge
+    /// user + challenge jti. Bound by jti so a presented challenge
     /// token resolves its OWN row, not merely the user's newest pending code -
     /// with two concurrent gated logins, each emitted code completes only its
     /// own challenge.
@@ -678,7 +678,7 @@ impl TokenRepository {
     /// already at the cap (or used). The `attempts < $2` guard is what makes the
     /// cap hold under concurrency: Postgres serializes the row updates, so
     /// concurrent wrong guesses can never push the counter past `max` the way a
-    /// read-check-then-increment in the service could (BUNYIP-373).
+    /// read-check-then-increment in the service could.
     // SPEC-7.3.258
     pub async fn increment_login_approval_attempts(
         pool: &PgPool,
@@ -706,7 +706,7 @@ impl TokenRepository {
     /// wins the claim; a concurrent success, an already-used row, an expired row,
     /// or one at the attempt cap all return `false`. This is what guarantees
     /// exactly one login can complete from a given challenge, and that a correct
-    /// code arriving after the cap is still refused (BUNYIP-373).
+    /// code arriving after the cap is still refused.
     // SPEC-7.3.259
     pub async fn claim_login_approval_code(
         pool: &PgPool,
@@ -730,7 +730,7 @@ impl TokenRepository {
     }
 
     // =========================
-    // Login Devices (BUNYIP-373)
+    // Login Devices
     // =========================
 
     /// How many devices this user is already known to sign in from. Zero means
@@ -858,7 +858,7 @@ impl TokenRepository {
 
     /// Confirm an email change request.
     ///
-    /// BUNYIP-1046: guarded single-use claim. Returns `true` when this caller
+    /// Guarded single-use claim. Returns `true` when this caller
     /// won the race and transitioned the row from unconfirmed to confirmed;
     /// `false` when a concurrent confirmation got there first. Callers that
     /// detect `false` must refuse to apply the change.
@@ -905,7 +905,7 @@ impl TokenRepository {
     }
 
     /// Oldest email change request `created_at` within the window (for
-    /// computing an accurate `retry_after`, BUNYIP-313). Returns `None` when
+    /// computing an accurate `retry_after`). Returns `None` when
     /// there are no in-window requests.
     // SPEC-7.3.254
     pub async fn oldest_recent_email_change_request(
@@ -973,7 +973,7 @@ impl TokenRepository {
         Ok(token)
     }
 
-    /// Atomically claim an email verification token as used (BUNYIP-426 F9).
+    /// Atomically claim an email verification token as used.
     ///
     /// Takes the executor so the claim shares the caller's transaction with the
     /// `email_verified` write it guards.
@@ -1019,7 +1019,7 @@ impl TokenRepository {
     }
 
     /// Oldest email verification token `created_at` within the window (for
-    /// computing an accurate `retry_after`, BUNYIP-313). Returns `None` when
+    /// computing an accurate `retry_after`). Returns `None` when
     /// there are no in-window tokens.
     // SPEC-7.3.254
     pub async fn oldest_recent_email_verification_token(
@@ -1044,7 +1044,7 @@ impl TokenRepository {
     /// Users at or over `threshold` email-verification resends within the
     /// window since `since`, joined to their email, with the resend `count` and
     /// the `oldest` in-window `created_at` (for an accurate `retry_after`).
-    /// Backs the admin "currently rate-limited" view (BUNYIP-315). Only
+    /// Backs the admin "currently rate-limited" view. Only
     /// non-deleted users are returned. Highest count first.
     // SPEC-7.3.262
     pub async fn list_email_verification_over_limit(
@@ -1075,7 +1075,7 @@ impl TokenRepository {
     /// Users at or over `threshold` email-change requests within the window
     /// since `since`, joined to their email, with the request `count` and the
     /// `oldest` in-window `created_at`. Backs the admin "currently rate-limited"
-    /// view (BUNYIP-315). Only non-deleted users are returned. Highest first.
+    /// view. Only non-deleted users are returned. Highest first.
     // SPEC-7.3.262
     pub async fn list_email_change_over_limit(
         pool: &PgPool,
@@ -1103,7 +1103,7 @@ impl TokenRepository {
     }
 
     /// Delete the user's email-verification tokens created within the window
-    /// since `since` (BUNYIP-316). Backs the admin rate-limit reset for the
+    /// since `since`. Backs the admin rate-limit reset for the
     /// `email_verification` pseudo-action: dropping the in-window rows takes the
     /// user's resend count below the shared threshold so their next
     /// verification request succeeds immediately. Returns the rows removed.
@@ -1128,7 +1128,7 @@ impl TokenRepository {
     }
 
     /// Delete the user's email-change requests created within the window since
-    /// `since` (BUNYIP-316). Backs the admin rate-limit reset for the
+    /// `since`. Backs the admin rate-limit reset for the
     /// `email_change` pseudo-action, dropping the in-window count below the
     /// shared resend threshold. Returns the rows removed.
     // SPEC-7.3.263
@@ -1210,7 +1210,7 @@ impl TokenRepository {
         .await?;
         total += result.rows_affected();
 
-        // BUNYIP-375: delete spent login-approval challenges (expired OR already
+        // Delete spent login-approval challenges (expired OR already
         // consumed). login_devices is intentionally left intact: it is the
         // persistent known-device baseline, and pruning it would re-gate
         // returning users.
@@ -1229,7 +1229,7 @@ impl TokenRepository {
 
 #[cfg(test)]
 mod tests {
-    /// BUNYIP-426 F9 regression guard: every single-use token consume in this
+    /// Regression guard: every single-use token consume in this
     /// file must be a guarded claim whose `rows_affected` decides the race. An
     /// unguarded `SET used_at = NOW() WHERE id = $1` reintroduces the TOCTOU,
     /// so fail the build if one reappears.

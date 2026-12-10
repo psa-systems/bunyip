@@ -1,11 +1,11 @@
-//! Short-TTL cache for the near-static payloads the BFF re-fetches on EVERY
-//! render (BUNYIP-518 for `/v1/pricing`, BUNYIP-555 for `/v1/applications` and
+//! Short-TTL cache for the near-static payloads the BFF re-fetches on
+//! EVERY render (`/v1/pricing`, `/v1/applications`,
 //! `/v1/auth/setup/status`).
 //!
-//! The pricing payload decides whether the nav and footer links to `/pricing`
-//! are shown, the application list fills the landing page's application cards
-//! (the chrome stopped listing applications in BUNYIP-667/682), and the
-//! setup-status flags decide whether the subscribe CTA is live. Fetching them
+//! The pricing payload decides whether the nav and footer links to
+//! `/pricing` are shown, the application list fills the landing page's
+//! application cards, and the setup-status flags decide whether the
+//! subscribe CTA is live. Fetching them
 //! upstream on every render turned normal browsing into a burst of identical
 //! calls, which (before those
 //! endpoints were cached) tripped the per-IP rate-limit floor and swallowed the
@@ -39,9 +39,9 @@ pub const PRICING_CACHE_TTL_SECS: u64 = 30;
 pub const APPLICATIONS_CACHE_TTL_SECS: u64 = 30;
 
 // SPEC-11.8.1
-/// Freshness window for the `/docs` hub's documented-application list
-/// (BUNYIP-635). Same as the application list: it moves only when an admin
-/// publishes a documentation page or deactivates an application.
+/// Freshness window for the `/docs` hub's documented-application list.
+/// Same as the application list: it moves only when an admin publishes
+/// a documentation page or deactivates an application.
 pub const DOCUMENTED_APPS_CACHE_TTL_SECS: u64 = 30;
 
 // SPEC-11.8.1
@@ -71,7 +71,7 @@ pub struct TtlCache<T> {
     /// The upstream path, named in the failure log so the operator knows which
     /// call went down.
     endpoint: &'static str,
-    /// The decoded type, matching the BUNYIP-506 decode-failure log shape.
+    /// The decoded type, matching the decode-failure log shape.
     target: &'static str,
     /// What the page loses when this fetch fails, so the log says why it matters.
     note: &'static str,
@@ -100,14 +100,24 @@ impl<T: Send + Sync> TtlCache<T> {
         }
     }
 
+    // SPEC-11.29.18: lets a fetch revalidate the last read (If-None-Match).
+    /// The last value read, fresh or not. Never fetches.
+    pub fn last(&self) -> Option<Arc<T>> {
+        self.slot
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|(_, v)| Arc::clone(v))
+    }
+
     // SPEC-11.8.3, SPEC-11.8.5
     /// The cached value if still fresh, otherwise the result of `fetch`.
     ///
     /// The read lock is never held across the await. A fetch error is logged
-    /// (with the HTTP status and the target type, BUNYIP-506/518) and never
-    /// silently becomes an empty payload: the last-read value is served if
-    /// there is one, else the `ApiError` is returned so the caller can render
-    /// it (BUNYIP-844) or apply its own documented fallback. Concurrent misses
+    /// (with the HTTP status and the target type) and never silently
+    /// becomes an empty payload: the last-read value is served if there
+    /// is one, else the `ApiError` is returned so the caller can render
+    /// it or apply its own documented fallback. Concurrent misses
     /// are single-flighted through `fetch_gate`: at most one `fetch` call is
     /// in flight at a time, and every other caller serves its result.
     pub async fn get_or_fetch<F, Fut>(&self, fetch: F) -> Result<Arc<T>, ApiError>
@@ -157,12 +167,7 @@ impl<T: Send + Sync> TtlCache<T> {
                 (Ok(fresh), CacheSource::Fetched)
             }
             Err(e) => {
-                let stale = self
-                    .slot
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .as_ref()
-                    .map(|(_, v)| Arc::clone(v));
+                let stale = self.last();
                 let source = if stale.is_some() {
                     CacheSource::StaleOnError
                 } else {
@@ -267,11 +272,11 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1, "exactly one upstream call");
     }
 
-    /// BUNYIP-950 AC: a burst of concurrent callers landing after TTL expiry
-    /// (or on a cold cache) must coalesce into exactly one upstream `fetch`,
-    /// not one per caller. Each spawned task races to the gate; the loser
-    /// tasks awaiting the gate must serve the winner's fresh value instead of
-    /// each starting their own fetch.
+    /// A burst of concurrent callers landing after TTL expiry (or on a
+    /// cold cache) must coalesce into exactly one upstream `fetch`, not
+    /// one per caller. Each spawned task races to the gate; the loser
+    /// tasks awaiting the gate must serve the winner's fresh value
+    /// instead of each starting their own fetch.
     #[tokio::test]
     async fn concurrent_misses_after_ttl_coalesce_to_one_fetch() {
         let cache = Arc::new(pricing_cache(60));
@@ -314,7 +319,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-518 AC: a 429 must not silently unpublish the page. With a payload
+    /// A 429 must not silently unpublish the page. With a payload
     /// already read, an expired-then-429 render serves the last good (published)
     /// payload, not the unpublished default.
     #[tokio::test]
@@ -350,8 +355,8 @@ mod tests {
         assert!(!payload.unwrap_or_default().published());
     }
 
-    /// BUNYIP-555 AC (F3): five consecutive public renders inside the TTL make
-    /// ONE upstream `/v1/applications` call.
+    /// Five consecutive public renders inside the TTL make ONE upstream
+    /// `/v1/applications` call.
     #[tokio::test]
     async fn five_public_renders_make_one_applications_fetch() {
         let cache: TtlCache<Vec<Application>> = TtlCache::new(
@@ -373,8 +378,8 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1, "exactly one upstream call");
     }
 
-    /// BUNYIP-555 AC (F3): five consecutive `/dashboard` renders inside the TTL
-    /// make ONE upstream `/v1/auth/setup/status` call.
+    /// Five consecutive `/dashboard` renders inside the TTL make ONE
+    /// upstream `/v1/auth/setup/status` call.
     #[tokio::test]
     async fn five_dashboard_renders_make_one_setup_status_fetch() {
         let cache: TtlCache<SetupStatus> = TtlCache::new(
@@ -401,8 +406,8 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1, "exactly one upstream call");
     }
 
-    /// BUNYIP-555 AC (F3): a failing fetch serves the last good list. A 429
-    /// alone must never render the application list as "no applications".
+    /// A failing fetch serves the last good list. A 429 alone must never
+    /// render the application list as "no applications".
     #[tokio::test]
     async fn a_429_never_empties_the_application_list() {
         let cache: TtlCache<Vec<Application>> = TtlCache::new(

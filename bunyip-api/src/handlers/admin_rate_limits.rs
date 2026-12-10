@@ -1,4 +1,4 @@
-//! Admin rate-limit visibility (BUNYIP-315).
+//! Admin rate-limit visibility.
 //!
 //! A read-only view of who is *currently* throttled. Rate-limit state lives in
 //! two places and this handler unifies them:
@@ -8,7 +8,7 @@
 //!    its meaning depends on `action`, so we interpret it per the action's
 //!    [`KeySubject`] and resolve it to a user (id + email) when it is email- or
 //!    user-id-keyed, exposing the IP instead when it is IP-keyed.
-//! 2. The email-verify / email-change resend limiters (BUNYIP-313), which count
+//! 2. The email-verify / email-change resend limiters, which count
 //!    rows in `email_verification_tokens` / `email_change_requests` rather than
 //!    the `rate_limits` table. Users at or over the shared resend threshold are
 //!    synthesized into entries under the pseudo-actions `email_verification` /
@@ -17,6 +17,8 @@
 //! Cap and window always come from the [`RateLimitConfig`] presets (or the
 //! shared resend constants), never re-hardcoded here, and `retry_after` is
 //! computed from `window_start`, never stored. Read-only, no mutation.
+
+use std::collections::HashMap;
 
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::{DateTime, Duration, Utc};
@@ -73,7 +75,7 @@ fn build_table_entry(
 ) -> RateLimitEntry {
     let (user_id, user_email, ip) = match subject {
         KeySubject::Ip(ip) => (None, None, Some(ip.clone())),
-        // A client-id key names a calling app, not a person (BUNYIP-602): there
+        // A client-id key names a calling app, not a person: there
         // is no user and no IP to expose, and the raw key is already on the
         // entry.
         KeySubject::ClientId(_) => (None, None, None),
@@ -97,7 +99,7 @@ fn build_table_entry(
 }
 
 // SPEC-10.17.1, SPEC-10.17.2, SPEC-10.17.3: resend limiters surfaced as pseudo-actions.
-/// Synthesize an entry for an email-resend limiter (BUNYIP-315). These limiters
+/// Synthesize an entry for an email-resend limiter. These limiters
 /// live outside the `rate_limits` table, so the user is always known and the
 /// cap/window come from the shared resend constants; `retry_after` is computed
 /// from the oldest in-window request the same way the enforcement path does.
@@ -146,11 +148,19 @@ pub async fn list_rate_limits(
 
     // 1. `rate_limits` table rows whose window is still open and whose count is
     //    at or over the cap. Cap/window come from the action's EFFECTIVE config
-    //    (preset + env, with any persisted override applied - BUNYIP-413), so
+    //    (preset + env, with any persisted override applied), so
     //    this view judges active-ness by the same numbers the enforcement path
     //    does. A row whose action has no preset is skipped (we cannot judge it).
     //    The overrides are read once here rather than per row.
+    //
+    // Two-pass build: collect every row's resolved subject first, then do one
+    // batched email lookup and one batched id lookup across the whole set, so
+    // the handler issues O(1) user queries rather than one per row (mirrors the
+    // overview handler's shape).
     let overrides = RateLimitConfigRepository::list(pool.get_ref()).await?;
+    let mut collected: Vec<(RateLimit, RateLimitConfig, u64, KeySubject)> = Vec::new();
+    let mut emails_to_look_up: Vec<String> = Vec::new();
+    let mut ids_to_look_up: Vec<Uuid> = Vec::new();
     for row in RateLimitRepository::list_active(pool.get_ref()).await? {
         let Some(cfg) = RateLimitConfig::by_action(&row.action).map(|cfg| {
             match overrides.iter().find(|o| o.action == cfg.action) {
@@ -158,7 +168,7 @@ pub async fn list_rate_limits(
                 None => cfg,
             }
         }) else {
-            // BUNYIP-1052: a row whose action has no preset used to drop
+            // A row whose action has no preset used to drop
             // out silently. Log at warn so an unexpected action in
             // rate_limits is visible instead of just missing from the
             // list.
@@ -174,20 +184,37 @@ pub async fn list_rate_limits(
         };
 
         let subject = cfg.subject(&row.key);
+        match &subject {
+            KeySubject::Email(email) => emails_to_look_up.push(email.clone()),
+            KeySubject::UserId(id) => ids_to_look_up.push(*id),
+            KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => {}
+        }
+        collected.push((row, cfg, retry_after, subject));
+    }
+
+    let users_by_email: HashMap<String, (Uuid, String)> =
+        UserRepository::find_by_email_batch(pool.get_ref(), &emails_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.email.to_lowercase(), (u.id, u.email)))
+            .collect();
+    let users_by_id: HashMap<Uuid, (Uuid, String)> =
+        UserRepository::find_by_id_batch(pool.get_ref(), &ids_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, (u.id, u.email)))
+            .collect();
+
+    for (row, cfg, retry_after, subject) in collected {
         let user = match &subject {
-            KeySubject::Email(email) => UserRepository::find_by_email(pool.get_ref(), email)
-                .await?
-                .map(|u| (u.id, u.email)),
-            KeySubject::UserId(id) => UserRepository::find_by_id(pool.get_ref(), *id)
-                .await?
-                .map(|u| (u.id, u.email)),
+            KeySubject::Email(email) => users_by_email.get(&email.to_lowercase()).cloned(),
+            KeySubject::UserId(id) => users_by_id.get(id).cloned(),
             KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => None,
         };
-
         entries.push(build_table_entry(&row, &cfg, &subject, user, retry_after));
     }
 
-    // 2. Email-resend limiters (BUNYIP-313): users at or over the shared
+    // 2. Email-resend limiters: users at or over the shared
     //    threshold within the rolling window, surfaced as pseudo-actions.
     let since = now - Duration::seconds(RESEND_LIMIT_WINDOW_SECS);
     for row in
@@ -207,7 +234,7 @@ pub async fn list_rate_limits(
     // from several sources, so there is no single query to page). Each source
     // is ordered deterministically, so the page boundary is stable.
     //
-    // BUNYIP-946 F14: compute `start` in `i64` and saturate against
+    // Compute `start` in `i64` and saturate against
     // `usize::MAX` before casting, so a `?page=i32::MAX` input cannot
     // overflow the `(page - 1) * per_page` multiply (debug panic / release
     // wraparound to a huge usize via sign-extension).
@@ -227,7 +254,7 @@ pub async fn list_rate_limits(
     Ok(paginated(page_items, total, page, per_page, request_id))
 }
 
-/// Request body for `POST /v1/admin/rate-limits/reset` (BUNYIP-316). `action`
+/// Request body for `POST /v1/admin/rate-limits/reset`. `action`
 /// and `key` are exactly the identifiers `list_rate_limits` returns for the
 /// throttle to clear.
 #[derive(Debug, Deserialize)]
@@ -240,7 +267,7 @@ pub struct ResetRateLimitRequest {
 /// POST /v1/admin/rate-limits/reset
 ///
 /// Clear one currently-active throttle so the affected user can act again
-/// immediately (BUNYIP-316). Dispatched on `action`:
+/// immediately. Dispatched on `action`:
 ///
 /// * the `email_verification` / `email_change` pseudo-actions are backed by row
 ///   counts, not the `rate_limits` table, so `key` is the user id and the reset
@@ -292,7 +319,7 @@ pub async fn reset_rate_limit(
 
 // SPEC-10.17.6, SPEC-10.17.7: pseudo-action vs table-row dispatch; unknown action is a 400.
 /// Clear a single active throttle identified by `(action, key)` and return the
-/// resolved target user `(id, email)` when the key maps to one (BUNYIP-316).
+/// resolved target user `(id, email)` when the key maps to one.
 /// Holds the whole dispatch (pseudo-action vs `rate_limits` table row) so the
 /// HTTP handler stays a thin audit wrapper and the reset behaviour is
 /// integration-testable against a real pool without constructing a request.
@@ -348,7 +375,7 @@ async fn apply_rate_limit_reset(
 }
 
 // ===========================================================================
-// Rate-limit CONFIGURATION management (BUNYIP-413)
+// Rate-limit CONFIGURATION management
 //
 // The screens above manage live throttles; this section manages the caps and
 // windows themselves. Reading is AdminUser-guarded like the rest of the admin
@@ -442,7 +469,7 @@ pub struct UpsertRateLimitConfigRequest {
 /// Validate an admin-supplied cap/window pair. Pure and unit-tested.
 ///
 /// `pub(crate)` because a settings archive restores the same rows this handler
-/// writes (BUNYIP-714), and an import that skipped the check would let a file
+/// writes, and an import that skipped the check would let a file
 /// put a cap in the table that the admin page would have refused.
 pub(crate) fn validate_limits(max_requests: i32, window_seconds: i64) -> Result<(), AppError> {
     if !(1..=MAX_REQUESTS_LIMIT).contains(&max_requests) {
@@ -590,22 +617,50 @@ pub async fn list_rate_limit_history(
 
     let rows = RateLimitHistoryRepository::list(pool.get_ref(), since, limit).await?;
 
+    // Two-pass: collect each row's subject first so one batched email lookup
+    // and one batched id lookup cover every row, independent of the `limit`.
+    // At `limit = 1000` that replaces up to 1000 per-row queries with two.
+    let resolved_subjects: Vec<Option<KeySubject>> = rows
+        .iter()
+        .map(|row| RateLimitConfig::by_action(&row.action).map(|cfg| cfg.subject(&row.key)))
+        .collect();
+    let mut emails_to_look_up: Vec<String> = Vec::new();
+    let mut ids_to_look_up: Vec<Uuid> = Vec::new();
+    for subject in resolved_subjects.iter().flatten() {
+        match subject {
+            KeySubject::Email(email) => emails_to_look_up.push(email.clone()),
+            KeySubject::UserId(id) => ids_to_look_up.push(*id),
+            KeySubject::Ip(_) | KeySubject::ClientId(_) | KeySubject::Unknown(_) => {}
+        }
+    }
+    let users_by_email: HashMap<String, (Uuid, String)> =
+        UserRepository::find_by_email_batch(pool.get_ref(), &emails_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.email.to_lowercase(), (u.id, u.email)))
+            .collect();
+    let users_by_id: HashMap<Uuid, (Uuid, String)> =
+        UserRepository::find_by_id_batch(pool.get_ref(), &ids_to_look_up)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, (u.id, u.email)))
+            .collect();
+
     let mut entries = Vec::with_capacity(rows.len());
-    for row in rows {
-        let (user_id, user_email, ip) = match RateLimitConfig::by_action(&row.action) {
-            Some(cfg) => match cfg.subject(&row.key) {
-                KeySubject::Email(email) => {
-                    let u = UserRepository::find_by_email(pool.get_ref(), &email).await?;
-                    (u.as_ref().map(|u| u.id), u.map(|u| u.email), None)
-                }
-                KeySubject::UserId(id) => {
-                    let u = UserRepository::find_by_id(pool.get_ref(), id).await?;
-                    (u.as_ref().map(|u| u.id), u.map(|u| u.email), None)
-                }
-                KeySubject::Ip(ip) => (None, None, Some(ip)),
-                KeySubject::ClientId(_) | KeySubject::Unknown(_) => (None, None, None),
+    for (row, subject) in rows.into_iter().zip(resolved_subjects) {
+        let (user_id, user_email, ip) = match subject {
+            Some(KeySubject::Email(email)) => match users_by_email.get(&email.to_lowercase()) {
+                Some((id, email)) => (Some(*id), Some(email.clone()), None),
+                None => (None, None, None),
             },
-            None => (None, None, None),
+            Some(KeySubject::UserId(id)) => match users_by_id.get(&id) {
+                Some((id, email)) => (Some(*id), Some(email.clone()), None),
+                None => (None, None, None),
+            },
+            Some(KeySubject::Ip(ip)) => (None, None, Some(ip)),
+            Some(KeySubject::ClientId(_)) | Some(KeySubject::Unknown(_)) | None => {
+                (None, None, None)
+            }
         };
         entries.push(RateLimitHistoryEntry {
             action: row.action,
@@ -688,7 +743,7 @@ pub struct OverviewQuery {
 // SPEC-10.17.15, SPEC-10.17.16: one budget call and batched lookups for all actions.
 /// GET /v1/admin/rate-limits/overview?window=1h|6h|1d&threshold=<r>&limit=<n>
 ///
-/// BUNYIP-900: the admin page's Traffic and Close-to-the-Limit sections each
+/// The admin page's Traffic and Close-to-the-Limit sections each
 /// need one row per `RateLimitConfig::ALL` action. Fetching both separately
 /// per action put a single render at `1 + 20*2 = 41` ADMIN_DIAGNOSTICS-budgeted
 /// calls against a cap of 60, leaving no headroom for an immediate second
@@ -704,7 +759,6 @@ pub async fn list_rate_limit_overview(
 ) -> Result<HttpResponse, AppError> {
     use crate::repositories::{RateLimitConfigRepository, RateLimitTrafficRepository};
     use bunyip_domain::repositories::rate_limit_traffic::BUCKET_WIDTH_SECS;
-    use std::collections::HashMap;
     let request_id = get_request_id(&req);
     RateLimitRepository::check_rate_limit(
         pool.get_ref(),
@@ -726,7 +780,7 @@ pub async fn list_rate_limit_overview(
             message: "`threshold` must be between 0.1 and 1.0".to_string(),
         });
     }
-    // BUNYIP-1051: the previous `threshold.clamp(0.1, 1.0)` here was dead
+    // The previous `threshold.clamp(0.1, 1.0)` here was dead
     // code - the explicit range check above already refuses out-of-range
     // values with 400, so the clamp never changed the input. Use the
     // validated value directly; the `OverviewQuery::threshold` field doc
@@ -736,7 +790,7 @@ pub async fn list_rate_limit_overview(
     let now = Utc::now();
     let since = now - window;
 
-    // BUNYIP-920: resolve every action's effective config up front (cached,
+    // Resolve every action's effective config up front (cached,
     // not a per-action DB round trip, per `effective_never_reads_a_row_per_decision`),
     // then fetch traffic and approaching rows for every action in one round
     // trip each instead of looping `RateLimitTrafficRepository::read` /
@@ -781,7 +835,7 @@ pub async fn list_rate_limit_overview(
     }
 
     // Collect every key that resolves to a user, across every action, for
-    // one batched email lookup and one batched id lookup (BUNYIP-920),
+    // one batched email lookup and one batched id lookup,
     // instead of a `UserRepository::find_by_email`/`find_by_id` call per
     // approaching row.
     let mut emails_to_look_up: Vec<String> = Vec::new();
@@ -874,7 +928,7 @@ pub async fn list_rate_limit_overview(
 }
 
 // =============================================================================
-// BUNYIP-933: whitelist CRUD
+// Whitelist CRUD
 // =============================================================================
 
 /// Request body for POST /v1/admin/rate-limits/whitelist.
@@ -1080,7 +1134,7 @@ mod tests {
         assert_eq!(entry.ip, None);
     }
 
-    /// BUNYIP-413: with no persisted row the entry reports the bootstrap
+    /// With no persisted row the entry reports the bootstrap
     /// default and is not marked overridden; with one, the override wins and
     /// the default is still carried so the UI can offer a revert.
     #[test]
@@ -1147,7 +1201,7 @@ mod tests {
     }
 }
 
-/// DB-backed integration tests for the BUNYIP-316 reset path. They exercise the
+/// DB-backed integration tests for the reset path. They exercise the
 /// real `apply_rate_limit_reset` dispatch against Postgres and skip silently
 /// when `DATABASE_URL` is unset (the same pattern the other admin handler tests
 /// use), so `just test` stays green without a database.
@@ -1280,7 +1334,7 @@ mod db_tests {
         delete_user(&pool, user_id).await;
     }
 
-    /// BUNYIP-413: a created rate-limit override persists and is what the
+    /// A created rate-limit override persists and is what the
     /// enforcement path then applies. The default login cap is 5/60s; after
     /// storing a 2-request override the third request in the window trips,
     /// and deleting the override restores the default.
@@ -1357,7 +1411,7 @@ mod db_tests {
             .unwrap();
     }
 
-    /// BUNYIP-413: the super-admin gate is a property of the account, so only
+    /// The super-admin gate is a property of the account, so only
     /// the flagged admin passes it. Exercises the same predicate the
     /// `SuperAdminUser` extractor applies, against real rows.
     #[actix_rt::test]
@@ -1425,7 +1479,7 @@ mod db_tests {
         );
     }
 
-    /// BUNYIP-946 F14: compute `start` as a saturating `i64` multiply so
+    /// Compute `start` as a saturating `i64` multiply so
     /// `page = i32::MAX` cannot overflow the `(page - 1) * per_page`
     /// product (debug panic / release wraparound to a sign-extended usize).
     /// Verified against the same arithmetic the handler now uses.

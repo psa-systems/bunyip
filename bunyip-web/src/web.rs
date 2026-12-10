@@ -35,27 +35,31 @@ fn unpublished_pricing() -> Arc<PricingResponse> {
 pub struct AppState {
     pub api: Api,
     pub cfg: Arc<Config>,
-    /// BUNYIP-518: short-TTL cache of the public `/v1/pricing` payload, so a
+    /// Short-TTL cache of the public `/v1/pricing` payload, so a
     /// public page render does not always produce an upstream call (which,
     /// per-render, tripped the rate-limit floor and 404'd `/pricing`).
     pub pricing_cache: Arc<TtlCache<PricingResponse>>,
-    /// BUNYIP-555: the public application list (landing page cards), on the same terms.
+    /// The public application list (landing page cards), on the same terms.
     pub applications_cache: Arc<TtlCache<Vec<Application>>>,
-    /// BUNYIP-555: the setup-status flags, which bunyip-api answers from process
+    /// The setup-status flags, which bunyip-api answers from process
     /// state without touching a table.
     pub setup_status_cache: Arc<TtlCache<SetupStatus>>,
-    /// BUNYIP-635: the applications carrying documentation, read by every
+    /// The applications carrying documentation, read by every
     /// `/docs` render for the section menu. Same terms as the other near-static
     /// payloads: it changes only when an admin publishes a page or deactivates
     /// an application.
     pub documented_apps_cache: Arc<TtlCache<Vec<DocumentedApp>>>,
+    // SPEC-11.29.18
+    /// The blog's newest Announcement posts for the landing page, with the
+    /// feed's ETag. Read only when `BUNYIP_BLOG_URL` is set.
+    pub announcements_cache: Arc<TtlCache<crate::announcements::AnnouncementFeed>>,
 }
 
 impl AppState {
     // SPEC-11.2.2
     /// The public pricing payload for the chrome, coalesced per TTL. A cold
     /// failure falls back to the unpublished default, which hides the `/pricing`
-    /// links rather than offering a dead one (BUNYIP-487/518).
+    /// links rather than offering a dead one.
     pub async fn pricing(&self) -> Arc<PricingResponse> {
         self.pricing_cache
             .get_or_fetch(|| calls::pricing(&self.api))
@@ -65,12 +69,12 @@ impl AppState {
 
     // SPEC-11.2.3: cookie-less fetch, so one shared slot is safe.
     /// The application list an ANONYMOUS visitor sees: the footer's Product
-    /// column, and (BUNYIP-638) the landing page's cards for a cookie-less
+    /// column, and the landing page's cards for a cookie-less
     /// caller. Coalesced per TTL.
     ///
     /// Deliberately fetched WITHOUT a cookie, and safe to share across every
     /// anonymous visitor in ONE cache slot for exactly that reason: as of
-    /// BUNYIP-794 `/v1/applications` omits a `requires_entitlement`
+    /// `/v1/applications` omits a `requires_entitlement`
     /// application entirely for an anonymous caller, so this list can never
     /// contain one and there is no per-visitor bit left for a shared slot to
     /// get wrong. It is NOT visitor-invariant in general - an entitled,
@@ -87,9 +91,9 @@ impl AppState {
 
     // SPEC-11.2.4: a cold failure stays an Err, never an empty menu.
     /// The applications with published documentation, coalesced per TTL
-    /// (BUNYIP-635). `Err` only when the cache has never read the list, which
+    /// `Err` only when the cache has never read the list, which
     /// the `/docs` hub renders as "could not load" (with the underlying
-    /// `ApiError`'s message and request id, BUNYIP-844) - never as "no
+    /// `ApiError`'s message and request id) - never as "no
     /// application has documentation", and never as a menu of dead links.
     pub async fn documented_apps(&self) -> Result<Arc<Vec<DocumentedApp>>, crate::api::ApiError> {
         self.documented_apps_cache
@@ -113,7 +117,7 @@ impl AppState {
     }
 
     // SPEC-11.2.6: unreadable status assumes payment is configured, with a warn log.
-    /// Whether the subscribe CTA is live. BUNYIP-515: an unreadable setup status
+    /// Whether the subscribe CTA is live. An unreadable setup status
     /// defaults to "payment configured", so a working Stripe account is never
     /// hidden behind a disabled button, but it says so first.
     pub async fn stripe_enabled(&self) -> bool {
@@ -137,7 +141,7 @@ fn attach_cookies(resp: &mut Response, cookies: &[String]) {
             Ok(v) => {
                 resp.headers_mut().append(SET_COOKIE, v);
             }
-            // BUNYIP-1052/1053: a Set-Cookie that fails HeaderValue
+            // A Set-Cookie that fails HeaderValue
             // validation used to vanish silently, so an invalid cookie
             // left no trace. Log the cookie's name (first segment up to
             // `=`) at warn; the value is deliberately not logged.
@@ -161,7 +165,7 @@ pub fn html(markup: Markup) -> Response {
 
 // SPEC-11.2.9
 /// HTML response with an explicit status (e.g. 404 for the not-found fallback,
-/// BUNYIP-186 - the fallback page must carry a real 404, not a soft-404 200).
+/// The fallback page must carry a real 404, not a soft-404 200).
 pub fn html_status(markup: Markup, status: StatusCode) -> Response {
     let mut resp = Html(markup.into_string()).into_response();
     *resp.status_mut() = status;
@@ -177,7 +181,7 @@ pub fn html_cookies(markup: Markup, cookies: &[String]) -> Response {
 }
 
 // SPEC-11.2.9, SPEC-2.3.3
-/// A bare status response that relays refreshed cookies (BUNYIP-473). For
+/// A bare status response that relays refreshed cookies. For
 /// fetch-driven endpoints that must not redirect (a redirect would reload and
 /// scroll the page), the client only reads `response.ok`.
 pub fn status_cookies(status: StatusCode, cookies: &[String]) -> Response {
@@ -192,7 +196,7 @@ pub fn redirect(path: &str) -> Response {
     let mut resp = StatusCode::SEE_OTHER.into_response();
     let value = match HeaderValue::from_str(path) {
         Ok(v) => v,
-        // BUNYIP-1053: a path that fails HeaderValue validation used to
+        // A path that fails HeaderValue validation used to
         // fall back to `/` silently, so an invalid target left no trace.
         // Log the attempted path at warn; the response still redirects
         // to `/` so the browser is not left on a broken redirect.
@@ -324,7 +328,7 @@ mod chrome_fetch_guards {
     }
 
     // SPEC-11.2.7
-    /// BUNYIP-555: every read of the three near-static payloads goes through
+    /// Every read of the three near-static payloads goes through
     /// `AppState`'s TTL caches. A direct per-render fetch is what made normal
     /// browsing exhaust the rate-limit floor, and each one that came back had
     /// swallowed its error into an empty list or an unpublished payload.
@@ -332,9 +336,9 @@ mod chrome_fetch_guards {
     /// The one exception is deliberate and narrow: `/dashboard` and
     /// `/applications` read the per-user `is_accessible` bit, so they keep a
     /// cookie-bearing fetch that must NOT be shared across visitors.
-    /// BUNYIP-833: `skin/public.rs` joins them - a signed-in landing-page
+    /// `skin/public.rs` joins them - a signed-in landing-page
     /// visitor's list must include an entitled `requires_entitlement`
-    /// application the shared anonymous cache can never contain (BUNYIP-794).
+    /// application the shared anonymous cache can never contain.
     #[test]
     fn every_chrome_payload_read_goes_through_the_cache() {
         const APPLICATIONS_CACHE_EXEMPT: &[&str] = &["handlers/dashboard.rs", "skin/public.rs"];
@@ -359,7 +363,7 @@ mod chrome_fetch_guards {
     }
 
     // SPEC-11.2.8
-    /// BUNYIP-555: the handlers that issue several independent upstream calls
+    /// The handlers that issue several independent upstream calls
     /// issue them concurrently. Serial awaits made a page cost the SUM of its
     /// fetch latencies; `join!` (never `try_join!`, which would collapse the
     /// per-fetch fallbacks into all-or-nothing) makes it the slowest one.

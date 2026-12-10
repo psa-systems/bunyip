@@ -1,6 +1,6 @@
 ---
 
-# Credential-free E2E gate for pull requests (BUNYIP-425).
+# Credential-free E2E gate for pull requests.
 #
 # A `pull_request` run executes the workflow file, the npm lifecycle scripts
 # and the Playwright specs from the PR HEAD, i.e. code that has not been
@@ -17,7 +17,7 @@
 # that workflow, taken after reading the diff.
 # Workflow name is `E2E` (not `E2E PR gate`) so the published check is
 # `<workflow> / <job>` = `E2E / PR gate`, matching the `E2E /*` pattern beside
-# e2e.yml's `E2E / deployment` (BUNYIP-478). Two workflow files share the `E2E`
+# e2e.yml's `E2E / deployment`. Two workflow files share the `E2E`
 # display name; their file paths and job names keep them distinct.
 #
 # All three steps of the `PR gate` job (the npm install, the Playwright
@@ -26,7 +26,7 @@
 # anything the PR can change besides the lockfile and the e2e/ sources, and
 # the probe is a soft check of staging, not of this PR's code. They are
 # gated with a job-level `if:` on the shared `classify-diff` action's result
-# (PC-134, BUNYIP-1040, STD-3.1/3.2), run from its own small job below, not a
+# (per PSTD-1.3.1/1.3.2), run from its own small job below, not a
 # workflow-trigger `paths`/`paths-ignore` filter: Forgejo drops the whole
 # workflow when a trigger filter does not match, so the required `E2E / PR
 # gate` check never reports for the PRs it was meant to cost nothing; a
@@ -55,10 +55,10 @@ jobs:
   classify-diff:
     name: Classify diff
     # MEDIUM: the composite action runs one nu-script over `git diff`; it
-    # compiles nothing and launches no browser (BUNYIP-446, BUNYIP-1040).
+    # compiles nothing and launches no browser.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -73,7 +73,7 @@ jobs:
         uses: https://code.forgejo.org/actions/checkout@v5
 
       - name: Classify diff
-        # Always `code` outside a pull_request event (PC-134, BUNYIP-1040).
+        # Always `code` outside a pull_request event.
         # The action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
@@ -81,20 +81,20 @@ jobs:
 
   # SPEC-3.9.4
   e2e-pr:
-    # BUNYIP-478: renders as `E2E / PR gate` (workflow `E2E` / job `PR gate`).
+    # renders as `E2E / PR gate` (workflow `E2E` / job `PR gate`).
     # The credential-free PR gate that branch protection requires on pull
     # requests; counterpart is `E2E / deployment` in e2e.yml.
     name: PR gate
     needs: classify-diff
-    # Skipped (reported, not dropped) unless the diff contains code (PC-134,
-    # BUNYIP-1040): see the header comment for why this is a job-level `if:`
+    # Skipped (reported, not dropped) unless the diff contains code
+    # ): see the header comment for why this is a job-level `if:`
     # on the classifier output rather than a trigger-level path filter.
     if: ${{ needs.classify-diff.outputs.result == 'code' }}
     # MEDIUM: npm ci, a browser download and an HTTP probe; it compiles nothing and
-    # never launches a browser, so it needs no dev-image library (BUNYIP-446).
+    # never launches a browser, so it needs no dev-image library.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
 
-    # Every run: step in this repo executes under Nushell (BUNYIP-489).
+    # Every run: step in this repo executes under Nushell.
     # Declared once per job so a new step cannot silently inherit Bash;
     # scripts/check-workflow-shell.nu gates it.
     defaults:
@@ -129,7 +129,7 @@ jobs:
         run: corepack npx playwright install chromium
 
       - name: Verify deployment is reachable
-        # BUNYIP-301: the hub /healthz probe is SOFT on pull_request. A PR's
+        # the hub /healthz probe is SOFT on pull_request. A PR's
         # SHA never deploys, so a broken staging deploy is not a signal about
         # this PR's quality; a hard check would deadlock any PR that lands
         # during an outage, including the PR that fixes it.

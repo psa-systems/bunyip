@@ -20,7 +20,7 @@ pub fn auth_card(
 // SPEC-13.12.2: same card without the icon bubble
 /// Like [`auth_card`] but without the icon bubble, for headers that are just
 /// title + subtitle (e.g. the login page). Keeps those pages from
-/// re-implementing the card shell (BUNYIP-467 F14).
+/// re-implementing the card shell.
 pub fn auth_card_plain(title: &str, subtitle: &str, body: Markup) -> Markup {
     auth_card_shell(None, title, subtitle, body)
 }
