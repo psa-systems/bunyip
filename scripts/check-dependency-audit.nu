@@ -98,41 +98,6 @@ const EXCEPTIONS = [
         review_by: "2027-05-24"
         reason: "cookie 0.16.2 is transitively required by actix-web 4.x (actix-web 4.20.0 pins cookie ^0.16). bunyip is a single-process actix-web server with no fork(2) in the workspace or in its tokio/actix dependencies, so the fork-nonce reuse the advisory describes cannot trigger. cookie 0.18 is a breaking release that moves types actix-web consumes from the private API, so a [patch.crates-io] forcing 0.18.3 does not compile against actix-web 4.x. Revisit when actix-web ships a release that depends on cookie 0.18+ or when bunyip migrates off actix-web."
     }
-    {
-        id: "RUSTSEC-2024-0370"
-        package: "proc-macro-error"
-        issue: "BUNYIP-1129"
-        review_by: "2027-03-10"
-        reason: "proc-macro-error 1.0.4 is unmaintained but pulled transitively by maud_macros 0.26.0 and validator_derive 0.18.2; neither upstream has published a release using the proc-macro-error2 fork yet. Only proc-macro compile-time code runs, never at runtime. Revisit when maud or validator ship a release off proc-macro-error 1.x."
-    }
-    {
-        id: "RUSTSEC-2026-0174"
-        package: "http-types"
-        issue: "BUNYIP-1129"
-        review_by: "2027-03-10"
-        reason: "http-types is unmaintained and reached only through test-only async-session helpers. No production code path compiles it in a release build. Revisit when the test-only dependency drops it."
-    }
-    {
-        id: "RUSTSEC-2026-0543"
-        package: "chrono"
-        issue: "BUNYIP-1129"
-        review_by: "2027-03-10"
-        reason: "chrono 0.4.45 is flagged unmaintained pending the ongoing maintainer transition; no fixed version. Pulled transitively by sqlx, actix-web and others. No known exploit; revisit when maintainership stabilizes and a new release ships."
-    }
-    {
-        id: "RUSTSEC-2026-0555"
-        package: "chrono-tz"
-        issue: "BUNYIP-1129"
-        review_by: "2027-03-10"
-        reason: "chrono-tz 0.9 unmaintained advisory in the same wave as RUSTSEC-2026-0543; revisit alongside the chrono exception."
-    }
-    {
-        id: "RUSTSEC-2026-0559"
-        package: "chrono-tz-build"
-        issue: "BUNYIP-1129"
-        review_by: "2027-03-10"
-        reason: "chrono-tz-build 0.3 unmaintained advisory in the chrono-family wave; compile-time only. Revisit alongside the chrono exception."
-    }
 ]
 
 # `docker compose run --rm` gives every invocation its own container, so an
