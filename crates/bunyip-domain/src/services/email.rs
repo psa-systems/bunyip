@@ -2414,7 +2414,14 @@ mod tests {
 
         let service = service_all_templates();
         let config = service.config();
-        let expected = format!("{}{}", config.base_url, MEMBERSHIP_PATH);
+        let expected_text = format!("{}{}", config.base_url, MEMBERSHIP_PATH);
+        // Tera's HTML autoescape rewrites `/` to `&#x2F;` inside attribute
+        // contexts, so the rendered html contains the escaped form of the URL.
+        // Email clients unescape at display time, so the delivered link still
+        // works; the test just has to assert on what tera actually writes.
+        let expected_html = expected_text.replace('/', "&#x2F;");
+        let regressed_text = format!("{}/dashboard/membership", config.base_url);
+        let regressed_html = regressed_text.replace('/', "&#x2F;");
 
         for template in ["payment_failed", "grace_period_reminder"] {
             let mut ctx = service.base_context(&config);
@@ -2429,19 +2436,19 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{template} renders: {e:?}"));
 
             assert!(
-                html.contains(&expected),
-                "{template}: html must link to {expected}, got:\n{html}"
+                html.contains(&expected_html),
+                "{template}: html must link to {expected_html}, got:\n{html}"
             );
             assert!(
-                text.contains(&expected),
-                "{template}: text must link to {expected}, got:\n{text}"
+                text.contains(&expected_text),
+                "{template}: text must link to {expected_text}, got:\n{text}"
             );
             assert!(
-                !html.contains("/dashboard/membership"),
+                !html.contains(&regressed_html),
                 "{template}: html must not link to the unmounted /dashboard/membership path"
             );
             assert!(
-                !text.contains("/dashboard/membership"),
+                !text.contains(&regressed_text),
                 "{template}: text must not link to the unmounted /dashboard/membership path"
             );
         }
