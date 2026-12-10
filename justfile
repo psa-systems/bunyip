@@ -23,7 +23,7 @@ compose_service := "api"
 
 # SPEC-14.13.1: host-owned bind sources
 # Directories the daemon would create root-owned while resolving a dev-stack
-# mount, which then fails check-tree-ownership (DEV-371). Two shapes here: the
+# mount, which then fails check-tree-ownership. Two shapes here: the
 # ./secrets/oidc bind SOURCE (Cause 1), and the ./target and
 # ./bunyip-web/node_modules mount points that compose.dev.yml nests under the
 # .:/app bind (the cargo-target and web-node-modules named volumes, Cause 2).
@@ -41,6 +41,9 @@ secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
+
+# One-time in-place scrub (scripts/update-scrubbed-migration-checksums.nu); delete once on main.
+migration_rename_allowed := "bunyip-api/migrations/20260417000040_create_oidc_clients.sql bunyip-api/migrations/20260502000048_register_mokosh_oidc_client.sql bunyip-api/migrations/20260601000041_download_artifact_source.sql bunyip-api/migrations/20260602000050_seed_distribution_catalog.sql bunyip-api/migrations/20260603000010_register_mokosh_apps_and_drillmark_oidc_clients.sql bunyip-api/migrations/20260603000020_seed_mokosh_hosted_application.sql bunyip-api/migrations/20260604000010_seed_drillmark_hosted_application.sql bunyip-api/migrations/20260605000010_create_application_entitlements.sql bunyip-api/migrations/20260611000010_create_stripe_webhook_events.sql bunyip-api/migrations/20260612000010_create_oauth_client_user_tenants.sql bunyip-api/migrations/20260612000020_oauth_codes_selected_tenant_id.sql bunyip-api/migrations/20260612000030_refresh_tokens_selected_tenant_id.sql bunyip-api/migrations/20260614000010_create_application_groups.sql bunyip-api/migrations/20260617000010_create_trusted_devices.sql bunyip-api/migrations/20260618032217_register_lets_chat_oidc_client.sql bunyip-api/migrations/20260618061153_add_user_profile_fields.sql bunyip-api/migrations/20260618073849_add_profile_phone_scopes_to_existing_clients.sql bunyip-api/migrations/20260618073850_strip_profile_phone_from_granted_scopes.sql bunyip-api/migrations/20260625000010_create_account_delete_dispatch_failures.sql bunyip-api/migrations/20260625000020_stripe_webhook_events_processing_status.sql bunyip-api/migrations/20260626000010_add_user_trial_flag.sql bunyip-api/migrations/20260629000010_oauth_auth_code_user_cascade.sql bunyip-api/migrations/20260701000010_refresh_family_auth_time.sql bunyip-api/migrations/20260701000020_refresh_family_acr_amr.sql bunyip-api/migrations/20260702000010_email_permanent_reservation.sql bunyip-api/migrations/20260703000010_normalize_user_emails_lowercase.sql bunyip-api/migrations/20260708000010_create_auto_ban_config.sql bunyip-api/migrations/20260708000020_create_email_config.sql bunyip-api/migrations/20260708000030_add_checkout_config_to_stripe.sql bunyip-api/migrations/20260710000010_add_first_party_to_oauth_clients.sql bunyip-api/migrations/20260710000030_add_pending_totp_secret.sql bunyip-api/migrations/20260713000010_rls_self_service_tables.sql bunyip-api/migrations/20260713000020_add_application_release_notes_url.sql bunyip-api/migrations/20260714000010_add_login_location_alerts.sql bunyip-api/migrations/20260715000010_fix_applications_catalog_names_and_vervain.sql bunyip-api/migrations/20260715000020_login_approval_and_devices.sql bunyip-api/migrations/20260716000010_login_approval_challenge_jti.sql bunyip-api/migrations/20260720000010_create_application_versions.sql bunyip-api/migrations/20260721000010_create_application_docs.sql bunyip-api/migrations/20260721000020_seed_mokosh_setup_docs.sql bunyip-api/migrations/20260721000030_seed_mokosh_quickstart.sql bunyip-api/migrations/20260728000010_add_user_avatars.sql bunyip-api/migrations/20260729000010_oauth_client_logo_and_named_mokosh_consent.sql bunyip-api/migrations/20260730000010_feedback_request_metadata.sql bunyip-api/migrations/20260731000010_add_totp_last_used_step.sql bunyip-api/migrations/20260731000020_super_admin_and_rate_limit_configs.sql bunyip-api/migrations/20260802000010_allow_seed_entitlement_source.sql bunyip-api/migrations/20260804000010_densify_application_sort_order.sql bunyip-api/migrations/20260805000010_add_tier_config_pricing_enabled.sql bunyip-api/migrations/20260805000020_rename_subscription_to_membership.sql bunyip-api/migrations/20260805000030_drop_unused_lifetime_price_id.sql bunyip-api/migrations/20260812000010_add_tier_visibility.sql bunyip-api/migrations/20260812000020_fix_lets_chat_subdomain.sql bunyip-api/migrations/20260817000010_add_branding.sql bunyip-api/migrations/20260818000010_add_branding_assets.sql bunyip-api/migrations/20260818000020_create_support_tables.sql bunyip-api/migrations/20260819000010_add_email_config_imap.sql bunyip-api/migrations/20260826000010_add_mailer_suppressions.sql bunyip-api/migrations/20260831000010_add_tier_config_orgs_enabled.sql bunyip-api/migrations/20260919000010_fix_oauth_clients_grant_types_comment.sql bunyip-api/migrations/20260926000010_op_sessions_idle_deadline.sql bunyip-api/migrations/20260926000020_op_sessions_slide_hint.sql bunyip-api/migrations/20260926000030_refresh_tokens_op_session_link.sql bunyip-api/migrations/20260926000040_mokosh_apps_backchannel_logout.sql bunyip-api/migrations/20260930000010_feature_toggles.sql bunyip-api/migrations/20261007000010_totp_setup_token.sql bunyip-api/migrations/20261020000010_rate_limit_whitelist.sql bunyip-api/migrations/20261020000020_feedback_spam_reasons.sql bunyip-api/migrations/20261027000010_branding_newsletter_url.sql bunyip-api/migrations/20261028000010_create_mirzam_config.sql bunyip-api/migrations/20261028000020_mirzam_sync_last_error.sql bunyip-api/migrations/20261028000030_host_secrets.sql bunyip-api/migrations/20261029000010_host_config_allow_list.sql bunyip-api/migrations/20261114000010_op_sessions_idle_deadline_comment_fix.sql bunyip-api/migrations/20261120000010_create_organizations.sql bunyip-api/migrations/20261120000030_create_team_members.sql bunyip-api/migrations/20261120000040_add_application_coming_soon.sql bunyip-api/migrations/20261120000050_create_application_url_checks.sql"
 
 # Committed migrations that predate the em-dash ban; check-em-dash comes from common.
 em_dash_exempt := "bunyip-api/migrations/20260417000040_create_oidc_clients.sql bunyip-api/migrations/20260417000042_create_oidc_tokens.sql"
@@ -483,7 +486,7 @@ dev-detach: ensure-env ensure-oidc-keys
     @echo "  api (backend):  http://localhost:4401"
 
 # SPEC-14.19.2, SPEC-14.17.1: network must exist before compose up
-# Start the Traefik-routed stack on *.a8n.run (detached, for SSO/remote testing).
+# Start the Traefik-routed stack on *.dev.example.net (detached, for SSO/remote testing).
 [group: 'dev']
 dev-sso: ensure-env ensure-oidc-keys
     #!/usr/bin/env nu
@@ -496,9 +499,14 @@ dev-sso: ensure-env ensure-oidc-keys
         ^docker network create $net out> /dev/null
     }
     {{ compose_sso }}up --build --detach
+    let domain = (open --raw .env | lines | parse "DEV_SSO_DOMAIN={value}" | get value | str join | str trim)
+    if ($domain | is-empty) {
+        print "FAIL: set DEV_SSO_DOMAIN in .env"
+        exit 1
+    }
     print ""
-    print $"  bunyip hub:   https://($user_name)-bunyip.a8n.run"
-    print $"  OCI registry: https://($user_name)-bunyip-registry.a8n.run  \(when OCI_REGISTRY_ENABLED=true in .env)"
+    print $"  bunyip hub:   https://($user_name)-bunyip.($domain)"
+    print $"  OCI registry: https://($user_name)-bunyip-registry.($domain)  \(when OCI_REGISTRY_ENABLED=true in .env)"
 
 # SPEC-14.20.1, SPEC-14.20.2: idempotent upsert of the dev SPA client
 # Register the per-developer mokosh SPA OIDC client in bunyip-api.
@@ -514,10 +522,15 @@ register-dev-clients:
     #!/usr/bin/env nu
     let user_name = (^whoami | str trim)
     let pg = $"dev-bunyip-postgres-($user_name)"
+    let domain = (open --raw .env | lines | parse "DEV_SSO_DOMAIN={value}" | get value | str join | str trim)
+    if ($domain | is-empty) {
+        print "FAIL: set DEV_SSO_DOMAIN in .env"
+        exit 1
+    }
     let spa_id = "b0000000-0000-4000-8000-0000000000d2"
-    let spa_redirect = $"https://($user_name)-mokosh.a8n.run/auth/callback"
-    let spa_origin = $"https://($user_name)-mokosh.a8n.run"
-    let spa_aud = $"https://($user_name)-mokosh-api.a8n.run"
+    let spa_redirect = $"https://($user_name)-mokosh.($domain)/auth/callback"
+    let spa_origin = $"https://($user_name)-mokosh.($domain)"
+    let spa_aud = $"https://($user_name)-mokosh-api.($domain)"
     if (do { ^docker inspect $pg } | complete | get exit_code) != 0 {
         print $"FAIL: ($pg) is not running. Run `just dev-sso` first."
         exit 1
@@ -703,7 +716,7 @@ migrate-revert: ensure-env
     {{ compose }}exec api cargo sqlx migrate revert --source bunyip-api/migrations
 
 # SPEC-14.19.5: runs where the contract says
-# Seed the E2E test accounts (e2e-user@a8n.run, e2e-admin@a8n.run).
+# Seed the E2E test accounts (e2e-user@dev.example.net, e2e-admin@dev.example.net).
 # Idempotent; runs inside the api container against the dev database. Requires
 # BUNYIP_E2E_BOOTSTRAP_ALLOW=true and BUNYIP_E2E_TEST_USER_PASSWORD in the
 # container env. Pass flags through, e.g. `just e2e-bootstrap --dry-run` or

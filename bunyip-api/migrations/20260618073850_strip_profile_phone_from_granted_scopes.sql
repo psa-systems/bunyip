@@ -1,4 +1,4 @@
--- BUNYIP-140: retroactively strip `profile` and `phone` from any existing
+-- Retroactively strip `profile` and `phone` from any existing
 -- `user_application_access.granted_scopes` array so existing users re-
 -- consent the first time an RP asks for those scopes after deploy.
 --

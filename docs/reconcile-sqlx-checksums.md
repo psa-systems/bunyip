@@ -28,7 +28,7 @@ ERROR bunyip_api: Failed to run database migrations
    ^docker stop bunyip-api-app
    ```
 
-2. Resolve the DB connection (host, port, user, db name). On c-01 / nc-01 they
+2. Resolve the DB connection (host, port, user, db name). On staging-host / prod-host they
    live in `server/<host>/bunyip-api/compose-secrets.yml` under
    `POSTGRES_*`. Decrypt with sops, copy the values.
 
@@ -70,7 +70,7 @@ ERROR bunyip_api: Failed to run database migrations
 
    ```nu
    ^curl --silent --output /dev/null --write-out '%{http_code}\n' \
-        https://api.a8n.systems/health
+        https://api.prod.example.com/health
    # 200
    ```
 
@@ -107,3 +107,18 @@ cd bunyip-api/migrations
 ```
 
 Replace the corresponding `decode(...)` literals in the SQL.
+
+## Scrubbed comments and seed values
+
+Migration files were edited in place to remove internal names. Run this once on every existing database BEFORE starting the new bunyip-api. A fresh database needs nothing.
+
+```nu
+nu scripts/update-scrubbed-migration-checksums.nu --database-url <url> --dry-run
+nu scripts/update-scrubbed-migration-checksums.nu --database-url <url>
+```
+
+Without Nushell and `psql` on the database host, print the SQL and pipe it into the database container:
+
+```nu
+nu scripts/update-scrubbed-migration-checksums.nu --print-sql | ^docker exec --interactive <db-container> psql --username bunyip --dbname bunyip --set ON_ERROR_STOP=on
+```

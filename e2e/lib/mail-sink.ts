@@ -2,17 +2,17 @@
 //.
 //
 // Staging bunyip-api delivers its outbound mail through the existing Stalwart
-// relay (mail.a8n.run). A mailbox there (currently nate@a8n.run; a dedicated
-// e2e@a8n.run later; tracked in) receives the E2E mail; the
+// relay (mail.dev.example.net). A mailbox there (currently e2e-sink@dev.example.net; a dedicated
+// e2e@dev.example.net later; tracked in) receives the E2E mail; the
 // email-driven specs address a unique plus-subaddress per run (e.g.
-// nate+<tag>@a8n.run), which Stalwart delivers into that one mailbox, and
+// e2e-sink+<tag>@dev.example.net), which Stalwart delivers into that one mailbox, and
 // read it back over JMAP. Reading by the unique recipient means no mailbox
 // clearing is needed; each matched message is destroyed after it is read,
 // and ONLY the exact subaddress is ever matched or destroyed (see
 // addressedTo) so a shared mailbox's real mail is never touched.
 //
 // E2E_MAIL_SINK_URL carries the JMAP host plus the mailbox credentials as
-// basicAuth userinfo, e.g. `https://nate%40a8n.run:password@mail.a8n.run`.
+// basicAuth userinfo, e.g. `https://e2e-sink%40dev.example.net:password@mail.dev.example.net`.
 // Specs guard on `env.mailSinkURL` with `test.skip` before calling anything
 // here, so these helpers assume it is set.
 
@@ -41,7 +41,7 @@ interface SinkConnection {
 }
 
 // Split E2E_MAIL_SINK_URL into a credential-free base URL, the mailbox address
-// (the basicAuth username, e.g. e2e@a8n.run), and a Basic auth header.
+// (the basicAuth username, e.g. e2e@dev.example.net), and a Basic auth header.
 // SPEC-3.39.7
 function sinkConnection(): SinkConnection {
   const raw = env.mailSinkURL;
@@ -63,8 +63,8 @@ function sinkConnection(): SinkConnection {
   return { base: u.toString().replace(/\/+$/, ''), mailbox, headers };
 }
 
-// Build a plus-subaddress of the sink mailbox, e.g. mailbox `e2e@a8n.run` +
-// tag `e2e-...-1` -> `e2e+e2e-...-1@a8n.run`. Stalwart delivers this into the
+// Build a plus-subaddress of the sink mailbox, e.g. mailbox `e2e@dev.example.net` +
+// tag `e2e-...-1` -> `e2e+e2e-...-1@dev.example.net`. Stalwart delivers this into the
 // mailbox, and the unique tag isolates one test's mail from every other's.
 // SPEC-3.39.7
 export function subaddress(tag: string): string {
@@ -97,10 +97,10 @@ async function jmapSession(ctx: APIRequestContext): Promise<{ apiUrl: string; ac
     throw new Error('JMAP session has no primary mail account');
   }
   // Stalwart advertises apiUrl as its internal address (e.g.
-  // http://mail.a8n.run:8080/jmap/), which the CI runner cannot reach. The
+  // http://mail.dev.example.net:8080/jmap/), which the CI runner cannot reach. The
   // `.well-known/jmap` GET above already succeeded over the public TLS host, so
   // keep only the apiUrl PATH and force the origin back to the configured sink
-  // base (https://mail.a8n.run via Traefik on 443).
+  // base (https://mail.dev.example.net via Traefik on 443).
   const { base } = sinkConnection();
   const path = new URL(session.apiUrl, base);
   return { apiUrl: `${base}${path.pathname}${path.search}`, accountId };
@@ -133,7 +133,7 @@ interface JmapEmail {
   bodyValues?: Record<string, { value?: string }>;
 }
 
-// The sink mailbox may be a shared/personal mailbox (e.g. nate@a8n.run;
+// The sink mailbox may be a shared/personal mailbox (e.g. e2e-sink@dev.example.net;
 // tracked in), so a message is only ever a match - and only ever
 // destroyed - when its To header carries the EXACT unique plus-subaddress
 // this test used. This guards against a JMAP `to` filter that normalises the

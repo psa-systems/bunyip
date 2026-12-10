@@ -1,6 +1,6 @@
--- BUNYIP-63: refresh tokens carry the originally-selected tenant id.
+-- Refresh tokens carry the originally-selected tenant id.
 --
--- /authorize (BUNYIP-62) persists `selected_tenant_id` on the auth-code
+-- /authorize persists `selected_tenant_id` on the auth-code
 -- row. When /token consumes that code it mints (a) a fresh
 -- refresh_tokens_v2 row, and (b) an at+jwt + id_token that emit the
 -- tenant claim. The refresh row needs to carry the tenant_id forward

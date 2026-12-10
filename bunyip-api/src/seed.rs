@@ -1,4 +1,4 @@
-//! File-driven seed data: canonical schema, validation, and safety gates (PSA-50).
+//! File-driven seed data: canonical schema, validation, and safety gates.
 //!
 //! Seed data lives as a JSON file, not in code. This module is the foundation
 //! the loader and `seed` CLI build on: it defines the canonical schema, parses
@@ -10,11 +10,11 @@
 //! Two safety invariants are enforced here, before any row is written:
 //!   - Every seeded user (and feedback-author) email is covered by the file's
 //!     declared `owns` scope - its email domains plus explicit emails,
-//!     defaulting to the reserved [`SEED_EMAIL_DOMAIN`] when a file omits it
-//!     (PSA-56). A reset reclaims exactly what the file owns, so no file can
-//!     touch another's rows. This is weaker than the pre-PSA-56 hardcoded
+//!     defaulting to the reserved [`SEED_EMAIL_DOMAIN`] when a file omits it.
+//!     A reset reclaims exactly what the file owns, so no file can
+//!     touch another's rows. This is weaker than the earlier hardcoded
 //!     reserved domain: a file may own a real domain (the E2E accounts own
-//!     `@a8n.run`), so reset safety now rests on the non-production guard plus
+//!     `@dev.example.net`), so reset safety now rests on the non-production guard plus
 //!     files being trusted and scoping real domains via explicit emails.
 //!   - Import/reset refuse to run against a production (or unset) environment.
 
@@ -45,8 +45,8 @@ pub const SEED_SCHEMA_VERSION: u32 = 1;
 /// Reserved email domain every seeded user must use. It is the reset key: a
 /// reset deletes exactly the rows whose email sits under this domain, so real
 /// accounts are structurally out of reach. Obviously-fake, and needs no schema
-/// change (chosen over a `seed_tag` column, PSA-50).
-pub const SEED_EMAIL_DOMAIN: &str = "demo.psa-systems.test";
+/// change (chosen over a `seed_tag` column).
+pub const SEED_EMAIL_DOMAIN: &str = "demo.example.test";
 
 /// Accepted (lowercase) values for the enum-backed string fields. Validation
 /// rejects anything outside these sets so a template typo (`amdin`, `actve`)
@@ -57,7 +57,7 @@ const VALID_ROLES: [&str; 2] = ["subscriber", "admin"];
 const VALID_STATUSES: [&str; 5] = ["none", "active", "past_due", "canceled", "grace_period"];
 const VALID_TIERS: [&str; 4] = ["free", "standard", "early_adopter", "lifetime"];
 
-/// A named seed template compiled into the binary (PSA-57), so the admin
+/// A named seed template compiled into the binary, so the admin
 /// first-run setup can offer it by name without a filesystem path.
 pub struct SeedTemplate {
     pub name: &'static str,
@@ -99,7 +99,7 @@ pub struct SeedFile {
     #[serde(default)]
     pub default_password: Option<String>,
     /// Email domains and explicit emails this file is allowed to create and a
-    /// reset may reclaim (PSA-56). When omitted it defaults to the reserved seed
+    /// reset may reclaim. When omitted it defaults to the reserved seed
     /// domain (back-compat). Every user and feedback-author email must be
     /// covered by this scope, so a reset deletes exactly what the file created
     /// and one file can never reclaim another's rows.
@@ -117,13 +117,13 @@ pub struct SeedFile {
     pub feedback: Vec<SeedFeedback>,
 }
 
-/// The reclaim scope a seed file declares (PSA-56): the email domains and the
+/// The reclaim scope a seed file declares: the email domains and the
 /// explicit emails it owns. `covers` decides whether an email belongs to the
 /// file, and a reset targets exactly this set.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SeedOwns {
-    /// Owned email domains, WITHOUT the leading `@` (e.g. `demo.psa-systems.test`).
+    /// Owned email domains, WITHOUT the leading `@` (e.g. `demo.example.test`).
     #[serde(default)]
     pub domains: Vec<String>,
     /// Owned individual emails, for files (like the E2E accounts) that seed a
@@ -134,7 +134,7 @@ pub struct SeedOwns {
 
 impl SeedOwns {
     /// The default scope when a file declares no `owns`: the reserved seed
-    /// domain, preserving pre-PSA-56 behaviour for files that omit the block.
+    /// domain, preserving the earlier behaviour for files that omit the block.
     pub fn reserved() -> Self {
         SeedOwns {
             domains: vec![SEED_EMAIL_DOMAIN.to_string()],
@@ -149,7 +149,7 @@ impl SeedOwns {
     // SPEC-9.34.4: @-anchored suffix match
     /// True when `email` sits under an owned domain or matches an owned email
     /// (both case-insensitive). Domain matching anchors on `@` so a sibling
-    /// domain (`x@evil-demo.psa-systems.test`) can never sneak in.
+    /// domain (`x@evil-demo.example.test`) can never sneak in.
     pub fn covers(&self, email: &str) -> bool {
         let lower = email.to_ascii_lowercase();
         self.domains
@@ -215,7 +215,7 @@ pub struct SeedUser {
     pub password: Option<String>,
     /// Name of an environment variable to read the password from at load time
     /// (honouring the `_FILE` convention, like `secret_env`), so a secret stays
-    /// out of the committed file (PSA-56). Takes precedence over `password` /
+    /// out of the committed file. Takes precedence over `password` /
     /// `default_password` when set. Used by the E2E template.
     #[serde(default)]
     pub password_env: Option<String>,
@@ -281,7 +281,7 @@ fn default_role() -> String {
 
 /// True when `email` sits under the reserved seed domain (case-insensitive).
 /// This is the reserved-domain default only; validation and reset key on the
-/// file's declared `owns` scope ([`SeedOwns::covers`]) since PSA-56, so this is
+/// file's declared `owns` scope ([`SeedOwns::covers`]), so this is
 /// retained for the default / back-compat path.
 pub fn is_seed_email(email: &str) -> bool {
     email
@@ -331,7 +331,7 @@ pub fn parse(json: &str) -> Result<SeedFile, SeedError> {
 impl SeedFile {
     // SPEC-9.34.3: omitted owns means the reserved domain
     /// The file's declared reclaim scope, or the reserved-domain default when
-    /// it declares none (PSA-56 back-compat). Validation, the loader's
+    /// it declares none (back-compat). Validation, the loader's
     /// feedback-clear, and reset all key on this.
     pub fn effective_owns(&self) -> SeedOwns {
         if self.owns.is_empty() {
@@ -375,7 +375,7 @@ impl SeedFile {
         // `owns.domains` may only name the reserved domain: a whole-domain reset
         // is refused for any other (real) domain, so a real domain must be
         // scoped via `owns.emails`. Enforce it here so a file fails at parse
-        // rather than validating and then failing at load (PSA-56 review).
+        // rather than validating and then failing at load.
         for d in &owns.domains {
             if !domain_reset_allowed(d) {
                 errs.push(format!(
@@ -507,7 +507,7 @@ impl fmt::Display for SeedError {
 impl std::error::Error for SeedError {}
 
 // ===========================================================================
-// Loader (PSA-50): map a validated SeedFile to rows via the domain
+// Loader: map a validated SeedFile to rows via the domain
 // repositories. All writes go through the repository layer, so seeding shares
 // the same validation/hashing path a future customer-data import will use.
 // ===========================================================================
@@ -545,7 +545,7 @@ pub enum LoadError {
         source: String,
     },
     /// A reset targeted a whole non-reserved domain, which the guardrail refuses
-    /// (real domains must be reset via explicit `owns.emails`, PSA-56).
+    /// (real domains must be reset via explicit `owns.emails`).
     UnsafeReset(String),
     /// A user's `password_env` names an environment variable that is unset.
     PasswordEnvUnset {
@@ -563,7 +563,7 @@ impl From<AppError> for LoadError {
     }
 }
 
-// DEV-516: the shared dunite-feedback repository returns `sqlx::Error`; the seed
+// The shared dunite-feedback repository returns `sqlx::Error`; the seed
 // path uses `?` into `LoadError`, so route it through the existing `AppError`
 // (which already maps `sqlx::Error`) to keep those call sites unchanged.
 impl From<sqlx::Error> for LoadError {
@@ -640,7 +640,7 @@ fn parse_ts(value: &Option<String>, source: &str) -> Result<Option<DateTime<Utc>
 /// via `secret_env`) wins, then a literal per-user password, then the file
 /// default. Rejects an unset env var and an empty resolved value so a
 /// misconfigured secret fails loud instead of seeding a broken, empty-password
-/// account (PSA-56 review). Trimming happens at the hash call site.
+/// account. Trimming happens at the hash call site.
 fn resolve_password(user: &SeedUser, default_password: Option<&str>) -> Result<String, LoadError> {
     let raw = match &user.password_env {
         Some(var) => crate::config::secret_env(var).ok_or_else(|| LoadError::PasswordEnvUnset {
@@ -752,7 +752,7 @@ pub async fn load(pool: &PgPool, file: &SeedFile) -> Result<LoadSummary, LoadErr
     // Resolve the password: an env-var reference (a secret, `_FILE`-aware via
     // secret_env) wins, then a literal per-user password, then the file
     // default. Trimmed before hashing so a newline from a secret store does not
-    // diverge from what the login path sends (PSA-56).
+    // diverge from what the login path sends.
     //
     // SPEC-9.35.4: Argon2 off the request future
     // Every hash runs up front in ONE blocking task: `load` is reachable from
@@ -873,7 +873,7 @@ pub async fn load(pool: &PgPool, file: &SeedFile) -> Result<LoadSummary, LoadErr
 /// Whether a domain may be reset by a whole-domain delete. Only the reserved
 /// seed domain qualifies; any other (potentially real) domain must be reset via
 /// explicit `owns.emails`, so a file can never delete every account under a real
-/// domain like `a8n.run` (PSA-56). The E2E template owns its two accounts as
+/// domain like `dev.example.net`. The E2E template owns its two accounts as
 /// explicit emails precisely for this reason.
 fn domain_reset_allowed(domain: &str) -> bool {
     domain.eq_ignore_ascii_case(SEED_EMAIL_DOMAIN)
@@ -924,7 +924,7 @@ async fn delete_owned_feedback(pool: &PgPool, owns: &SeedOwns) -> Result<u64, Lo
 /// cascaded dependencies) and their feedback. Catalog groups/applications are
 /// shared config and are left intact - deleting a catalog app could orphan a
 /// real user's entitlement. Guardrailed: a whole-domain reset is only allowed
-/// for the reserved domain (PSA-56).
+/// for the reserved domain.
 pub async fn reset(pool: &PgPool, owns: &SeedOwns) -> Result<ResetSummary, LoadError> {
     let feedback = delete_owned_feedback(pool, owns).await?;
     let users = delete_owned_users(pool, owns).await?;
@@ -932,7 +932,7 @@ pub async fn reset(pool: &PgPool, owns: &SeedOwns) -> Result<ResetSummary, LoadE
 }
 
 // SPEC-9.35.10: no password hashes are exported
-/// Serialize the current seed-owned data back into a [`SeedFile`] (PSA-52
+/// Serialize the current seed-owned data back into a [`SeedFile`] (the
 /// export): users and feedback under the reserved domain, plus the full catalog
 /// of groups/applications (catalog is shared config, not email-scoped).
 ///
@@ -1026,7 +1026,7 @@ pub async fn export(pool: &PgPool, domain: &str) -> Result<SeedFile, LoadError> 
         version: SEED_SCHEMA_VERSION,
         default_password: Some("change-me-after-import".to_string()),
         // The export owns exactly the domain it was scoped to, so a re-import
-        // validates and a later reset reclaims the same set (PSA-56).
+        // validates and a later reset reclaims the same set.
         owns: SeedOwns {
             domains: vec![domain.to_string()],
             emails: Vec::new(),
@@ -1054,15 +1054,15 @@ mod tests {
         {"slug": "vault", "name": "vault", "display_name": "Vault", "restricted": true}
       ],
       "users": [
-        {"email": "ada@demo.psa-systems.test", "role": "admin", "verified": true,
+        {"email": "ada@demo.example.test", "role": "admin", "verified": true,
          "first_name": "Ada", "last_name": "Lovelace",
          "membership": {"status": "active", "tier": "lifetime", "lifetime": true}}
       ],
       "entitlements": [
-        {"user_email": "ada@demo.psa-systems.test", "app_slug": "vault"}
+        {"user_email": "ada@demo.example.test", "app_slug": "vault"}
       ],
       "feedback": [
-        {"email": "ada@demo.psa-systems.test", "subject": "Hi", "message": "Love it"}
+        {"email": "ada@demo.example.test", "subject": "Hi", "message": "Love it"}
       ]
     }"#;
 
@@ -1079,7 +1079,7 @@ mod tests {
     #[test]
     fn canonical_format_round_trips() {
         // Serialize -> parse must reproduce the SeedFile. This is the format
-        // guarantee behind PSA-52's "export then import reproduces state": the
+        // guarantee behind "export then import reproduces state": the
         // export serializes a SeedFile, the import parses it back.
         let a = parse(SAMPLE).expect("valid sample");
         let json = serde_json::to_string(&a).expect("serialize");
@@ -1111,10 +1111,10 @@ mod tests {
 
     #[test]
     fn is_seed_email_matches_reserved_domain_only() {
-        assert!(is_seed_email("x@demo.psa-systems.test"));
-        assert!(is_seed_email("X@DEMO.PSA-SYSTEMS.TEST"));
-        assert!(!is_seed_email("x@a8n.run"));
-        assert!(!is_seed_email("x@demo.psa-systems.test.evil.com"));
+        assert!(is_seed_email("x@demo.example.test"));
+        assert!(is_seed_email("X@DEMO.EXAMPLE.TEST"));
+        assert!(!is_seed_email("x@dev.example.net"));
+        assert!(!is_seed_email("x@demo.example.test.evil.com"));
     }
 
     #[test]
@@ -1140,7 +1140,7 @@ mod tests {
 
     #[test]
     fn validation_flags_non_seed_user_email() {
-        let json = SAMPLE.replace("ada@demo.psa-systems.test", "ada@real-company.com");
+        let json = SAMPLE.replace("ada@demo.example.test", "ada@real-company.com");
         match parse(&json) {
             Err(SeedError::Validation(errs)) => {
                 assert!(errs.iter().any(|e| e.contains("owns")));
@@ -1212,7 +1212,7 @@ mod tests {
           "version": 1,
           "default_password": "p",
           "users": [
-            {"email": "a@demo.psa-systems.test", "role": "amdin",
+            {"email": "a@demo.example.test", "role": "amdin",
              "membership": {"status": "actve", "tier": "anual"}}
           ]
         }"#;
@@ -1256,26 +1256,26 @@ mod tests {
     #[test]
     fn owns_covers_domains_and_explicit_emails() {
         let owns = SeedOwns {
-            domains: vec!["demo.psa-systems.test".into()],
-            emails: vec!["e2e-user@a8n.run".into()],
+            domains: vec!["demo.example.test".into()],
+            emails: vec!["e2e-user@dev.example.net".into()],
         };
-        assert!(owns.covers("x@demo.psa-systems.test"));
-        assert!(owns.covers("X@DEMO.PSA-SYSTEMS.TEST"));
-        assert!(owns.covers("E2E-User@A8N.run")); // explicit email, case-insensitive
-        assert!(!owns.covers("someone@a8n.run")); // a8n.run domain not owned, only the one email
-        assert!(!owns.covers("x@evil-demo.psa-systems.test")); // sibling domain, no `@` anchor match
+        assert!(owns.covers("x@demo.example.test"));
+        assert!(owns.covers("X@DEMO.EXAMPLE.TEST"));
+        assert!(owns.covers("E2E-User@DEV.Example.net")); // explicit email, case-insensitive
+        assert!(!owns.covers("someone@dev.example.net")); // dev.example.net domain not owned, only the one email
+        assert!(!owns.covers("x@evil-demo.example.test")); // sibling domain, no `@` anchor match
     }
 
     #[test]
     fn validation_accepts_owned_explicit_emails() {
-        // The E2E-style file: owns two explicit @a8n.run emails and seeds exactly
+        // The E2E-style file: owns two explicit @dev.example.net emails and seeds exactly
         // them. They are not under the reserved demo domain but ARE owned.
         let json = r#"{
           "version": 1,
-          "owns": { "emails": ["e2e-user@a8n.run", "e2e-admin@a8n.run"] },
+          "owns": { "emails": ["e2e-user@dev.example.net", "e2e-admin@dev.example.net"] },
           "users": [
-            {"email": "e2e-user@a8n.run", "role": "subscriber", "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"},
-            {"email": "e2e-admin@a8n.run", "role": "admin", "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"}
+            {"email": "e2e-user@dev.example.net", "role": "subscriber", "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"},
+            {"email": "e2e-admin@dev.example.net", "role": "admin", "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"}
           ]
         }"#;
         let f = parse(json).expect("owned explicit emails must validate");
@@ -1288,12 +1288,12 @@ mod tests {
 
     #[test]
     fn validation_rejects_email_outside_owns() {
-        // owns only the demo domain, but a user is @a8n.run -> not reclaimable.
+        // owns only the demo domain, but a user is @dev.example.net -> not reclaimable.
         let json = r#"{
           "version": 1,
-          "owns": { "domains": ["demo.psa-systems.test"] },
+          "owns": { "domains": ["demo.example.test"] },
           "default_password": "p",
-          "users": [ {"email": "stray@a8n.run", "role": "subscriber"} ]
+          "users": [ {"email": "stray@dev.example.net", "role": "subscriber"} ]
         }"#;
         match parse(json) {
             Err(SeedError::Validation(errs)) => {
@@ -1339,10 +1339,10 @@ mod tests {
     #[test]
     fn domain_reset_allowed_only_for_reserved() {
         // The guardrail: only the reserved domain may be reset by whole domain;
-        // a real domain must be reset via explicit emails (PSA-56).
-        assert!(domain_reset_allowed("demo.psa-systems.test"));
-        assert!(domain_reset_allowed("DEMO.PSA-SYSTEMS.TEST"));
-        assert!(!domain_reset_allowed("a8n.run"));
+        // a real domain must be reset via explicit emails.
+        assert!(domain_reset_allowed("demo.example.test"));
+        assert!(domain_reset_allowed("DEMO.EXAMPLE.TEST"));
+        assert!(!domain_reset_allowed("dev.example.net"));
         assert!(!domain_reset_allowed("gmail.com"));
     }
 
@@ -1389,12 +1389,12 @@ mod tests {
     #[test]
     fn validation_rejects_nonreserved_owns_domain() {
         // A real domain must be scoped via owns.emails, not owns.domains, so a
-        // reset can never reclaim every account under it (PSA-56 guardrail).
+        // reset can never reclaim every account under it (guardrail).
         let json = r#"{
           "version": 1,
-          "owns": { "domains": ["a8n.run"] },
+          "owns": { "domains": ["dev.example.net"] },
           "default_password": "p",
-          "users": [ {"email": "x@a8n.run", "role": "subscriber"} ]
+          "users": [ {"email": "x@dev.example.net", "role": "subscriber"} ]
         }"#;
         match parse(json) {
             Err(SeedError::Validation(errs)) => {

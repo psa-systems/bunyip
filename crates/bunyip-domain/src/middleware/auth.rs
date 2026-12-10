@@ -937,7 +937,7 @@ mod tests {
     fn test_clear_op_session_only_with_domain() {
         // No-domain clear (for hostname-scoped stale cookies) PLUS the
         // domain-scoped clear that matches the live cookie shape.
-        let cookies = AuthCookies::clear_op_session_only(true, Some(".a8n.systems"));
+        let cookies = AuthCookies::clear_op_session_only(true, Some(".prod.example.com"));
         assert_eq!(cookies.len(), 2);
         assert!(cookies
             .iter()
@@ -945,7 +945,7 @@ mod tests {
         assert_eq!(
             cookies
                 .iter()
-                .filter(|c| c.domain() == Some(".a8n.systems"))
+                .filter(|c| c.domain() == Some(".prod.example.com"))
                 .count(),
             1,
             "exactly one domain-scoped clear",
@@ -1086,8 +1086,8 @@ mod tests {
 
     #[test]
     fn test_refresh_token_with_domain() {
-        let cookie = AuthCookies::refresh_token("ref123", true, true, Some(".a8n.run"));
-        assert_eq!(cookie.domain(), Some(".a8n.run"));
+        let cookie = AuthCookies::refresh_token("ref123", true, true, Some(".dev.example.net"));
+        assert_eq!(cookie.domain(), Some(".dev.example.net"));
     }
 
     // ── Dual-path token verification ───────────────────────────────────────

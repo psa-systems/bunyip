@@ -96,7 +96,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     # HEAVY: native cargo fmt + clippy on the host; the dev image carries the
     # C toolchain crate build scripts need, and classify-diff may deepen the
-    # shallow checkout (DEV-769).
+    # shallow checkout.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -136,7 +136,7 @@ jobs:
 
       - name: Take build parallelism from the runner
         # Exports CARGO_BUILD_JOBS / NEXTEST_TEST_THREADS / CI_JOBS; clippy
-        # reads CARGO_BUILD_JOBS (DEV-769).
+        # reads CARGO_BUILD_JOBS.
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
 
       - name: Start job metrics sampler
@@ -159,7 +159,7 @@ jobs:
       # SPEC-3.4.10
       - name: Check the working tree is fully owned by the runner user
         # Last, so it sees the tree every container above left behind. A step
-        # that runs as root leaves files only sudo can remove (DEV-371), and
+        # that runs as root leaves files only sudo can remove, and
         # the compose dispatcher exits early on no-Rust diffs, which is the
         # file set (justfile, compose.dev.yml, scripts/) that reintroduces one
         #.
@@ -182,7 +182,7 @@ jobs:
     # dependency-scan); the heavy leg lands when the change is about to ship.
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
     # HEAVY: native cargo build/test plus a docker build; the dev image carries
-    # the C toolchain and OpenSSL headers crate build scripts need (# DEV-769).
+    # the C toolchain and OpenSSL headers crate build scripts need.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     env:
       SQLX_OFFLINE: "true"
@@ -216,7 +216,7 @@ jobs:
 
       - name: Take build parallelism from the runner
         # Exports CARGO_BUILD_JOBS / NEXTEST_TEST_THREADS / CI_JOBS; warns and
-        # falls back to a low CPU-derived value when the runner did not set them (DEV-769).
+        # falls back to a low CPU-derived value when the runner did not set them.
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
 
       - name: Start job metrics sampler
@@ -276,7 +276,7 @@ jobs:
       - name: Check the working tree is fully owned by the runner user
         # Last, so it sees the tree every container above left behind: the
         # api builder-stage build. A containerised step that runs as root leaves
-        # files only sudo can remove (DEV-371), and `just pre-commit` cannot
+        # files only sudo can remove, and `just pre-commit` cannot
         # be relied on to catch it because the compose dispatcher exits early
         # when no Rust or Cargo path is staged - which is exactly the file
         # set (justfile, compose.dev.yml, scripts/) that reintroduces one
@@ -385,7 +385,7 @@ jobs:
       # SPEC-3.5.4
       - name: Check runner labels
         # Keep the native cargo job on the HEAVY (dev image) label, every label
-        # annotated, and no run-time toolchain install (DEV-769).
+        # annotated, and no run-time toolchain install.
         run: ./scripts/check-runner-labels.nu
 
       - name: Check security invariants
@@ -492,9 +492,9 @@ jobs:
         run: just check-em-dash
 
       - name: Check for PSTD-1.2.5 scrub artifacts in prose and comments
-        # BUNYIP-1133's tracker-ref scrub left a dangling comma before a
+        # An earlier tracker-ref scrub left a dangling comma before a
         # closing paren wherever the removed token was a parenthetical
-        # list item's sole content. BUNYIP-1143 fixed Markdown and
+        # list item's sole content. A follow-up fixed Markdown and
         # justfiles; this step also covers JavaScript, TypeScript and
         # Forgejo workflow YAML comments, so the gate catches a new
         # artifact wherever the scrub reaches. --self-test first, so a

@@ -29,7 +29,7 @@ pub struct Config {
     /// every authenticated page). Defaults to `api_url` for back-compat
     /// (dev does not need to split them); production overrides via
     /// `BUNYIP_API_PUBLIC_ORIGIN` to the HTTPS public hostname (e.g.
-    /// `https://api.a8n.systems`). Without this override the browser is
+    /// `https://api.prod.example.com`). Without this override the browser is
     /// asked to open an EventSource against the internal docker
     /// hostname which (a) it cannot resolve and (b) is HTTP from an
     /// HTTPS page so the browser blocks it as Mixed Content.
@@ -47,18 +47,18 @@ pub struct Config {
     /// Let's Chat is already registered as an OIDC client of bunyip-api, so
     /// opening this URL logs the member in via their existing OP session (the
     /// same single-sign-in bridge the app tiles use). Set it to the login-init
-    /// path (e.g. `https://chat.a8n.systems/auth/bunyip`) so the OIDC flow
+    /// path (e.g. `https://chat.prod.example.com/auth/bunyip`) so the OIDC flow
     /// fires immediately rather than landing on Let's Chat's own login page.
     pub community_url: String,
     /// URL of the product blog linked from the public header,
-    /// footer and the newsletter section (e.g. `https://blog.psa.systems` in
-    /// production, `https://blog.a8n.systems` on staging). Empty hides the
+    /// footer and the newsletter section (e.g. `https://blog.psa.example` in
+    /// production, `https://blog.prod.example.com` on staging). Empty hides the
     /// link entirely so a deploy without a blog never shows a dead link.
     /// Also the source of the landing page's announcements (`<blog>/feed.xml`).
     /// Read from `BUNYIP_BLOG_URL`.
     pub blog_url: String,
     /// URL of the external product-docs site linked from the
-    /// public header and footer (e.g. `https://docs.psa.systems` in
+    /// public header and footer (e.g. `https://docs.psa.example` in
     /// production). This is an ADDITIONAL link next to the in-product
     /// `/docs` documentation hub, not a replacement: when empty the extra
     /// entry is hidden and the in-product hub keeps rendering. Read from

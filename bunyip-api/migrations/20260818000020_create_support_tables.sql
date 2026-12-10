@@ -1,4 +1,4 @@
--- BUNYIP-571: inbound support queue. A support_ticket is one conversation with
+-- Inbound support queue. A support_ticket is one conversation with
 -- an external sender (often not yet a customer); support_messages are the
 -- inbound replies and the app-composed outbound replies, threaded by mail
 -- Message-ID. The inbound poller (slice 3) matches an incoming reply's

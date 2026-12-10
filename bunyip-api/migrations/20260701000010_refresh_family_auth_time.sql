@@ -1,4 +1,4 @@
--- BUNYIP-262: persist `auth_time` on `refresh_token_families` so a
+-- Persist `auth_time` on `refresh_token_families` so a
 -- rotated at+jwt carries the authentication time of the ORIGINAL login,
 -- not the time of the most recent refresh.
 --

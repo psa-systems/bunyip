@@ -5,7 +5,7 @@
 # BUILD CONTEXT: the bunyip repo root. bunyip owns the domain (bunyip-domain) +
 # the oci/oidc verticals; the generic dunite-core kernel is a git dependency
 # (https://dev.a8n.run/psa-systems/dunite). The repo is anonymously readable,
-# so the builder only needs network access to dev.a8n.run to fetch it - no
+# so the builder only needs network access to git.example.com to fetch it - no
 # credentials required. An optional buildkit secret `dunite_token` is honoured
 # if a mirror needs auth. Build it like:
 #
@@ -62,7 +62,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 # ---- Builder: cook dependencies, then build the workspace ----
 # SPEC-14.32.1: cook then build
 FROM chef AS builder
-# The runner or caller owns parallelism; `default` is cargo's own CPU count (DEV-769).
+# The runner or caller owns parallelism; `default` is cargo's own CPU count.
 ARG CARGO_BUILD_JOBS=default
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 
@@ -151,7 +151,7 @@ RUN chmod 0755 /usr/local/bin/gosu-entrypoint.sh
 
 # Binary, migrations (run on startup), and the email templates.
 COPY --from=builder /build/target/release/bunyip-api /app/bunyip-api
-# One-off staging seeder. Shipped in the image so c-01 can run it
+# One-off staging seeder. Shipped in the image so staging-host can run it
 # via `docker compose run --entrypoint /app/bunyip-e2e-bootstrap`. Inert on
 # production: it refuses to run unless BUNYIP_E2E_BOOTSTRAP_ALLOW=true AND
 # ENVIRONMENT is non-production. ENTRYPOINT below is unchanged.

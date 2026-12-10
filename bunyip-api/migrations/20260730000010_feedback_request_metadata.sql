@@ -1,4 +1,4 @@
--- BUNYIP-411: record request metadata on feedback submissions so spam can be
+-- Record request metadata on feedback submissions so spam can be
 -- traced and blocked. Feedback needs no authenticated user, so the source IP
 -- and browser User-Agent are the only identifying signals available.
 --

@@ -400,7 +400,7 @@ async fn main() {
         // Browsers probe the root /favicon.ico regardless of the
         // <link rel="icon"> tags in <head>, so serve it at the web root too
         // (ServeDir above only answers under /assets). Without this the
-        // apex a8n.systems logs a 404 on every page load. The icon follows
+        // apex prod.example.com logs a 404 on every page load. The icon follows
         // the branding record, falling back to the committed file.
         .route("/favicon.ico", get(branding::favicon_ico))
         // SPEC-2.3.4, SPEC-11.1.14: an unmatched route falls through to the branded 404.

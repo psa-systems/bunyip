@@ -27,8 +27,8 @@ The `From:` identity is ALWAYS this deployment's configured sending identity. A 
 can send as another.
 
 This doc also covers the feedback webhook that feeds the shared suppression list, and the admin read/delete surface
-over that same list (see [Suppression list and the feedback webhook](#suppression-list-and-the-feedback-webhook-bunyip-603)
-and [Admin: viewing and lifting suppressions](#admin-viewing-and-lifting-suppressions-bunyip-762) below).
+over that same list (see [Suppression list and the feedback webhook](#suppression-list-and-the-feedback-webhook)
+and [Admin: viewing and lifting suppressions](#admin-viewing-and-lifting-suppressions) below).
 
 ## Responses
 

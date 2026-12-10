@@ -1,4 +1,4 @@
--- BUNYIP-413: super-admin flag + persisted rate-limit configuration.
+-- Super-admin flag + persisted rate-limit configuration.
 --
 -- Super admin
 -- -----------

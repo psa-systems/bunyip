@@ -22,7 +22,7 @@ The dividing line for that last one: **environment variables** are read once at 
 restarting the container, and they configure the deployment. **In-app settings** live in the database, are edited on the
 admin pages, and apply without a restart, and they configure the product. Where a setting exists in both places the
 database row wins, and it wins because that priority is DECLARED: see [configuration providers and their
-precedence](#configuration-providers-and-their-precedence-bunyip-643644), which also adds the file provider between the
+precedence](#configuration-providers-and-their-precedence), which also adds the file provider between the
 two and makes the serving provider reportable per key.
 
 Secrets resolve through the `{NAME}_FILE` convention first (a compose secret under `/run/secrets/*`), then the plain
@@ -43,19 +43,20 @@ Configuration changes in the last 5 releases, newest first, rendered by `just co
 
 - [`BUNYIP_BLOG_URL`](#var-bunyip-blog-url) (Required: no) - Optional. Leave it unset to keep the default.
 - [`BUNYIP_DOCS_URL`](#var-bunyip-docs-url) (Required: no) - Optional. Leave it unset to keep the default.
+- [`BUNYIP_E2E_ACCOUNT_DOMAIN`](#var-bunyip-e2e-account-domain) (Required: no) - Optional. Leave it unset to keep the default.
 - [`DRILLMARK_BACKCHANNEL_LOGOUT_URI`](#var-drillmark-backchannel-logout-uri) (Required: no) - Optional. Leave it unset to keep the default.
 - [`DRILLMARK_RELEASE_NOTES_URL`](#var-drillmark-release-notes-url) (Required: no) - Optional. Leave it unset to keep the default.
 - [`DRILLMARK_SUBDOMAIN`](#var-drillmark-subdomain) (Required: no) - Optional. Leave it unset to keep the default.
 - [`MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI`](#var-mokosh-apps-backchannel-logout-uri) (Required: no) - Optional. Leave it unset to keep the default.
 - [`MOKOSH_RELEASE_NOTES_URL`](#var-mokosh-release-notes-url) (Required: no) - Optional. Leave it unset to keep the default.
 - [`MOKOSH_SUBDOMAIN`](#var-mokosh-subdomain) (Required: no) - Optional. Leave it unset to keep the default.
+- [`SMTP_FALLBACK_EHLO_NAME`](#var-smtp-fallback-ehlo-name) (Required: no) - Optional. Leave it unset to keep the default.
 - [`SMTP_FALLBACK_HOST`](#var-smtp-fallback-host) (Required: no) - Optional. Leave it unset to keep the default.
+- [`SMTP_FALLBACK_PASSWORD`](#var-smtp-fallback-password) (Required: no) - Optional. Leave it unset to keep the default.
+- [`SMTP_FALLBACK_PASSWORD_FILE`](#var-smtp-fallback-password-file) (Required: no) - Optional. Leave it unset to keep the default.
 - [`SMTP_FALLBACK_PORT`](#var-smtp-fallback-port) (Required: no) - Optional. Leave it unset to keep the default.
 - [`SMTP_FALLBACK_TLS`](#var-smtp-fallback-tls) (Required: no) - Optional. Leave it unset to keep the default.
 - [`SMTP_FALLBACK_USERNAME`](#var-smtp-fallback-username) (Required: no) - Optional. Leave it unset to keep the default.
-- [`SMTP_FALLBACK_PASSWORD`](#var-smtp-fallback-password) (Required: no) - Optional. Leave it unset to keep the default.
-- [`SMTP_FALLBACK_PASSWORD_FILE`](#var-smtp-fallback-password-file) (Required: no) - Optional. Leave it unset to keep the default.
-- [`SMTP_FALLBACK_EHLO_NAME`](#var-smtp-fallback-ehlo-name) (Required: no) - Optional. Leave it unset to keep the default.
 - [`URL_HEALTH_CHECK_INTERVAL_SECS`](#var-url-health-check-interval-secs) (Required: no) - Optional. Leave it unset to keep the default.
 
 <a id="release-v0-21-0"></a>
@@ -124,7 +125,7 @@ configuration key the file layer could serve.
 **Application-level (product-managed):** everything else. This includes every integration (SMTP, Stripe, IMAP, the OCI
 registry, GeoIP), which is managed in the database through the admin pages (see [settings that are not environment
 variables](#settings-that-are-not-environment-variables)), and the deployment toggles the [file
-layer](#the-application-level-deployment-settings-and-the-admin-system-page-bunyip-579580622644) carries
+layer](#the-application-level-deployment-settings-and-the-admin-system-page) carries
 (`LOGIN_APPROVAL_ENABLED`, `SIGNUP_BOT_GUARD_ENABLED`, `COUNTRY_ALLOW`, `COUNTRY_DENY`). A corollary the boundary must hold:
 creating a username and password does not depend on any integration, so a self-hosted install with no email configured
 can still create its first account (`account_creation_does_not_depend_on_the_email_integration` in
@@ -334,7 +335,7 @@ explicitly that cannot be read is an `ERROR` and reports as unreadable rather th
 - Nothing in bunyip writes it **except** the admin **System** page, and that page writes exactly the four
   application-level deployment settings below and nothing else. The write path is a type with no field for a
   system-level key, so the [configuration
-  boundary](#the-configuration-boundary-system-level-vs-application-level-bunyip-622) does not move: an
+  boundary](#the-configuration-boundary-system-level-vs-application-level) does not move: an
   application-level setting is meant to be product-managed, and a system-level one still has no file or API write path
   at all.
 - A rate-limit cap can be set here too, one file per key: `RATE_LIMIT_LOGIN_MAX_REQUESTS` sits between an admin-set
@@ -465,7 +466,7 @@ Every variable below has a working default; set it only to tune the deployment.
   writes, one file per key ; default `/app/config`, and a default directory that does not exist means
   the deployment has no file layer. `BUNYIP_CONFIG_FILE` - the LEGACY YAML file, read once and migrated into that
   directory, then renamed aside. See [configuration providers and their
-  precedence](#configuration-providers-and-their-precedence-bunyip-643644).
+  precedence](#configuration-providers-and-their-precedence).
 - **Identity and transport**: `ENVIRONMENT` (unset means `production`), `APP_NAME` (the BOOTSTRAP product name only:
   see [Branding](#branding-branding-admin-page-branding)), `APP_URL`, `HOST_IP`, `APP_PORT`, `RUST_LOG`, `CORS_ORIGIN`,
   `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`, `BUNYIP_COOKIE_SHARED_DOMAIN`.
@@ -487,14 +488,14 @@ Every variable below has a working default; set it only to tune the deployment.
   `MOKOSH_GOOGLE_CLIENT_SECRET`.
 - **Abuse controls**: `AUTO_BAN_ENABLED`, `AUTO_BAN_THRESHOLD`, `AUTO_BAN_WINDOW_SECS`, `AUTO_BAN_DURATION_SECS`,
   `LOGIN_APPROVAL_ENABLED`, `SIGNUP_BOT_GUARD_ENABLED`, `COUNTRY_ALLOW`, `COUNTRY_DENY`. The last four are also the
-  [admin System page's settings](#the-application-level-deployment-settings-and-the-admin-system-page-bunyip-579580622644),
+  [admin System page's settings](#the-application-level-deployment-settings-and-the-admin-system-page),
   so a file in the layer directory overrides the variable of the same name.
 - **URL health worker**: `URL_HEALTH_CHECK_INTERVAL_SECS` - cadence in seconds for the application URL
   health worker; default 300, clamped to [60, 3600]. The `url_health_enabled` feature toggle is the on/off switch;
   this value is the cadence.
 - **Rate limits**: `RATE_LIMIT_{ACTION}_MAX_REQUESTS` and `RATE_LIMIT_{ACTION}_WINDOW_SECONDS`, one pair per action
   (`crates/bunyip-domain/src/models/rate_limit.rs`). They are declared configuration keys, generated from the preset
-  list, and resolve in the [declared provider order](#configuration-providers-and-their-precedence-bunyip-643644): the
+  list, and resolve in the [declared provider order](#configuration-providers-and-their-precedence): the
   `rate_limit_configs` row, then a file under `BUNYIP_CONFIG_DIR`, then these variables, then the compile-time cap. A
   value that does not parse or is not positive is not a value: the next provider serves it and a `WARN` names both.
 - **Tiers and billing**: `TIER_LIFETIME_SLOTS`, `TIER_EARLY_ADOPTER_SLOTS`, `TIER_EARLY_ADOPTER_TRIAL_DAYS`,
@@ -548,7 +549,7 @@ Every variable below has a working default; set it only to tune the deployment.
   boot. Unset clears the a8n-specific seed (`msp` / `drillmark`) so a fresh self-hoster sees no launch tile linking to
   a bogus host; an admin edit to any other value is left alone. The dashboard tile is absent whenever the column is
   NULL, so a self-hoster can leave both unset until their deploy points real hostnames at Mokosh and Drillmark.
-- **Non-production tooling**: `BUNYIP_E2E_BOOTSTRAP_ALLOW`, `BUNYIP_E2E_TOTP_SECRET`, `BUNYIP_SEED_ALLOW`.
+- **Non-production tooling**: `BUNYIP_E2E_ACCOUNT_DOMAIN`, `BUNYIP_E2E_BOOTSTRAP_ALLOW`, `BUNYIP_E2E_TOTP_SECRET`, `BUNYIP_SEED_ALLOW`.
 
 ## Secret files and compose coverage
 
@@ -618,7 +619,7 @@ Unconfigured means payment is simply disabled. Test-mode walkthrough:
 ### Pricing tiers (`tier_config`, admin page: Pricing Tiers)
 
 Singleton row. The slot counts and trial lengths are declared configuration keys, so they also have a file and an
-environment provider (see [the declared order](#configuration-providers-and-their-precedence-bunyip-643644)). The Stripe
+environment provider (see [the declared order](#configuration-providers-and-their-precedence)). The Stripe
 identifiers, the two feature switches and the per-tier visibility flags have **no second provider at all**: the admin
 page is their only source, which is exactly why they are not declared keys, so no file or environment value can ever
 turn a feature on.
@@ -706,7 +707,7 @@ removed with the plumbing that read them.
 ### Email (`email_config`, admin page: Email)
 
 Singleton row; every column is nullable and a NULL column means this row's provider does not hold that key, so the next
-provider in the [declared order](#configuration-providers-and-their-precedence-bunyip-643644) (the file provider, then the
+provider in the [declared order](#configuration-providers-and-their-precedence) (the file provider, then the
 environment) serves it. `smtp_password` and `imap_password` are the exceptions: they are governed secrets and follow
 `SECRETS_STORAGE`, never this stack. There is no column for the EHLO name: `SMTP_EHLO_NAME` is deployment identity, not
 SMTP tuning, so it stays environment-only alongside the base URL and the poll interval.
@@ -716,7 +717,7 @@ The **Source** the page shows is the highest-priority provider holding any of th
 
 ### Mirzam (`mirzam_config`, admin page: Mirzam)
 
-Singleton row: `enabled`, `base_url` (the Mirzam site, e.g. `https://news.psa.systems`, stored without a
+Singleton row: `enabled`, `base_url` (the Mirzam site, e.g. `https://news.psa.example`, stored without a
 trailing `/`), `updates_list` and `notices_list` (the slugs of the product-updates `newsletter` list and the required
 account `notices` list). A save replaces all four; a blank address or slug is allowed only while the integration is
 switched off, and switching it on also needs the API token. Slugs follow Mirzam's own rule: lowercase letters and digits,
@@ -790,7 +791,7 @@ backfill needs Mirzam v0.38.0 or later.
 
 Singleton row: `enabled`, `threshold`, `window_secs`, `ban_duration_secs`. Every column is a declared configuration key,
 so it also has a file and an environment provider (see [the declared
-order](#configuration-providers-and-their-precedence-bunyip-643644)); a stored value that cannot narrow to its in-memory
+order](#configuration-providers-and-their-precedence)); a stored value that cannot narrow to its in-memory
 width is not held, so the next provider serves it rather than the value wrapping. Individual IPs
 are banned and lifted from the admin IP Bans screen, which is super-admin-only and takes effect on that address's next
 request.
@@ -802,7 +803,7 @@ One row per action, keyed by the action name, with `max_requests` and
 
 This table is the **database provider** for that action's two declared keys, so a present row wins over a
 file value, a compose variable and the compile-time cap in the [one declared
-order](#configuration-providers-and-their-precedence-bunyip-643644), and `bunyip-api config-status` answers "which
+order](#configuration-providers-and-their-precedence), and `bunyip-api config-status` answers "which
 provider is serving the login cap" per action. It resolves nothing on its own: before the order lived in the
 body of `RateLimitConfigRepository::effective` and there was no way to ask that question.
 
@@ -915,6 +916,7 @@ Every variable, with the release it first shipped in, rendered by `just config-d
 | <a id="var-bunyip-config-file"></a>`BUNYIP_CONFIG_FILE` | no | v0.15.0 | Defaulted |
 | <a id="var-bunyip-cookie-shared-domain"></a>`BUNYIP_COOKIE_SHARED_DOMAIN` | no | v0.5.0 | Defaulted |
 | <a id="var-bunyip-docs-url"></a>`BUNYIP_DOCS_URL` | no | v0.22.0 | Defaulted |
+| <a id="var-bunyip-e2e-account-domain"></a>`BUNYIP_E2E_ACCOUNT_DOMAIN` | no | v0.22.0 | Defaulted |
 | <a id="var-bunyip-e2e-bootstrap-allow"></a>`BUNYIP_E2E_BOOTSTRAP_ALLOW` | no | v0.5.0 | Defaulted |
 | <a id="var-bunyip-e2e-totp-secret"></a>`BUNYIP_E2E_TOTP_SECRET` | no | v0.15.0 | Defaulted |
 | <a id="var-bunyip-oidc-issuer"></a>`BUNYIP_OIDC_ISSUER` | no | v0.17.0 | Defaulted |

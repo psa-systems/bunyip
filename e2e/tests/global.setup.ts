@@ -193,8 +193,8 @@ setup('capture bearer + OP cookies from the hub login', async ({ page }) => {
 
   // Capture OP-session cookies for the OIDC specs. Filter to the OP host and its
   // parent apex: on bunyip-as-OP the OP-session cookie lives on the OP host
-  // (e.g. api.a8n.systems) while hub access/refresh cookies live on the apex
-  // (a8n.systems). Both are kept; unrelated cookies (CDNs, analytics) are dropped.
+  // (e.g. api.prod.example.com) while hub access/refresh cookies live on the apex
+  // (prod.example.com). Both are kept; unrelated cookies (CDNs, analytics) are dropped.
   await persistOpCookies(page);
 
   // Drive OIDC consent once so granted scopes exist for the later token-flow
@@ -339,8 +339,8 @@ async function driveConsent(page: import('@playwright/test').Page): Promise<void
 }
 
 // Cookie-domain values the OIDC specs care about given the OP base URL: the OP
-// host plus its immediate parent (so `api.a8n.systems` yields both
-// `api.a8n.systems` and `a8n.systems`). Single-label hosts (`localhost`) and IP
+// host plus its immediate parent (so `api.prod.example.com` yields both
+// `api.prod.example.com` and `prod.example.com`). Single-label hosts (`localhost`) and IP
 // literals return just themselves - stripping a label off `127.0.0.1` produces a
 // bogus `0.0.1` that matches nothing but clutters the diagnostic. We do NOT walk
 // to a TLD: that would admit cookies the OP and hub do not share with us.

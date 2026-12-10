@@ -1,6 +1,6 @@
 ---
 
-# Publish this repo's docs to docs.a8n.systems/docs/bunyip on every push to
+# Publish this repo's docs to docs.prod.example.com/docs/bunyip on every push to
 # develop or main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
 #
 # The pushing binary is the `latest` artifact from psa-systems' Forgejo Generic
@@ -26,7 +26,7 @@ on:
 
 jobs:
   publish:
-    name: Publish docs to docs.a8n.systems
+    name: Publish docs to docs.prod.example.com
     # Medium: one HTTP download plus one `sarracenia push`, no compile.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     permissions:

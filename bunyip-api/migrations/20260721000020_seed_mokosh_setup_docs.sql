@@ -1,4 +1,4 @@
--- PMS-678: public setup documentation for Mokosh, delivered as bunyip per-app
+-- Public setup documentation for Mokosh, delivered as bunyip per-app
 -- docs for the mokosh-server application (rendered at /apps/mokosh-server/docs/*).
 -- Covers running Mokosh locally with Docker Compose, the image registry + login
 -- model (including suspended/deactivated-account behaviour, verified against
@@ -28,11 +28,11 @@ By default the server and web run together on one host; you can split them later
 ## 1. Sign in and pull
 
 ```
-docker login oci.a8n.systems
-docker pull oci.a8n.systems/mokosh-server:<tag>
+docker login oci.prod.example.com
+docker pull oci.prod.example.com/mokosh-server:<tag>
 ```
 
-Use the tag shown on this app's page in Bunyip, and sign in with your a8n.systems credentials.
+Use the tag shown on this app's page in Bunyip, and sign in with your prod.example.com credentials.
 
 ## 2. A Compose file
 
@@ -42,14 +42,14 @@ Save the following as `compose.yml`. It is a minimal single-host setup; fill the
 name: mokosh
 services:
   server:
-    image: oci.a8n.systems/mokosh-server:<tag>
+    image: oci.prod.example.com/mokosh-server:<tag>
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0
       PORT: "8080"
       RUN_MIGRATIONS: "true"
       DATABASE_URL: postgres://mokosh:CHANGE_ME@postgres:5432/mokosh
-      OIDC_ISSUER: <your Bunyip issuer, e.g. https://api.a8n.systems>
+      OIDC_ISSUER: <your Bunyip issuer, e.g. https://api.prod.example.com>
       OIDC_AUDIENCE: <the audience Mokosh accepts>
       ENCRYPTION_KEY: <32 bytes, raw or 64 hex chars>
       CORS_ORIGIN: http://localhost:8080
@@ -92,15 +92,15 @@ INSERT INTO application_docs (application_id, slug, title, body, sort_order)
 SELECT id, 'registry-login', 'The image registry and signing in', $md$
 # The image registry and signing in
 
-Mokosh's images live in Bunyip's container registry at `oci.a8n.systems`. It is an authenticated proxy in front of the private package registry: there is no anonymous access, so you sign in before pulling.
+Mokosh's images live in Bunyip's container registry at `oci.prod.example.com`. It is an authenticated proxy in front of the private package registry: there is no anonymous access, so you sign in before pulling.
 
 ## Signing in
 
 ```
-docker login oci.a8n.systems
+docker login oci.prod.example.com
 ```
 
-Use your **a8n.systems account** - the same email and password you sign in to Bunyip with. Docker stores the login, so later pulls just work.
+Use your **prod.example.com account** - the same email and password you sign in to Bunyip with. Docker stores the login, so later pulls just work.
 
 ## What access requires
 

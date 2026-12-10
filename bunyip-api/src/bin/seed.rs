@@ -1,4 +1,4 @@
-//! `seed` - load or reset file-driven seed data (PSA-50).
+//! `seed` - load or reset file-driven seed data.
 //!
 //! Standalone binary. Reads a canonical seed JSON file and loads it into the
 //! database through the domain repositories, or resets (removes) all seed data.
@@ -128,7 +128,7 @@ async fn connect(config: &Config) -> anyhow::Result<PgPool> {
 
 fn print_help() {
     println!(
-        "seed - load or reset file-driven seed data (PSA-50)\n\n\
+        "seed - load or reset file-driven seed data\n\n\
          USAGE:\n\
          \x20   seed import <file> [--dry-run]   load a seed file (idempotent)\n\
          \x20   seed reset [file] [--dry-run]    remove seed data (a file's owns scope, or the reserved domain)\n\

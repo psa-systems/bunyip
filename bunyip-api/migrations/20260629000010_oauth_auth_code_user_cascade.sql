@@ -1,4 +1,4 @@
--- BUNYIP-248: oauth_authorization_codes.user_id referenced users(id) WITHOUT a
+-- Oauth_authorization_codes.user_id referenced users(id) WITHOUT a
 -- cascade (migration 20260417000041), so hard-deleting a user FK-blocked once
 -- the user had a pending authorization code. A pending code is the user's own
 -- ephemeral OIDC artifact, so it should disappear with the user. Recreate the FK

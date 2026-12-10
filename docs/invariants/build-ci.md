@@ -28,7 +28,7 @@ Full text of the build, CI and repo tooling conventions indexed in [`CLAUDE.md`]
 
 ## Forgejo org
 
-**Forgejo org**: this repo lives in `psa-systems`; images publish to `psa-systems-private`.
+**Forgejo org**: this repo lives in `psa-systems`; images publish to `example-org-private`.
 
 ## No em-dashes
 

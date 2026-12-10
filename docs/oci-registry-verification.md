@@ -21,18 +21,18 @@ credentials.
 
 ## Prerequisites
 
-1. **Forgejo service token.** Forgejo (dev.a8n.run) -> Settings ->
+1. **Forgejo service token.** Forgejo (git.example.com) -> Settings ->
    Applications -> Generate New Token with scopes:
    - `read:package` (container images + generic packages)
    - `read:repository` (release-attachment downloads; not needed for OCI-only
      verification)
 
    The token owner must have access to the org that hosts the images
-   (`psa-systems-private`).
+   (`example-org-private`).
 
 2. **A published image.** The bunyip release pipeline publishes
-   `dev.a8n.run/psa-systems-private/bunyip-api:<tag>`; any tag listed at
-   <https://dev.a8n.run/psa-systems-private/-/packages> works.
+   `git.example.com/example-org-private/bunyip-api:<tag>`; any tag listed at
+   <https://git.example.com/example-org-private/-/packages> works.
 
 3. **Docker CLI** on the dev box. `localhost` registries are treated as
    insecure by Docker automatically; no daemon config needed.
@@ -59,7 +59,7 @@ limits, log inspection).
 
 ```nushell
 # .env (gitignored)
-"FORGEJO_BASE_URL=https://dev.a8n.run
+"FORGEJO_BASE_URL=https://git.example.com
 FORGEJO_API_TOKEN=<service token>
 OCI_REGISTRY_ENABLED=true
 " | save --append .env
@@ -90,7 +90,7 @@ UPDATE users SET membership_status = 'active' WHERE email = 'member@example.com'
 INSERT INTO applications (name, slug, display_name, container_name,
     oci_image_owner, oci_image_name, pinned_image_tag)
 VALUES ('bunyip-api', 'bunyip-api', 'Bunyip API', 'unused',
-    'psa-systems-private', 'bunyip-api', 'v0.1.1');
+    'example-org-private', 'bunyip-api', 'v0.1.1');
 "
 ```
 
@@ -153,8 +153,8 @@ just dev-stop
 
 ## Findings log
 
-Verified 2026-06-02 against dev.a8n.run (Forgejo), image
-`psa-systems-private/bunyip-api:v0.1.1`, on the dev stack (`just dev-detach`).
+Verified 2026-06-02 against git.example.com (Forgejo), image
+`example-org-private/bunyip-api:v0.1.1`, on the dev stack (`just dev-detach`).
 
 | Date | Item | Result |
 |------|------|--------|
@@ -181,8 +181,7 @@ Verified 2026-06-02 against dev.a8n.run (Forgejo), image
    api Dockerfiles, so first-mount volume initialization inherits it.
 2. **dunite-oci flattens blob-fetch errors** (the Permission denied above
    surfaced as a generic "Upstream"/502 with no diagnostic anywhere). Same
-   error-fidelity problem that dunite-download fixed in review; tracked in
-   PSA-35.
+   error-fidelity problem that dunite-download fixed in review.
 3. **bunyip-web dev container is broken** (pre-existing, unrelated to OCI):
    `bun` lives in `/root/.bun` inside the builder image and the container runs
    as the host user -> "bun: Permission denied" crash loop. Needs its own fix.
@@ -192,7 +191,7 @@ Verified 2026-06-02 against dev.a8n.run (Forgejo), image
 ## dev-sso verification (Traefik registry subdomain)
 
 `just dev-sso` (or the api-only overlay) routes the registry through Traefik on
-`<user>-bunyip-registry.a8n.run` with a real certificate. Wiring details live
+`<user>-bunyip-registry.dev.example.net` with a real certificate. Wiring details live
 in `docs/dev-sso-three-repo-runbook.md` section 9. Differences from the
 localhost procedure above:
 
@@ -200,16 +199,16 @@ localhost procedure above:
   overlay pins the service to the Traefik hostname and the realm derives to
   `https://<service>/auth/token`.
 - The challenge advertises that https realm:
-  `curl --silent --include https://<user>-bunyip-registry.a8n.run/v2/` must
+  `curl --silent --include https://<user>-bunyip-registry.dev.example.net/v2/` must
   return 401 with
-  `WWW-Authenticate: Bearer realm="https://<user>-bunyip-registry.a8n.run/auth/token",...`
+  `WWW-Authenticate: Bearer realm="https://<user>-bunyip-registry.dev.example.net/auth/token",...`
 - docker login / pull target the Traefik hostname instead of localhost:18081;
   the rest of the matrix (pinned-tag enforcement, cache hits, denials) is
   identical and `just verify-oci` covers it for the localhost path.
 
-Verified live on dev-01 (2026-06-02): login + pull of
-`psa-systems-private/bunyip-api:v0.1.1` through
-`https://nate-bunyip-registry.a8n.run` with a valid Let's Encrypt certificate.
+Verified live on build-host (2026-06-02): login + pull of
+`example-org-private/bunyip-api:v0.1.1` through
+`https://dev1-bunyip-registry.dev.example.net` with a valid Let's Encrypt certificate.
 
 ## Production notes (CANONICAL: operator configuration rules)
 
