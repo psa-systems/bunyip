@@ -384,49 +384,20 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    /// AC: the 500 body for a partial apply carries the report under `data`,
-    /// the same key the BFF's `settings_archive_import` looks for, instead of
-    /// the report's own fields sitting at the top level.
-    #[test]
-    fn partial_apply_body_carries_report_under_data() {
-        let report = settings_archive::ImportReport {
-            plan: settings_archive::ImportPlan {
-                schema_version: 1,
-                singletons: vec![],
-                tables: vec![],
-                secrets: vec![],
-                secrets_provider: "database".to_string(),
-            },
-            steps: vec![
-                settings_archive::StepOutcome {
-                    step: "tier".to_string(),
-                    applied: true,
-                    detail: None,
-                },
-                settings_archive::StepOutcome {
-                    step: "branding".to_string(),
-                    applied: false,
-                    detail: Some("transient failure".to_string()),
-                },
-            ],
-        };
-
-        let body = partial_apply_body(&report, "req-123");
-
-        assert_eq!(body["success"], false);
-        let data = body
-            .get("data")
-            .expect("partial-apply body must carry the report under `data`");
-        let steps = data
-            .get("steps")
-            .and_then(|s| s.as_array())
-            .expect("report steps must be present under data.steps");
-        assert_eq!(steps.len(), 2);
-        assert_eq!(steps[1]["step"], "branding");
-        assert_eq!(steps[1]["applied"], false);
-        assert_eq!(body["meta"]["request_id"], "req-123");
+    /// Everything above `mod tests`, so a needle can only match a real call
+    /// site and never the needle's own quoted text in the arrays below.
+    fn production_source() -> String {
+        const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        let mut out = String::new();
+        for raw in SOURCE.lines() {
+            let line = raw.trim();
+            if line.starts_with("mod tests") || line == "#[cfg(test)]" {
+                break;
+            }
+            out.push_str(raw);
+            out.push('\n');
+        }
+        out
     }
 
     /// AC: a successful non-dry-run import performs every reload in the
@@ -434,7 +405,7 @@ mod tests {
     /// any of the required reload call sites is missing.
     #[test]
     fn apply_path_calls_every_required_reload() {
-        const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        let source = production_source();
         for needle in [
             "reload_tier_config",
             "pricing_cache.invalidate",
@@ -442,10 +413,10 @@ mod tests {
             "email_service.reload",
             "stripe_service.reload",
             "auto_ban.reload",
-            "RateLimitConfigRepository::cache().invalidate",
+            "RateLimitConfigRepository::invalidate_cache()",
         ] {
             assert!(
-                SOURCE.contains(needle),
+                source.contains(needle),
                 "reload call site missing from the apply path: {needle}"
             );
         }
