@@ -74,14 +74,14 @@ const EXCEPTIONS = [
         id: "RUSTSEC-2026-0258"
         package: "h2"
         issue: "BUNYIP-1066"
-        review_by: "2026-12-06"
+        review_by: "2027-02-06"
         reason: "A fixed version (>=0.4.16) exists but actix-http 3.22.0 (the latest on crates.io after the 2026-11-18 RUSTSEC-2026-0552/0553/0554 bump) still depends on h2 ^0.3, so h2 0.3.27 stays in Cargo.lock until actix-http itself moves off it or a workspace patch forces the bump. h2 0.4.20 is also present for the newer transitive consumers."
     }
     {
         id: "RUSTSEC-2024-0421"
         package: "idna"
         issue: "BUNYIP-1066"
-        review_by: "2026-12-06"
+        review_by: "2027-02-06"
         reason: "A fixed version (>=1.0.0) exists but validator 0.18.1 (the pinned version in crates/bunyip-domain and bunyip-api) depends on idna ^0.5; moving to a fixed idna needs a validator major bump, tracked separately."
     }
     {
@@ -104,6 +104,34 @@ const EXCEPTIONS = [
         issue: "BUNYIP-1129"
         review_by: "2027-03-10"
         reason: "proc-macro-error 1.0.4 is unmaintained but pulled transitively by maud_macros 0.26.0 and validator_derive 0.18.2; neither upstream has published a release using the proc-macro-error2 fork yet. Only proc-macro compile-time code runs, never at runtime. Revisit when maud or validator ship a release off proc-macro-error 1.x."
+    }
+    {
+        id: "RUSTSEC-2026-0174"
+        package: "http-types"
+        issue: "BUNYIP-1129"
+        review_by: "2027-03-10"
+        reason: "http-types is unmaintained and reached only through test-only async-session helpers. No production code path compiles it in a release build. Revisit when the test-only dependency drops it."
+    }
+    {
+        id: "RUSTSEC-2026-0543"
+        package: "chrono"
+        issue: "BUNYIP-1129"
+        review_by: "2027-03-10"
+        reason: "chrono 0.4.45 is flagged unmaintained pending the ongoing maintainer transition; no fixed version. Pulled transitively by sqlx, actix-web and others. No known exploit; revisit when maintainership stabilizes and a new release ships."
+    }
+    {
+        id: "RUSTSEC-2026-0555"
+        package: "chrono-tz"
+        issue: "BUNYIP-1129"
+        review_by: "2027-03-10"
+        reason: "chrono-tz 0.9 unmaintained advisory in the same wave as RUSTSEC-2026-0543; revisit alongside the chrono exception."
+    }
+    {
+        id: "RUSTSEC-2026-0559"
+        package: "chrono-tz-build"
+        issue: "BUNYIP-1129"
+        review_by: "2027-03-10"
+        reason: "chrono-tz-build 0.3 unmaintained advisory in the chrono-family wave; compile-time only. Revisit alongside the chrono exception."
     }
 ]
 
