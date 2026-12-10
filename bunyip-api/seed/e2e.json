@@ -1,17 +1,17 @@
 {
   "version": 1,
   "owns": {
-    "emails": ["e2e-user@a8n.run", "e2e-admin@a8n.run"]
+    "emails": ["e2e-user@e2e.invalid", "e2e-admin@e2e.invalid"]
   },
   "users": [
     {
-      "email": "e2e-user@a8n.run",
+      "email": "e2e-user@e2e.invalid",
       "role": "subscriber",
       "verified": true,
       "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"
     },
     {
-      "email": "e2e-admin@a8n.run",
+      "email": "e2e-admin@e2e.invalid",
       "role": "admin",
       "verified": true,
       "password_env": "BUNYIP_E2E_TEST_USER_PASSWORD"

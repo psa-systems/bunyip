@@ -53,7 +53,7 @@ use crate::config_providers::{file_layer_dir, ConfigProvider, ConfigStack, Envir
 // SPEC-7.1.112: system-level keys are environment only
 /// Which side of the configuration boundary a setting is on.
 ///
-/// The rule is security-led (David, 2026-08-24 standup): a setting is
+/// The rule is security-led: a setting is
 /// [`ConfigScope::System`] when modifying it grants access to the host, other
 /// tenants, or the network boundary. Everything else is
 /// [`ConfigScope::Application`], including every integration, because
@@ -82,7 +82,7 @@ pub enum ConfigScope {
 /// move one back into the file layer would fail the build.
 pub const SYSTEM_LEVEL_ENV_KEYS: &[&str] = &[
     // Origins and domains the deployment trusts (the "add a domain you do not
-    // control" threat David raised). A later change moved these out of the file.
+    // control" threat). A later change moved these out of the file.
     "CORS_ORIGIN",
     "BUNYIP_WEB_ORIGIN",
     "COOKIE_DOMAIN",

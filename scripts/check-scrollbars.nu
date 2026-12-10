@@ -68,9 +68,9 @@ def check-css [path: string]: nothing -> list<string> {
             $problems = ($problems | append $"($path):(line-of $hit $file_lines): '($hit | flat)' - ($rule.why).")
         }
     }
-    # YOTUN-208: Chromium 121+ ignores every ::-webkit-scrollbar rule on an element that has either one.
+    # Chromium 121+ ignores every ::-webkit-scrollbar rule on an element that has either one.
     for hit in ($outside | parse --regex '(?<hit>scrollbar-(?:width|color)\s*:[^;}]*)' | get hit) {
-        $problems = ($problems | append $"($path):(line-of $hit $file_lines): '($hit | flat)' outside the `@supports not selector\(::-webkit-scrollbar\)` block - Chromium then drops the webkit styling \(YOTUN-208\).")
+        $problems = ($problems | append $"($path):(line-of $hit $file_lines): '($hit | flat)' outside the `@supports not selector\(::-webkit-scrollbar\)` block - Chromium then drops the webkit styling.")
     }
     for r in ($rules | where {|r| $r.sel =~ $BACKDROP_PART }) {
         let paints = ($r.body | parse --regex '(?<decl>background(?:-color|-image)?\s*:\s*(?<value>[^;}]+))' | where {|d| not (($d.value | str trim) =~ $"^\(?:($CLEAR)|none\)$") })
@@ -170,7 +170,7 @@ def self-test []: nothing -> nothing {
         [hidden-webkit ($compliant + "::-webkit-scrollbar {\n  display: none;\n}\n") true "a re-added `::-webkit-scrollbar { display: none }`"]
         [hidden-thumb ($compliant + "::-webkit-scrollbar-thumb{display:none}\n") true "a hidden `::-webkit-scrollbar-thumb`"]
         [hidden-firefox (css-of ($PARTS | update firefox {|p| $p.firefox | str replace "thin" "none" })) true "`scrollbar-width: none` inside the Firefox block"]
-        [global-color ($compliant + "* {\n  scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));\n}\n") true "a re-added global `* { scrollbar-color }` \(YOTUN-208\)"]
+        [global-color ($compliant + "* {\n  scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));\n}\n") true "a re-added global `* { scrollbar-color }`"]
         [global-width ($compliant + "* {\n  scrollbar-width: auto;\n}\n") true "a `scrollbar-width` outside the Firefox block"]
         [thin-outside ($compliant + ".pane {\n  scrollbar-width: thin;\n}\n") true "`scrollbar-width: thin` outside the Firefox block"]
         [painted-track ($compliant + "::-webkit-scrollbar-track {\n  background-color: hsl(var(--muted));\n}\n") true "a painted `::-webkit-scrollbar-track`"]

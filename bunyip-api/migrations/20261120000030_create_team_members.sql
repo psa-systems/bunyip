@@ -1,5 +1,5 @@
 -- team_members: which Bunyip users belong to which team, with a role string.
--- role is free text (default 'member') so the PMS-1162 projection-from-app-role
+-- role is free text (default 'member') so the projection-from-app-role
 -- model can add roles without a migration; constrain at the service layer.
 -- Composite PK prevents double-adding a user to the same team; cascade off the
 -- team drops memberships when the team drops.

@@ -1583,7 +1583,7 @@ pub async fn get_error_logs(
 }
 
 // =============================================================================
-// Seed data import / export (PSA-52)
+// Seed data import / export
 // =============================================================================
 
 // SPEC-10.8.1: downloadable seed export.
@@ -1610,7 +1610,7 @@ pub async fn export_seed_data(
 
 #[derive(Debug, Deserialize)]
 pub struct ImportQuery {
-    /// Load a named embedded template (PSA-57) instead of the request body.
+    /// Load a named embedded template instead of the request body.
     pub template: Option<String>,
 }
 
@@ -1629,7 +1629,7 @@ pub struct SeedTemplateInfo {
 // SPEC-10.8.2: template picker data.
 /// GET /v1/admin/seed/templates
 /// List the embedded seed templates (name, description, section counts) for the
-/// first-run setup picker (PSA-57). Admin-gated.
+/// first-run setup picker. Admin-gated.
 pub async fn list_seed_templates(
     req: HttpRequest,
     _admin: AdminUser,
@@ -1669,7 +1669,7 @@ pub async fn list_seed_templates(
 // SPEC-10.8.3, SPEC-10.8.4: refused in production before any data is read.
 /// POST /v1/admin/seed/import
 /// Load a canonical seed file through the shared loader. The data comes from a
-/// named embedded template (`?template=<name>`, PSA-57) when given, otherwise
+/// named embedded template (`?template=<name>`) when given, otherwise
 /// the request body. Blocked on production/unset environments so demo data can
 /// never land in prod, even though only an admin can reach this. Idempotent.
 pub async fn import_seed_data(
@@ -2792,9 +2792,9 @@ pub async fn grant_lifetime_membership(
     // Without revoking, the customer keeps seeing tiles greyed out until
     // their access token expires (15 min) - and even after that the refresh
     // remints stale claims unless every tab triggers a fresh refresh. This
-    // is the exact bug the brendon@netcal.com triage on 2026-06-19 hit.
+    // is the exact bug the member@customer.example triage on 2026-06-19 hit.
     let sessions_revoked = revoke_user_sessions(pool.get_ref(), user_id).await?;
-    // same brendon@netcal.com bug, UX half. The revoke above
+    // same member@customer.example bug, UX half. The revoke above
     // closes the security gap (next request 401s); the publish below
     // closes the UX gap (open tab updates without the customer having to
     // hit F5 OR be bounced to /login).

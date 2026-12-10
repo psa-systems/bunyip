@@ -223,8 +223,8 @@ mod tests {
         let raw = b"From: Jane Doe <jane@ext.example>\r\n\
 Subject: Re: Welcome\r\n\
 Message-ID: <reply-2@ext.example>\r\n\
-In-Reply-To: <welcome-1@psa.systems>\r\n\
-References: <welcome-1@psa.systems> <ack-0@psa.systems>\r\n\
+In-Reply-To: <welcome-1@psa.example>\r\n\
+References: <welcome-1@psa.example> <ack-0@psa.example>\r\n\
 Content-Type: text/plain\r\n\
 \r\n\
 Thanks, this worked!\r\n";
@@ -234,12 +234,12 @@ Thanks, this worked!\r\n";
         assert_eq!(parsed.subject, "Re: Welcome");
         // Ids are stored bracket-stripped so inbound, header and sent ids match.
         assert_eq!(parsed.message_id.as_deref(), Some("reply-2@ext.example"));
-        assert_eq!(parsed.in_reply_to.as_deref(), Some("welcome-1@psa.systems"));
+        assert_eq!(parsed.in_reply_to.as_deref(), Some("welcome-1@psa.example"));
         assert_eq!(
             parsed.references,
             vec![
-                "welcome-1@psa.systems".to_string(),
-                "ack-0@psa.systems".to_string()
+                "welcome-1@psa.example".to_string(),
+                "ack-0@psa.example".to_string()
             ]
         );
         assert!(parsed.body_text.contains("Thanks, this worked!"));

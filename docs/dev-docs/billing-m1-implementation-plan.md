@@ -103,7 +103,7 @@ persists that state and reads from the DB instead.
 
 ### Phase 5 - Self-service UI reskin (depends on 2/3/4)
 
-- **Changes:** confirm the `/membership` page handler renders the single plan and a working Subscribe + Billing Portal path (that handler was not read in the audit pass - read it first). Reskin a8n.tools consumer copy (lifetime/early-adopter/price-lock language) to PSA/MSP single-plan copy. Surface the new states: Trialing (days left), Active (renewal date), PastDue/GracePeriod, "cancels at period end." Files: `bunyip-web/src/handlers/dashboard.rs` (Membership card `:73,:78,:145,:220,:406`), the `/membership` handler, `bunyip-web/src/api/types.rs`.
+- **Changes:** confirm the `/membership` page handler renders the single plan and a working Subscribe + Billing Portal path (that handler was not read in the audit pass - read it first). Reskin tools.example.com consumer copy (lifetime/early-adopter/price-lock language) to PSA/MSP single-plan copy. Surface the new states: Trialing (days left), Active (renewal date), PastDue/GracePeriod, "cancels at period end." Files: `bunyip-web/src/handlers/dashboard.rs` (Membership card `:73,:78,:145,:220,:406`), the `/membership` handler, `bunyip-web/src/api/types.rs`.
 - **Migration:** none.
 - **Done:** in the browser, signup -> trial -> active -> manage (Billing Portal, cancel/reactivate) round-trips with correct copy and states. Fully `[needs test keys]`.
 

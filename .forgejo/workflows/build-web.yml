@@ -1,7 +1,7 @@
 ---
 
 # Build the bunyip-web OCI image and push it to the Forgejo Container Registry
-# (dev.a8n.run/psa-systems-private/bunyip-web).
+# (git.example.com/example-org-private/bunyip-web).
 #
 # bunyip-web is a workspace member (inherits [workspace.package] + workspace
 # dependencies from the root Cargo.toml), so the Docker context is the repo
@@ -14,7 +14,7 @@
 # :4400) at 20c6c62 (2026-05-30). Before that pivot, `bunyip-web/Cargo.toml`
 # listed `dioxus = ...` and no axum. On 2026-07-01T04:58Z, a build of the
 # pre-pivot v0.1.1 commit (2630bf8) landed on :latest and the Dioxus artifact
-# 502'd a8n.systems until we caught it. The sniff test below cannot false-
+# 502'd prod.example.com until we caught it. The sniff test below cannot false-
 # positive against any release since v0.2.0 and definitively rejects the
 # pre-pivot Dioxus tree that caused the incident, regardless of how the
 # trigger's ref plumbing resolved.
@@ -75,7 +75,7 @@ jobs:
   build-and-push-web:
     name: Build and push Web image
     # HEAVY: runs `docker buildx build` of the release image, a full cargo
-    # compile inside BuildKit (DEV-769).
+    # compile inside BuildKit.
     # SPEC-3.3.1
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
     permissions:
@@ -103,7 +103,7 @@ jobs:
 
       - name: Take build parallelism from the runner
         # Exports CARGO_BUILD_JOBS for the --build-arg below; warns and falls
-        # back to a low CPU-derived value when the runner did not set it (DEV-769).
+        # back to a low CPU-derived value when the runner did not set it.
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
 
       - name: Start job metrics sampler
@@ -112,7 +112,7 @@ jobs:
       # refuse to build any tree whose bunyip-web/Cargo.toml lacks
       # an `axum` direct dependency. This catches the specific class of failure
       # that hit us on 2026-07-01: a build of the pre-May-30 Dioxus tree
-      # (commit 2630bf8) landed on :latest and 502'd a8n.systems because the
+      # (commit 2630bf8) landed on :latest and 502'd prod.example.com because the
       # Dioxus SPA binds Caddy on :8080 and Traefik was labelled to reach :4400.
       # Every bunyip-web tree since 20c6c62 (2026-05-30) is Axum SSR and has
       # `axum = ...` at the top of bunyip-web/Cargo.toml; every Dioxus-era
@@ -222,7 +222,7 @@ jobs:
           # registry. type=registry round-tripped ~1.7 GiB over the WAN every build and 499'd
           # the export on slow-upload runners, so reuse never worked there.
           # type=gha caches per repo; this repo builds more than one image, so scope=($image)
-          # gives each image its own namespace (GOV-21) instead of overwriting each other.
+          # gives each image its own namespace instead of overwriting each other.
           let cache_from = $"type=gha,scope=($image)"
           # mode=max keeps the dependency-build layer; ignore-error keeps a transient cache
           # hiccup from failing the publish. A disabled runner cache is caught by the preflight

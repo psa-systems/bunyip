@@ -2156,7 +2156,7 @@ mod tests {
     #[test]
     fn the_public_chrome_carries_one_applications_link_not_one_per_app() {
         let cfg = Config {
-            app_domain: "a8n.systems".into(),
+            app_domain: "prod.example.com".into(),
             ..Config::from_env()
         };
         let user = test_user(UserRole::Subscriber);
@@ -2184,7 +2184,7 @@ mod tests {
             }
             for host in ["chat", "atlas"] {
                 assert!(
-                    !markup.contains(&format!("https://{host}.a8n.systems")),
+                    !markup.contains(&format!("https://{host}.prod.example.com")),
                     "no per-application link in the {half}: {host}"
                 );
             }
@@ -2208,7 +2208,7 @@ mod tests {
         );
         for (host, name) in [("chat", "Chat"), ("atlas", "Atlas")] {
             assert!(
-                !anon.contains(&format!("https://{host}.a8n.systems")),
+                !anon.contains(&format!("https://{host}.prod.example.com")),
                 "an anonymous visitor gets no application link: {host}"
             );
             assert!(

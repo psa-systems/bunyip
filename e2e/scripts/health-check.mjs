@@ -48,11 +48,15 @@ const healthUrl = `${opBaseURL}/health`;
 const hubHealthzUrl = `${hubBaseURL.replace(/\/+$/, '')}/healthz`;
 const TIMEOUT_MS = 30_000;
 
-// Production apex host. TEMPORARY: until psa.systems serves the
+// Production apex host. TEMPORARY: until psa.example serves the
 // real /healthz, the hub probe stays SOFT there; everywhere else (staging) it is
 // a hard, body-validating check. Remove this carve-out + the `soft` branch in
 // probeHub once prod serves /healthz.
-const PROD_APEX_HOST = 'psa.systems';
+const PROD_APEX_HOST = pick(process.env.E2E_PRODUCTION_HOST);
+if (!PROD_APEX_HOST) {
+  console.error('E2E_PRODUCTION_HOST is unset; set it to the production hub hostname (see e2e/.env.example). Aborting.');
+  process.exit(1);
+}
 
 const hubIsProdApex = (() => {
   try {
@@ -95,7 +99,7 @@ async function probe(url) {
 // outage must not block an unrelated PR.
 //
 // Two callers set `soft: true` today:
-// - `hubIsProdApex`: psa.systems does not yet serve /healthz.
+// - `hubIsProdApex`: psa.example does not yet serve /healthz.
 // - `E2E_HUB_SOFT` env var: set by the PR gate,
 //   `.forgejo/workflows/e2e-pr.yml`. A PR's own SHA never deploys, so a broken
 //   staging deploy is not a signal about THIS PR's quality; downgrading to a
@@ -151,7 +155,7 @@ async function probeHub(url, { soft = false } = {}) {
 // API/OP host is a hard gate (its /health exists everywhere).
 await probe(healthUrl);
 // Hub /healthz: hard + body-validating, except the prod apex stays soft until
-// psa.systems serves it OR the caller sets E2E_HUB_SOFT=true
+// psa.example serves it OR the caller sets E2E_HUB_SOFT=true
 // (set by e2e-pr.yml so a broken staging deploy does not deadlock
 // outage-fix PRs). See probeHub docstring for the full contract.
 const hubSoft = hubIsProdApex || process.env.E2E_HUB_SOFT === 'true';

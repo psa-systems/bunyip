@@ -1,8 +1,8 @@
--- Distribution catalog: hosted/catalog discriminator + Mokosh product seeds (BUNYIP-33).
+-- Distribution catalog: hosted/catalog discriminator + Mokosh product seeds.
 --
 -- WHAT THIS SEEDS
 --   The products bunyip distributes to entitled members, pointing at real
---   artifacts in the private Forgejo registry (psa-systems-private). The
+--   artifacts in the private Forgejo registry (example-org-private). The
 --   pinned versions are the LAUNCH versions; admins maintain the pins through
 --   the admin API afterward (this migration never overwrites admin edits:
 --   ON CONFLICT (slug) DO NOTHING).
@@ -10,11 +10,11 @@
 -- ENTITLEMENT MODEL (M1)
 --   Any user with member access (admin, lifetime, active trial, or
 --   active/grace membership) can pull/download every active product.
---   Per-product entitlements are a post-M1 concern (tracked as BUNYIP-39).
+--   Per-product entitlements are a post-M1 concern.
 --
 -- SELF-HOSTER NOTE
 --   These rows describe the PSA SaaS catalog. A self-hosted deployment whose
---   FORGEJO_API_TOKEN cannot access psa-systems-private should deactivate or
+--   FORGEJO_API_TOKEN cannot access example-org-private should deactivate or
 --   repoint them, e.g.:
 --     UPDATE applications SET is_active = FALSE WHERE container_name = 'catalog';
 --   The rows are inert (clean denials, no crashes) when the distribution
@@ -46,7 +46,7 @@ VALUES
     ('mokosh-server', 'mokosh-server', 'Mokosh Server',
      'The Mokosh PSA platform server. Pull and run with Docker Compose; see the deployment guide.',
      'catalog', TRUE, FALSE,
-     'psa-systems-private', 'mokosh-server', 'v0.2.0')
+     'example-org-private', 'mokosh-server', 'v0.2.0')
 ON CONFLICT (slug) DO NOTHING;
 
 -- Mokosh API: the platform API container (OCI image).
@@ -57,7 +57,7 @@ VALUES
     ('mokosh-api', 'mokosh-api', 'Mokosh API',
      'The Mokosh platform API service container.',
      'catalog', TRUE, FALSE,
-     'psa-systems-private', 'mokosh-api', 'v0.2.0')
+     'example-org-private', 'mokosh-api', 'v0.2.0')
 ON CONFLICT (slug) DO NOTHING;
 
 -- Mokosh Web: the platform web frontend container (OCI image).
@@ -68,7 +68,7 @@ VALUES
     ('mokosh-www', 'mokosh-www', 'Mokosh Web',
      'The Mokosh platform web frontend container.',
      'catalog', TRUE, FALSE,
-     'psa-systems-private', 'mokosh-www', 'v0.2.0')
+     'example-org-private', 'mokosh-www', 'v0.2.0')
 ON CONFLICT (slug) DO NOTHING;
 
 -- Vervain Agent: endpoint agent binaries (Forgejo generic package registry).
@@ -79,5 +79,5 @@ VALUES
     ('vervain-agent', 'vervain-agent', 'Vervain Agent',
      'The Vervain endpoint agent. Download the binary for your platform.',
      'catalog', TRUE, FALSE,
-     'psa-systems-private', 'vervain-agent', '0.1.0-6-g7ecf9c3', 'generic_package')
+     'example-org-private', 'vervain-agent', '0.1.0-6-g7ecf9c3', 'generic_package')
 ON CONFLICT (slug) DO NOTHING;

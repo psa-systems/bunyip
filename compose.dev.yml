@@ -7,7 +7,7 @@
 # Run with:  just dev   (or: USER=$(whoami) docker compose -f compose.dev.yml up --build)
 #
 # The `dev-sso` overlay (compose.dev-sso.yml) layers Traefik routing on top for
-# *.a8n.run SSO testing; `just dev-sso` is the supported entry point.
+# *.dev.example.net SSO testing; `just dev-sso` is the supported entry point.
 # SPEC-14.29.1: per-developer project
 name: bunyip-${USER:?USER missing - run via just dev}
 

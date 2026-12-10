@@ -26,8 +26,8 @@ use crate::responses::{created, get_request_id, paginated, success};
 use crate::services::EmailService;
 
 /// Pull the deployment's registrable domain word out of its
-/// base URL. For `https://psa.systems` returns `Some("psa")`, for a
-/// subdomain like `https://app.psa.systems` still returns `Some("psa")`
+/// base URL. For `https://psa.example` returns `Some("psa")`, for a
+/// subdomain like `https://app.psa.example` still returns `Some("psa")`
 /// by taking the second-to-last dot-separated segment. Returns `None` for
 /// an empty base URL (dev standalone) or a shape that cannot be parsed.
 ///
@@ -46,8 +46,8 @@ pub(super) fn deployment_registrable_word(base_url: &str) -> Option<String> {
     parts.get(parts.len() - 2).map(|w| w.to_ascii_lowercase())
 }
 
-/// The deployment's full apex host (`psa.systems` for a
-/// deployment serving at `https://app.psa.systems`), used by the
+/// The deployment's full apex host (`psa.example` for a
+/// deployment serving at `https://app.psa.example`), used by the
 /// mimicry signal to distinguish a legitimate subdomain of the recipient
 /// from a mimicking sender. For a single-segment host (localhost, raw
 /// IP) returns `None`.
@@ -58,8 +58,8 @@ pub(super) fn deployment_apex_host(base_url: &str) -> Option<String> {
     if parts.len() < 2 {
         return None;
     }
-    // Take the last two dot-separated segments. For `psa.systems` returns
-    // `psa.systems`; for `app.psa.systems` returns `psa.systems`.
+    // Take the last two dot-separated segments. For `psa.example` returns
+    // `psa.example`; for `app.psa.example` returns `psa.example`.
     let last_two = &parts[parts.len() - 2..];
     Some(last_two.join(".").to_ascii_lowercase())
 }
@@ -89,12 +89,12 @@ mod registrable_word_tests {
     #[test]
     fn apex_host_returns_last_two_segments() {
         assert_eq!(
-            deployment_apex_host("https://psa.systems").as_deref(),
-            Some("psa.systems")
+            deployment_apex_host("https://psa.example").as_deref(),
+            Some("psa.example")
         );
         assert_eq!(
-            deployment_apex_host("https://app.psa.systems/path").as_deref(),
-            Some("psa.systems")
+            deployment_apex_host("https://app.psa.example/path").as_deref(),
+            Some("psa.example")
         );
         assert_eq!(deployment_apex_host("http://localhost:4401"), None);
     }
@@ -102,7 +102,7 @@ mod registrable_word_tests {
     #[test]
     fn apex_host_picks_the_registrable_word() {
         assert_eq!(
-            deployment_registrable_word("https://psa.systems").as_deref(),
+            deployment_registrable_word("https://psa.example").as_deref(),
             Some("psa")
         );
     }
@@ -110,7 +110,7 @@ mod registrable_word_tests {
     #[test]
     fn subdomain_still_picks_the_registrable_word() {
         assert_eq!(
-            deployment_registrable_word("https://app.psa.systems/path").as_deref(),
+            deployment_registrable_word("https://app.psa.example/path").as_deref(),
             Some("psa")
         );
     }
@@ -122,7 +122,7 @@ mod registrable_word_tests {
             None
         );
         assert_eq!(
-            deployment_registrable_word("http://psa.systems:4401").as_deref(),
+            deployment_registrable_word("http://psa.example:4401").as_deref(),
             Some("psa")
         );
     }

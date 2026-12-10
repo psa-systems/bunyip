@@ -48,9 +48,10 @@ pub use errors::AppError;
 pub use responses::{ApiResponse, ResponseMeta};
 
 // SPEC-9.1.12: single source for the bootstrap bin and the probe
-/// The two seeded E2E account emails. Single source of
-/// truth shared by the `bunyip-e2e-bootstrap` binary (which seeds exactly these)
-/// and the `GET /e2e-bootstrapped` readiness probe (`routes/health.rs`, which
-/// checks both exist + are active). Keep in lock-step with the suite's login
-/// accounts.
-pub const E2E_ACCOUNT_EMAILS: [&str; 2] = ["e2e-user@a8n.run", "e2e-admin@a8n.run"];
+/// The two seeded E2E account emails under `BUNYIP_E2E_ACCOUNT_DOMAIN`, or
+/// `None` when that variable is unset or blank. There is no default domain.
+pub fn e2e_account_emails() -> Option<[String; 2]> {
+    let domain = config::secret_env("BUNYIP_E2E_ACCOUNT_DOMAIN")?;
+    let domain = domain.trim();
+    (!domain.is_empty()).then(|| [format!("e2e-user@{domain}"), format!("e2e-admin@{domain}")])
+}

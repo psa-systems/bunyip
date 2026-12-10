@@ -23,12 +23,12 @@ INSERT INTO oauth_clients (
     'b0000000-0000-4000-8000-000000000002',
     'public',
     'mokosh-apps',
-    ARRAY['https://msp.a8n.systems/auth/callback'],
-    ARRAY['https://msp.a8n.systems'],
+    ARRAY['https://msp.prod.example.com/auth/callback'],
+    ARRAY['https://msp.prod.example.com'],
     ARRAY['openid', 'email', 'offline_access'],
     ARRAY['authorization_code', 'refresh_token'],
     'none', TRUE,
-    'https://api.msp.a8n.systems',
+    'https://api.msp.prod.example.com',
     600
 )
 ON CONFLICT (client_id) DO NOTHING;
@@ -43,12 +43,12 @@ INSERT INTO oauth_clients (
     'b0000000-0000-4000-8000-000000000003',
     'public',
     'drillmark',
-    ARRAY['https://drillmark.a8n.systems/auth/callback'],
-    ARRAY['https://drillmark.a8n.systems'],
+    ARRAY['https://drillmark.prod.example.com/auth/callback'],
+    ARRAY['https://drillmark.prod.example.com'],
     ARRAY['openid', 'email', 'offline_access'],
     ARRAY['authorization_code', 'refresh_token'],
     'none', TRUE,
-    'https://api.drillmark.a8n.systems',
+    'https://api.drillmark.prod.example.com',
     600
 )
 ON CONFLICT (client_id) DO NOTHING;

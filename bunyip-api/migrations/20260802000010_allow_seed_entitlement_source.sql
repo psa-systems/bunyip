@@ -1,6 +1,6 @@
--- PMS-709: allow 'seed' as an entitlement source.
+-- Allow 'seed' as an entitlement source.
 --
--- The demo-seed loader (`bunyip-api/src/seed.rs`, PSA-55) grants each demo
+-- The demo-seed loader (`bunyip-api/src/seed.rs`) grants each demo
 -- user their entitlements with source 'seed', but the original constraint from
 -- 20260605000010_create_application_entitlements.sql only permitted
 -- 'admin' | 'stripe' | 'backfill'. Every demo-msp / minimal template load

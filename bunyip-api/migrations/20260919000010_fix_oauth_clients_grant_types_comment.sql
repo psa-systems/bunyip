@@ -1,4 +1,4 @@
--- BUNYIP-780: the original column comment on oauth_clients.allowed_grant_types
+-- The original column comment on oauth_clients.allowed_grant_types
 -- (20260417000040_create_oidc_clients.sql) undercounts the legal values as
 -- "Subset of { authorization_code, refresh_token }". client_credentials is a
 -- third legal value (crates/bunyip-oidc/src/services/oidc_provider.rs), used

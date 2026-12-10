@@ -1,11 +1,11 @@
--- Per-product entitlements (BUNYIP-39).
+-- Per-product entitlements.
 --
 -- M1 shipped a single-plan model: any member (admin, lifetime, active trial,
 -- or active/grace membership) could pull and download EVERY active product.
 -- This migration adds per-product access control on top of that membership
 -- gate, without changing the default behaviour of any existing product.
 --
--- Model (chosen in BUNYIP-39):
+-- Model:
 --   access(user, app) = user.is_access_allowed()                      -- membership gate
 --                       AND ( NOT app.requires_entitlement            -- product is open, OR
 --                             OR user is admin                        -- admins bypass, OR
@@ -59,7 +59,7 @@ CREATE TABLE stripe_price_entitlements (
 CREATE INDEX idx_stripe_price_entitlements_by_price
     ON stripe_price_entitlements (stripe_price_id);
 
--- 4. Preserve current access (BUNYIP-39 decision): snapshot every member who
+-- 4. Preserve current access: snapshot every member who
 --    has access today and grant them every currently-active product, so that
 --    flipping a product to requires_entitlement = TRUE later does not
 --    retroactively cut off existing members. The predicate mirrors

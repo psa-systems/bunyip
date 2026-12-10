@@ -1,4 +1,4 @@
--- BUNYIP-366: detect a country-level login-location change and email the user.
+-- Detect a country-level login-location change and email the user.
 --
 -- last_login_country holds the ISO 3166-1 alpha-2 code of the country the user
 -- last logged in from (NULL until the first geolocatable login). It is compared

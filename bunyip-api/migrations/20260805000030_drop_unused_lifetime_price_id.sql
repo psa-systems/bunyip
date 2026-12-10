@@ -1,4 +1,4 @@
--- BUNYIP-517: drop the unused `lifetime_price_id` column.
+-- Drop the unused `lifetime_price_id` column.
 --
 -- The lifetime tier is granted as a $0 subscription on `free_price_id` (see
 -- `live_free_price_id` and the free/lifetime grant paths), and its Stripe

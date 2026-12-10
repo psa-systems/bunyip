@@ -1,5 +1,5 @@
--- BUNYIP-139 (slice A of BUNYIP-103): add nullable first_name + last_name +
--- phone columns to users. Slice B (BUNYIP-140) is what wires these into the
+-- Add nullable first_name + last_name +
+-- phone columns to users. Slice B is what wires these into the
 -- OIDC `profile` + `phone` scope claims; this migration is storage-only and
 -- ships independently of the consent / claim work.
 --

@@ -109,6 +109,7 @@ jobs:
     env:
       E2E_BASE_URL: ${{ secrets.E2E_STAGING_BASE_URL }}
       E2E_OP_BASE_URL: ${{ secrets.OIDC_ISSUER_STAGING }}
+      E2E_PRODUCTION_HOST: ${{ vars.E2E_PRODUCTION_HOST }}
 
     steps:
       - name: Clone the repository

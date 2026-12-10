@@ -1,4 +1,4 @@
--- BUNYIP-934: reasons the composite spam classifier flagged a feedback row.
+-- Reasons the composite spam classifier flagged a feedback row.
 --
 -- Separate table (not a column on `feedback`) because the `Feedback` /
 -- `CreateFeedback` structs live in the `dunite-feedback` git-dep crate and

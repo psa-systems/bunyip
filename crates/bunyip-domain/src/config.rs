@@ -10,7 +10,7 @@ use crate::config_providers::{ConfigProviderKind, ConfigStack, DatabaseProvider}
 use crate::errors::AppError;
 
 // SPEC-7.1.22: keep the shared file-or-env secret reader resolvable here
-/// The file-or-env secret reader now lives in dunite-core (PSA-37), shared by
+/// The file-or-env secret reader now lives in dunite-core, shared by
 /// every dunite consumer. Re-exported here so existing `secret_env(...)` and
 /// `crate::config::secret_env(...)` call sites keep resolving unchanged.
 pub use dunite_core::services::secret_env;
@@ -43,7 +43,7 @@ pub struct Config {
     /// CORS allowed origin(s). Comma-separated when multiple SPAs hit bunyip-api
     /// from different origins (bunyip-web + mokosh-apps + drillmark, etc.).
     pub cors_origin: String,
-    /// Single absolute URL of the bunyip-web login UI (e.g. `https://a8n.systems`).
+    /// Single absolute URL of the bunyip-web login UI (e.g. `https://prod.example.com`).
     /// Used by the OIDC `/oauth2/authorize` handler to redirect unauthenticated
     /// requests to the login page. Distinct from `cors_origin` because the
     /// latter is now a comma-list and can't be used to build URLs.
@@ -370,7 +370,7 @@ pub struct InfisicalSettings {
     /// regardless.
     pub enabled: bool,
     /// Base URL of the Infisical instance (`INFISICAL_ADDRESS`),
-    /// e.g. `https://infisical.a8n.systems`.
+    /// e.g. `https://infisical.prod.example.com`.
     pub address: String,
     /// Infisical project id (`INFISICAL_PROJECT_ID`).
     pub project_id: String,
@@ -1516,7 +1516,7 @@ impl Config {
         // BUNYIP_WEB_ORIGIN is the single absolute URL of the bunyip-web login
         // UI. Falls back to the first entry of CORS_ORIGIN for ergonomics on
         // single-RP deployments (dev, RP-less self-hosters); on a multi-RP
-        // deployment (c-01: bunyip + mokosh-apps + drillmark) the operator MUST
+        // deployment (staging-host: bunyip + mokosh-apps + drillmark) the operator MUST
         // set it explicitly so the OIDC authorize handler doesn't try to
         // concatenate a comma-list onto `/login`.
         let web_origin = sys.web_origin.clone().unwrap_or_else(|| {
@@ -1560,8 +1560,8 @@ impl Config {
         // SPEC-7.1.32: degraded start with a warning, not a failure
         // a self-hosted production deployment with email not yet
         // configured must start, degraded, rather than refuse. A missing
-        // integration key must never disable the application (Yousif, 2026-08-24
-        // standup). This was 's fatal, whose stated risk was the
+        // integration key must never disable the application.
+        // This was previously fatal, and its stated risk was the
         // disabled dev path logging the single-use magic-link / reset token; that
         // risk is handled independently by `log_tokens`, which is forced off in
         // production (above), so the token can never reach a production log
@@ -1788,8 +1788,8 @@ impl Config {
     /// Deriving this from `is_production()` alone shipped session cookies
     /// without `Secure` on every TLS deployment whose `ENVIRONMENT` was not
     /// exactly `production` - notably the publicly reachable `dev-sso` stack,
-    /// where `COOKIE_DOMAIN=.a8n.run` then leaked them in cleartext to any
-    /// sibling `http://*.a8n.run` name. The transport is the authority.
+    /// where `COOKIE_DOMAIN=.dev.example.net` then leaked them in cleartext to any
+    /// sibling `http://*.dev.example.net` name. The transport is the authority.
     ///
     /// `X-Forwarded-Proto` is honoured only when the immediate socket peer is a
     /// configured trusted proxy, the same gate
@@ -2627,6 +2627,7 @@ static WRITTEN_ENV_INVENTORY: &[EnvVarSpec] = &[
         "BUNYIP_E2E_BOOTSTRAP_ALLOW",
         "non-production e2e hard-delete switch",
     ),
+    EnvVarSpec::defaulted("BUNYIP_E2E_ACCOUNT_DOMAIN", "e2e account email domain"),
     EnvVarSpec::defaulted("BUNYIP_E2E_TOTP_SECRET", "e2e bootstrap TOTP seed"),
     EnvVarSpec::defaulted("BUNYIP_SEED_ALLOW", "non-production demo-seed switch"),
     // ---- bunyip-web (BFF), --------------------------------------
@@ -3057,7 +3058,7 @@ mod tests {
     #[test]
     fn test_production_without_smtp_is_not_a_startup_failure() {
         // a production deployment with email not yet configured must
-        // start, degraded, not refuse. Yousif's point on the 2026-08-24 standup:
+        // start, degraded, not refuse:
         // a missing integration key must never disable the application. The
         // token-leak this once guarded against is handled independently
         // (`log_tokens` is forced off in production, asserted separately), so
@@ -3528,7 +3529,7 @@ mod tests {
         );
     }
 
-    // secret_env tests moved to dunite-core with the function (PSA-37).
+    // secret_env tests moved to dunite-core with the function.
 
     #[test]
     fn download_config_defaults_when_forgejo_unset() {
@@ -4183,8 +4184,10 @@ mod tests {
         let config = dev_config_with_trusted_proxy();
         assert!(!config.is_production());
 
-        let req = actix_web::test::TestRequest::with_uri("https://dev-bunyip-api.a8n.run/v1/login")
-            .to_http_request();
+        let req = actix_web::test::TestRequest::with_uri(
+            "https://dev-bunyip-api.dev.example.net/v1/login",
+        )
+        .to_http_request();
         assert!(config.cookies_secure(&req));
     }
 

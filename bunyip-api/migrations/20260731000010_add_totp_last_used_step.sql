@@ -1,4 +1,4 @@
--- BUNYIP-428: record the last TOTP step consumed by a successful verification
+-- Record the last TOTP step consumed by a successful verification
 -- so an accepted code can never be accepted again (RFC 6238 section 5.2). The
 -- counter is per user (not per secret) and monotonic: a verification at step S
 -- claims it with a guarded UPDATE that only fires when last_used_step is NULL

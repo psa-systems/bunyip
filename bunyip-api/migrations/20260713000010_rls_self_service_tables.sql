@@ -1,4 +1,4 @@
--- BUNYIP-344: fail-closed per-user row level security on the self-service tables.
+-- Fail-closed per-user row level security on the self-service tables.
 --
 -- Background
 -- ----------
@@ -9,7 +9,7 @@
 -- tenant pattern (`mokosh-server/migrations/038_rls_fail_closed.sql`), swapping
 -- `tenant_id`/`app.current_tenant` for `user_id`/`app.current_user_id`.
 --
--- Scope (this slice, BUNYIP-344 phase 1)
+-- Scope (this slice, phase 1)
 -- --------------------------------------
 -- Only tables that carry a NOT NULL `user_id` FK to `users` AND whose access is
 -- purely self-service:
@@ -20,7 +20,7 @@
 -- password_reset_tokens, email_verification_tokens), the OIDC session/code/token
 -- tables, subscriptions/payment_history (Stripe-webhook-written without a user
 -- session), and every global/admin/catalog table. Those keep relying on
--- application-level filters. See the BUNYIP-344 ticket comment for the full
+-- application-level filters. See the specification for the full
 -- enumeration and rationale.
 --
 -- Fail-closed form

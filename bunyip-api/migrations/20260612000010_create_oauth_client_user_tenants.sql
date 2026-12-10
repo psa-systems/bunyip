@@ -1,4 +1,4 @@
--- BUNYIP-61: per-RP tenant assignment for OIDC users.
+-- Per-RP tenant assignment for OIDC users.
 --
 -- Bunyip is the OIDC issuer; relying parties (mokosh-server today,
 -- drillmark / future RPs tomorrow) want to filter their data by
@@ -23,7 +23,7 @@
 -- same migration so per-client claim namespacing is configured at the
 -- same boundary as the assignments themselves. Existing seeded clients
 -- get NULL, which means "no tenant claim emitted, no assignment
--- enforcement, identical to pre-BUNYIP-61 behaviour" - the new
+-- enforcement, identical to the earlier behaviour" - the new
 -- behaviour is opt-in per client.
 
 CREATE TABLE IF NOT EXISTS oauth_client_user_tenants (

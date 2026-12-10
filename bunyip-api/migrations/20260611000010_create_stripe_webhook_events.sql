@@ -1,4 +1,4 @@
--- BUNYIP-89: Stripe webhook idempotency on `event.id`.
+-- Stripe webhook idempotency on `event.id`.
 --
 -- Stripe delivers webhooks at-least-once. Every retry (network drop,
 -- non-2xx, slow response) re-runs whatever side effect the handler had:

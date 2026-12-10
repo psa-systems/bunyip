@@ -5,10 +5,10 @@
 #
 # What this overlay changes:
 #   - bunyip-web stops publishing its host port (Traefik does the publishing).
-#   - bunyip-web gets Traefik labels for ${USER}-bunyip.a8n.run.
+#   - bunyip-web gets Traefik labels for ${USER}-bunyip.dev.example.net.
 #   - bunyip-api gets Traefik labels for the OCI registry on
-#     ${USER}-bunyip-registry.a8n.run (docker login/pull need real TLS, which
-#     Traefik terminates) AND for the OIDC OP on ${USER}-bunyip-api.a8n.run
+#     ${USER}-bunyip-registry.dev.example.net (docker login/pull need real TLS, which
+#     Traefik terminates) AND for the OIDC OP on ${USER}-bunyip-api.dev.example.net
 #     (the SPA + hub reach /oauth2/* + /.well-known/* there).
 #   - The shared `network-traefik-public` network is joined.
 #   - BUNYIP_OIDC_ISSUER is passed as runtime CONTAINER env. bunyip-web is an
@@ -16,7 +16,7 @@
 #
 # bunyip-as-OP cutover (runbook 3.8 / scaffold step 8): bunyip-api IS the
 # issuer. bunyip-web and the mokosh SPA are both relying parties of it, so
-# BUNYIP_OIDC_ISSUER in .env points at ${USER}-bunyip-api.a8n.run, NOT
+# BUNYIP_OIDC_ISSUER in .env points at ${USER}-bunyip-api.dev.example.net, NOT
 # mokosh-server. mokosh-server runs as a Resource Server validating the tokens
 # bunyip-api mints.
 
@@ -29,11 +29,11 @@ services:
       BUNYIP_OIDC_ISSUER: ${BUNYIP_OIDC_ISSUER:?BUNYIP_OIDC_ISSUER missing - copy .env.example to .env and fill in}
       # The browser-facing origin of bunyip-api. Same
       # host the overlay advertises as the api's own OIDC issuer below
-      # (${USER}-bunyip-api.a8n.run). Without this the SSE subscriber and the
+      # (${USER}-bunyip-api.dev.example.net). Without this the SSE subscriber and the
       # Stripe webhook prefill inherit compose.dev.yml's http://localhost:4401
       # default, which is unreachable from a Traefik-routed browser and (once
       # reachable) Mixed Content on an HTTPS page.
-      BUNYIP_API_PUBLIC_ORIGIN: https://${USER}-bunyip-api.a8n.run
+      BUNYIP_API_PUBLIC_ORIGIN: https://${USER}-bunyip-api.${DEV_SSO_DOMAIN:?DEV_SSO_DOMAIN missing - set it in .env}
     networks:
       - private
       - traefik-public
@@ -45,14 +45,14 @@ services:
     # string value, so ${USER} interpolates. Mirrors mokosh-server's overlay.
     #
     # Routers bind BOTH secure entrypoints because the dev boxes map :443 to
-    # different ones: dev-01's public :443 is `web-secure`, desktop-02's
+    # different ones: build-host's public :443 is `web-secure`, dev-host's
     # Nebula-published :443 is `nebula-secure`. A router bound to only one
-    # 404s on the other box (verified on dev-01, 2026-06-02; this was the
+    # 404s on the other box (verified on build-host, 2026-06-02; this was the
     # runbook section 8 open item).
     labels:
       - traefik.enable=true
       - traefik.docker.network=network-traefik-public
-      - traefik.http.routers.bunyip-${USER}.rule=Host(`${USER}-bunyip.a8n.run`)
+      - traefik.http.routers.bunyip-${USER}.rule=Host(`${USER}-bunyip.${DEV_SSO_DOMAIN}`)
       - traefik.http.routers.bunyip-${USER}.entrypoints=web-secure,nebula-secure
       - traefik.http.routers.bunyip-${USER}.tls.certresolver=cert-cloudflare
       - traefik.http.services.bunyip-${USER}.loadbalancer.server.port=4400
@@ -70,31 +70,31 @@ services:
       # Advertise the public Traefik hostname. The token realm is forced back
       # to its code default (https://<service>/auth/token) by clearing the
       # localhost realm that compose.dev.yml sets for plain `just dev`.
-      OCI_REGISTRY_SERVICE: ${USER:?USER missing - run via just dev-sso}-bunyip-registry.a8n.run
+      OCI_REGISTRY_SERVICE: ${USER:?USER missing - run via just dev-sso}-bunyip-registry.${DEV_SSO_DOMAIN}
       OCI_REGISTRY_REALM: ""
       # bunyip-api is the OIDC OP (bunyip-as-OP cutover). Advertise the public
       # Traefik hostname as the issuer so the discovery doc and every endpoint
       # it emits (authorize/token/jwks) are browser-reachable, not localhost.
-      OIDC_ISSUER: https://${USER}-bunyip-api.a8n.run
+      OIDC_ISSUER: https://${USER}-bunyip-api.${DEV_SSO_DOMAIN}
       # Login UI host the OP bounces unauthenticated /oauth2/authorize to
       # (bunyip-oidc builds `{web_origin}/login?redirect=...`).
-      BUNYIP_WEB_ORIGIN: https://${USER}-bunyip.a8n.run
+      BUNYIP_WEB_ORIGIN: https://${USER}-bunyip.${DEV_SSO_DOMAIN}
       # Same host as BUNYIP_WEB_ORIGIN above. Without this override
       # the api's own base URL (email links, EHLO fallback) stayed at
       # compose.dev.yml's http://localhost:4400 default even though this
-      # overlay moves the real web origin to the Traefik-routed a8n.run host.
-      APP_URL: https://${USER}-bunyip.a8n.run
-      # Share the OP session cookie across every *.a8n.run dev host so the
+      # overlay moves the real web origin to the Traefik-routed dev.example.net host.
+      APP_URL: https://${USER}-bunyip.${DEV_SSO_DOMAIN}
+      # Share the OP session cookie across every *.dev.example.net dev host so the
       # session bunyip-web's /login establishes is sent back to the OP on the
       # subsequent authorize, and the SPA round-trip completes.
-      COOKIE_DOMAIN: .a8n.run
+      COOKIE_DOMAIN: .${DEV_SSO_DOMAIN}
       # Credentialed CORS allow-list for the relying parties that POST to the
       # token/userinfo endpoints: the hub and the mokosh SPA (comma-list).
-      CORS_ORIGIN: https://${USER}-bunyip.a8n.run,https://${USER}-mokosh.a8n.run
+      CORS_ORIGIN: https://${USER}-bunyip.${DEV_SSO_DOMAIN},https://${USER}-mokosh.${DEV_SSO_DOMAIN}
       # Enable account backup by pointing bunyip-api at mokosh-server's
       # reachable base URL (same target as MOKOSH_WEBHOOK_URL). Unset -> the Backup
       # add-on records Mokosh as "unavailable". Set MOKOSH_BACKUP_API_URL in .env
-      # to https://${USER}-mokosh-api.a8n.run to turn it on (see .env.example).
+      # to https://${USER}-mokosh-api.dev.example.net to turn it on (see .env.example).
       MOKOSH_BACKUP_API_URL: ${MOKOSH_BACKUP_API_URL:-}
     networks:
       - private
@@ -104,7 +104,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=network-traefik-public
-      - traefik.http.routers.bunyip-registry-${USER}.rule=Host(`${USER}-bunyip-registry.a8n.run`)
+      - traefik.http.routers.bunyip-registry-${USER}.rule=Host(`${USER}-bunyip-registry.${DEV_SSO_DOMAIN}`)
       - traefik.http.routers.bunyip-registry-${USER}.entrypoints=web-secure,nebula-secure
       - traefik.http.routers.bunyip-registry-${USER}.tls.certresolver=cert-cloudflare
       # SPEC-14.31.5: two services on one container need explicit links
@@ -116,7 +116,7 @@ services:
       - traefik.http.services.bunyip-registry-${USER}.loadbalancer.server.port=18081
       # Expose the OP (app port 4401) on its own per-developer hostname so the
       # SPA + hub can reach /oauth2/* and /.well-known/* over real TLS.
-      - traefik.http.routers.bunyip-api-${USER}.rule=Host(`${USER}-bunyip-api.a8n.run`)
+      - traefik.http.routers.bunyip-api-${USER}.rule=Host(`${USER}-bunyip-api.${DEV_SSO_DOMAIN}`)
       - traefik.http.routers.bunyip-api-${USER}.entrypoints=web-secure,nebula-secure
       - traefik.http.routers.bunyip-api-${USER}.tls.certresolver=cert-cloudflare
       - traefik.http.routers.bunyip-api-${USER}.service=bunyip-api-${USER}

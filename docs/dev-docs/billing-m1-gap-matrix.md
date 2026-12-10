@@ -16,7 +16,7 @@ changed to produce this.**
   Vas + `For AI/bunyip-mokosh-boundaries.md`). No org-level billing or seats; that
   stays deferred to multi-tenant work. The `user_id`-based data model
   (`users.stripe_customer_id`, `subscriptions.user_id`) is therefore **correct**.
-- Consequently **"MSP-misfit" means a8n.tools-consumer-model misfit**, NOT
+- Consequently **"MSP-misfit" means tools.example.com-consumer-model misfit**, NOT
   user-vs-org misfit: the scarcity/growth-hack semantics (lifetime slots,
   early-adopter slots, price-lock-for-life, `tier_config`,
   `resolve_tier_for_product`) that do not fit a B2B SaaS plan. The ticket wants
@@ -35,7 +35,7 @@ Stripe UI / `admin_stripe.rs`) or env.
 
 `satisfied` = present and fits M1 as-is. `partial` = present but incomplete.
 `missing` = not implemented. `misfit` = present and working but encodes the
-a8n.tools consumer model that must be reshaped for PSA/MSP.
+tools.example.com consumer model that must be reshaped for PSA/MSP.
 
 ## Matrix
 
@@ -69,7 +69,7 @@ a8n.tools consumer model that must be reshaped for PSA/MSP.
 | --- | --- |
 | Existing code | `models/user.rs:46 enum MembershipStatus { None, Active, PastDue, Canceled, GracePeriod }`. Webhook handlers map Stripe status -> `MembershipStatus` and call `UserRepository::update_membership_status` (`webhook.rs:240-245` etc.). UI reflects it: `dashboard.rs:145 badge(... "No Membership")`. |
 | Status | active/past_due/cancelled are all represented (plus an extra `GracePeriod` consumer state). Coarse status is correct. |
-| What needs to change | The canonical **`subscriptions` table (`migrations/20241230000005_create_subscriptions.sql`) is dead schema** - no INSERT/SELECT anywhere in `bunyip-api/src` or `bunyip-domain/src`. State is denormalized onto `users.*`, so renewal date / `cancel_at_period_end` / `stripe_subscription_id` are not persisted. Decide for M1: (a) accept the denormalized `users.*` columns (cheapest), or (b) populate/read the `subscriptions` table for a real renewal-date / cancel-at-period-end UI. Also decide keep/drop `GracePeriod` (a8n.tools addition). |
+| What needs to change | The canonical **`subscriptions` table (`migrations/20241230000005_create_subscriptions.sql`) is dead schema** - no INSERT/SELECT anywhere in `bunyip-api/src` or `bunyip-domain/src`. State is denormalized onto `users.*`, so renewal date / `cancel_at_period_end` / `stripe_subscription_id` are not persisted. Decide for M1: (a) accept the denormalized `users.*` columns (cheapest), or (b) populate/read the `subscriptions` table for a real renewal-date / cancel-at-period-end UI. Also decide keep/drop `GracePeriod` (tools.example.com addition). |
 
 ### 5. Self-service plan management from the account UI - `partial / misfit` [needs test keys]
 
@@ -93,7 +93,7 @@ a8n.tools consumer model that must be reshaped for PSA/MSP.
 | | |
 | --- | --- |
 | Existing code | `handlers/webhook.rs` ~100-118 (`handle_checkout_completed`). |
-| Bug A | `amount` falls back to **300** (a8n.tools $3.00, in cents) when `amount_total` is missing - a wrong magic default for PSA. |
+| Bug A | `amount` falls back to **300** (tools.example.com $3.00, in cents) when `amount_total` is missing - a wrong magic default for PSA. |
 | Bug B | `price_id` is read from `session["subscription"]`, which is the **subscription id** (`sub_...`), not a price id; it is then stored via `UserRepository::lock_price(..., &price_id, amount)` as the "price_id", falling back to the literal `"price_default"`. The price-lock record persists a subscription id mislabeled as a price id. |
 | What needs to change | Both live inside the **price-lock-for-life** path, which is consumer-model (row 2) and likely removed for MSP. If any of it survives: read the price id from the subscription's line items (a Stripe fetch) rather than `session["subscription"]`, and remove the `300` magic default (fail loudly or fetch the real amount). |
 

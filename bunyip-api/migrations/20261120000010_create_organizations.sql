@@ -1,7 +1,7 @@
 -- organizations: Bunyip-side identity layer owning teams of Bunyip users.
--- One organization per owner for v1 (parent BUNYIP-626 settled contract);
+-- One organization per owner for v1 (settled contract);
 -- additive extension to many-per-user is a later migration if the product
--- needs it. Gated at the service layer on tier_config.orgs_enabled (BUNYIP-493)
+-- needs it. Gated at the service layer on tier_config.orgs_enabled
 -- so a flag-off deployment keeps the table empty and every route 404s.
 
 CREATE TABLE organizations (

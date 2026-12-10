@@ -135,6 +135,11 @@ since = "v0.5.0"
 required = false
 
 [[variable]]
+name = "BUNYIP_E2E_ACCOUNT_DOMAIN"
+since = "v0.22.0"
+required = false
+
+[[variable]]
 name = "BUNYIP_E2E_BOOTSTRAP_ALLOW"
 since = "v0.5.0"
 required = false

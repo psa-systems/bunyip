@@ -43,7 +43,7 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
 `just` drives everything (see `justfile`):
 
 - `just dev` / `just dev-detach` - full local stack (postgres + api + web) via `compose.dev.yml`.
-- `just dev-sso` - Traefik-routed stack on `*.a8n.run` (layers `compose.dev-sso.yml` on top). Cross-repo (bunyip + mokosh-server + mokosh-apps), Nebula topology, OIDC client registration, and every spin-up obstacle are documented in `docs/dev-sso-three-repo-runbook.md` - read it before touching dev-sso infra or onboarding a dev box.
+- `just dev-sso` - Traefik-routed stack on `*.dev.example.net` (layers `compose.dev-sso.yml` on top). Cross-repo (bunyip + mokosh-server + mokosh-apps), Nebula topology, OIDC client registration, and every spin-up obstacle are documented in `docs/dev-sso-three-repo-runbook.md` - read it before touching dev-sso infra or onboarding a dev box.
 - `just check` - fmt + clippy + build + docker builder stage. `just test`, `just typecheck`, `just lint`, `just fmt`.
 - `just build-docker` - both production images (`build-docker-export` extracts the api static binary). `just migrate` / `migrate-revert`.
 - `just create-release <major|minor|hotfix>` - bump `[workspace.package].version`, push the branch, open the release PR; merging that PR releases on its own (`.forgejo/workflows/create-release.yml` fires on merge via `pull_request_target` and the reusable workflow creates the `vX.Y.Z` tag, release and images; the old `publish-release` manual step was removed).
@@ -51,7 +51,7 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
   That `cargo` call runs on the HOST, so unlike the recipe it replaced it needs a host toolchain; moving it back into a container is tracked separately.
 
 Production runs the published images via `compose.yml` (api + web + postgres,
-images under `dev.a8n.run/psa-systems-private/{bunyip-api,bunyip-web}`).
+images under `git.example.com/example-org-private/{bunyip-api,bunyip-web}`).
 
 ## Branch model
 
@@ -146,29 +146,29 @@ A new convention adds one index line here and its full text in [`docs/invariants
 
 ### Build, CI and repo tooling
 
-- Public docs: `docs/public/` is the user-facing docs tree published to docs.a8n.systems/docs/bunyip on every main push via sarracenia; `docs/` outside `public/` (invariants/, dev-docs/, specification.md, ROADMAP.md, runbooks) is internal engineering material and is NOT published. The sarracenia walk root is `docs/public/` (the workflow cd's there before running sarracenia).
+- Public docs: `docs/public/` is the user-facing docs tree published to docs.prod.example.com/docs/bunyip on every main push via sarracenia; `docs/` outside `public/` (invariants/, dev-docs/, specification.md, ROADMAP.md, runbooks) is internal engineering material and is NOT published. The sarracenia walk root is `docs/public/` (the workflow cd's there before running sarracenia).
 - [sqlx](docs/invariants/build-ci.md#sqlx): Only bunyip-oidc uses `sqlx::query!`; build with `SQLX_OFFLINE=true` and commit a regenerated `.sqlx/`.
 - [Migrations](docs/invariants/build-ci.md#migrations): Committed migrations are immutable: fix forward with a new file, never edit one on `main`.
 - [Images](docs/invariants/build-ci.md#images): Pinned per-binary cargo-chef images, locked cache mounts.
 - [Workflow shell](docs/invariants/build-ci.md#workflow-shell): Every workflow job runs `nu {0}` via `defaults.run.shell`; no Bash steps.
 - [Scripts are Nushell](docs/invariants/build-ci.md#scripts-are-nushell): Every `scripts/` file is a Nushell script; no `.sh` or POSIX shebang.
 - [Conformance](docs/invariants/build-ci.md#conformance): Follow `../governance/`; version metadata is version + hash + date.
-- [Forgejo org](docs/invariants/build-ci.md#forgejo-org): Repo lives in `psa-systems`; images publish to `psa-systems-private`.
+- [Forgejo org](docs/invariants/build-ci.md#forgejo-org): Repo lives in `psa-systems`; images publish to `example-org-private`.
 - [No em-dashes](docs/invariants/build-ci.md#no-em-dashes): No em-dash in any output or artifact.
 - [Renovate](docs/invariants/build-ci.md#renovate): The caller passes `RENOVATE_CI_TOKEN` under the name the reusable workflow reads.
 - [Specification citations](docs/invariants/build-ci.md#specification-citations): Every `SPEC-<section>.<n>` id in `docs/specification.md` is cited at its site with a 1-2 line comment, never restating the text.
 
 ### Configuration, secrets and feature flags
 
-- [Feature flags](docs/invariants/config.md#feature-flags) (BUNYIP-493, BUNYIP-487, BUNYIP-840): New switches are `Feature` registry rows, off by default.
-- [At-rest encryption](docs/invariants/config.md#at-rest-encryption) (BUNYIP-483, BUNYIP-491): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
-- [Startup config validation](docs/invariants/config.md#startup-config-validation) (BUNYIP-537): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
-- [Configuration providers](docs/invariants/config.md#configuration-providers) (BUNYIP-643/537/644/645): Resolve `database` > `file` > `environment` via `ConfigStack`.
-- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers) (BUNYIP-38/542/642): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
+- [Feature flags](docs/invariants/config.md#feature-flags): New switches are `Feature` registry rows, off by default.
+- [At-rest encryption](docs/invariants/config.md#at-rest-encryption): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
+- [Startup config validation](docs/invariants/config.md#startup-config-validation): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
+- [Configuration providers](docs/invariants/config.md#configuration-providers): Resolve `database` > `file` > `environment` via `ConfigStack`.
+- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
 - [Break-glass password reset](docs/invariants/config.md#break-glass-password-reset): `break-glass-password-reset --i-understand` mints an out-of-band reset URL for the SMTP-outage case, audited as `break_glass_password_reset`.
-- [Host secrets and config](docs/invariants/config.md#host-secrets-bunyip-983) (BUNYIP-983, BUNYIP-1011): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
-- [Hostname literals](docs/invariants/config.md#hostname-literals) (BUNYIP-861): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
-- [Settings archive](docs/invariants/config.md#settings-archive) (BUNYIP-714): Settings move as one passphrase-encrypted file; import replaces, never merges.
+- [Host secrets and config](docs/invariants/config.md#host-secrets): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
+- [Hostname literals](docs/invariants/config.md#hostname-literals): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
+- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file; import replaces, never merges.
 
 ### Branding and email
 

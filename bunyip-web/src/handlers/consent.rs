@@ -405,18 +405,18 @@ mod tests {
 
     #[test]
     fn continue_under_issuer_requires_origin_boundary() {
-        let iss = "https://api.psa.systems";
+        let iss = "https://api.psa.example";
         assert!(super::continue_under_issuer(
-            "https://api.psa.systems/oauth2/authorize?client_id=x",
+            "https://api.psa.example/oauth2/authorize?client_id=x",
             iss
         ));
         assert!(super::continue_under_issuer(
-            "https://api.psa.systems/",
+            "https://api.psa.example/",
             iss
         ));
         // Look-alike host must not pass the prefix check (open-redirect guard).
         assert!(!super::continue_under_issuer(
-            "https://api.psa.systems.evil.com/x",
+            "https://api.psa.example.evil.com/x",
             iss
         ));
         assert!(!super::continue_under_issuer("https://evil.com", iss));
@@ -425,8 +425,8 @@ mod tests {
         assert!(!super::continue_under_issuer("/dashboard", iss));
         // Trailing slash on the configured issuer is tolerated.
         assert!(super::continue_under_issuer(
-            "https://api.psa.systems/oauth2/authorize?a=1",
-            "https://api.psa.systems/"
+            "https://api.psa.example/oauth2/authorize?a=1",
+            "https://api.psa.example/"
         ));
     }
 }

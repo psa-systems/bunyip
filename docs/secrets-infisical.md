@@ -3,7 +3,7 @@
 bunyip's secrets split by whether the app needs them to boot. **Group-1** startup secrets are file/SOPS-based and
 provided directly. **Group-2** integration secrets come from the ONE provider the deployment declares in `SECRETS_STORAGE`
 : `environment`, `database` or `infisical`. The "Secret sourcing (two tiers)" invariant in
-[`invariants/config.md`](invariants/config.md#secret-sourcing-two-tiers-bunyip-38-bunyip-542-bunyip-642) is the
+[`invariants/config.md`](invariants/config.md#secret-sourcing-two-tiers) is the
 one-paragraph summary; the enforcement table and the per-mode write behaviour are in
 [`configuration.md`](configuration.md#secrets_storage-where-the-integration-secrets-live-bunyip-542).
 
@@ -115,7 +115,7 @@ environment, project id, secret path, and the two credentials) lives in the SOPS
 | Env var                   | Secret? | How read     | Default | Meaning                                                                                |
 |---------------------------|---------|--------------|---------|----------------------------------------------------------------------------------------|
 | `INFISICAL_ENABLED`       | no      | plain env    | `false` | Enable the Infisical provider. Used with `SECRETS_STORAGE=infisical`                   |
-| `INFISICAL_ADDRESS`       | no      | plain env    | `""`    | Infisical base URL (e.g. `https://infisical.a8n.systems`)                              |
+| `INFISICAL_ADDRESS`       | no      | plain env    | `""`    | Infisical base URL (e.g. `https://infisical.prod.example.com`)                              |
 | `INFISICAL_PROJECT_ID`    | no      | plain env    | `""`    | the Infisical project (workspace) id                                                   |
 | `INFISICAL_ENVIRONMENT`   | no      | plain env    | `""`    | (`staging`/`prod`); Infisical > Secrets > Project > Settings > Environments slug       |
 | `INFISICAL_SECRET_PATH`   | no      | plain env    | `/`     | the folder to read (`/runtime`, project-relative)                                      |
@@ -253,6 +253,6 @@ reader.
 | Boot `WARN`: `<SECRET> is not set in the declared provider`                                                                                                  | No provider holds it; the named feature is off. Set it on the admin page or migrate it in.                                                                                                                                                                                          |
 | Boot `ERROR`: Infisical `could not be read` in `infisical` mode                                                                                           | Fail-closed by design. Wrong `INFISICAL_CLIENT_ID` / `_CLIENT_SECRET`, no Universal Auth on `INFISICAL_ADDRESS`, or the instance is unreachable.                                                                                                                                 |
 | After repointing `INFISICAL_*` at a new instance: boot `ERROR` Infisical `could not be read`, or one `WARN` per secret `is not set in the declared provider` | The instance was changed without the database hop, so the values are still on the OLD instance and nothing reads it now. Point `INFISICAL_*` back at the old instance, restart, and follow "Changing the Infisical instance" above.                                              |
-| Infisical read returns HTTP 404 for a key                                                                                                                 | The key is not at the queried project/env/path: check `INFISICAL_SECRET_PATH`, `INFISICAL_ENVIRONMENT` and `INFISICAL_PROJECT_ID`. The v3 endpoint is confirmed correct on infisical.a8n.systems (401 unauthenticated), so a 404 is a lookup mismatch, not an API-version issue. |
+| Infisical read returns HTTP 404 for a key                                                                                                                 | The key is not at the queried project/env/path: check `INFISICAL_SECRET_PATH`, `INFISICAL_ENVIRONMENT` and `INFISICAL_PROJECT_ID`. The v3 endpoint is confirmed correct on infisical.prod.example.com (401 unauthenticated), so a 404 is a lookup mismatch, not an API-version issue. |
 | Admin save fails with "Could not write ... to Infisical"                                                                                                  | The machine identity lacks **write** access to `INFISICAL_SECRET_PATH`. Nothing was saved and nothing was reloaded.                                                                                                                                                              |
 | Admin secret field is read-only, save returns 409                                                                                                         | `SECRETS_STORAGE=environment`. There is no writable provider: edit the file `{NAME}_FILE` points at and restart.                                                                                                                                                                    |
