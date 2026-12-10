@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::errors::AppError;
 use crate::services::EncryptionKeySet;
 
-// DEV-515: the async-stripe response DTOs moved to the shared `dunite-stripe`
+// The async-stripe response DTOs moved to the shared `dunite-stripe`
 // crate (consumed by a8n-tools too) and are re-exported here, so every
 // `crate::models::stripe::*` / `crate::models::*` path is unchanged across
 // bunyip-domain and bunyip-api. The DB `StripeConfig` model, the secret

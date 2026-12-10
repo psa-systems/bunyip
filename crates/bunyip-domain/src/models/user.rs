@@ -6,7 +6,7 @@ use sqlx::FromRow;
 use uuid::Uuid;
 
 // The account vocabulary (roles, membership status, membership tier) lives in
-// the shared `dunite-user-core` crate (DEV-517) and is re-exported here, so
+// the shared `dunite-user-core` crate and is re-exported here, so
 // `crate::models::user::*` paths are unchanged and a8n-tools and bunyip cannot
 // drift on the string values or on the tier-selection boundary. The `User` row
 // struct below stays bunyip-side: it carries columns a8n's schema does not have.

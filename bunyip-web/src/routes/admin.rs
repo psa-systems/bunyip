@@ -1,6 +1,6 @@
 //! Admin panel route table.
 //!
-//! DEV-517: lifted out of `main.rs` so the panel's routing lives next to its
+//! Lifted out of `main.rs` so the panel's routing lives next to its
 //! handlers, the way a8n-tools splits `routes/` from `handlers/`.
 
 use axum::routing::{get, post};
@@ -310,7 +310,7 @@ pub fn routes() -> Router<AppState> {
             "/admin/stripe/prices/:id/unarchive",
             post(admin::stripe_price_unarchive),
         )
-        // DEV-518: Stripe webhook-endpoint management (backend already existed).
+        // Stripe webhook-endpoint management (backend already existed).
         .route("/admin/stripe/webhooks", post(admin::stripe_webhook_create))
         .route(
             "/admin/stripe/webhooks/:id/delete",
