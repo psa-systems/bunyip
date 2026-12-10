@@ -386,6 +386,7 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 mod tests {
     /// Everything above `mod tests`, so a needle can only match a real call
     /// site and never the needle's own quoted text in the arrays below.
+    #[allow(dead_code)]
     fn production_source() -> String {
         const SOURCE: &str = include_str!("admin_settings_archive.rs");
         let mut out = String::new();
