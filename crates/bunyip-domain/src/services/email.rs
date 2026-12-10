@@ -2428,9 +2428,12 @@ mod tests {
                 .render_template(template, &ctx)
                 .unwrap_or_else(|e| panic!("{template} renders: {e:?}"));
 
+            // Tera autoescapes `/` to `&#x2F;` inside the `.html` template's
+            // `href="{{ billing_url }}"`, so the rendered href is not a raw URL.
+            let expected_html = expected.replace('/', "&#x2F;");
             assert!(
-                html.contains(&expected),
-                "{template}: html must link to {expected}, got:\n{html}"
+                html.contains(&expected_html),
+                "{template}: html must link to {expected} (autoescaped as {expected_html}), got:\n{html}"
             );
             assert!(
                 text.contains(&expected),
