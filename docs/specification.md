@@ -1137,7 +1137,8 @@ or extension, so no behavior below is implemented by a trigger and enumerations 
   `version VARCHAR(50)`; `source_code_url VARCHAR(500)`; `subdomain VARCHAR(100)`; `webhook_url VARCHAR(500)`;
   `sort_order INTEGER NOT NULL DEFAULT 0`; `is_hosted BOOLEAN NOT NULL DEFAULT TRUE`;
   `requires_entitlement BOOLEAN NOT NULL DEFAULT FALSE`; `release_notes_url TEXT`;
-  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`.
+  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`;
+  `coming_soon BOOLEAN NOT NULL DEFAULT FALSE`.
 - `SPEC-4.6.2` The `applications` table must have the download-proxy columns `forgejo_owner TEXT`, `forgejo_repo TEXT`,
   `pinned_release_tag TEXT`, `forgejo_package TEXT` and
   `artifact_source TEXT NOT NULL DEFAULT 'release' CHECK (artifact_source IN ('release', 'generic_package'))`.
