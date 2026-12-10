@@ -95,7 +95,7 @@ fn team_row(team: &TeamResponse, members: &[TeamMemberResponse]) -> Markup {
             div class="flex items-start justify-between gap-2" {
                 div {
                     h3 class="text-lg font-medium" { (team.name) }
-                    @if let Some(d) = &team.description {
+                    @if let Some(d) = team.description.as_deref().filter(|s| !s.is_empty()) {
                         p class="text-sm text-muted-foreground" { (d) }
                     }
                 }
@@ -107,6 +107,31 @@ fn team_row(team: &TeamResponse, members: &[TeamMemberResponse]) -> Markup {
                     hx-confirm="Delete this team?"
                     class=(button_class("destructive", "sm", ""))
                 { "Delete" }
+            }
+            form
+                hx-put=(format!("/organizations/teams/{}", team.id))
+                hx-target=(format!("#team-{}", team.id))
+                hx-swap="outerHTML"
+                class="flex flex-wrap items-end gap-2"
+            {
+                div class="flex-1 min-w-[220px] space-y-1" {
+                    label class="text-xs font-medium" for=(format!("team-edit-name-{}", team.id)) { "Name" }
+                    input
+                        id=(format!("team-edit-name-{}", team.id))
+                        name="name"
+                        required
+                        value=(team.name)
+                        class=(dashboard_input());
+                }
+                div class="flex-1 min-w-[260px] space-y-1" {
+                    label class="text-xs font-medium" for=(format!("team-edit-description-{}", team.id)) { "Description" }
+                    input
+                        id=(format!("team-edit-description-{}", team.id))
+                        name="description"
+                        value=(team.description.clone().unwrap_or_default())
+                        class=(dashboard_input());
+                }
+                button type="submit" class=(button_class("secondary", "sm", "")) { "Save" }
             }
             div class="space-y-2" {
                 h4 class="text-sm font-medium text-muted-foreground" { "Members" }
@@ -378,6 +403,27 @@ pub async fn create_team(
     let resp = html_cookies(teams_section(&teams, &members), &c.set_cookies);
     match result {
         Ok(_) => with_toast(resp, "success", "Team created"),
+        Err(e) => with_toast(resp, "error", &e.user_message()),
+    }
+}
+
+/// PUT /organizations/teams/{id}: rename/redescribe a team. Replaces the team row.
+pub async fn update_team(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Form(body): Form<TeamForm>,
+) -> Response {
+    let c = match require_signed_in(&st, &headers).await {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let cookie = c.forward.as_deref();
+    let desc = body.description.unwrap_or_default().trim().to_string();
+    let result = orgs_api::update_team(&st.api, cookie, &id, Some(&body.name), Some(&desc)).await;
+    let resp = render_team_row(&st, cookie, &c.set_cookies, &id).await;
+    match result {
+        Ok(_) => with_toast(resp, "success", "Team updated"),
         Err(e) => with_toast(resp, "error", &e.user_message()),
     }
 }
@@ -662,6 +708,150 @@ mod tests {
             elapsed < serial_total,
             "took {elapsed:?} for {TEAM_COUNT} teams at {DELAY:?} each ({serial_total:?} if serial); \
              fetch_state appears to await team-member fetches one at a time"
+        );
+    }
+}
+
+/// `update_team` must forward a cleared description to the producer as an
+/// explicit empty string, never omit the key, since the producer's
+/// `COALESCE($3, description)` reads an omitted/null field as "leave it
+/// alone".
+#[cfg(test)]
+mod update_team_description_tests {
+    use std::sync::{Arc, Mutex};
+
+    use axum::body::{Body, Bytes};
+    use axum::http::{Request, StatusCode, Uri};
+    use axum::routing::put;
+    use axum::{Json, Router};
+    use serde_json::{json, Value};
+    use tower::ServiceExt;
+
+    type Calls = Arc<Mutex<Vec<(String, Value)>>>;
+
+    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("a current-thread runtime builds")
+            .block_on(f)
+    }
+
+    /// Serves `/v1/users/me` as a verified, non-admin user and `PUT
+    /// /v1/organization/teams/:id`, recording every request's path and JSON
+    /// body so the test can inspect exactly what was sent upstream.
+    async fn mock_api() -> (String, Calls) {
+        let calls: Calls = Arc::default();
+        let rec = Arc::clone(&calls);
+        let router = Router::new().fallback(move |uri: Uri, body: Bytes| {
+            let rec = Arc::clone(&rec);
+            async move {
+                let path = uri.path().to_string();
+                let sent = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                rec.lock().expect("calls lock").push((path.clone(), sent));
+                match path.as_str() {
+                    "/v1/users/me" => (
+                        StatusCode::OK,
+                        Json(json!({ "data": {
+                            "id": "u1",
+                            "email": "member@example.com",
+                            "role": "subscriber",
+                            "email_verified": true,
+                            "two_factor_enabled": false,
+                            "first_name": "Ada",
+                            "last_name": "Lovelace"
+                        } })),
+                    ),
+                    "/v1/organization/teams/team1" => (
+                        StatusCode::OK,
+                        Json(json!({ "data": {
+                            "id": "team1",
+                            "organization_id": "org1",
+                            "name": "Platform",
+                            "description": null,
+                            "created_at": "2026-01-01T00:00:00Z",
+                            "updated_at": "2026-01-01T00:00:00Z"
+                        } })),
+                    ),
+                    "/v1/organization/teams" => (StatusCode::OK, Json(json!({ "data": [] }))),
+                    "/v1/organization/teams/team1/members" => {
+                        (StatusCode::OK, Json(json!({ "data": [] })))
+                    }
+                    _ => (
+                        StatusCode::NOT_FOUND,
+                        Json(json!({ "success": false, "error": { "code": "NOT_FOUND", "message": "Not found" } })),
+                    ),
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("the mock API binds a port");
+        let addr = listener.local_addr().expect("the mock API has an address");
+        tokio::spawn(async move {
+            axum::serve(listener, router)
+                .await
+                .expect("the mock API serves");
+        });
+        (format!("http://{addr}"), calls)
+    }
+
+    fn app(api_url: &str) -> Router {
+        let state = crate::web::AppState {
+            api: crate::api::Api::new(api_url),
+            ..crate::handlers::unreachable_api_state()
+        };
+        Router::new()
+            .route("/organizations/teams/:id", put(super::update_team))
+            .with_state(state)
+    }
+
+    fn put_request(form: &str) -> Request<Body> {
+        Request::builder()
+            .method("PUT")
+            .uri("/organizations/teams/team1")
+            .header(axum::http::header::COOKIE, "session=abc")
+            .header(
+                axum::http::header::CONTENT_TYPE,
+                "application/x-www-form-urlencoded",
+            )
+            .body(Body::from(form.to_string()))
+            .expect("request builds")
+    }
+
+    fn team_put_body(calls: &Calls) -> Value {
+        calls
+            .lock()
+            .expect("calls lock")
+            .iter()
+            .find(|(p, _)| p == "/v1/organization/teams/team1")
+            .map(|(_, b)| b.clone())
+            .expect("the team PUT was sent")
+    }
+
+    /// Acceptance criterion: submitting the edit form with the description
+    /// field emptied sends an explicit empty string, not an omitted key.
+    #[test]
+    fn clearing_the_description_sends_an_explicit_empty_string() {
+        let _guard = crate::feature_flags::FLAG_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::views::layout::install_orgs_enabled(true);
+        let (res, calls) = block_on(async {
+            let (url, calls) = mock_api().await;
+            let res = app(&url)
+                .oneshot(put_request("name=Platform&description="))
+                .await
+                .expect("the route answers");
+            (res, calls)
+        });
+        crate::views::layout::install_orgs_enabled(false);
+        assert_eq!(res.status(), StatusCode::OK);
+        let sent = team_put_body(&calls);
+        assert_eq!(
+            sent.get("description"),
+            Some(&Value::String(String::new())),
+            "the PUT body must carry an explicit empty string, not an omitted key: {sent}"
         );
     }
 }
