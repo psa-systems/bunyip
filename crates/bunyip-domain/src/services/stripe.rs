@@ -1,4 +1,4 @@
-//! Stripe config construction + the shared Stripe service (DEV-515).
+//! Stripe config construction + the shared Stripe service.
 //!
 //! The async-stripe `StripeService`, runtime `StripeConfig`, and response DTOs
 //! now live in the shared `dunite-stripe` crate (consumed by a8n-tools too) and

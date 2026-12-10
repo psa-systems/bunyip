@@ -74,11 +74,11 @@ impl Feature {
     }
 }
 
-// BUNYIP-1124: changing `Feature::ALL`'s length requires bumping the literal
-// below, and that is the one-line cue to also update the toggles table in
+// Changing `Feature::ALL`'s length requires bumping the literal below, and
+// that is the one-line cue to also update the toggles table in
 // `docs/feature-toggles.md` and the registry-size prose in
-// `docs/specification.md`. The two prior drifts BUNYIP-1065 and BUNYIP-1123
-// fixed both landed because nothing failed at compile time.
+// `docs/specification.md`. Two prior drifts both landed because nothing
+// failed at compile time.
 const _: () = assert!(
     Feature::ALL.len() == 3,
     "Feature::ALL size changed: bump the literal in this assert, then update \
