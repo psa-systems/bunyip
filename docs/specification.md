@@ -59,7 +59,7 @@ different point releases of the same dependency.
   (`dunite_core::middleware::OriginGuard`, wired in `main.rs`), `dunite-image-upload` for upload content
   validation, `dunite-update-check` for the self-hosted update checker, and `dunite-events` for its own event
   emission. `bunyip-web`'s dependency on
-  `bunyip-domain` is for shared response DTOs and CIDR-parsing types only (`bunyip-web/Cargo.toml`, BUNYIP-761):
+  `bunyip-domain` is for shared response DTOs and CIDR-parsing types only (`bunyip-web/Cargo.toml`):
   it must not call a `bunyip-domain` repository, service, or anything else that opens a database connection
   (`SPEC-1.5`). No `dunite-*` crate may depend on anything in `crates/` or either binary crate.
   `[workspace.lints.clippy] too_many_arguments = "allow"` is the one workspace-wide lint relaxation; no other lint
@@ -945,8 +945,8 @@ tests, docker builder stage, audit); the heavy job gates itself at the job level
 `dependency-scan` is deliberately not target-gated: every PR pays a Cargo.lock audit so a known advisory never lands
 on `develop` first and gets forgotten. Push events carry only the lightweight set: `guards` and `secrets` run on a
 push to either branch, and the image is cut from `main` (the image-build workflows retire `develop` from their push
-triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion,
-BUNYIP-1127). The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
+triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion).
+The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
 `develop`. Tag pushes `v*` publish `:vX.Y.Z` unchanged.
 
 Where this section's requirements differ from the trigger-list text of SPEC-3.2, SPEC-3.3 and SPEC-3.4, this section
@@ -962,7 +962,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   test suite (`cargo test --workspace --all-targets`), the docker builder-stage build and
   `./scripts/check-dependency-audit.nu` (if the audit is not already covered by SPEC-3.40.6 on the same PR). Gating on
   the PR target keeps a merge into `develop` fast and makes the `develop`-to-`main` promotion the point where the
-  heavy suite is required to pass (BUNYIP-1127).
+  heavy suite is required to pass.
 - `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branches `develop` and `main`, and must
   carry the same paths filter it carries today (`bunyip-api/**`, `bunyip-web/**`, `crates/**`, `Cargo.toml`,
   `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`, `scripts/**`, `.forgejo/workflows/**`). The
@@ -984,7 +984,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   on `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
   `release`, a push to `main` is `latest`. Any other trigger must fail the resolver with a message naming the event
   and ref_name. `main` owns `:latest`: the image is cut from `main`, not `develop`, so the ~20 min docker buildx runs
-  only after the `develop`-to-`main` promotion and never twice (BUNYIP-1127). `develop` runs the heavy test and lint
+  only after the `develop`-to-`main` promotion and never twice. `develop` runs the heavy test and lint
   gate but does not build the image.
 - `SPEC-3.40.8` The Web image build workflow (SPEC-3.3) must have the same triggers, the same resolver and the same
   shared `paths:` filter as the API image build workflow. `scripts/check-publish-triggers.nu` enforces the parity.
@@ -992,7 +992,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   the same single-entry `[main]` list.
 - `SPEC-3.40.9` The deployed-instance E2E workflow (SPEC-3.10) must trigger on `push` to `develop` only (the
   `workflow_dispatch` entry is unchanged). A push to `main` must not trigger the suite: the develop push already ran
-  the suite against staging for the same commits (BUNYIP-1127). The credential-free PR gate (SPEC-3.9) must still
+  the suite against staging for the same commits. The credential-free PR gate (SPEC-3.9) must still
   trigger on `pull_request` against `develop` and `main`, with the label-gated classify-diff cost control unchanged.
   Routing `develop` runs to a separate staging environment, distinct from `main`'s staging route, is deliberately out
   of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
@@ -1137,7 +1137,8 @@ or extension, so no behavior below is implemented by a trigger and enumerations 
   `version VARCHAR(50)`; `source_code_url VARCHAR(500)`; `subdomain VARCHAR(100)`; `webhook_url VARCHAR(500)`;
   `sort_order INTEGER NOT NULL DEFAULT 0`; `is_hosted BOOLEAN NOT NULL DEFAULT TRUE`;
   `requires_entitlement BOOLEAN NOT NULL DEFAULT FALSE`; `release_notes_url TEXT`;
-  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`.
+  `group_id UUID REFERENCES application_groups(id) ON DELETE SET NULL`; `created_at`; `updated_at`;
+  `coming_soon BOOLEAN NOT NULL DEFAULT FALSE`.
 - `SPEC-4.6.2` The `applications` table must have the download-proxy columns `forgejo_owner TEXT`, `forgejo_repo TEXT`,
   `pinned_release_tag TEXT`, `forgejo_package TEXT` and
   `artifact_source TEXT NOT NULL DEFAULT 'release' CHECK (artifact_source IN ('release', 'generic_package'))`.

@@ -1,6 +1,6 @@
 //! The app's realtime event type + bus alias.
 //!
-//! DEV-528: the in-process bus and the SSE framing moved to the shared
+//! The in-process bus and the SSE framing moved to the shared
 //! `dunite-events` crate, generic over an event type. bunyip keeps its concrete
 //! `BunyipEvent` enum (the wire shape the SPA consumes) and implements
 //! `dunite_events::SseEvent` for it; `EventBus` is now a type alias for

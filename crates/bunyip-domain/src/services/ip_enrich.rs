@@ -14,7 +14,8 @@
 //! The one difference from the shared crate's boundary is the error type:
 //! [`IpEnrichService::new`](dunite_ipenrich::IpEnrichService::new) returns
 //! `dunite_ipenrich::IpEnrichError`, owned by the shared crate so consumers are
-//! not forced onto one `dunite-core` revision (the DEV-515 cascade). bunyip's
+//! not forced onto one `dunite-core` revision (the version cascade that drove
+//! the split). bunyip's
 //! only caller logs it via `Display`, so nothing needs converting.
 //!
 //! Advisory only: [`VpnLikelihood`] describes an address, it never decides that

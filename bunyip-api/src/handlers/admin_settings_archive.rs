@@ -104,6 +104,17 @@ pub async fn export_settings_archive(
 ///
 /// Dry-run returns the `ImportPlan`; apply returns the `ImportReport` and
 /// hot-reloads every in-process service the ticket's background table names.
+///
+/// An archive carrying the `oauth_clients` section is rejected with a 400.
+/// OIDC client registration otherwise flows through migrations, the startup
+/// SPA-client seed, and the `machine-client` CLI, which all require shell
+/// access to the api host; accepting an archive-driven re-registration over
+/// an HTTP super-admin session would let the importer forge arbitrary
+/// `client_secret_hash`, `redirect_uris`, `allowed_scopes`,
+/// `allowed_secret_keys`, `allowed_config_keys`, `allowed_grant_types` and
+/// `first_party` values without ever touching a shell. The `settings-import`
+/// CLI subcommand (`bunyip-api settings-import`) still restores the section
+/// for real disaster recovery, and that path already runs on the host.
 pub async fn import_settings_archive(
     req: HttpRequest,
     admin: SuperAdminUser,
@@ -124,6 +135,8 @@ pub async fn import_settings_archive(
     let archive_bytes = serde_json::to_vec(&body.archive)
         .map_err(|e| AppError::validation("archive", format!("archive is not valid JSON: {e}")))?;
     let snapshot = settings_archive::open(&archive_bytes, &body.passphrase).await?;
+
+    reject_oauth_clients_from_http_import(snapshot.sections.oauth_clients.is_some())?;
 
     if body.dry_run {
         let plan = settings_archive::plan(&pool, &config, &app_key_set, &snapshot).await?;
@@ -183,11 +196,23 @@ pub async fn import_settings_archive(
             "settings-archive import: partial apply"
         );
         return Ok(HttpResponse::InternalServerError()
-            .insert_header(("X-Request-Id", request_id))
-            .json(&report));
+            .insert_header(("X-Request-Id", request_id.clone()))
+            .json(partial_apply_body(&report, &request_id)));
     }
 
     Ok(success(report, request_id))
+}
+
+/// Builds the 500 body for a partial-apply report in the same envelope shape
+/// `responses::success` uses (`{"success", "data", "meta"}`), so the BFF's
+/// `r.body.get("data")` lookup matches it instead of falling through to the
+/// generic `error_from` path.
+fn partial_apply_body(report: &settings_archive::ImportReport, request_id: &str) -> Value {
+    serde_json::json!({
+        "success": false,
+        "data": report,
+        "meta": { "request_id": request_id },
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -321,6 +346,34 @@ fn archive_section_names(snapshot: &SettingsSnapshot) -> Vec<&'static str> {
     v
 }
 
+/// Refuse the `oauth_clients` section on the HTTP import path.
+///
+/// OIDC client registration otherwise flows through migrations, the startup
+/// SPA-client seed, and the `machine-client` CLI, all of which require shell
+/// access to the api host. Accepting an archive-driven re-registration over an
+/// HTTP super-admin session would let the importer forge arbitrary
+/// `client_secret_hash`, `redirect_uris`, `allowed_scopes`,
+/// `allowed_secret_keys`, `allowed_config_keys`, `allowed_grant_types` and
+/// `first_party` values without ever touching a shell. The `settings-import`
+/// CLI subcommand (`bunyip-api settings-import`) still restores the section
+/// for real disaster recovery; that path runs on the host and preserves the
+/// shell-only boundary.
+///
+/// Called by [`import_settings_archive`] right after `settings_archive::open`
+/// so the dry-run branch is gated too; a dry-run of an archive with the
+/// section is a disclosure of its presence with no benefit to the admin UI.
+fn reject_oauth_clients_from_http_import(section_present: bool) -> Result<(), AppError> {
+    if section_present {
+        return Err(AppError::validation(
+            "archive",
+            "the oauth_clients section cannot be imported over HTTP; restore it with the \
+             `bunyip-api settings-import` CLI subcommand on the api host, which runs with the \
+             shell boundary required to register OIDC clients.",
+        ));
+    }
+    Ok(())
+}
+
 fn report_counts(report: &settings_archive::ImportReport) -> Value {
     serde_json::json!({
         "steps": report.steps.iter().map(|s| {
@@ -331,12 +384,38 @@ fn report_counts(report: &settings_archive::ImportReport) -> Value {
 
 #[cfg(test)]
 mod tests {
+    /// Everything above `mod tests`, so a needle can only match a real call
+    /// site and never the needle's own quoted text in the arrays below.
+    #[allow(dead_code)]
+    fn production_source() -> String {
+        const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        let mut out = String::new();
+        for raw in SOURCE.lines() {
+            let line = raw.trim();
+            if line.starts_with("mod tests") || line == "#[cfg(test)]" {
+                break;
+            }
+            out.push_str(raw);
+            out.push('\n');
+        }
+        out
+    }
+
     /// AC: a successful non-dry-run import performs every reload in the
     /// Background table. This test scans this file's own source and fails if
     /// any of the required reload call sites is missing.
     #[test]
     fn apply_path_calls_every_required_reload() {
         const SOURCE: &str = include_str!("admin_settings_archive.rs");
+        // `include_str!` pulls in this whole file, including this test's own
+        // needle array below, so scanning `SOURCE` directly would make every
+        // needle match its own quoted literal here regardless of whether the
+        // real call site exists. Scan only the production code that precedes
+        // this test module.
+        let production_source = SOURCE
+            .split_once("#[cfg(test)]")
+            .map(|(before, _)| before)
+            .unwrap_or(SOURCE);
         for needle in [
             "reload_tier_config",
             "pricing_cache.invalidate",
@@ -344,10 +423,10 @@ mod tests {
             "email_service.reload",
             "stripe_service.reload",
             "auto_ban.reload",
-            "RateLimitConfigRepository::cache().invalidate",
+            "RateLimitConfigRepository::invalidate_cache()",
         ] {
             assert!(
-                SOURCE.contains(needle),
+                production_source.contains(needle),
                 "reload call site missing from the apply path: {needle}"
             );
         }

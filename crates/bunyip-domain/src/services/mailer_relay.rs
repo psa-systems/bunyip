@@ -39,7 +39,7 @@ use crate::services::EmailService;
 /// `AppError` for its own admin-surface uses (`count`, `list`, `delete`), and
 /// its `is_suppressed` / `upsert` methods stay returning `AppError` because
 /// bunyip's own code paths want them that way; this impl adapts those to the
-/// leaf-owned [`SuppressionError`] the trait requires (DEV-515). Both halves
+/// leaf-owned [`SuppressionError`] the trait requires. Both halves
 /// go through the repository's `normalize_address` so the send-path read and
 /// the webhook-path write fold case identically.
 pub struct DbSuppressionList {

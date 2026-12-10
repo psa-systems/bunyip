@@ -24,7 +24,7 @@ pub struct MailerSuppression {
 }
 
 /// Case-insensitive recipient-address folding, now in the shared
-/// `dunite_mailer` leaf (DUNITE-24). Re-exported from this module's old
+/// `dunite_mailer` leaf. Re-exported from this module's old
 /// path so call sites that reference
 /// `crate::repositories::mailer_suppression::normalize_address` stay
 /// unchanged.

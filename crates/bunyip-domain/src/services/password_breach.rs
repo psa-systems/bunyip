@@ -1,6 +1,6 @@
 //! HaveIBeenPwned k-anonymity password-breach check.
 //!
-//! DEV-527: the implementation moved to the shared `dunite-hibp` crate, which
+//! The implementation moved to the shared `dunite-hibp` crate, which
 //! a8n-tools can adopt too. This module is kept as the seam so every
 //! `crate::services::password_breach::*` path in bunyip is unchanged.
 //!

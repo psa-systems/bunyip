@@ -19,7 +19,7 @@ This page covers the environment-variable half. The admin pages describe the in-
 - `OIDC_ISSUER` is the `Issuer` claim bunyip-api mints into OIDC tokens. There is no fallback to `BUNYIP_API_URL`: leaving it unset disables the OIDC endpoints entirely.
 - `APP_URL` is the public base URL used to build links in outgoing email.
 - `APP_NAME` (default `PSA Systems`) is the product name shown on the sign-in page before the branding row is seeded. Once the `branding` row is populated it wins.
-- `TRUSTED_PROXY_CIDR` and `WEB_TRUSTED_PROXY_CIDR` restrict which upstream proxies the api and web honour forwarded headers from. A request from outside these CIDRs is treated as the socket IP.
+- `TRUSTED_PROXY_CIDR` restricts which upstream proxies honour forwarded headers; bunyip-api and bunyip-web each read their own `TRUSTED_PROXY_CIDR`. A request from outside the configured CIDR is treated as the socket IP.
 
 ## Database
 
