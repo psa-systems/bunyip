@@ -1,4 +1,4 @@
-//! BUNYIP-919: `count_new_feedback` counts only the rows an admin still needs to
+//! `count_new_feedback` counts only the rows an admin still needs to
 //! look at: `status = 'new'` AND `is_spam = FALSE`. A `reviewed`, `responded`,
 //! `closed`, or spam row is excluded.
 //!
@@ -47,7 +47,7 @@ async fn insert(pool: &PgPool, tag: &str, status: &str, is_spam: bool) {
 #[tokio::test]
 async fn count_new_feedback_counts_only_new_non_spam() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-919 count test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping new-feedback count test");
         return;
     };
 

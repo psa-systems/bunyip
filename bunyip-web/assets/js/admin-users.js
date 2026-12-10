@@ -1,8 +1,8 @@
-// Keyboard affordances for the admin users list (BUNYIP-410): arrow-key
+// Keyboard affordances for the admin users list: arrow-key
 // navigation inside a [data-segmented] radiogroup and Space-key activation of a
 // [data-sort-header] column header.
 //
-// BUNYIP-424: extracted from the USERS_FILTER_JS inline <script> constant in
+// extracted from the USERS_FILTER_JS inline <script> constant in
 // handlers::admin so script-src can be 'self' with no 'unsafe-inline'.
 (function () {
   // SPEC-11.38.9, SPEC-11.38.10

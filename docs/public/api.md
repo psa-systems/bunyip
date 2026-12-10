@@ -90,7 +90,21 @@ A deployment that wants cross-service mail standardized goes through this endpoi
 
 ## Audit events
 
-Every mutating admin action lands in the audit log. The admin page is the only way to read it today; there is no API read route for audit. See [Audit log](features/audit-log.md) for the filter model.
+Every mutating admin action lands in the audit log.
+
+- `GET /v1/admin/audit-logs` lists audit rows newest first, paginated. Admin only: a bearer token whose `role` claim is `admin`, else 401 without a token and 403 for a non-admin.
+
+Query parameters, all optional:
+
+- `page` (default 1) and `per_page` (default 50, clamped to 1..100).
+- `user_id`: rows whose actor is this user.
+- `action`: exact action name.
+- `severity`: `info`, `warning`, `error` or `critical`; anything else is a 400.
+- `admin_only`: `true` keeps only admin actions.
+- `since`: an RFC 3339 timestamp or one of `1h`, `24h`, `7d`, `30d`; anything else is a 400.
+- `q`: case-insensitive substring match on the actor email and the resource id, at most 128 characters (longer is a 400).
+
+The admin Audit page reads the same route. See [Audit log](features/audit-log.md) for the row shape.
 
 ## Branding
 
@@ -107,7 +121,6 @@ See [Branding](branding.md).
 - `PUT /v1/organization` updates the caller's organization.
 - `GET /v1/organization/teams` lists teams.
 - `POST /v1/organization/teams` creates a team.
-- `GET /v1/organization/teams/{id}` returns a team.
 - `PUT /v1/organization/teams/{id}` updates a team.
 - `DELETE /v1/organization/teams/{id}` deletes a team.
 - `GET /v1/organization/teams/{id}/members` lists a team's members.

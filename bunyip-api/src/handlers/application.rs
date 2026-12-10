@@ -15,12 +15,12 @@ use crate::responses::{get_request_id, success};
 use crate::services::AccessTokenClaims;
 
 // SPEC-10.6.1, SPEC-10.6.2: fresh row, not the claim; a failed read is logged and falls back.
-/// BUNYIP-229: resolve `has_member_access` from the DB user row instead of
+/// Resolve `has_member_access` from the DB user row instead of
 /// the JWT claim cache. The JWT was minted at login (or last refresh) and
 /// holds a snapshot of `trial_ends_at`, `lifetime_member`, `membership_status`
 /// that goes stale the moment ANY out-of-band path flips one of them: a
-/// cross-browser email verify firing BUNYIP-221's grant, an admin tier flip
-/// from /admin/users, a scheduled trial expiry, the BUNYIP-225 sibling-sub
+/// cross-browser email verify firing the tier-grant, an admin tier flip
+/// from /admin/users, a scheduled trial expiry, the sibling-sub
 /// cancel cleanup. The launcher reads this access bit on every dashboard
 /// load, so a one-row DB read here is the simplest correctness fix that
 /// works regardless of which handler caused the flip.
@@ -29,10 +29,10 @@ use crate::services::AccessTokenClaims;
 /// read failure for an authenticated user falls back to the JWT cache so the
 /// endpoint never errors out for a transient outage.
 ///
-/// BUNYIP-557: an at+jwt caller's row was already read from the database while
+/// An at+jwt caller's row was already read from the database while
 /// verifying the token, earlier in THIS request, so that copy answers here
 /// instead of an identical third `SELECT`. This does not weaken the freshness
-/// BUNYIP-229 is about: the row is still read per request, microseconds
+/// the freshness fix is about: the row is still read per request, microseconds
 /// before this call, never carried over from an earlier one.
 async fn resolve_has_member_access(req: &HttpRequest, pool: &PgPool, user: &OptionalUser) -> bool {
     let Some(claims) = user.0.as_ref() else {
@@ -97,7 +97,7 @@ fn catalog_visible(
     !app.requires_entitlement || is_admin || entitled_ids.contains(&app.id)
 }
 
-// BUNYIP-1090: hide an unreachable tile from the public list.
+// Hide an unreachable tile from the public list.
 /// Reachability gate: keep the tile when `coming_soon` is on, when no probe
 /// has written a row yet (fresh install or the worker has not ticked since
 /// boot), or when the latest probe says `ok`. Anything else is a known-bad
@@ -131,8 +131,8 @@ pub async fn list_applications(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
 
-    // BUNYIP-229: read fresh from DB instead of trusting the JWT claim
-    // cache. See `resolve_has_member_access` for why.
+    // Read fresh from DB instead of trusting the JWT claim cache. See
+    // `resolve_has_member_access` for why.
     let has_access = resolve_has_member_access(&req, &pool, &user).await;
 
     let apps = ApplicationRepository::list_active_hosted(&pool).await?;
@@ -155,7 +155,7 @@ pub async fn list_applications(
         EntitlementRepository::active_application_ids(pool.as_ref(), user_id).await?
     };
 
-    // BUNYIP-1090: batch-fetch the latest URL probe per app so the filter
+    // Batch-fetch the latest URL probe per app so the filter
     // reads one row per app in one query. Flag-gated on `url_health_enabled`:
     // when off, no probe data is authoritative yet, so the filter is a no-op
     // and every catalog-visible tile is kept.
@@ -210,14 +210,14 @@ pub async fn get_application(
     let request_id = get_request_id(&req);
     let slug = path.into_inner();
 
-    // BUNYIP-229: read fresh from DB instead of trusting the JWT claim cache.
+    // Read fresh from DB instead of trusting the JWT claim cache.
     let has_access = resolve_has_member_access(&req, &pool, &user).await;
 
     let app = ApplicationRepository::find_active_by_slug(&pool, &slug)
         .await?
         .ok_or(AppError::not_found("Application"))?;
 
-    // A restricted product (BUNYIP-39) must not leak its existence/metadata to
+    // A restricted product must not leak its existence/metadata to
     // a caller who is not entitled. Treat it as not found for anyone who is not
     // an admin or actively entitled (anonymous callers included). Open products
     // are unaffected (is_allowed short-circuits).
@@ -249,7 +249,7 @@ mod tests {
     /// Stands in for `OidcProvider`. Each call is one EdDSA verification plus
     /// one `SELECT ... FROM users` in the real implementation
     /// (`resolve_user_for_atjwt`), so the counter is the statement count
-    /// BUNYIP-557 is about.
+    /// the request-scoped user row is about.
     struct CountingVerifier {
         claims: AccessTokenClaims,
         user: User,
@@ -283,7 +283,7 @@ mod tests {
             sub: user.id,
             email: user.email.clone(),
             role: user.role.clone(),
-            // The staleness BUNYIP-229 exists for: the token was minted before
+            // The staleness the freshness fix exists for: the token was minted before
             // the membership was granted.
             membership_status: "canceled".to_string(),
             price_locked: false,
@@ -343,10 +343,10 @@ mod tests {
             .expect("lazy pool builds without connecting")
     }
 
-    /// BUNYIP-557: the third `SELECT ... FROM users` is gone. The row the
+    /// The third `SELECT ... FROM users` is gone. The row the
     /// at+jwt verification read earlier in this request answers the access
     /// question, and it is the DB row (active), not the stale claim
-    /// (canceled), so BUNYIP-229's freshness is intact.
+    /// (canceled), so the freshness guarantee is intact.
     #[actix_rt::test]
     async fn member_access_reads_the_row_the_verification_already_read() {
         let user = member_row();
@@ -384,7 +384,7 @@ mod tests {
     }
 
     /// The HS256 cookie path caches no row (it reads none while verifying), so
-    /// this handler still queries, exactly as before BUNYIP-557.
+    /// this handler still queries, exactly as before the dedup.
     #[actix_rt::test]
     async fn member_access_still_queries_when_no_row_was_cached() {
         let user = member_row();
@@ -497,7 +497,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-1090: slice 3's reachability gate. Pure classifier, four cases.
+    /// Slice 3's reachability gate. Pure classifier, four cases.
     mod reachable_or_coming_soon {
         use super::super::reachable_or_coming_soon;
 

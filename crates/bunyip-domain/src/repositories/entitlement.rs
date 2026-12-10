@@ -1,4 +1,4 @@
-//! Per-product entitlement repository (BUNYIP-39).
+//! Per-product entitlement repository.
 //!
 //! [`EntitlementRepository::is_allowed`] is the single per-product access
 //! decision every distribution surface calls; the lower-level `is_entitled`
@@ -17,7 +17,7 @@ pub struct EntitlementRepository;
 
 impl EntitlementRepository {
     /// The full per-product access decision for a member who has already passed
-    /// the membership gate (BUNYIP-39). Open products and admins short-circuit
+    /// the membership gate. Open products and admins short-circuit
     /// without touching the database; only a restricted product for a
     /// non-admin runs the entitlement lookup. This is the single decision point
     /// every distribution surface (OCI, downloads, web, catalog metadata)
@@ -42,7 +42,7 @@ impl EntitlementRepository {
     /// "preserve current access" guarantee, extended past migration time).
     /// Existing grants are left untouched (`DO NOTHING`). Returns rows inserted.
     ///
-    /// BUNYIP-945 F7: takes a generic executor so the handler can run this
+    /// Takes a generic executor so the handler can run this
     /// and `set_requires_entitlement` in one transaction, atomic against a
     /// backfill failure or a crash between the two statements.
     // SPEC-7.3.93
@@ -206,7 +206,7 @@ impl EntitlementRepository {
     ///
     /// Takes any `PgExecutor` (not just `&PgPool`) so the self-service download
     /// gate can run it inside a `begin_with_user` transaction under per-user RLS
-    /// (BUNYIP-344). A `&PgPool` still satisfies the bound, so existing callers
+    /// under per-user RLS. A `&PgPool` still satisfies the bound, so existing callers
     /// are unaffected.
     // SPEC-7.3.98
     pub async fn active_application_ids(

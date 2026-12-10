@@ -2,7 +2,7 @@ import { expect, oidcTest as test } from '../../lib/fixtures';
 import { discoverOidc, makePkce, randomToken } from '../../lib/api';
 import { env } from '../../lib/env';
 
-// OIDC authorize-redirect coverage (BUNYIP-149). Runs in the `api` project with
+// OIDC authorize-redirect coverage. Runs in the `api` project with
 // the `oidcTest` fixture: a request context that replays the OP session cookies
 // `setup` persisted (notably `bunyip_op_session`) and attaches NO bearer header.
 // bunyip's /oauth2/authorize reads the OP session from the cookie, so this
@@ -62,7 +62,7 @@ test.describe('OIDC authorize redirect', () => {
           `${redirected.origin}${redirected.pathname} ` +
           `(param keys: ${paramKeys}; error=${redirected.searchParams.get('error') ?? 'none'}). ` +
           `A /login target => the bunyip_op_session cookie was not accepted; a /consent target => ` +
-          `the session is valid but a requested scope is not granted for this client (BUNYIP-146).`,
+          `the session is valid but a requested scope is not granted for this client.`,
       );
     }
 

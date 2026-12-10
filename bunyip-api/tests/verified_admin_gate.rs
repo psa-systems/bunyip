@@ -1,9 +1,9 @@
-//! BUNYIP-732 verified-admin-gate integration test.
+//! Verified-admin-gate integration test.
 //!
 //! Proves at the HTTP layer that `VerifiedAdminUser` (used on the actions
-//! BUNYIP-619 gated in bunyip-web) refuses an admin who is not
+//! that bunyip-web gates) refuses an admin who is not
 //! verification-complete with a 403 naming verification as the reason, accepts
-//! one who is, and that plain `AdminUser` (the BUNYIP-401 escape hatch) accepts
+//! one who is, and that plain `AdminUser` (the escape hatch) accepts
 //! an unverified admin either way - a caller reaching bunyip-api directly (an
 //! at+jwt bearer token, another app in the suite) never passes through
 //! bunyip-web's `verification_gate`, so this is the only place that requirement
@@ -72,7 +72,7 @@ async fn probe_plain(_admin: AdminUser) -> HttpResponse {
 
 /// `VerifiedAdminUser` refuses an unverified admin (403, verification named in
 /// the body) and accepts one who is verification-complete; `AdminUser` accepts
-/// both, which is what keeps the BUNYIP-401 escape hatch open.
+/// both, which is what keeps the escape hatch open.
 #[actix_rt::test]
 async fn verified_admin_user_gates_on_verification_status() {
     let Some(pool) = maybe_pool().await else {
@@ -113,7 +113,7 @@ async fn verified_admin_user_gates_on_verification_status() {
     );
 
     // The plain AdminUser escape-hatch extractor accepts the same unverified
-    // admin: BUNYIP-401 must not reopen.
+    // admin: the escape hatch must not reopen.
     let req = test::TestRequest::get()
         .uri("/probe-plain")
         .insert_header(("authorization", bearer(&jwt, &unverified)))
@@ -160,7 +160,7 @@ async fn verified_admin_user_gates_on_verification_status() {
         .unwrap();
 }
 
-/// BUNYIP-788: the real invite handlers refuse an unverified admin on both
+/// The real invite handlers refuse an unverified admin on both
 /// create and revoke, and admit a verification-complete one (the extractor
 /// passes; the handler then fails on the absent service data, which is not 403).
 #[actix_rt::test]
@@ -234,7 +234,7 @@ async fn admin_invites_require_a_verified_admin() {
         .unwrap();
 }
 
-/// BUNYIP-837: `DELETE /v1/admin/mailer-suppressions/{address}` refuses an
+/// `DELETE /v1/admin/mailer-suppressions/{address}` refuses an
 /// unverified admin and admits a verification-complete one.
 #[actix_rt::test]
 async fn mailer_suppression_delete_requires_a_verified_admin() {

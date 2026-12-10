@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectAtLoginScreen, loginViaHub, logoutViaHub } from '../../lib/login';
 import { attachPageDiagnostics } from '../../lib/page-diagnostics';
 
-// Browser-driven auth coverage (BUNYIP-149). bunyip-web is server-rendered
+// Browser-driven auth coverage. bunyip-web is server-rendered
 // (Maud + htmx), so the session lives in cookies the browser carries; this
 // spec drives the real /login form (TOTP-aware via lib/login.ts), confirms it
 // lands on a protected page, then logs out and confirms protected pages bounce
@@ -26,7 +26,7 @@ import { attachPageDiagnostics } from '../../lib/page-diagnostics';
 test.describe('auth login / session', () => {
   test('login + logout round-trip', async ({ page }) => {
     // loginViaHub waits out bunyip's 5/min login rate-limit window and resubmits
-    // when a busy run trips it (BUNYIP-267), which can add tens of seconds. Give
+    // when a busy run trips it, which can add tens of seconds. Give
     // this spec 3x the default timeout so the backoff has room to complete
     // instead of tripping the 60s per-test budget.
     test.slow();

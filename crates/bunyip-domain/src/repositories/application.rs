@@ -90,10 +90,10 @@ impl ApplicationRepository {
         Ok(app)
     }
 
-    /// Toggle whether a product requires a per-product entitlement (BUNYIP-39).
+    /// Toggle whether a product requires a per-product entitlement.
     /// FALSE keeps it open to all members; TRUE gates it behind an entitlement.
     ///
-    /// BUNYIP-945 F7: takes a generic executor so the handler can run this
+    /// Takes a generic executor so the handler can run this
     /// and `backfill_for_application` in one transaction, atomic against a
     /// backfill failure or a crash between the two statements.
     // SPEC-7.3.38, SPEC-7.3.39
@@ -265,9 +265,9 @@ impl ApplicationRepository {
                 oci_image_name      = COALESCE($20, oci_image_name),
                 pinned_image_tag    = COALESCE($21, pinned_image_tag),
                 -- $23 (bound after the WHERE id param) so the existing $1..$22
-                -- numbering is untouched (BUNYIP-343).
+                -- numbering is untouched.
                 release_notes_url   = COALESCE($23, release_notes_url),
-                -- BUNYIP-797: coming-soon toggle. NULL/omitted keeps the current.
+                -- Coming-soon toggle. NULL/omitted keeps the current.
                 coming_soon         = COALESCE($24, coming_soon),
                 updated_at          = NOW()
             WHERE id = $22
@@ -324,7 +324,7 @@ impl ApplicationRepository {
                 $14, $15, $16, $17, COALESCE($18, 'release'),
                 $19, $20, $21, $22,
                 COALESCE($23, FALSE),
-                -- BUNYIP-473: append at the end with a distinct position so the
+                -- Append at the end with a distinct position so the
                 -- reorder control has something to move (the old default 0 made
                 -- every new app share a position and the swap a no-op).
                 (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM applications))
@@ -375,7 +375,7 @@ impl ApplicationRepository {
         Ok(())
     }
 
-    /// Set application ordering from an explicit list of ids (BUNYIP-473).
+    /// Set application ordering from an explicit list of ids.
     ///
     /// Each id's `sort_order` becomes its 1-based index in `ordered_ids`, so the
     /// stored order matches the list exactly and positions are always distinct
@@ -418,7 +418,7 @@ impl ApplicationRepository {
         Ok(apps)
     }
 
-    /// BUNYIP-386: record a published version tag (OCI image tag or binary
+    /// Record a published version tag (OCI image tag or binary
     /// release/package tag) in the app's version history so a later pin bump does not
     /// lose it. `artifact_digest` is the OCI content digest for image versions and NULL
     /// for binary versions. Idempotent on (application_id, version_tag); a later call
@@ -448,7 +448,7 @@ impl ApplicationRepository {
         Ok(())
     }
 
-    /// BUNYIP-386: true when `version_tag` is a recorded, non-yanked version of the
+    /// True when `version_tag` is a recorded, non-yanked version of the
     /// application. Both proxies (OCI registry and binary download) use this as their
     /// tag allow-list so historical tags stay servable after the pin is bumped.
     // SPEC-7.3.47
@@ -554,7 +554,7 @@ mod tests {
             .unwrap();
     }
 
-    // BUNYIP-758: maintenance_message set at create time is persisted, not
+    // maintenance_message set at create time is persisted, not
     // silently dropped by serde for lacking a field on CreateApplication.
     #[actix_rt::test]
     async fn create_persists_maintenance_message() {
@@ -611,7 +611,7 @@ mod tests {
             .unwrap();
     }
 
-    // BUNYIP-386: version history record/pull/yank behaviour.
+    // Version history record/pull/yank behaviour.
     #[actix_rt::test]
     async fn version_history_roundtrip_and_yank() {
         let Some(pool) = maybe_pool().await else {

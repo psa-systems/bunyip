@@ -1,4 +1,4 @@
-//! BUNYIP-542: the `SECRETS_STORAGE` contract, enforced mechanically.
+//! The `SECRETS_STORAGE` contract, enforced mechanically.
 //!
 //! The behavioural half (the enforcement table, the fail-closed Infisical path,
 //! the 409) is unit-tested in `bunyip_api::secrets`. What lives here is the
@@ -7,7 +7,7 @@
 //! the one provider layer. Each of these is a one-line edit away from silently
 //! coming back, which is exactly why they are grep-asserted.
 //!
-//! BUNYIP-642: the vocabulary is provider, while the variable is still
+//! The vocabulary is provider, while the variable is still
 //! `SECRETS_STORAGE` and the subcommands are still `secrets-*`, so this file
 //! keeps its name and asserts both halves of that split.
 
@@ -38,7 +38,7 @@ fn production_code(source: &str) -> String {
 /// `SECRETS_STORAGE` is required in EVERY environment, with the legal values in
 /// its remedy: an unset value must stop the boot, not fall back to a guess.
 ///
-/// BUNYIP-642 renamed the type to `SecretsProvider` and deliberately did NOT
+/// The type was renamed to `SecretsProvider` and deliberately did NOT
 /// rename this variable, so both spellings are asserted together here.
 #[test]
 fn secrets_storage_is_required_everywhere_and_names_its_legal_values() {
@@ -60,7 +60,7 @@ fn secrets_storage_is_required_everywhere_and_names_its_legal_values() {
     assert!(SecretsProvider::LEGAL_VALUES.contains("infisical"));
 }
 
-/// BUNYIP-642: the operator-typed surface did NOT move with the vocabulary. The
+/// The operator-typed surface did NOT move with the vocabulary. The
 /// variable is asserted above; here it is the three subcommand names, which
 /// every runbook and every `docker compose run` line in the field types
 /// verbatim. A rename would be silent: an unknown subcommand falls through to
@@ -73,12 +73,12 @@ fn the_three_secrets_subcommands_keep_their_names() {
         assert!(
             main.contains(&format!("\"{subcommand}\" =>")),
             "main.rs must still dispatch `{subcommand}`: renaming it breaks every \
-             runbook (BUNYIP-642)"
+             runbook"
         );
     }
 }
 
-/// BUNYIP-642: the old vocabulary stays gone. `SecretsStorage` and
+/// The old vocabulary stays gone. `SecretsStorage` and
 /// `read_only_store_error` are compile errors today, but a new module can
 /// reintroduce the word without the compiler noticing, which is how two names
 /// for one concept came back into the suite in the first place.
@@ -98,7 +98,7 @@ fn the_storage_spelling_of_the_provider_does_not_come_back() {
             assert!(
                 !source.contains(retired),
                 "{relative} names {retired}; the secrets vocabulary is provider \
-                 (BUNYIP-642). Only the SECRETS_STORAGE variable keeps the old word."
+                 (provider is the current name). Only the SECRETS_STORAGE variable keeps the old word."
             );
         }
     }
@@ -114,25 +114,25 @@ fn the_smtp_password_precedence_chain_stays_deleted() {
     assert!(
         !config.contains("secret_env(\"SMTP_PASSWORD\")"),
         "EmailConfig must not read SMTP_PASSWORD itself: the governed-secret \
-         resolution owns it (BUNYIP-542)"
+         resolution owns it"
     );
 
     let main = production_code(&read("bunyip-api/src/main.rs"));
     assert!(
         !main.contains("fetch_secret("),
         "main.rs must not call Infisical directly; the provider layer \
-         (bunyip_api::secrets) owns every provider read (BUNYIP-542)"
+         (bunyip_api::secrets) owns every provider read"
     );
     assert!(
         !main.contains("smtp_password.is_empty()"),
         "the `fill the slot only when it is empty` fetch is the precedence chain \
-         this issue removed (BUNYIP-542)"
+         this issue removed"
     );
 }
 
 /// Every governed secret is read from the environment file-backed only. A plain
 /// `STRIPE_SECRET_KEY=sk_live_...` in a compose `environment:` block is the
-/// exposure BUNYIP-38 removed, so `secret_env` (which falls back to the plain
+/// exposure the governed-secret rule removed, so `secret_env` (which falls back to the plain
 /// variable) must not be how a governed secret arrives.
 #[test]
 fn the_environment_provider_is_file_backed_only() {
@@ -149,7 +149,7 @@ fn the_environment_provider_is_file_backed_only() {
     assert!(
         !body.contains("secret_env("),
         "secret_env falls back to the plain variable, which is the exposure \
-         BUNYIP-38 removed: {body}"
+         the governed-secret rule removed: {body}"
     );
 
     let file_reader = config
@@ -232,7 +232,7 @@ fn the_database_only_stripe_readers_have_no_request_or_boot_callers() {
                 !source.contains(reader),
                 "{relative} calls {reader}, which reads the database copy regardless of \
                  SECRETS_STORAGE. Use crate::secrets::stripe_runtime_config / read_secret \
-                 (BUNYIP-542)."
+                 (SECRETS_STORAGE enforcement)."
             );
         }
     }

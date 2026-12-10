@@ -100,6 +100,16 @@ impl<T: Send + Sync> TtlCache<T> {
         }
     }
 
+    // SPEC-11.29.18: lets a fetch revalidate the last read (If-None-Match).
+    /// The last value read, fresh or not. Never fetches.
+    pub fn last(&self) -> Option<Arc<T>> {
+        self.slot
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|(_, v)| Arc::clone(v))
+    }
+
     // SPEC-11.8.3, SPEC-11.8.5
     /// The cached value if still fresh, otherwise the result of `fetch`.
     ///
@@ -157,12 +167,7 @@ impl<T: Send + Sync> TtlCache<T> {
                 (Ok(fresh), CacheSource::Fetched)
             }
             Err(e) => {
-                let stale = self
-                    .slot
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .as_ref()
-                    .map(|(_, v)| Arc::clone(v));
+                let stale = self.last();
                 let source = if stale.is_some() {
                     CacheSource::StaleOnError
                 } else {

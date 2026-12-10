@@ -1,4 +1,4 @@
-//! BUNYIP-413 super-admin gate integration test.
+//! Super-admin gate integration test.
 //!
 //! Proves at the HTTP layer that the rate-limit and IP-ban MANAGEMENT endpoints
 //! are restricted to the super admin (the first setup account) while the

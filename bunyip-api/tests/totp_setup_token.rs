@@ -1,4 +1,4 @@
-//! BUNYIP-886 two-factor setup: setup refuses an enrolled account, needs the
+//! Two-factor setup: setup refuses an enrolled account, needs the
 //! current password, and confirm and resume need the one-time setup token.
 //!
 //! Drives the real handlers over HTTP against a real database. Env-gated like
@@ -193,7 +193,7 @@ fn field_of(body: &Value) -> &str {
 #[actix_rt::test]
 async fn setup_on_an_enrolled_account_is_409_and_sign_in_still_challenges() {
     let Some(pool) = connect().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-886 enrolled-account test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping enrolled-account test");
         return;
     };
     let totp = totp_service(&pool);
@@ -242,7 +242,7 @@ async fn setup_on_an_enrolled_account_is_409_and_sign_in_still_challenges() {
 #[actix_rt::test]
 async fn setup_without_or_with_a_wrong_password_stores_nothing() {
     let Some(pool) = connect().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-886 password test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping password test");
         return;
     };
     let totp = totp_service(&pool);
@@ -276,7 +276,7 @@ async fn setup_without_or_with_a_wrong_password_stores_nothing() {
 #[actix_rt::test]
 async fn confirm_needs_a_live_setup_token_and_a_used_one_is_dead() {
     let Some(pool) = connect().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-886 token test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping token test");
         return;
     };
     let totp = totp_service(&pool);
@@ -399,7 +399,7 @@ async fn confirm_needs_a_live_setup_token_and_a_used_one_is_dead() {
 #[actix_rt::test]
 async fn a_wrong_code_then_resume_shows_the_same_key_and_the_right_code_enrolls() {
     let Some(pool) = connect().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-886 resume test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping resume test");
         return;
     };
     let totp = totp_service(&pool);
@@ -450,7 +450,7 @@ async fn a_wrong_code_then_resume_shows_the_same_key_and_the_right_code_enrolls(
 #[actix_rt::test]
 async fn the_e2e_bootstrap_still_enrolls_its_preset() {
     let Some(pool) = connect().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-886 preset test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping preset test");
         return;
     };
     let totp = totp_service(&pool);

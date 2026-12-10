@@ -56,8 +56,8 @@ impl NotificationRepository {
         page: i32,
         per_page: i32,
     ) -> Result<(Vec<AdminNotification>, i64), AppError> {
-        // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-        // BUNYIP-946 F14, so a page value large enough to overflow an i32
+        // Compute the offset in i64 and saturate, mirroring
+        // the pagination guard, so a page value large enough to overflow an i32
         // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
         // SPEC-7.3.3
         let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);

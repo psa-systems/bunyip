@@ -1,9 +1,9 @@
-//! Admin system-config screen (BUNYIP-580): view and edit the application-level
+//! Admin system-config screen: view and edit the application-level
 //! deployment settings from the admin UI. Reads and writes the ONE file-based
-//! configuration layer (BUNYIP-644), the directory the file provider serves;
+//! configuration layer, the directory the file provider serves;
 //! changes apply on the next restart. Gated behind the existing admin check.
 //!
-//! BUNYIP-622: this endpoint writes a `SystemSettings`, which by type carries
+//! This endpoint writes a `SystemSettings`, which by type carries
 //! only application-level keys, and `SystemSettings::entries` is the only
 //! mapping it has from a field to a file. The system-level origins and domains
 //! (`CORS_ORIGIN`, `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`) are environment-only
@@ -27,13 +27,13 @@ use bunyip_domain::sys_config::SystemSettings;
 #[derive(Debug, Serialize)]
 pub struct SystemConfigResponse {
     /// The file layer directory these values are read from and written to. The
-    /// wire key is unchanged from the YAML layer it replaced (BUNYIP-644).
+    /// wire key is unchanged from the YAML layer it replaced.
     pub path: String,
     pub login_approval_enabled: bool,
     pub signup_bot_guard_enabled: bool,
     pub country_allow: String,
     pub country_deny: String,
-    /// BUNYIP-648: where each of the four settings above comes from, one entry
+    /// Where each of the four settings above comes from, one entry
     /// per `SYSTEM_SETTINGS_KEYS` key.
     pub provenance: Vec<SettingProvenance>,
 }
@@ -41,7 +41,7 @@ pub struct SystemConfigResponse {
 /// One setting's provenance, the same three facts `config-status` reports per
 /// key and nothing more: which providers hold it, which one serves it, and the
 /// condition. It carries no configuration VALUE, for the reason the status
-/// report carries none (BUNYIP-643) - the values on this page are the four
+/// report carries none - the values on this page are the four
 /// fields above, and a provider's ignored copy is not one of them.
 #[derive(Debug, Serialize)]
 pub struct SettingProvenance {
@@ -92,7 +92,7 @@ fn response_from(settings: &SystemSettings, stack: &ConfigStack) -> SystemConfig
     }
 }
 
-/// BUNYIP-622: the writable fields are application-level ONLY. There is
+/// The writable fields are application-level ONLY. There is
 /// deliberately no `cors_origin` / `web_origin` / `cookie_domain` field: those
 /// are system-level and environment-only, so the request cannot carry them and
 /// the handler has nothing to write. Any such key an old client sends is dropped
@@ -108,7 +108,7 @@ pub struct UpdateSystemConfigRequest {
 
 /// Parse a comma/space separated list of ISO 3166-1 alpha-2 codes, validating
 /// each is two ASCII letters, so an invalid list is rejected before anything is
-/// written (BUNYIP-580 AC4).
+/// written.
 // SPEC-10.39.4: validate before any write
 fn parse_country_list(raw: &str) -> Result<Vec<String>, AppError> {
     let mut out = Vec::new();
@@ -146,7 +146,7 @@ pub async fn get_system_config(
 }
 
 /// The settings that differ between `old` and `new`: the declared key with its
-/// previous and new value as JSON (BUNYIP-789). Empty when nothing changed.
+/// previous and new value as JSON. Empty when nothing changed.
 // SPEC-10.39.6: one entry per changed key
 fn changed_settings(
     old: &SystemSettings,
@@ -185,7 +185,7 @@ fn changed_settings(
     out
 }
 
-/// Write one audit row per changed setting (BUNYIP-789) and one `info!` naming
+/// Write one audit row per changed setting and one `info!` naming
 /// the changed keys. Writes nothing when nothing changed.
 // SPEC-10.39.6: nothing written when nothing changed
 async fn record_changes(
@@ -237,9 +237,9 @@ pub async fn update_system_config(
     };
 
     // Apply the submitted values onto the current effective ones, then write one
-    // file per key. BUNYIP-622: only application-level keys are writable here;
+    // file per key. Only application-level keys are writable here;
     // the system-level origins have no field on the request and no field on
-    // `SystemSettings`. BUNYIP-831: the read-merge-write span is held under
+    // `SystemSettings`. The read-merge-write span is held under
     // `SAVE_LOCK` for its whole duration, so a second overlapping save observes
     // this one's on-disk result before merging its own changes, rather than
     // both reading the same stale snapshot and the later write silently
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn a_system_level_key_in_the_request_body_is_dropped_not_persisted() {
-        // BUNYIP-622 AC3/AC5: the settings API has no path to write a system-level
+        // The settings API has no path to write a system-level
         // key. A body that tries to set an origin deserializes fine, but the
         // origin field does not exist on the request, so serde drops it as an
         // unknown field and only the application-level toggle survives to be
@@ -302,7 +302,7 @@ mod tests {
         // pins that half.
     }
 
-    /// BUNYIP-648 AC1: every setting the page renders reports its provider and
+    /// Every setting the page renders reports its provider and
     /// condition, and the provenance carries no configuration value.
     #[test]
     fn every_system_setting_reports_its_provider_and_condition() {
@@ -351,7 +351,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-789: one changed setting yields exactly one entry naming that key
+    /// One changed setting yields exactly one entry naming that key
     /// with its old and new value; no change yields none.
     #[test]
     fn a_change_names_one_key_with_old_and_new_and_no_change_names_none() {

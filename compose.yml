@@ -20,11 +20,11 @@
 #      Group-1 secrets are never fetched from Infisical, so no Group-1 secret is
 #      fetched at runtime. The Group-2 integration secrets (SMTP password, the
 #      two Stripe secrets) come from the ONE store SECRETS_STORAGE declares, and
-#      only from that store (BUNYIP-542).
+# only from that store.
 #   3. docker login dev.a8n.run   (the images live in the private registry).
 #   4. docker compose up --detach
 #
-# Upgrading an EXISTING deployment that used .env-based secrets (pre-BUNYIP-38):
+# Upgrading an EXISTING deployment that used .env-based secrets (the earlier .env-based convention):
 #   run ./scripts/init-secrets.nu BEFORE `docker compose up`. It migrates the
 #   secret values out of your existing .env into the secret files; without
 #   this step compose aborts because the secret files do not exist.
@@ -34,16 +34,16 @@
 #
 # Secrets are file-based (compose `secrets:` mounted under /run/secrets/*),
 # never plain environment variables, so `docker inspect` and /proc/<pid>/environ
-# never expose them (BUNYIP-38). The api reads each one via the {NAME}_FILE
+# never expose them. The api reads each one via the {NAME}_FILE
 # convention with a fallback to {NAME} env vars for dev. Every secret file must
 # exist before compose starts; an EMPTY file means "not configured" (feature
 # off) for the optional ones. These must be non-empty: postgres_password and
 # database_url (postgres refuses to initialize with an empty password), plus
 # jwt_secret, app_encryption_key and webhook_signing_secret, which the api
 # reports as startup errors and refuses to start without on ENVIRONMENT=production
-# (BUNYIP-537).
+# .
 #
-# Upgrading a deployment created before BUNYIP-537: create the new
+# Upgrading a deployment created before: create the new
 # ./secrets/webhook_signing_secret file (./scripts/init-secrets.nu generates it)
 # BEFORE `docker compose up`, or compose aborts because the secret file is
 # missing. On the docker hosts, add the value to the SOPS compose-secrets.yml.
@@ -63,7 +63,7 @@ secrets:
     file: ./secrets/postgres_password
   database_url:
     file: ./secrets/database_url
-  # BUNYIP-360: the unprivileged NOBYPASSRLS `bunyip_app` role that activates
+  # the unprivileged NOBYPASSRLS `bunyip_app` role that activates
   # per-user RLS. bunyip_app_password is set on the role at startup; the
   # password embedded in app_database_url must match it. Omit both to keep RLS
   # inactive (the app pool falls back to the primary pool).
@@ -73,19 +73,19 @@ secrets:
     file: ./secrets/app_database_url
   jwt_secret:
     file: ./secrets/jwt_secret
-  # BUNYIP-332: the HMAC-SHA256 secret that signs outbound webhook dispatches
+  # the HMAC-SHA256 secret that signs outbound webhook dispatches
   # (account_deleted, maintenance_change, active_change). Separate from
   # jwt_secret so a receiving RP verifies webhooks without holding bunyip's
   # access-token signing key. The receiver holds the same value (mokosh-server:
   # BUNYIP_WEBHOOK_SECRET). Must be non-empty: the api refuses to start in
-  # production without it (BUNYIP-537).
+  # production without it.
   webhook_signing_secret:
     file: ./secrets/webhook_signing_secret
-  # BUNYIP-483: the ONE at-rest AES-256-GCM key, protecting the TOTP secrets
+  # the ONE at-rest AES-256-GCM key, protecting the TOTP secrets
   # (user_totp), the Stripe credentials (stripe_config) and the SMTP password
   # (email_config). The Stripe API keys themselves are NOT secret files: they
   # live only in the stripe_config DB row, entered on the admin Stripe page
-  # (BUNYIP-482).
+  # .
   app_encryption_key:
     file: ./secrets/app_encryption_key
   setup_default_admin:
@@ -94,10 +94,10 @@ secrets:
     file: ./secrets/forgejo_api_token
   update_check_token:
     file: ./secrets/update_check_token
-  # BUNYIP-603: HMAC-SHA256 key the mailer bounce/complaint feedback webhook
+  # HMAC-SHA256 key the mailer bounce/complaint feedback webhook
   # verifies X-Webhook-Signature against. Must equal the value configured on
   # the SMTP provider's webhook. Empty means the feature is off: the endpoint
-  # fails closed and the shared suppression list is never fed (BUNYIP-733).
+  # fails closed and the shared suppression list is never fed.
   mailer_webhook_secret:
     file: ./secrets/mailer_webhook_secret
 
@@ -107,7 +107,7 @@ services:
   # PostgreSQL database. The api runs migrations against it on startup.
   postgres:
     # Postgres 18, matching the deployed infra template
-    # (template/bunyip-api/compose.yml pins postgres:18.2-alpine3.23). BUNYIP-350.
+    # (template/bunyip-api/compose.yml pins postgres:18.2-alpine3.23)..
     image: postgres:18.2-alpine3.23
     container_name: bunyip-postgres
     restart: unless-stopped
@@ -138,7 +138,7 @@ services:
     volumes:
       # Mount the whole tree (not .../data): Postgres >= 18 defaults PGDATA to
       # /var/lib/postgresql/<MAJOR>/docker, so the volume must cover the parent
-      # to persist across the 16 -> 18 layout change (BUNYIP-350). Mirrors the
+      # to persist across the 16 -> 18 layout change. Mirrors the
       # deployed template.
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -156,7 +156,7 @@ services:
   # mounted from ./secrets/oidc).
   api:
     # SPEC-14.26.1: no default so a floating tag is impossible
-    # BUNYIP-237: BUNYIP_API_IMAGE must be set explicitly to a pinned tag
+    # BUNYIP_API_IMAGE must be set explicitly to a pinned tag
     # (e.g. `dev.a8n.run/psa-systems-private/bunyip-api:v0.4.1`). The
     # previous default of `:latest` plus `pull_policy: always` resolves the
     # tag at restart time, so two restarts seconds apart can pull two
@@ -176,9 +176,9 @@ services:
       # SPEC-14.26.2: strict posture by default
       # ══ Environmental ═════════════════════════════════════════════════════
       # `production` turns on the strict posture: email must resolve to enabled
-      # or the api refuses to start (BUNYIP-204), a `dev-` OIDC kid panics at
-      # boot (BUNYIP-258), and JWT_SECRET / BUNYIP_WEBHOOK_SIGNING_SECRET are
-      # reported as startup errors when unset (BUNYIP-537).
+      # or the api refuses to start, a `dev-` OIDC kid panics at
+      # boot, and JWT_SECRET / BUNYIP_WEBHOOK_SIGNING_SECRET are
+      # reported as startup errors when unset.
       ENVIRONMENT: ${ENVIRONMENT:-production}
       RUST_LOG: ${RUST_LOG:-info}
 
@@ -191,9 +191,9 @@ services:
       # ══ Hosting: database ═════════════════════════════════════════════════
       # Secrets are file-based: each {NAME}_FILE points at a compose secret
       # mounted under /run/secrets. The api's config layer reads the file and
-      # treats an empty file as "not configured" (BUNYIP-38).
+      # treats an empty file as "not configured".
       DATABASE_URL_FILE: /run/secrets/database_url
-      # BUNYIP-360: per-user RLS. BUNYIP_APP_PASSWORD provisions the bunyip_app
+      # per-user RLS. BUNYIP_APP_PASSWORD provisions the bunyip_app
       # role at startup; APP_DATABASE_URL connects the self-service pool as it.
       # An empty secret file = "not configured", so RLS stays inactive until
       # both files are populated (see the secrets: block header).
@@ -202,7 +202,7 @@ services:
 
       # SPEC-14.26.2: private ranges trusted out of the box
       # ══ Hosting: proxy trust ══════════════════════════════════════════════
-      # BUNYIP-311 / BUNYIP-409: trusted-proxy CIDRs for the SECOND hop of the
+      # trusted-proxy CIDRs for the SECOND hop of the
       # client-IP trust chain (Traefik -> bunyip-web -> bunyip-api). bunyip-api
       # honours a forwarded X-Forwarded-For only from a peer inside these ranges,
       # so this MUST include bunyip-web's address on the `bunyip-private` network
@@ -211,7 +211,7 @@ services:
       # Defaults to the RFC1918 private ranges: bunyip-api is only reachable over
       # the internal Docker network + Traefik, so the only peers are trusted
       # infra, and an empty value left session/audit IPs stuck on the internal
-      # Docker peer (BUNYIP-409). Override for a topology where the API is
+      # Docker peer. Override for a topology where the API is
       # reachable from an untrusted private network. See docs/client-ip-forwarding.md.
       TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
 
@@ -221,20 +221,20 @@ services:
 
       # SPEC-14.26.1: deployment must declare its secret store
       # ══ Security: where the governed secrets live ═════════════════════════
-      # BUNYIP-542: which ONE store holds the governed integration secrets (the
+      # which ONE store holds the governed integration secrets (the
       # SMTP password and the two Stripe secrets): environment | database |
       # infisical. No default on purpose - a deployment must state where its
       # secrets live, because inferring it from what happens to be populated
       # cannot tell a deliberate copy from a leftover one. `database` matches a
       # deployment whose secrets were entered on the admin pages. Migration
       # runbook: docs/secrets-infisical.md.
-      SECRETS_STORAGE: ${SECRETS_STORAGE:?SECRETS_STORAGE must be set to environment, database or infisical - no default (BUNYIP-542, see docs/configuration.md)}
+      SECRETS_STORAGE: ${SECRETS_STORAGE:?SECRETS_STORAGE must be set to environment, database or infisical - no default (see docs/configuration.md)}
 
       # SPEC-14.26.3: inert unless the store is infisical
       # ══ Security: Infisical provider (SECRETS_STORAGE=infisical) ══════════
       # Inert with the default SECRETS_STORAGE, but INFISICAL_ENABLED also lets
       # `bunyip-api secrets-status` inspect readiness ahead of a switch
-      # (BUNYIP-525, BUNYIP-542). INFISICAL_CLIENT_ID / _CLIENT_SECRET honour
+      # . INFISICAL_CLIENT_ID / _CLIENT_SECRET honour
       # the {NAME}_FILE convention (see docs/secrets-infisical.md), so either
       # set them here directly or point *_FILE at a Group-1 secret file.
       INFISICAL_ENABLED: ${INFISICAL_ENABLED:-false}
@@ -247,34 +247,34 @@ services:
 
       # ══ Security: at-rest + signing key material ══════════════════════════
       JWT_SECRET_FILE: /run/secrets/jwt_secret
-      # BUNYIP-332: signs outbound webhook dispatches. Required in production.
+      # signs outbound webhook dispatches. Required in production.
       BUNYIP_WEBHOOK_SIGNING_SECRET_FILE: /run/secrets/webhook_signing_secret
       APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
       # Comma-separated hex keys still needed to read rows written under an
-      # earlier key (rotation, or the BUNYIP-483 consolidation window). Empty
+      # earlier key (rotation, or the consolidation window). Empty
       # once `bunyip-api reencrypt-secrets` has run. Honours the _FILE
       # convention too, if the list is kept in a secret file.
       APP_ENCRYPTION_KEY_PREV: ${APP_ENCRYPTION_KEY_PREV:-}
 
       # ══ Security: browser origin + cookies ════════════════════════════════
-      # Set to the public bunyip-web origin for any real deployment. BUNYIP-423:
+      # Set to the public bunyip-web origin for any real deployment.:
       # the same comma-separated list is the CSRF allow-list.
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4400}
       # SPEC-14.26.1: no default so a wrong origin cannot ship
-      # BUNYIP-749: the app's own public base URL (email links, EHLO fallback)
+      # the app's own public base URL (email links, EHLO fallback)
       # and the bunyip-web login UI origin (the OIDC authorize handler's bounce
       # target). Both used to be left unset here, so they silently fell back to
       # CORS_ORIGIN's first entry - fine for a single-RP dev box, wrong for a
       # shipped deployment. Required, no default: an unset value must fail
       # `docker compose up` loudly rather than resolve to the wrong origin.
-      APP_URL: ${APP_URL:?APP_URL must be set to the public bunyip-web origin (e.g. https://bunyip.example.com) - no default (BUNYIP-749, see docs/configuration.md)}
+      APP_URL: ${APP_URL:?APP_URL must be set to the public bunyip-web origin (e.g. https://bunyip.example.com) - no default (see docs/configuration.md)}
       # SPEC-14.26.1: no default so a wrong origin cannot ship
-      BUNYIP_WEB_ORIGIN: ${BUNYIP_WEB_ORIGIN:?BUNYIP_WEB_ORIGIN must be set to the public bunyip-web origin (e.g. https://bunyip.example.com) - no default (BUNYIP-749, see docs/configuration.md)}
+      BUNYIP_WEB_ORIGIN: ${BUNYIP_WEB_ORIGIN:?BUNYIP_WEB_ORIGIN must be set to the public bunyip-web origin (e.g. https://bunyip.example.com) - no default (see docs/configuration.md)}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
 
       # ══ Security: first-admin bootstrap ═══════════════════════════════════
       SETUP_DEFAULT_ADMIN_FILE: /run/secrets/setup_default_admin
-      # BUNYIP-290: bootstrap the first admin from an email (no password in env).
+      # bootstrap the first admin from an email (no password in env).
       # Whoever signs up / signs in with this email is promoted to admin while
       # zero admins exist; inert once an admin exists. Unset = no auto admin.
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
@@ -282,13 +282,13 @@ services:
       # ══ Identity provider (bunyip-api IS the OIDC issuer) ═════════════════
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       # SPEC-14.26.1: no development key default
-      # BUNYIP-258: no defaults for OIDC signing key path / active kid. The
+      # no defaults for OIDC signing key path / active kid. The
       # previous defaults (`/run/secrets/oidc/dev-2026.pem`, `dev-2026`)
       # silently signed prod tokens with a dev-named kid when a deploy
       # forgot to override them - downstream RPs would have happily
       # consumed `kid=dev-2026` tokens because their JWKS lookup is keyed
       # on whatever the OP advertises. Fail loud at `compose up` instead.
-      # Mirrors the BUNYIP-237 posture for image pins.
+      # Mirrors the posture for image pins.
       OIDC_JWT_PRIVATE_KEY_PATH: ${OIDC_JWT_PRIVATE_KEY_PATH:?OIDC_JWT_PRIVATE_KEY_PATH must be set to the production signing-key path (e.g. /run/secrets/oidc/prod-2026.pem) - no dev default}
       # SPEC-14.26.1: no development kid default
       OIDC_JWT_ACTIVE_KID: ${OIDC_JWT_ACTIVE_KID:?OIDC_JWT_ACTIVE_KID must be set to the active kid name (e.g. prod-2026) - no dev default}
@@ -297,9 +297,9 @@ services:
       # ══ Integration: email (SMTP) ═════════════════════════════════════════
       # The non-secret settings below are BOOTSTRAP DEFAULTS: the email_config
       # DB row (admin Email page) overrides them per field and applies without a
-      # restart (BUNYIP-351). SMTP_PASSWORD is NOT among them: it is a governed
+      # restart. SMTP_PASSWORD is NOT among them: it is a governed
       # secret, supplied by the ONE store SECRETS_STORAGE declares, never by a
-      # precedence chain (BUNYIP-542; see docs/secrets-infisical.md).
+      # precedence chain (; see docs/secrets-infisical.md).
       EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
@@ -307,26 +307,26 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       # EHLO/HELO name announced to the relay, resolved when the SMTP transport
       # is built (after the DB row is merged), never the container id
-      # (BUNYIP-507). Unset falls back to the host of APP_URL (set above), then
+      # . Unset falls back to the host of APP_URL (set above), then
       # the domain of the RESOLVED from-address (email_config.from_email when
       # set, else SMTP_FROM), then lettre's default.
       SMTP_EHLO_NAME: ${SMTP_EHLO_NAME:-}
       SMTP_FROM: ${SMTP_FROM:-}
       # Reply-To for all system mail: the monitored support inbox inbound
-      # replies are ingested from (BUNYIP-571). Unset emits no Reply-To (see
+      # replies are ingested from. Unset emits no Reply-To (see
       # SMTP_FROM above). The inbound IMAP poller itself (host/username/etc)
       # is admin-editable via the email_config DB row; only the address and
       # the poll interval below have no such row and so must be set here.
       SUPPORT_INBOX_EMAIL: ${SUPPORT_INBOX_EMAIL:-}
       SUPPORT_IMAP_POLL_SECS: ${SUPPORT_IMAP_POLL_SECS:-60}
       ADMIN_NOTIFICATION_EMAILS: ${ADMIN_NOTIFICATION_EMAILS:-}
-      # BUNYIP-603: verifies the mailer bounce/complaint feedback webhook's
+      # verifies the mailer bounce/complaint feedback webhook's
       # X-Webhook-Signature. An empty secret file fails the endpoint closed
-      # rather than trusting an unverifiable body (BUNYIP-733).
+      # rather than trusting an unverifiable body.
       MAILER_WEBHOOK_SECRET_FILE: /run/secrets/mailer_webhook_secret
 
       # ══ Integration: distribution proxy (downloads + OCI registry) ════════
-      # BUNYIP-28. Disabled until FORGEJO_BASE_URL (.env) + the forgejo_api_token
+      # . Disabled until FORGEJO_BASE_URL (.env) + the forgejo_api_token
       # secret file are set. Configuration rules, token scopes, and the
       # reverse-proxy requirements live in ONE place:
       # docs/oci-registry-verification.md (Production notes). Every ${VAR} below
@@ -345,7 +345,7 @@ services:
       OCI_BLOB_CACHE_MAX_BYTES: ${OCI_BLOB_CACHE_MAX_BYTES:-53687091200}
       OCI_PULLS_PER_USER_PER_DAY: ${OCI_PULLS_PER_USER_PER_DAY:-50}
       DOWNLOAD_DAILY_LIMIT_PER_USER: ${DOWNLOAD_DAILY_LIMIT_PER_USER:-50}
-      # Concurrency limits + cache TTLs (BUNYIP-42). Defaults mirror
+      # Concurrency limits + cache TTLs. Defaults mirror
       # crates/bunyip-domain/src/config.rs; override in .env to tune.
       DOWNLOAD_CONCURRENCY_PER_USER: ${DOWNLOAD_CONCURRENCY_PER_USER:-2}
       FORGEJO_RELEASE_CACHE_TTL_SECS: ${FORGEJO_RELEASE_CACHE_TTL_SECS:-300}
@@ -383,7 +383,7 @@ services:
     security_opt:
       - no-new-privileges:true
     # The image starts as root: gosu-entrypoint.sh remaps the user, chowns the
-    # data dirs and drops to appuser, so it needs these four caps. BUNYIP-981:
+    # data dirs and drops to appuser, so it needs these four caps.:
     # root filesystem is read-only; the entrypoint's root-phase usermod/groupmod
     # rewrite only touches /etc (passwd/group/shadow/gshadow), so that gets its
     # own tmpfs, and the chown loop only ever walks $DATA_DIRS, which are the
@@ -406,7 +406,7 @@ services:
       # dir: the secret value files must never be visible at a second path
       # inside the container).
       - ./secrets/oidc:/run/secrets/oidc:ro
-      # The file configuration layer, one file per key (BUNYIP-643/644): the
+      # The file configuration layer, one file per key: the
       # admin System page writes it, so it must outlive the container.
       - config-layer:/app/config
       # Distribution caches MUST be NAMED volumes, never host bind-mounts.
@@ -426,7 +426,7 @@ services:
   # internal network and serves the browser-facing pages + /assets.
   web:
     # SPEC-14.26.1: no default so a floating tag is impossible
-    # BUNYIP-237: BUNYIP_WEB_IMAGE must be set explicitly to a pinned tag
+    # BUNYIP_WEB_IMAGE must be set explicitly to a pinned tag
     # (e.g. `dev.a8n.run/psa-systems-private/bunyip-web:v0.4.1`). See the
     # comment on the `api` service above for the rationale - same failure
     # mode (`:latest` + `pull_policy: always` resolving at restart time).
@@ -444,7 +444,7 @@ services:
       BUNYIP_BIND_ADDR: 0.0.0.0:4400
       BUNYIP_API_URL: ${BUNYIP_API_URL:-http://api:4401}
       # SPEC-14.26.1: required: the browser cannot reach the internal url
-      # BUNYIP-192 / BUNYIP-510 / BUNYIP-720: the browser-facing origin of
+      # the browser-facing origin of
       # bunyip-api. Used for the dashboard SSE subscriber and for the Stripe
       # webhook URL the admin page prefills. REQUIRED: an unset value used to
       # fall back to the internal BUNYIP_API_URL, which no browser and no
@@ -454,13 +454,13 @@ services:
       BUNYIP_API_PUBLIC_ORIGIN: ${BUNYIP_API_PUBLIC_ORIGIN:?must be the public browser-facing bunyip-api origin, e.g. https://api.example.com}
 
       # ══ Hosting: proxy trust ══════════════════════════════════════════════
-      # BUNYIP-311 / BUNYIP-409: trusted-proxy CIDRs for the FIRST hop of the
+      # trusted-proxy CIDRs for the FIRST hop of the
       # client-IP trust chain (Traefik -> bunyip-web). bunyip-web reads the
       # end-user IP from the inbound X-Forwarded-For (set by Traefik) ONLY when
       # its own socket peer is inside these ranges, then forwards that IP to
       # bunyip-api. Defaults to the RFC1918 private ranges so the edge proxy is
       # trusted out of the box; empty left the forwarded IP dropped, so sessions
-      # showed the internal Docker peer (BUNYIP-409). See docs/client-ip-forwarding.md.
+      # showed the internal Docker peer. See docs/client-ip-forwarding.md.
       TRUSTED_PROXY_CIDR: ${WEB_TRUSTED_PROXY_CIDR:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
 
       # ══ Application ═══════════════════════════════════════════════════════
@@ -473,12 +473,13 @@ services:
       BUNYIP_OIDC_ISSUER: ${BUNYIP_OIDC_ISSUER:-}
 
       # ══ Integration: Let's Chat community ═════════════════════════════════
-      # BUNYIP-329: empty hides the sidebar Community button entirely.
+      # empty hides the sidebar Community button entirely.
       BUNYIP_COMMUNITY_URL: ${BUNYIP_COMMUNITY_URL:-}
-      # BUNYIP-1077: empty hides the Blog link in the public header and footer
-      # and the "Read past posts on the blog" line in the newsletter section.
+      # empty hides the Blog link in the public header and footer
+      # and the "Read past posts on the blog" line in the newsletter section;
+      # it also drives the landing page's Latest announcements (<blog>/feed.xml).
       BUNYIP_BLOG_URL: ${BUNYIP_BLOG_URL:-}
-      # BUNYIP-1077: optional external docs URL in the public header and
+      # optional external docs URL in the public header and
       # footer, additive next to the in-product `/docs` hub. Empty hides
       # the entry.
       BUNYIP_DOCS_URL: ${BUNYIP_DOCS_URL:-}
@@ -488,7 +489,7 @@ services:
       - "${HOST_IP:-127.0.0.1}:${BUNYIP_WEB_PORT:-4400}:4400"
     security_opt:
       - no-new-privileges:true
-    # Same as the api service: the gosu entrypoint needs these caps. BUNYIP-981:
+    # Same as the api service: the gosu entrypoint needs these caps.:
     # root filesystem is read-only; the entrypoint's root-phase usermod/groupmod
     # rewrite only touches /etc, so that gets its own tmpfs (DATA_DIRS is empty
     # here, so there is no chown loop and nothing else needs a writable mount).

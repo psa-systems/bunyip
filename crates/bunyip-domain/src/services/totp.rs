@@ -24,16 +24,16 @@ use crate::services::{argon2_offload, EncryptionKeySet};
 const TOTP_STEP_SECS: u64 = 30;
 
 // SPEC-8.36.2
-/// How long a setup token stays usable (BUNYIP-886).
+/// How long a setup token stays usable.
 const SETUP_TOKEN_TTL_MINUTES: i64 = 15;
 
 // SPEC-8.36.3
-/// Refusal for starting setup on an account that already has two-factor (BUNYIP-886).
+/// Refusal for starting setup on an account that already has two-factor.
 pub const ALREADY_ENROLLED_MESSAGE: &str =
     "Two-factor is already on. Use Reset authenticator app to change it.";
 
 // SPEC-8.36.5
-/// Refusal for a missing, wrong or expired setup token (BUNYIP-886).
+/// Refusal for a missing, wrong or expired setup token.
 pub const SETUP_EXPIRED_MESSAGE: &str = "This setup expired. Start again.";
 
 /// The validation error every setup-token refusal returns.
@@ -48,7 +48,7 @@ pub struct TotpSetupInfo {
 }
 
 /// A started setup: the key to show plus the one-time token that confirm and
-/// resume require (BUNYIP-886).
+/// resume require.
 pub struct TotpSetupStart {
     pub otpauth_uri: String,
     pub secret: String,
@@ -60,7 +60,7 @@ pub struct TotpService {
     key_set: EncryptionKeySet,
     issuer: String,
     pool: PgPool,
-    /// BUNYIP-561: the admin-managed branding record. The issuer label a new
+    /// The admin-managed branding record. The issuer label a new
     /// enrolment is stamped with follows the product name here rather than the
     /// `APP_NAME` fixed at construction. `None` before `main` attaches it, and
     /// in the bootstrap binary, where the constructor argument stands.
@@ -77,7 +77,7 @@ impl TotpService {
         }
     }
 
-    /// BUNYIP-561: attach the process-wide branding cache. Called once from
+    /// Attach the process-wide branding cache. Called once from
     /// `main` before the listener binds; safe to call again (it replaces).
     pub fn set_branding_cache(&self, cache: std::sync::Arc<crate::models::BrandingCache>) {
         *self.branding.write().unwrap_or_else(|e| e.into_inner()) = Some(cache);
@@ -108,7 +108,7 @@ impl TotpService {
 
     // SPEC-8.36.2, SPEC-8.36.3
     /// Begin 2FA setup: a new secret plus a one-time setup token. The caller
-    /// checks the password first; an enrolled account gets 409 (BUNYIP-886).
+    /// checks the password first; an enrolled account gets 409.
     pub async fn begin_setup(
         &self,
         user_id: Uuid,
@@ -149,7 +149,7 @@ impl TotpService {
 
     // SPEC-8.36.5
     /// Re-show an unfinished setup's key for its live setup token, without
-    /// minting a new secret (BUNYIP-886).
+    /// minting a new secret.
     pub async fn resume_setup(
         &self,
         user_id: Uuid,
@@ -182,7 +182,7 @@ impl TotpService {
 
     // SPEC-8.36.6
     /// Confirm 2FA setup with its setup token and a TOTP code, then generate
-    /// recovery codes. A bad token enrolls nothing (BUNYIP-886).
+    /// recovery codes. A bad token enrolls nothing.
     pub async fn confirm_setup(
         &self,
         user_id: Uuid,
@@ -231,7 +231,7 @@ impl TotpService {
     /// Enroll a PRESET base32 TOTP secret and mark it verified immediately,
     /// skipping the interactive `begin_setup` -> `confirm_setup` (live-code)
     /// flow. For trusted NON-INTERACTIVE provisioning only (the E2E bootstrap,
-    /// BUNYIP-359): a re-seeded test account keeps a STABLE, known TOTP secret,
+    /// (the e2e-bootstrap re-seed path): a re-seeded test account keeps a STABLE, known TOTP secret,
     /// so the shared E2E TOTP secret need not be rotated on every re-seed. Uses
     /// the SAME AES-256-GCM key set as `begin_setup` + `confirm_setup`, so the
     /// stored secret verifies through the normal login path. Unlike setup it
@@ -289,7 +289,7 @@ impl TotpService {
             TotpRepository::find_all_unused_recovery_codes(&self.pool, user_id).await?;
 
         // Up to 8 Argon2 verifies, all in ONE blocking task rather than one task
-        // per code, so the whole loop leaves the request future free (BUNYIP-553).
+        // per code, so the whole loop leaves the request future free.
         let matched = argon2_offload::offload("recovery code verify", move || {
             for recovery_code in unused_codes {
                 if Self::verify_code_against_hash(&normalized, &recovery_code.code_hash)? {
@@ -304,7 +304,7 @@ impl TotpService {
             return Ok(false);
         };
 
-        // BUNYIP-826: the read above only found the code unused; a concurrent
+        // The read above only found the code unused; a concurrent
         // redemption may have claimed it in the meantime. The guarded update's
         // `rows_affected` is the actual race arbiter, so treat a lost race as
         // redemption failure rather than a successful login.
@@ -326,7 +326,7 @@ impl TotpService {
     }
 
     // SPEC-8.37.4
-    /// BUNYIP-355: begin an authenticator re-key. Generates a fresh secret and
+    /// Begin an authenticator re-key. Generates a fresh secret and
     /// stages it in the pending columns WITHOUT disabling the active secret, so
     /// the old authenticator keeps working until `confirm_rekey`. The caller
     /// (handler) enforces the step-up gate (password + a live code).
@@ -357,7 +357,7 @@ impl TotpService {
     }
 
     // SPEC-8.37.5, SPEC-8.37.6
-    /// BUNYIP-355: confirm an authenticator re-key by verifying a code against
+    /// Confirm an authenticator re-key by verifying a code against
     /// the staged pending secret, then promote it to active and regenerate
     /// recovery codes. Fails (leaving the active secret untouched) if no re-key
     /// is in progress or the code is wrong.
@@ -384,7 +384,7 @@ impl TotpService {
         // The claimed step counter is per user, not per secret, so it carries
         // over the promotion below: a code from the NEW authenticator landing in
         // a step the OLD one already consumed costs one 30s wait, which is the
-        // safe direction to err (BUNYIP-428).
+        // safe direction to err (per the backward-tolerance rule).
         if !self.check_and_claim_code(user_id, &secret, code).await? {
             return Err(AppError::validation("code", "Invalid verification code"));
         }
@@ -428,7 +428,7 @@ impl TotpService {
 
     // --- Internal helpers ---
 
-    /// SHA-256 (hex) of a setup token; only this is stored (BUNYIP-886).
+    /// SHA-256 (hex) of a setup token; only this is stored.
     fn hash_setup_token(token: &str) -> String {
         format!("{:x}", Sha256::digest(token.as_bytes()))
     }
@@ -456,9 +456,8 @@ impl TotpService {
         // skew = 0: totp_rs's skew is SYMMETRIC (each unit adds the step before
         // AND after, so skew=1 accepts 3 codes at once and lets a client with a
         // fast clock authenticate early), which multiplies an attacker's
-        // per-guess success probability (BUNYIP-201). The acceptance window is
-        // widened backward only, outside this constructor: see `match_step`
-        // (BUNYIP-428).
+        // per-guess success probability. The acceptance window is widened
+        // backward only, outside this constructor: see `match_step`.
         TOTP::new(
             Algorithm::SHA1,
             6,
@@ -485,11 +484,11 @@ impl TotpService {
     /// Match `code` at unix time `now` against the current step and the one
     /// before it, backward only, and return the step it belongs to.
     ///
-    /// BUNYIP-201 accepted only the current step to keep the brute-force
+    /// The initial enforcement path accepted only the current step to keep the brute-force
     /// surface at one live code. That window is not "30 seconds" but "whatever
     /// is left of the current step", which averages 15s and is routinely under
     /// 2s, so a code read late in a step and typed correctly was rejected
-    /// (BUNYIP-428). RFC 6238 section 5.1 sanctions at most one step backward
+    /// (step-boundary HAR). RFC 6238 section 5.1 sanctions at most one step backward
     /// to absorb typing and transmission delay, so the TOTP stays at skew = 0
     /// (whose symmetric widening would also accept a FUTURE code) and the
     /// previous step is probed explicitly at `now - 30`. Two live codes instead
@@ -531,7 +530,7 @@ impl TotpService {
     }
 
     // SPEC-8.37.2
-    /// Verify `code` and consume its step in one shot (BUNYIP-428). `false`
+    /// Verify `code` and consume its step in one shot. `false`
     /// means either no step matched or the matched step was already consumed;
     /// the two are deliberately indistinguishable to the caller so a replay
     /// looks exactly like a wrong code.
@@ -553,7 +552,7 @@ impl TotpService {
         user_id: Uuid,
     ) -> Result<Vec<String>, AppError> {
         // All 8 Argon2 hashes in ONE blocking task, not one task per code
-        // (BUNYIP-553).
+        // (one offload per batch, not per code).
         let (codes, hashes) = argon2_offload::offload("recovery code hash", || {
             let mut codes = Vec::with_capacity(8);
             let mut hashes = Vec::with_capacity(8);
@@ -580,7 +579,7 @@ impl TotpService {
     ///
     /// 10 random bytes (80 bits of entropy) from the CSPRNG, base32-encoded into
     /// 16 characters and grouped into four hyphen-separated blocks for
-    /// readability (BUNYIP-202). The previous format drew only 4 bytes / 32 bits
+    /// readability. The previous format drew only 4 bytes / 32 bits
     /// and rendered 8 hex chars, which - with 8 live codes per account and a
     /// rate limit that an attacker can sidestep by rotating source IPs - was
     /// brute-forceable against the 2FA challenge endpoint. 80 bits clears the
@@ -633,7 +632,7 @@ impl TotpService {
     /// Verify a code against a stored hash, supporting both legacy SHA-256 and Argon2id
     fn verify_code_against_hash(code: &str, stored_hash: &str) -> Result<bool, AppError> {
         if Self::is_legacy_hash(stored_hash) {
-            // BUNYIP-1048: legacy path previously compared with `==`, which
+            // Legacy path previously compared with `==`, which
             // byte-compares in short-circuit order. Use constant-time
             // comparison like the setup-token path above (`stored.ct_eq(...)`)
             // to match the existing convention and avoid a timing side channel
@@ -668,12 +667,12 @@ mod tests {
         }
     }
 
-    // -- BUNYIP-428: acceptance window + single use --
+    // -- Acceptance window + single use --
 
     const TEST_ISSUER: &str = "bunyip-test";
     /// RFC 6238 test key; 20 bytes clears totp_rs's 128-bit minimum.
     const TEST_SECRET: &[u8] = b"12345678901234567890";
-    /// The failing submission from the BUNYIP-428 HAR: 0.321s after a step
+    /// The failing submission from the HAR that drove this change: 0.321s after a step
     /// boundary (`1785500160 % 30 == 0`), holding the code of the step that had
     /// just ended.
     const NOW: u64 = 1_785_500_160;
@@ -847,7 +846,7 @@ mod tests {
     #[test]
     fn recovery_code_has_at_least_64_bits_entropy() {
         // 16 base32 chars carry 80 bits; assert we are well above the
-        // brute-forceable 32-bit width the previous format used (BUNYIP-202).
+        // brute-forceable 32-bit width the previous format used.
         let code = TotpService::generate_recovery_code();
         let normalized = code.replace('-', "");
         let decoded = data_encoding::BASE32_NOPAD
@@ -859,7 +858,7 @@ mod tests {
     #[test]
     fn generated_recovery_code_verifies_against_its_hash() {
         // End-to-end: a freshly generated code, normalised and hashed the way
-        // storage does it, must verify when re-entered (BUNYIP-202).
+        // storage does it, must verify when re-entered.
         let code = TotpService::generate_recovery_code();
         let normalized = code.replace('-', "");
         let hash = TotpService::hash_code_argon2(&normalized).unwrap();
@@ -973,7 +972,7 @@ mod tests {
         assert!(ks.previous.is_empty());
 
         // A value on the current key/version needs no re-encryption; the same
-        // value read as an older version does (BUNYIP-483).
+        // value read as an older version does.
         let (ct, nonce, version) = ks.encrypt(b"totp-secret").unwrap();
         assert!(ks.is_current(&ct, &nonce, version));
         assert!(!ks.is_current(&ct, &nonce, 0));
@@ -1027,7 +1026,7 @@ mod tests {
         assert!(!TotpService::verify_code_against_hash("WRONG123", &hash).unwrap());
     }
 
-    // -- BUNYIP-886: setup token --
+    // -- Setup token --
 
     fn live(
         stored: Option<&str>,

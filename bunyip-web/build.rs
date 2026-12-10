@@ -15,7 +15,7 @@ fn main() {
     println!("cargo:rustc-env=BUILD_DATE={build_date}");
 
     // SPEC-14.6.1, SPEC-14.6.2: unknown commit falls back to the timestamp, loudly
-    // BUNYIP-554: the `?v=` every /assets reference carries, so the immutable
+    // The `?v=` every /assets reference carries, so the immutable
     // one-year Cache-Control on that directory is invalidated by a deploy. The
     // commit is the identity of the asset bytes; when git is unavailable
     // (a source tarball) the build timestamp still changes per build.

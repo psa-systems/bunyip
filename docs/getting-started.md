@@ -9,7 +9,7 @@ This guide covers the developer fast path: clone, run, sign in, click around. Se
 - [Nushell `0.112.2`](https://www.nushell.sh/) (used by several `just` recipes, by every script under `scripts/` including the CI guards, and by every `run:` step in `.forgejo/workflows/`).
 - No `infisical` CLI is needed. Group-1 secrets are files (`just init-secrets` generates dev throwaways; deployments supply them via the SOPS `compose-secrets.yml`), and the Group-2 integration secrets come from the store `SECRETS_STORAGE` declares (`database` in dev, so they are entered on the admin pages). See [application secrets](secrets-infisical.md).
 - The `common` submodule ([psa-systems/common](https://dev.a8n.run/psa-systems/common)), which the root `justfile` imports the shared hook, tree-ownership and release recipes from. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone; without it every `just` command fails to parse.
-- No host-side Rust toolchain. All cargo work happens inside the dev container. The one exception is `just create-release`, whose `Cargo.lock` sync shells out to host `cargo` (BUNYIP-629); cut releases from a box that has a toolchain.
+- No host-side Rust toolchain. All cargo work happens inside the dev container. The one exception is `just create-release`, whose `Cargo.lock` sync shells out to host `cargo`; cut releases from a box that has a toolchain.
 - A copy of `.env.example` -> `.env` if you're going to run the SSO overlay (`just dev-sso`). The plain `just dev` recipe does not require a real mokosh-server. `.env.example` is the dev file and is not the source for a deployment; a self-host copies `.env.production.example` instead (see [self-hosting.md](self-hosting.md)).
 
 ## Run the dev stack
@@ -76,7 +76,7 @@ just create-release minor   # bump the workspace version, branch, push, open the
 
 A linked `git worktree` of this repo (including `.claude/worktrees/*` agent worktrees) gets its own `/app/target` volume, named `dev-bunyip-cargo-target-${USER}-<hash>` where the hash is derived from the worktree's absolute path. The main checkout keeps the plain `dev-bunyip-cargo-target-${USER}` so its warm cache survives. Two worktrees can therefore run `just pre-push` (or `dev`) at the same time without corrupting each other's incremental state. `just dev-clean` from any checkout prunes every per-worktree target volume for the current user; registry and git caches stay shared.
 
-The `common` submodule's own `dev-local` / `dev-local-detach` recipes are also imported and show up in `just --list`, but neither depends on `ensure-oidc-keys` the way bunyip's `dev`, `dev-detach`, and `dev-sso` do: running `just dev-local` on a fresh clone skips OIDC key provisioning and the api fails to boot for want of `secrets/oidc/dev-2026.pem`. Use `just dev` / `just dev-detach` instead, or, if you do use `dev-local`, run `just ensure-oidc-keys` manually first. This is a gap in `common` itself, tracked as PC-75.
+The `common` submodule's own `dev-local` / `dev-local-detach` recipes are also imported and show up in `just --list`, but neither depends on `ensure-oidc-keys` the way bunyip's `dev`, `dev-detach`, and `dev-sso` do: running `just dev-local` on a fresh clone skips OIDC key provisioning and the api fails to boot for want of `secrets/oidc/dev-2026.pem`. Use `just dev` / `just dev-detach` instead, or, if you do use `dev-local`, run `just ensure-oidc-keys` manually first. This is a gap in `common` itself.
 
 ## Where things live
 

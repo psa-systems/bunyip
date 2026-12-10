@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { env } from '../../lib/env';
 
-// Subscription-cancel coverage (BUNYIP-149). Runs in the `account-ui` project
+// Subscription-cancel coverage. Runs in the `account-ui` project
 // with a live, already-authenticated browser session; does NOT call loginViaHub.
 //
 // PRODUCTION SAFETY GATE: skip on the production apex so a manual prod dispatch
 // can never touch a live subscription. Stays even after the fixme is lifted.
 test.skip(env.isProductionApex, 'no live subscriptions on production');
 
-// `test.fixme`: deferred under BUNYIP-151 until staging Stripe test mode AND the
+// `test.fixme`: deferred under until staging Stripe test mode AND the
 // subscription webhook are live, so it can be built and validated against a real
 // backend. It needs a setup step that gives the E2E account an ACTIVE membership
 // to cancel, which is harder than it looks: `/membership/cancel` early-returns

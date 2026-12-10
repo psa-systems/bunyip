@@ -1,4 +1,4 @@
-//! The Mirzam newsletter integration settings (BUNYIP-997).
+//! The Mirzam newsletter integration settings.
 //!
 //! Mirzam is the suite's newsletter service. bunyip keeps its account holders
 //! on two Mirzam lists (product updates and required account notices) by
@@ -27,7 +27,7 @@ pub struct MirzamConfigRow {
     pub key_version: i16,
     pub updated_at: DateTime<Utc>,
     pub updated_by: Option<Uuid>,
-    /// The last failed sync call (BUNYIP-998): operation, list, user id and
+    /// The last failed sync call: operation, list, user id and
     /// Mirzam's answer, never the token or the address. Cleared by the next
     /// call that succeeds.
     pub last_error: Option<String>,
@@ -100,11 +100,11 @@ pub struct MirzamConfigResponse {
     /// False in `SECRETS_STORAGE=environment`, the one read-only provider.
     pub api_token_editable: bool,
     /// The declared provider of the token. The wire key keeps the
-    /// `secrets_storage` spelling of the variable it reports (BUNYIP-642).
+    /// `secrets_storage` spelling of the variable it reports.
     pub secrets_storage: String,
     pub updated_at: DateTime<Utc>,
     pub updated_by: Option<Uuid>,
-    /// The last failed sync call and when it failed (BUNYIP-998); both `None`
+    /// The last failed sync call and when it failed; both `None`
     /// once a later call succeeded.
     pub last_error: Option<String>,
     pub last_error_at: Option<DateTime<Utc>>,

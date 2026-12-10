@@ -8,7 +8,7 @@
 #   so secrets never appear in `docker inspect` or /proc/<pid>/environ. This
 #   script creates those files in one command, optionally migrating values out
 #   of a legacy ./.env file, and leaves any value that is already in place
-#   untouched (BUNYIP-38).
+#   untouched.
 #
 #   This is the DEV-BOX path: the values it generates are local throwaways. On a
 #   deployment the same secret files are provided directly (the SOPS
@@ -131,12 +131,12 @@ def main [] {
     # -----------------------------------------------------------------------
 
     secret-from-env-or-gen $"($secrets_dir)/jwt_secret" $env_file "JWT_SECRET" $gen_hex
-    # BUNYIP-332 / BUNYIP-537: the webhook dispatch signing secret. Required in
+    # the webhook dispatch signing secret. Required in
     # production, so it is generated rather than left empty. The receiving app
     # holds the same value (mokosh-server: BUNYIP_WEBHOOK_SECRET), so copy it
     # there after a rotation.
     secret-from-env-or-gen $"($secrets_dir)/webhook_signing_secret" $env_file "BUNYIP_WEBHOOK_SIGNING_SECRET" $gen_hex
-    # BUNYIP-483: ONE at-rest key for the TOTP, Stripe and SMTP secrets.
+    # ONE at-rest key for the TOTP, Stripe and SMTP secrets.
     secret-from-env-or-gen $"($secrets_dir)/app_encryption_key" $env_file "APP_ENCRYPTION_KEY" $gen_hex
 
     # postgres_password MUST be non-empty: postgres refuses an empty password.
@@ -175,7 +175,7 @@ def main [] {
     # SPEC-3.33.4
     # Optional secrets: present in .env -> migrated, else an empty file which the
     # api treats as "feature not configured".
-    # BUNYIP-360: empty keeps per-user RLS inactive (the app pool falls back to
+    # empty keeps per-user RLS inactive (the app pool falls back to
     # the primary pool). Created regardless, because compose.yml mounts both and
     # a missing FILE aborts `docker compose up`.
     secret-from-env-or-empty $"($secrets_dir)/bunyip_app_password" $env_file "BUNYIP_APP_PASSWORD"
@@ -183,12 +183,12 @@ def main [] {
     secret-from-env-or-empty $"($secrets_dir)/setup_default_admin" $env_file "SETUP_DEFAULT_ADMIN"
     secret-from-env-or-empty $"($secrets_dir)/forgejo_api_token" $env_file "FORGEJO_API_TOKEN"
     secret-from-env-or-empty $"($secrets_dir)/update_check_token" $env_file "BUNYIP_UPDATE_CHECK_TOKEN"
-    # BUNYIP-603: the value is the SMTP provider's, so an empty file (not a
+    # the value is the SMTP provider's, so an empty file (not a
     # generated one) means the feedback webhook stays off until an operator
-    # copies in the provider's value (BUNYIP-733).
+    # copies in the provider's value.
     secret-from-env-or-empty $"($secrets_dir)/mailer_webhook_secret" $env_file "MAILER_WEBHOOK_SECRET"
 
-    # BUNYIP-482: no stripe_secret_key / stripe_webhook_secret files. The Stripe
+    # no stripe_secret_key / stripe_webhook_secret files. The Stripe
     # API keys live only in the stripe_config DB row (admin Stripe page),
     # encrypted with app_encryption_key above.
 

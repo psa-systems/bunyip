@@ -10,7 +10,7 @@ use crate::models::{RecoveryCode, UserTotp};
 pub struct TotpRepository;
 
 impl TotpRepository {
-    /// Store a new unverified secret plus the setup token hash (BUNYIP-886).
+    /// Store a new unverified secret plus the setup token hash.
     /// Never replaces a verified row: `None` means two-factor is already on.
     // SPEC-7.3.271
     pub async fn upsert_totp(
@@ -80,7 +80,7 @@ impl TotpRepository {
     }
 
     /// Mark verified, burn the setup token and enable 2FA in one transaction.
-    /// Guarded on the token hash, so `false` means the token was not live (BUNYIP-886).
+    /// Guarded on the token hash, so `false` means the token was not live.
     // SPEC-7.3.273
     pub async fn complete_setup(
         pool: &PgPool,
@@ -141,9 +141,9 @@ impl TotpRepository {
         Ok(())
     }
 
-    /// Same for the BUNYIP-355 `pending_*` staging columns: an in-flight re-key
+    /// Same for the `pending_*` staging columns: an in-flight re-key
     /// is encrypted under the same at-rest key, so a key rotation or the
-    /// BUNYIP-483 consolidation pass must rewrite it too or the pending secret
+    /// at-rest consolidation pass must rewrite it too or the pending secret
     /// becomes unreadable when the old key is dropped.
     // SPEC-7.3.274
     pub async fn update_pending_encryption(
@@ -172,7 +172,7 @@ impl TotpRepository {
         Ok(())
     }
 
-    /// BUNYIP-355: stage a re-keyed secret in the `pending_*` columns without
+    /// Stage a re-keyed secret in the `pending_*` columns without
     /// touching the active secret or `verified`, so the current authenticator
     /// keeps working until the user confirms the new one. Overwrites any prior
     /// in-flight pending secret.
@@ -204,7 +204,7 @@ impl TotpRepository {
         Ok(())
     }
 
-    /// BUNYIP-355: promote a staged pending secret into the active columns and
+    /// Promote a staged pending secret into the active columns and
     /// clear the pending state, keeping `verified` intact. Only runs when a
     /// complete pending secret is present, so it can never null out the active
     /// secret. Returns the number of rows updated (0 = no pending re-key).
@@ -233,7 +233,7 @@ impl TotpRepository {
         Ok(res.rows_affected())
     }
 
-    /// BUNYIP-428: claim TOTP step `step` for a user, enforcing single use.
+    /// Claim TOTP step `step` for a user, enforcing single use.
     /// The guard makes the counter monotonic, so the same step (a replay) and
     /// any older step update zero rows; because it is one conditional UPDATE,
     /// two concurrent submissions of the same code cannot both win. Returns the
@@ -375,7 +375,7 @@ impl TotpRepository {
         Ok(code)
     }
 
-    /// Atomically claim a recovery code as used (BUNYIP-826). The `used_at IS
+    /// Atomically claim a recovery code as used. The `used_at IS
     /// NULL` guard makes `rows_affected` the race arbiter, the same shape as
     /// [`crate::repositories::TokenRepository::mark_magic_link_token_used`]:
     /// exactly one of N concurrent redemptions of the same code gets `true`.

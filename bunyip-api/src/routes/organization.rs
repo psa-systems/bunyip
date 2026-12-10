@@ -1,7 +1,7 @@
-//! Organization and team routes (BUNYIP-626 child 1).
+//! Organization and team routes.
 //!
 //! All routes stay mounted; the service layer refuses with a 404 when
-//! `TierConfig::orgs_enabled` is off, matching the BUNYIP-493 pattern
+//! `TierConfig::orgs_enabled` is off, matching the feature-flag pattern
 //! (route mounted, feature invisible).
 
 use actix_web::web;

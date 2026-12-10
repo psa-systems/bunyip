@@ -1,7 +1,7 @@
 # Feature toggles
 
 A feature toggle lets an unfinished or optional feature ship dark: it is off in production, switched on in staging to
-test it, then switched on in production when it is ready, with no deploy (BUNYIP-840). Every new major feature gates on
+test it, then switched on in production when it is ready, with no deploy. Every new major feature gates on
 one.
 
 ## The rules
@@ -44,12 +44,12 @@ all iterate the registry and the table.
 
 | Key                | Feature                                                                                        |
 |--------------------|------------------------------------------------------------------------------------------------|
-| `pricing`          | public pricing surface (BUNYIP-841). Surface-only: the admin page and the setup-status probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads |
-| `tenant_hostnames` | tenant hostnames (BUNYIP-591). Nothing reads it yet; the routing writer that will gate on it is BUNYIP-679 |
-| `url_health_enabled` | application URL health worker. Off keeps the worker a no-op and the admin Last-check column empty; the migration and column are present either way |
+| `pricing`          | public pricing surface. Surface-only: the admin page and the setup-status probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads |
+| `tenant_hostnames` | tenant hostnames. Nothing reads it yet; the routing writer that will gate on it is |
+| `url_health_enabled` | application URL health worker. Off keeps the worker a no-op and the admin Last-check column empty; the migration and column are present either way. On, `GET /v1/applications` hides any tile whose latest probe is not `ok`; a tile with no probe row yet, or one whose application is marked Coming soon, stays visible |
 
-Organizations and teams (`tier_config.orgs_enabled`, BUNYIP-493) are still a `tier_config` column, not a registry
-entry. `pricing_enabled` gained a registry entry via BUNYIP-841 (surface-only: the admin page and the setup-status
+Organizations and teams (`tier_config.orgs_enabled`) are still a `tier_config` column, not a registry
+entry. `pricing_enabled` gained a registry entry via (surface-only: the admin page and the setup-status
 probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads); the writer cutover is a
 separate follow-up migration, not yet filed.
 

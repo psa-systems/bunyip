@@ -79,7 +79,7 @@ fn resolve(env_var: &str, cmd: &[&str]) -> String {
     match resolved {
         Some(v) => v,
         None => {
-            // BUNYIP-1052: a build whose git/date command silently failed
+            // A build whose git/date command silently failed
             // used to produce a binary labelled "unknown" with no record
             // in the build log. Emit a cargo:warning so an operator can
             // spot the fallback at build time.

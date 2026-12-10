@@ -26,7 +26,7 @@ use crate::services::oidc_keys::OidcKeySet;
 
 // Wave 4 adoption: the OP-session row + sliding-idle predicate + rotated
 // refresh-token deadlines + opaque-token generator + at_hash_eddsa now live
-// upstream in `dunite_oidc_op` (DUNITE-26..29). Re-exported so call sites
+// upstream in `dunite_oidc_op`. Re-exported so call sites
 // in this crate and the one external caller
 // (`bunyip-api/src/machine_client.rs::generate_opaque_token`) resolve
 // unchanged.
@@ -36,9 +36,9 @@ pub use dunite_oidc_op::{
 };
 
 // SPEC-5.24.4, SPEC-5.23.3
-/// BUNYIP-947 F16: `now == deadline` is expired, matching
-/// `check_op_session_alive`'s convention (BUNYIP-852) so a refresh-token
-/// rotation and the op-session alive check it calls a few lines later never
+/// `now == deadline` is expired, matching
+/// `check_op_session_alive`'s convention so a refresh-token rotation
+/// and the op-session alive check it calls a few lines later never
 /// disagree at the exact boundary instant. Pure, so unit-tested without a DB.
 fn refresh_token_expired(
     now: DateTime<Utc>,
@@ -49,7 +49,7 @@ fn refresh_token_expired(
 }
 
 // SPEC-5.24.4, SPEC-5.21.3
-/// BUNYIP-947 F16: same equality convention as [`refresh_token_expired`] and
+/// Same equality convention as [`refresh_token_expired`] and
 /// `check_op_session_alive`, applied to an authorization code's single
 /// deadline.
 fn auth_code_expired(now: DateTime<Utc>, expires_at: DateTime<Utc>) -> bool {
@@ -76,31 +76,31 @@ pub struct AtClaims {
     pub amr: Vec<String>,
     /// The user's Bunyip system role (`UserRole::as_str()`: `subscriber` |
     /// `admin`). Identity-level, emitted on every mint regardless of scope.
-    /// Resource servers translate this to their own authorization model
-    /// (BUNYIP-66); Bunyip exposes only its own role, never a consumer's.
+    /// Resource servers translate this to their own authorization model;
+    /// Bunyip exposes only its own role, never a consumer's.
     ///
-    /// `#[serde(default)]` so verifying an at+jwt minted by a pre-BUNYIP-66
+    /// `#[serde(default)]` so verifying an at+jwt minted by an earlier
     /// build (which lacks this claim) does not fail deserialization during a
     /// rolling deploy; mint always populates it, so emission is unaffected.
     #[serde(default)]
     pub bunyip_role: String,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` this at+jwt belongs
+    /// The opaque `op_sessions.sid` this at+jwt belongs
     /// to, so a Resource Server can name the session in an audit trail
-    /// and the OIDC Back-Channel Logout receiver (PMS-998) can correlate
+    /// and the OIDC Back-Channel Logout receiver can correlate
     /// a logout_token's `sid` back to any at+jwt it minted. `#[serde(default)]`
     /// and `skip_serializing_if = "Option::is_none"` together keep the
-    /// wire shape byte-identical to a pre-PR-4 mint when the caller
+    /// wire shape byte-identical to a pre-sid-column mint when the caller
     /// passes `None` (an unknown-shape verifier that ignores the claim
     /// stays happy either way).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sid: Option<String>,
-    /// BUNYIP-63: per-client extension claims. Today this carries the
+    /// Per-client extension claims. Today this carries the
     /// tenant claim emitted under the name configured on
     /// `oauth_clients.tenant_claim_name` (e.g. `mokosh_tenant_id`).
     /// `#[serde(flatten)]` lifts each entry to a top-level claim in
     /// the JWT JSON; `skip_serializing_if = "BTreeMap::is_empty"` keeps
-    /// the wire shape byte-identical to pre-BUNYIP-63 for any client
-    /// whose tenant_claim_name is NULL. Verifiers consume the well-
+    /// the wire shape byte-identical to a pre-extension-claim mint for any
+    /// client whose tenant_claim_name is NULL. Verifiers consume the well-
     /// known fields via the named struct fields and ignore extras
     /// they do not recognise.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -111,11 +111,11 @@ impl AtClaims {
     // SPEC-5.25.2, SPEC-5.25.3
     /// Assemble the RFC 9068 access-token claim set. Pure (no signing, keys, or
     /// DB) so the claim mapping - notably `bunyip_role` from the user's role
-    /// (BUNYIP-66) and the per-client tenant claim (BUNYIP-63) - is
-    /// unit-testable; `mint_access_token` signs the result.
+    /// and the per-client tenant claim - is unit-testable;
+    /// `mint_access_token` signs the result.
     ///
-    /// `selected_tenant_id` is the tenant the user picked at /authorize
-    /// (BUNYIP-62); `client.tenant_claim_name` is the per-client name
+    /// `selected_tenant_id` is the tenant the user picked at /authorize;
+    /// `client.tenant_claim_name` is the per-client name
     /// (e.g. `mokosh_tenant_id`) under which it lands in `extra`.
     /// Both must be Some for the claim to appear; either being None
     /// leaves `extra` empty and the wire shape byte-identical to a
@@ -138,14 +138,14 @@ impl AtClaims {
         if let (Some(name), Some(tid)) = (client.tenant_claim_name.as_deref(), selected_tenant_id) {
             extra.insert(name.to_string(), serde_json::Value::String(tid.to_string()));
         }
-        // BUNYIP-879: standard OIDC profile claims on the at+jwt, mirroring
+        // Standard OIDC profile claims on the at+jwt, mirroring
         // what `IdTokenClaims::build` already emits. A resource server
         // verifying only the at+jwt (mokosh does this on every request)
         // now sees the current first_name / last_name without the
         // `/oauth2/userinfo` round-trip, so a profile edit on bunyip
         // propagates to RPs within one access-token lifetime instead of
         // never (for an RP that skips userinfo on the fast path, mokosh's
-        // PMS-713 case). Same two gates as the id_token: the `profile`
+        // case). Same two gates as the id_token: the `profile`
         // scope must be granted AND the source column must be non-empty.
         // NULL / empty values stay absent so a cleared name does NOT ride
         // as an empty string.
@@ -205,20 +205,20 @@ pub struct IdTokenClaims {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_member_access: Option<bool>,
     /// The user's Bunyip system role (`subscriber` | `admin`), mirrored from
-    /// the access token's `bunyip_role` (BUNYIP-66) so a relying party that
+    /// the access token's `bunyip_role` so a relying party that
     /// only reads the ID token can display / translate the role without an
     /// extra userinfo call. Emitted on every mint regardless of scope.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bunyip_role: Option<String>,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` this id_token belongs
+    /// The opaque `op_sessions.sid` this id_token belongs
     /// to, mirroring the at+jwt's `sid`. OIDC Front- and Back-Channel Logout
     /// spec the same claim shape on id_tokens, so a Front-Channel-Logout
     /// client can correlate the identity token to the session that authorised
     /// it. `#[serde(default)]` + `skip_serializing_if` keep the wire shape
-    /// byte-identical to a pre-PR-4 mint when the caller passes `None`.
+    /// byte-identical to a pre-sid-column mint when the caller passes `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sid: Option<String>,
-    /// BUNYIP-63: per-client extension claims (e.g. `mokosh_tenant_id`).
+    /// Per-client extension claims (e.g. `mokosh_tenant_id`).
     /// Mirrored from the access token so an SPA reading only the id_token
     /// can display "you're in tenant X" without an extra `at+jwt`
     /// introspection. `#[serde(flatten)]` + `skip_serializing_if` keeps
@@ -231,13 +231,13 @@ impl IdTokenClaims {
     // SPEC-5.26.2, SPEC-5.26.3
     /// Assemble the ID-token claim set. Pure (no signing, keys, or DB) so the
     /// claim mapping - notably `bunyip_role` from the user's role and the
-    /// per-client tenant claim (BUNYIP-63) - is unit-testable; `mint_id_token`
+    /// per-client tenant claim - is unit-testable; `mint_id_token`
     /// computes `at_hash`, calls this, and signs. `email` / `email_verified`
     /// / `membership_status` / `has_member_access` ride the `email` scope;
-    /// BUNYIP-140 adds `given_name` / `family_name` on the `profile` scope
-    /// and `phone_number` on the `phone` scope (NULL columns omit the key
-    /// rather than emitting empty strings). `bunyip_role` and the tenant
-    /// claim are unconditional.
+    /// `given_name` / `family_name` ride the `profile` scope
+    /// and `phone_number` rides the `phone` scope (NULL columns omit the
+    /// key rather than emitting empty strings). `bunyip_role` and the
+    /// tenant claim are unconditional.
     #[allow(clippy::too_many_arguments)]
     fn build(
         issuer: &str,
@@ -257,7 +257,7 @@ impl IdTokenClaims {
         if let (Some(name), Some(tid)) = (client.tenant_claim_name.as_deref(), selected_tenant_id) {
             extra.insert(name.to_string(), serde_json::Value::String(tid.to_string()));
         }
-        // BUNYIP-140 standard profile / phone claims. Each gates on (a) the
+        // Standard profile / phone claims. Each gates on (a) the
         // scope being in the at+jwt's scope set and (b) the source column
         // being non-NULL + non-empty. NULL columns serialize as absent
         // claims (no empty strings).
@@ -336,7 +336,7 @@ pub struct LogoutTokenClaims {
 }
 
 // SPEC-5.31.3
-/// BUNYIP-864: the signing body of `mint_logout_token`, lifted so a test can
+/// The signing body of `mint_logout_token`, lifted so a test can
 /// verify a minted token against the JWKS the provider publishes without
 /// instantiating a full `OidcProvider` (which needs a `PgPool`).
 fn sign_logout_token(
@@ -383,7 +383,7 @@ pub struct OidcProvider {
 /// Load an active OAuth client registration by its UUID `client_id`.
 ///
 /// A free function over the pool rather than a method, because the registration
-/// table is also the suite's machine-identity registry (BUNYIP-602): a machine
+/// table is also the suite's machine-identity registry: a machine
 /// endpoint authenticates a calling app against it with no issuer, no key
 /// material and no `OidcProvider` involved, and stays usable on an instance
 /// where the OIDC provider itself is switched off.
@@ -391,8 +391,8 @@ pub struct OidcProvider {
 /// `disabled_at IS NULL` is part of the predicate, so a disabled registration is
 /// indistinguishable from an unregistered one. Runtime `query_as` so this query
 /// does not need a `.sqlx/` cache regeneration every time the `oauth_clients`
-/// table gains a new column (BUNYIP-61 added `tenant_claim_name` here; further
-/// columns land the same way).
+/// table gains a new column (`tenant_claim_name` was the first such addition;
+/// further columns land the same way).
 pub async fn load_client(pool: &PgPool, client_id: Uuid) -> Result<Option<OAuthClient>, AppError> {
     sqlx::query_as::<_, OAuthClient>(
         r#"
@@ -438,9 +438,9 @@ impl OidcProvider {
     // SPEC-5.24.1
     /// Create a new IdP session for a user (after successful authentication).
     ///
-    /// BUNYIP-636: both deadlines are set from `remember`. `expires_at` is the
+    /// Both deadlines are set from `remember`. `expires_at` is the
     /// ABSOLUTE ceiling and does not move; `idle_expires_at` is the SLIDING
-    /// deadline the refresh grant (PR 2) rolls forward on every rotation.
+    /// deadline the refresh grant rolls forward on every rotation.
     /// Ordinary sign-in is `remember = false` (8 h idle / 1 d absolute);
     /// remember-me is `remember = true` (14 d idle / 30 d absolute). The
     /// absolute pair matches the existing `refresh_absolute_ttl` policy so
@@ -471,7 +471,7 @@ impl OidcProvider {
         let expires_at = now + absolute_ttl;
         let ip_str: Option<String> = ip.map(|a| a.to_string());
 
-        // BUNYIP-636 PR 2: `idle_ttl_seconds` is written alongside the initial
+        // `idle_ttl_seconds` is written alongside the initial
         // deadlines so `rotate_refresh_token` slides the row by the SAME
         // window it was minted with, rather than guessing from the absolute
         // deadline's width. The row keeps its original policy until the next
@@ -509,7 +509,7 @@ impl OidcProvider {
     }
 
     // SPEC-5.24.3
-    /// BUNYIP-255: revoke a single op_session by its opaque sid. Best-
+    /// Revoke a single op_session by its opaque sid. Best-
     /// effort: a missing / already-revoked / expired row is treated as
     /// success so the login flow does not 401 on a no-op. Used at every
     /// login path to drop any pre-existing op_session cookie the browser
@@ -519,7 +519,7 @@ impl OidcProvider {
     /// row was actually revoked; either outcome is acceptable to the
     /// caller. Errors only on a hard DB failure.
     pub async fn revoke_op_session_by_sid(&self, sid: &str) -> Result<bool, AppError> {
-        // BUNYIP-636: the WHERE clause matches the SQL twin of
+        // The WHERE clause matches the SQL twin of
         // `OpSession::is_alive` so this revoke keeps returning `false` for a
         // session that was already dead by either deadline.
         let result = sqlx::query(
@@ -540,7 +540,7 @@ impl OidcProvider {
     // SPEC-5.24.2: SQL twin of the liveness predicate
     /// Load an active op-session by its opaque sid value.
     ///
-    /// BUNYIP-636: the WHERE clause is the SQL twin of [`OpSession::is_alive`]:
+    /// The WHERE clause is the SQL twin of [`OpSession::is_alive`]:
     /// not revoked, and both deadlines in the future. Adding an `AND
     /// idle_expires_at > NOW()` clause anywhere else in this crate would be a
     /// second definition of the predicate; the guard test
@@ -578,10 +578,10 @@ impl OidcProvider {
 
     // SPEC-5.16.2
     /// Issue an authorization code. Returns the raw opaque code (never stored).
-    /// `selected_tenant_id` is BUNYIP-62: when the client has a non-null
+    /// `selected_tenant_id`: when the client has a non-null
     /// `tenant_claim_name`, this is the tenant the user chose (auto-selected
     /// for one-assignment users, picker-chosen for multi). NULL otherwise.
-    /// /token reads it in BUNYIP-63 to emit the tenant claim.
+    /// /token reads it to emit the tenant claim.
     #[allow(clippy::too_many_arguments)]
     pub async fn issue_authorization_code(
         &self,
@@ -648,9 +648,9 @@ impl OidcProvider {
     ) -> Result<AuthCodeRow, AppError> {
         let code_hash = sha256_bytes(raw_code.as_bytes());
 
-        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend
-        // BUNYIP-199: redemption must be atomic so two concurrent token
-        // requests bearing the same code cannot both succeed (double-spend /
+        // SPEC-5.21.1: row lock plus SERIALIZABLE stops double-spend.
+        // Redemption must be atomic so two concurrent token requests
+        // bearing the same code cannot both succeed (double-spend /
         // code-replay race). Load the row under a row-level lock inside a
         // SERIALIZABLE transaction, verify, then mark consumed and commit,
         // exactly as `rotate_refresh_token` does. The `FOR UPDATE` lock plus
@@ -668,10 +668,10 @@ impl OidcProvider {
             .await
             .map_err(|e| AppError::internal(format!("Failed to set isolation level: {e}")))?;
 
-        // Load the row with a row-level lock. Runtime query so the BUNYIP-62
+        // Load the row with a row-level lock. Runtime query so the
         // `selected_tenant_id` column does not force a `.sqlx/` cache regen here.
-        // BUNYIP-636 PR 4: also JOIN the owning `op_sessions.sid` so the mint
-        // path emits it as the `sid` claim without a second query. The JOIN
+        // Also JOIN the owning `op_sessions.sid` so the mint path emits
+        // it as the `sid` claim without a second query. The JOIN
         // is INNER because `op_session_id` is NOT NULL and the FK cascades
         // on op_session delete, so a code row without an op-session cannot
         // exist here.
@@ -717,7 +717,7 @@ impl OidcProvider {
             .execute(&mut *tx)
             .await
             .map_err(|e| {
-                // BUNYIP-1043: previously `.ok()` dropped this; the primary
+                // Previously `.ok()` dropped this; the primary
                 // error (invalid_grant) still takes priority, but the
                 // family-revocation failure now surfaces at warn so a
                 // partial-replay leaves a trace.
@@ -759,7 +759,7 @@ impl OidcProvider {
             return Err(AppError::OidcInvalidGrant("redirect_uri mismatch".into()));
         }
 
-        // PKCE S256: SHA-256(verifier) == code_challenge. BUNYIP-263:
+        // PKCE S256: SHA-256(verifier) == code_challenge. Use a
         // constant-time compare so a timing oracle cannot leak the stored
         // code_challenge byte-by-byte to an attacker who can submit many
         // forged code_verifiers. Both sides are same-length base64url so
@@ -784,7 +784,7 @@ impl OidcProvider {
         // Mark consumed under the held lock. Guard on `consumed_at IS NULL` as
         // defence-in-depth: if a concurrent transaction slipped through, the
         // zero-rows-affected result is treated as a lost race. Runtime query to
-        // keep the BUNYIP-62 column addition off the `.sqlx/` regen path.
+        // keep the `selected_tenant_id` column addition off the `.sqlx/` regen path.
         let consumed = sqlx::query(
             "UPDATE oauth_authorization_codes SET consumed_at = NOW() WHERE code_hash = $1 AND consumed_at IS NULL",
         )
@@ -810,12 +810,12 @@ impl OidcProvider {
 
     // SPEC-5.25.1
     /// Mint a signed RFC 9068 JWT access token. `selected_tenant_id` is
-    /// the tenant the user picked at /authorize (BUNYIP-62), carried
-    /// forward on the auth-code row and through refresh-token
-    /// rotation. When both this AND `client.tenant_claim_name` are
-    /// Some, the at+jwt carries the tenant under that claim name
-    /// (BUNYIP-63). Either being None leaves the claim off and the
-    /// wire shape unchanged from pre-BUNYIP-63.
+    /// the tenant the user picked at /authorize, carried forward on
+    /// the auth-code row and through refresh-token rotation. When
+    /// both this AND `client.tenant_claim_name` are Some, the at+jwt
+    /// carries the tenant under that claim name. Either being None
+    /// leaves the claim off and the wire shape unchanged from a
+    /// pre-extension-claim mint.
     #[allow(clippy::too_many_arguments)]
     pub fn mint_access_token(
         &self,
@@ -864,7 +864,7 @@ impl OidcProvider {
     /// `at_hash` is computed from the bound access token.
     /// `selected_tenant_id` is mirrored from the matching at+jwt so an
     /// SPA reading only the id_token can display tenant context
-    /// without an extra round-trip (BUNYIP-63).
+    /// without an extra round-trip.
     #[allow(clippy::too_many_arguments)]
     pub fn mint_id_token(
         &self,
@@ -908,16 +908,16 @@ impl OidcProvider {
 
     // SPEC-5.20.4
     /// Issue the first refresh token in a new family (called after code exchange).
-    /// BUNYIP-63: `selected_tenant_id` is carried on every row in the family
+    /// `selected_tenant_id` is carried on every row in the family
     /// so the rotated at+jwt always emits the original tenant claim.
     ///
-    /// BUNYIP-262: `auth_time` is persisted on the family row and read by
+    /// `auth_time` is persisted on the family row and read by
     /// every subsequent rotation so the rotated at+jwt carries the
     /// authentication time of the ORIGINAL login, not the time of the
     /// last refresh. This matches OIDC Core §2 and lets RPs do honest
     /// step-up auth on `auth_time` deltas.
     ///
-    /// BUNYIP-257: `acr` and `amr` are persisted on the family row so
+    /// `acr` and `amr` are persisted on the family row so
     /// every rotation carries the ORIGINAL login's authentication
     /// method-reference set forward instead of the hardcoded `pwd`
     /// default. Without this the rotated at+jwt lies about MFA / OTP
@@ -936,9 +936,9 @@ impl OidcProvider {
         user_agent: Option<&str>,
         selected_tenant_id: Option<Uuid>,
     ) -> Result<(String, Uuid), AppError> {
-        // Create the family. Runtime query so the BUNYIP-262 `auth_time`
-        // and BUNYIP-257 `acr` / `amr` column additions do not force a
-        // `.sqlx/` offline-cache regeneration.
+        // Create the family. Runtime query so the `auth_time` and
+        // `acr` / `amr` column additions do not force a `.sqlx/`
+        // offline-cache regeneration.
         let family_id: Uuid = sqlx::query_scalar(
             r#"
             INSERT INTO refresh_token_families (client_id, user_id, op_session_id, auth_time, acr, amr)
@@ -1000,14 +1000,14 @@ impl OidcProvider {
             .map_err(|e| AppError::internal(format!("Failed to set isolation level: {e}")))?;
 
         // Load the old token with a row-level lock. Runtime query so
-        // the BUNYIP-63 `selected_tenant_id` column addition does not
-        // force a `.sqlx/` cache regen. `RefreshTokenRow` is an ad-hoc
-        // struct local to this rotation; mapped via FromRow below.
-        // BUNYIP-262: JOIN the family to read the persisted `auth_time`.
-        // BUNYIP-257: also read `acr` / `amr` from the same family row.
-        // BUNYIP-636 PR 2: JOIN `op_sessions` so a rotation refuses (below)
-        // when the OP session is dead by any of its three arms - revoked,
-        // past absolute deadline, past idle deadline - and the same row is
+        // the `selected_tenant_id` column addition does not force a
+        // `.sqlx/` cache regen. `RefreshTokenRow` is an ad-hoc struct
+        // local to this rotation; mapped via FromRow below.
+        // JOIN the family to read the persisted `auth_time`, `acr` and
+        // `amr` from the family row.
+        // Also JOIN `op_sessions` so a rotation refuses (below) when the
+        // OP session is dead by any of its three arms - revoked, past
+        // absolute deadline, past idle deadline - and the same row is
         // locked with `FOR UPDATE OF rt, ops` so the successful path's slide
         // of `last_active_at` / `idle_expires_at` cannot race a concurrent
         // rotation on another family under the same session.
@@ -1046,12 +1046,12 @@ impl OidcProvider {
             .execute(&mut *tx)
             .await
             {
-                // BUNYIP-1043: a reuse-detection family revocation failure
-                // used to be swallowed by `.ok()`, so a replayed token left
-                // the family live with only `invalid_grant` as the trace.
-                // Warn with the family id; the primary invalid_grant
-                // return stays, matching the "don't mask the primary error"
-                // intent of the original code.
+                // A reuse-detection family revocation failure used to be
+                // swallowed by `.ok()`, so a replayed token left the family
+                // live with only `invalid_grant` as the trace. Warn with the
+                // family id; the primary invalid_grant return stays, matching
+                // the "don't mask the primary error" intent of the original
+                // code.
                 tracing::warn!(
                     family_id = %old.family_id,
                     error = %e,
@@ -1066,12 +1066,11 @@ impl OidcProvider {
                 );
             }
 
-            // BUNYIP-88: emit a Critical audit-log row for the replay so
-            // the security event is queryable through /admin/audit-logs
-            // instead of only living in stdout. Best-effort: if the
-            // insert fails we still return the InvalidGrant to the
-            // caller; a tracing::warn! gives ops a single line to
-            // correlate against.
+            // Emit a Critical audit-log row for the replay so the security
+            // event is queryable through /admin/audit-logs instead of only
+            // living in stdout. Best-effort: if the insert fails we still
+            // return the InvalidGrant to the caller; a tracing::warn! gives
+            // ops a single line to correlate against.
             // Set actor_id directly so /admin/audit-logs?actor_id=... can
             // surface the affected user; do not look up the email + role
             // (an extra DB hit in a security-event hot path), the metadata
@@ -1129,21 +1128,21 @@ impl OidcProvider {
             return Err(AppError::OidcInvalidGrant("token family revoked".into()));
         }
 
-        // BUNYIP-636 PR 2: refuse the rotation when the OP session is dead
-        // by any of the three arms `OpSession::is_alive` covers. Reads the
-        // deadlines the JOINed op_sessions row carried in through the
+        // Refuse the rotation when the OP session is dead by any of the
+        // three arms `OpSession::is_alive` covers. Reads the deadlines the
+        // JOINed op_sessions row carried in through the
         // `SELECT ... FOR UPDATE OF rt, ops` above, so the check runs on
         // the same instant as the slide below and cannot race a concurrent
-        // revoke. The `invalid_grant` here is what BUNYIP-636 promises: an
-        // OP session that has expired stops every RP renewal for that user
-        // rather than only refusing the hub. `check_op_session_alive` is a
-        // pure function of the four inputs so the three refusal arms are
-        // unit-testable without a live database.
-        // DUNITE-26: the kernel's `check_op_session_alive` returns a
-        // classified `OpSessionError` (revoked / absolute-expired /
-        // idle-expired). Collapse all three to one `invalid_grant` on the
-        // wire so the client cannot distinguish them; the variant stays
-        // in the operator-facing log line via `e.to_string()`.
+        // revoke. The `invalid_grant` here is the whole point of the
+        // single-session gate: an OP session that has expired stops every
+        // RP renewal for that user rather than only refusing the hub.
+        // `check_op_session_alive` is a pure function of the four inputs
+        // so the three refusal arms are unit-testable without a live
+        // database. The kernel's helper returns a classified
+        // `OpSessionError` (revoked / absolute-expired / idle-expired).
+        // Collapse all three to one `invalid_grant` on the wire so the
+        // client cannot distinguish them; the variant stays in the
+        // operator-facing log line via `e.to_string()`.
         check_op_session_alive(
             old.op_session_revoked_at,
             old.op_session_expires_at,
@@ -1166,7 +1165,7 @@ impl OidcProvider {
             _ => old.scope.clone(),
         };
 
-        // BUNYIP-262: re-intersect with the user's CURRENT
+        // Re-intersect with the user's CURRENT
         // `granted_scopes` for this client. If an admin revoked a scope
         // between the original code redemption and this refresh, the
         // narrower set wins. Without this the rotated at+jwt would
@@ -1223,8 +1222,8 @@ impl OidcProvider {
         let ip_str: Option<String> = ip.map(|a| a.to_string());
         let idle_ttl = Duration::seconds(client.refresh_idle_ttl_seconds as i64);
         let abs_ttl = Duration::seconds(client.refresh_token_ttl_seconds as i64);
-        // BUNYIP-636 PR 3: `OIDC_REFRESH_*_TTL_SECONDS` become UPPER BOUNDS
-        // rather than an independent clock. Deadlines are capped at the
+        // `OIDC_REFRESH_*_TTL_SECONDS` become UPPER BOUNDS rather than
+        // an independent clock. Deadlines are capped at the
         // owning op-session's clock so a rotated token can never live past
         // either the client's configured TTL, the family's original
         // deadline, OR the op-session that authorised the family. The
@@ -1246,7 +1245,7 @@ impl OidcProvider {
             slid_session_idle,
         );
 
-        // Runtime query: the BUNYIP-63 `selected_tenant_id` column is
+        // Runtime query: the `selected_tenant_id` column is
         // mirrored from `old` so every row in the family carries the
         // tenant the user picked at /authorize, and the next /token
         // rotation mints an at+jwt with the same tenant claim.
@@ -1276,16 +1275,16 @@ impl OidcProvider {
         .map_err(|e| AppError::internal(format!("Failed to insert new refresh token: {e}")))?;
 
         // SPEC-5.23.6
-        // BUNYIP-636 PR 2: slide the OP session's `last_active_at` and
+        // Slide the OP session's `last_active_at` and
         // `idle_expires_at` forward by the SAME idle window the row was
         // created with (`idle_ttl_seconds`), capped at the absolute
         // deadline so the slide can never push a session past its hard
         // ceiling. In the same transaction as the rotation, so a failed
         // commit reverts both writes. Activity on any RP under this
         // session therefore keeps the hub session alive (and vice versa,
-        // once PR 3b makes the hub refresh path go through this same code)
+        // once the hub refresh path goes through this same code)
         // - the whole point of "one session clock". The slid value is the
-        // same one PR 3's `rotated_refresh_deadlines` already read to cap
+        // same one `rotated_refresh_deadlines` already read to cap
         // the new refresh token's idle deadline, so the token and the
         // session share exactly one idle deadline coming out of this
         // transaction.
@@ -1480,7 +1479,7 @@ impl OidcProvider {
     // SPEC-5.33.2: never revives a revoked row
     /// Grant entitlement for a user to a client (used during JIT provisioning or admin grant).
     ///
-    /// BUNYIP-261: refuse to revive a revoked row. The previous
+    /// Refuse to revive a revoked row. The previous
     /// implementation cleared `revoked_at` via `ON CONFLICT DO UPDATE`,
     /// so the JIT baseline path at the next /authorize silently
     /// re-granted any entitlement an admin had explicitly revoked. Skip
@@ -1513,7 +1512,7 @@ impl OidcProvider {
     }
 
     // SPEC-5.33.4
-    /// BUNYIP-140: load the granted_scopes set for an (user, client) pair.
+    /// Load the granted_scopes set for an (user, client) pair.
     /// Returns an empty Vec if no row exists yet OR the row is revoked. The
     /// authorize handler computes `requested - granted` and renders the
     /// consent screen when that delta is non-empty.
@@ -1541,12 +1540,12 @@ impl OidcProvider {
     }
 
     // SPEC-5.33.3: never revives a revoked row
-    /// BUNYIP-140: persist the consent grant. If the row exists, the new
+    /// Persist the consent grant. If the row exists, the new
     /// scopes are unioned into the existing `granted_scopes` set; if not,
     /// a new row is inserted with the supplied scopes. Idempotent for any
     /// (user, client) pair.
     ///
-    /// BUNYIP-261: refuse to revive a revoked row. The previous
+    /// Refuse to revive a revoked row. The previous
     /// implementation cleared `revoked_at` via `ON CONFLICT DO UPDATE`,
     /// so an attacker who got the user to click "Allow" on a consent
     /// screen would silently undo an admin-driven revocation. Keep the
@@ -1608,7 +1607,7 @@ impl OidcProvider {
         let abs_exp = now + Duration::seconds(client.refresh_token_ttl_seconds as i64);
         let ip_str: Option<String> = ip.map(|a| a.to_string());
 
-        // Runtime query (BUNYIP-63 added selected_tenant_id; keep this
+        // Runtime query (`selected_tenant_id` landed later; keep this
         // off the workspace `.sqlx/` regen path).
         let token_id: Uuid = sqlx::query_scalar(
             r#"
@@ -1653,7 +1652,7 @@ pub struct OAuthClient {
     pub client_secret_hash: Option<String>,
     pub client_type: String,
     pub name: String,
-    /// BUNYIP-406: optional icon/logo URL shown next to the client name on the
+    /// Optional icon/logo URL shown next to the client name on the
     /// consent screen. NULL degrades to a name-initial badge in bunyip-web.
     pub logo_uri: Option<String>,
     pub redirect_uris: Vec<String>,
@@ -1662,7 +1661,7 @@ pub struct OAuthClient {
     pub lifecycle_event_uri: Option<String>,
     pub allowed_scopes: Vec<String>,
     // SPEC-5.34.2
-    /// BUNYIP-983: host-secret keys this registration may read at
+    /// Host-secret keys this registration may read at
     /// `GET /v1/host/secrets/{KEY}`. Empty for every registration that does
     /// not name one, which is the default-deny the route depends on.
     ///
@@ -1671,11 +1670,10 @@ pub struct OAuthClient {
     /// credential, and sharing one column would let a consent screen widen a
     /// secret entitlement.
     pub allowed_secret_keys: Vec<String>,
-    /// BUNYIP-1011: host-CONFIG keys this registration may read at
+    /// Host-CONFIG keys this registration may read at
     /// `GET /v1/host/config/{KEY}`. Separate from
-    /// [`Self::allowed_secret_keys`] because BUNYIP-855 D9 settled that the
-    /// two credentials stay apart: reading a non-secret suite fact does not
-    /// entitle a caller to a secret.
+    /// [`Self::allowed_secret_keys`] because the two credentials stay apart:
+    /// reading a non-secret suite fact does not entitle a caller to a secret.
     pub allowed_config_keys: Vec<String>,
     pub access_token_ttl_seconds: i32,
     pub refresh_token_ttl_seconds: i32,
@@ -1683,24 +1681,24 @@ pub struct OAuthClient {
     pub audience: String,
     pub created_at: DateTime<Utc>,
     pub disabled_at: Option<DateTime<Utc>>,
-    /// BUNYIP-342: first-party apps under the Bunyip platform (e.g. Mokosh).
+    /// First-party apps under the Bunyip platform (e.g. Mokosh).
     /// `/oauth2/authorize` skips the consent screen for these and silently
     /// grants the requested scopes; third-party clients (`false`) still get a
     /// named consent screen. Mirrors Google not re-prompting for its core apps.
     pub first_party: bool,
-    /// BUNYIP-61: when non-null, /authorize gates on
+    /// When non-null, /authorize gates on
     /// `oauth_client_user_tenants` for this client and /token emits
     /// the selected tenant_id on the at+jwt and id_token under this
     /// claim name. NULL = legacy single-tenant behaviour: no claim, no
     /// gate, no picker. Per-client so multi-RP OPs can keep claim
     /// namespaces from colliding (mokosh_tenant_id vs. letschat_tenant_id).
     pub tenant_claim_name: Option<String>,
-    /// BUNYIP-254: which grant types this client is registered for.
+    /// Which grant types this client is registered for.
     /// `/oauth2/token` rejects a grant_type not in this list with
     /// `unauthorized_client` per RFC 6749 §5.2. Values: any of
     /// `authorization_code`, `refresh_token`, `client_credentials`.
     pub allowed_grant_types: Vec<String>,
-    /// BUNYIP-254: how the client authenticates at `/oauth2/token`.
+    /// How the client authenticates at `/oauth2/token`.
     /// Schema-constrained to `none` / `client_secret_basic` /
     /// `private_key_jwt`. The runtime gates `authenticate_client` on
     /// this value so a confidential client mis-registered as `public`
@@ -1711,11 +1709,11 @@ pub struct OAuthClient {
 /// Authorization code row (consumed view). `sqlx::FromRow` so
 /// `consume_authorization_code` can pull every column with a runtime
 /// query without re-registering the struct in the workspace `.sqlx/`
-/// cache every time the table grows (BUNYIP-62 added
-/// `selected_tenant_id`; future per-RP fields land the same way).
+/// cache every time the table grows (`selected_tenant_id` was the first
+/// such addition; future per-RP fields land the same way).
 ///
-/// BUNYIP-1043: an earlier comment block here described an `OpSession`
-/// struct that was never defined in this file (the type and its
+/// An earlier comment block here described an `OpSession` struct that
+/// was never defined in this file (the type and its
 /// `op_session_is_alive` predicate moved into dunite-oidc-op); removed so
 /// the doc describes the item it precedes rather than a sibling that
 /// isn't here.
@@ -1725,7 +1723,7 @@ pub struct AuthCodeRow {
     pub client_id: Uuid,
     pub user_id: Uuid,
     pub op_session_id: Uuid,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` value the auth code's
+    /// The opaque `op_sessions.sid` value the auth code's
     /// row belongs to, JOINed on redemption so `handle_authorization_code_grant`
     /// can emit it as the `sid` claim on the minted at+jwt and id_token
     /// without a second query.
@@ -1741,10 +1739,10 @@ pub struct AuthCodeRow {
     pub expires_at: DateTime<Utc>,
     pub consumed_at: Option<DateTime<Utc>>,
     pub revoked_at: Option<DateTime<Utc>>,
-    /// BUNYIP-62: the tenant the user picked at /authorize (or
+    /// The tenant the user picked at /authorize (or
     /// auto-selected for single-assignment users). NULL for clients
     /// whose `oauth_clients.tenant_claim_name` is NULL. /token reads
-    /// this in BUNYIP-63 to emit the tenant claim on at+jwt + id_token.
+    /// this to emit the tenant claim on at+jwt + id_token.
     pub selected_tenant_id: Option<Uuid>,
 }
 
@@ -1755,23 +1753,23 @@ pub struct RotatedTokens {
     pub user_id: Uuid,
     pub scope: Vec<String>,
     pub client: OAuthClient,
-    /// BUNYIP-63: the tenant the user picked at the original
+    /// The tenant the user picked at the original
     /// `/authorize`, carried forward on every refresh-token rotation.
     /// `handle_refresh_grant` feeds this into the next at+jwt mint so
     /// the rotated token emits the same tenant claim.
     pub selected_tenant_id: Option<Uuid>,
-    /// BUNYIP-262: original-login auth_time, persisted on the family
+    /// Original-login auth_time, persisted on the family
     /// row and carried forward on every rotation so the rotated at+jwt
     /// reports the truthful "when did the user authenticate?" value
     /// per OIDC Core §2.
     pub auth_time: DateTime<Utc>,
-    /// BUNYIP-257: original-login acr + amr, persisted on the family
+    /// Original-login acr + amr, persisted on the family
     /// row and carried forward on every rotation so the rotated at+jwt
     /// reports the truthful auth-method-reference set per OIDC Core
     /// §3.1.3.7 instead of the hardcoded `pwd` default.
     pub acr: String,
     pub amr: Vec<String>,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` the family was
+    /// The opaque `op_sessions.sid` the family was
     /// authorised by, carried out so `handle_refresh_grant` emits it as
     /// the `sid` claim on the rotated at+jwt / id_token.
     pub op_session_sid: String,
@@ -1794,16 +1792,16 @@ struct RefreshTokenRotationRow {
     idle_expires_at: DateTime<Utc>,
     absolute_expires_at: DateTime<Utc>,
     selected_tenant_id: Option<Uuid>,
-    /// BUNYIP-262: persisted on `refresh_token_families` at the initial
+    /// Persisted on `refresh_token_families` at the initial
     /// token issue. Joined into this row so the rotation carries the
     /// original login's auth_time forward to the next at+jwt mint.
     auth_time: DateTime<Utc>,
-    /// BUNYIP-257: persisted on `refresh_token_families` at the initial
+    /// Persisted on `refresh_token_families` at the initial
     /// token issue. Joined into this row so the rotation carries the
     /// original login's acr/amr forward to the next at+jwt mint.
     acr: String,
     amr: Vec<String>,
-    /// BUNYIP-636 PR 2: the op-session this family belongs to, plus its
+    /// The op-session this family belongs to, plus its
     /// live deadlines. The `op_session_alive` predicate below refuses the
     /// rotation when the session is dead by any of its three arms, and
     /// the successful path slides `last_active_at` + `idle_expires_at`
@@ -1813,7 +1811,7 @@ struct RefreshTokenRotationRow {
     op_session_idle_expires_at: DateTime<Utc>,
     op_session_revoked_at: Option<DateTime<Utc>>,
     op_session_idle_ttl_seconds: i32,
-    /// BUNYIP-636 PR 4: the opaque `op_sessions.sid` string, JOINed in
+    /// The opaque `op_sessions.sid` string, JOINed in
     /// beside the deadlines above so the rotation's minted at+jwt and
     /// id_token carry it as the `sid` claim without a second query.
     op_session_sid: String,
@@ -1822,8 +1820,8 @@ struct RefreshTokenRotationRow {
 // ── Crypto helpers ────────────────────────────────────────────────────────────
 //
 // `generate_opaque_token` and `at_hash_eddsa` moved upstream to
-// `dunite_oidc_op` (DUNITE-27). This crate re-exports them at the module
-// top so the ~10 call sites below (sid generation, auth-code raw, refresh
+// `dunite_oidc_op`. This crate re-exports them at the module top so
+// the ~10 call sites below (sid generation, auth-code raw, refresh
 // raw, machine-client secret, id_token `at_hash`) resolve unchanged.
 // `sha256_bytes` stays here because it is `&[u8] -> Vec<u8>`; the
 // dunite leaf's counterpart (`sha256_token_hash`) is `&str`-shaped for
@@ -1836,11 +1834,11 @@ pub(crate) fn sha256_bytes(input: &[u8]) -> Vec<u8> {
     h.finalize().to_vec()
 }
 
-// ── at+jwt verification (BUNYIP-55) ──────────────────────────────────────────
+// ── at+jwt verification ──────────────────────────────────────────────────────
 
 impl OidcProvider {
     // SPEC-5.27.2
-    /// BUNYIP-252: Resource-Server flavour of [`verify_at_jwt_claims`] that
+    /// Resource-Server flavour of [`verify_at_jwt_claims`] that
     /// pins `aud` to the bunyip-API audience (`OidcConfig::rs_audience`).
     ///
     /// The plain `verify_at_jwt_claims` deliberately leaves `aud` unchecked
@@ -1876,8 +1874,8 @@ impl OidcProvider {
         validation.set_issuer(&[self.issuer()]);
         validation.set_audience(&[self.config.rs_audience.as_str()]);
         validation.validate_exp = true;
-        // BUNYIP-1043: sibling `verify_at_jwt_claims` sets `validate_nbf`
-        // (BUNYIP-263 defense in depth); this RS verifier now does the
+        // Sibling `verify_at_jwt_claims` sets `validate_nbf` (defense in
+        // depth against future-dated `nbf`); this RS verifier now does the
         // same so a future-dated `nbf` is rejected on both verification
         // paths.
         validation.validate_nbf = true;
@@ -1934,11 +1932,11 @@ impl OidcProvider {
         let mut validation = Validation::new(Algorithm::EdDSA);
         validation.set_issuer(&[self.issuer()]);
         validation.validate_exp = true;
-        // BUNYIP-263: defense in depth - if an at+jwt arrives with a
-        // future `nbf` (clock-skew replay, mint-side bug), refuse to
-        // honour it before its intended start time. The 30s leeway
-        // already absorbs normal clock drift; anything beyond that is
-        // a real signal worth blocking.
+        // Defense in depth - if an at+jwt arrives with a future `nbf`
+        // (clock-skew replay, mint-side bug), refuse to honour it
+        // before its intended start time. The 30s leeway already
+        // absorbs normal clock drift; anything beyond that is a real
+        // signal worth blocking.
         validation.validate_nbf = true;
         validation.leeway = 30;
         // RFC 9068 does not require an `aud` check on inbound bunyip-API
@@ -1956,7 +1954,7 @@ impl OidcProvider {
 
 impl OidcProvider {
     // SPEC-5.27.4
-    /// BUNYIP-260: verify a self-issued id_token used as a logout hint
+    /// Verify a self-issued id_token used as a logout hint
     /// (per OIDC RP-Initiated Logout 1.0 §3) and return the `client_id`
     /// the token was issued to. Unlike at+jwt verification, `exp` is NOT
     /// enforced because RPs commonly pass an EXPIRED id_token as the
@@ -2008,7 +2006,7 @@ impl
         &self,
         token: &str,
     ) -> Result<(bunyip_domain::services::AccessTokenClaims, User), AppError> {
-        // BUNYIP-252: enforce aud == OidcConfig::rs_audience on the RS path.
+        // Enforce aud == OidcConfig::rs_audience on the RS path.
         // The userinfo endpoint keeps the permissive `verify_at_jwt_claims`
         // because the OIDC spec REQUIRES it to accept any at+jwt this OP
         // issued; the bunyip-API `/v1/*` family is a Resource Server and
@@ -2016,7 +2014,7 @@ impl
         let claims = self.verify_at_jwt_for_rs(token)?;
         let user = bunyip_domain::middleware::auth::resolve_user_for_atjwt(&self.pool, &claims.sub)
             .await?;
-        // BUNYIP-557: hand the row back with the claims. It is the only `users`
+        // Hand the row back with the claims. It is the only `users`
         // read this request needs, and the caller caches it for the extractor
         // and the handler instead of each of them repeating the same `SELECT`.
         let resolved = bunyip_domain::services::AccessTokenClaims::from_atjwt_and_user(
@@ -2119,7 +2117,7 @@ mod tests {
         )
     }
 
-    // BUNYIP-66: the at+jwt carries the user's Bunyip system role verbatim,
+    // The at+jwt carries the user's Bunyip system role verbatim,
     // on every mint, regardless of requested scope.
     #[test]
     fn at_claims_carry_admin_bunyip_role() {
@@ -2152,14 +2150,14 @@ mod tests {
     }
 
     // The claim must serialize under the literal key `bunyip_role` so the
-    // mokosh RS parses it (PMS-172).
+    // mokosh RS parses it.
     #[test]
     fn bunyip_role_serializes_under_expected_key() {
         let json = serde_json::to_value(build_claims_for("admin")).unwrap();
         assert_eq!(json["bunyip_role"], "admin");
     }
 
-    // Backward compatibility: an at+jwt minted by a pre-BUNYIP-66 build has no
+    // Backward compatibility: an at+jwt minted by an earlier build has no
     // `bunyip_role` claim; verifying it must still deserialize (default "")
     // rather than fail, so a rolling deploy does not 401 in-flight tokens.
     #[test]
@@ -2179,10 +2177,10 @@ mod tests {
         assert_eq!(claims.bunyip_role, "");
     }
 
-    // BUNYIP-636 PR 4: the `sid` claim is emitted verbatim on the at+jwt
-    // when the caller passes one, and its wire key is exactly `sid` so
-    // the OIDC-shape verifiers (Front- and Back-Channel Logout, PMS-998)
-    // read it without a translation step.
+    // The `sid` claim is emitted verbatim on the at+jwt when the caller
+    // passes one, and its wire key is exactly `sid` so the OIDC-shape
+    // verifiers (Front- and Back-Channel Logout) read it without a
+    // translation step.
     #[test]
     fn at_claims_emit_sid_when_the_caller_passes_one() {
         let now = Utc::now();
@@ -2236,10 +2234,10 @@ mod tests {
         assert_eq!(claims.sid, None);
     }
 
-    // BUNYIP-879: the at+jwt emits `given_name` and `family_name` under the
+    // The at+jwt emits `given_name` and `family_name` under the
     // `profile` scope (same gate as the id_token side) so a resource server
-    // verifying only the at+jwt (mokosh's PMS-713 fast path) sees a profile
-    // edit on bunyip without the `/oauth2/userinfo` round-trip.
+    // verifying only the at+jwt (mokosh's fast path) sees a profile edit
+    // on bunyip without the `/oauth2/userinfo` round-trip.
     fn user_with_names(first: Option<&str>, last: Option<&str>) -> User {
         let mut u = test_user("subscriber");
         u.first_name = first.map(str::to_string);
@@ -2341,8 +2339,8 @@ mod tests {
         assert_eq!(json["bunyip_role"], "admin");
     }
 
-    // BUNYIP-352: `at_hash` for EdDSA ID tokens is base64url(left 32 bytes of
-    // SHA-512(access_token)), matching menkent (MKT-60). The old RS256/ES256
+    // `at_hash` for EdDSA ID tokens is base64url(left 32 bytes of
+    // SHA-512(access_token)), matching menkent. The old RS256/ES256
     // construction (SHA-256 left 16) would be rejected by a conformant EdDSA RP.
     #[test]
     fn at_hash_eddsa_is_sha512_left_32() {
@@ -2385,7 +2383,7 @@ mod tests {
         assert_eq!(claims.bunyip_role, None);
     }
 
-    // BUNYIP-636 PR 4: id_token mirrors the at+jwt's `sid` shape.
+    // id_token mirrors the at+jwt's `sid` shape.
     #[test]
     fn id_token_emits_sid_when_the_caller_passes_one() {
         let now = Utc::now();
@@ -2430,7 +2428,7 @@ mod tests {
         assert_eq!(claims.sid, None);
     }
 
-    // BUNYIP-636: `OpSession::is_alive` is one definition of "this session
+    // `OpSession::is_alive` is one definition of "this session
     // is alive" and the WHERE clauses of `load_op_session` /
     // `revoke_op_session_by_sid` are its SQL twin. This test scans this file
     // for the load-bearing predicate fragment `AND idle_expires_at > NOW()`
@@ -2473,11 +2471,11 @@ mod tests {
         );
     }
 
-    // BUNYIP-636 PR 2 / DUNITE-26: `check_op_session_alive` is the tri-arm
-    // gate `rotate_refresh_token` runs on every rotation. The three variants
-    // of the dunite `OpSessionError` are classified so the operator-facing
-    // log can name which arm fired; on the wire the consumer still collapses
-    // them to one `invalid_grant`. The ok path proves a live session passes.
+    // `check_op_session_alive` is the tri-arm gate `rotate_refresh_token`
+    // runs on every rotation. The three variants of the dunite
+    // `OpSessionError` are classified so the operator-facing log can name
+    // which arm fired; on the wire the consumer still collapses them
+    // to one `invalid_grant`. The ok path proves a live session passes.
     #[test]
     fn check_op_session_alive_refuses_a_revoked_session() {
         let now = Utc::now();
@@ -2529,9 +2527,9 @@ mod tests {
         .expect("a live session passes the gate");
     }
 
-    // BUNYIP-852: `check_op_session_alive`'s doc comment claims "same
-    // semantics as the negation of `OpSession::is_alive`", but the two used
-    // different comparison directions at the boundary `now == expires_at` /
+    // `check_op_session_alive`'s doc comment claims "same semantics as
+    // the negation of `OpSession::is_alive`", but the two used different
+    // comparison directions at the boundary `now == expires_at` /
     // `now == idle_expires_at`. These two pin the exact instant: both must
     // refuse, matching `is_alive`'s strict `>` on the "still alive" side.
     #[test]
@@ -2582,7 +2580,7 @@ mod tests {
         .is_alive(now));
     }
 
-    // BUNYIP-852: property-style check of the doc comment's equivalence
+    // Property-style check of the doc comment's equivalence
     // claim across a set of boundary and non-boundary `now` values, so a
     // future edit to either predicate that reintroduces drift fails here.
     #[test]
@@ -2625,10 +2623,10 @@ mod tests {
         }
     }
 
-    // BUNYIP-947 F16: `rotate_refresh_token`'s own expiry check used `>`
-    // (still valid at `now == deadline`) while `check_op_session_alive`, a
-    // few lines later in the same function, uses `>=` (expired at the
-    // instant). These pin the refresh-token check to the same convention.
+    // `rotate_refresh_token`'s own expiry check used `>` (still valid at
+    // `now == deadline`) while `check_op_session_alive`, a few lines later
+    // in the same function, uses `>=` (expired at the instant). These pin
+    // the refresh-token check to the same convention.
     #[test]
     fn refresh_token_expired_at_the_idle_deadline_instant() {
         let now = Utc::now();
@@ -2659,7 +2657,7 @@ mod tests {
         assert!(!refresh_token_expired(now, idle_exp, abs_exp));
     }
 
-    // BUNYIP-947 F16: `consume_authorization_code`'s own expiry check had the
+    // `consume_authorization_code`'s own expiry check had the
     // same "equality still valid" direction as the refresh-token check above.
     #[test]
     fn auth_code_expired_at_the_deadline_instant() {
@@ -2676,9 +2674,9 @@ mod tests {
         assert!(!auth_code_expired(now, now + Duration::seconds(1)));
     }
 
-    // BUNYIP-636 PR 3: the rotated refresh token's deadlines are capped at
-    // both the client's configured TTLs and the owning op-session's clock,
-    // so a rotated token can never live past either. `rotated_refresh_deadlines`
+    // The rotated refresh token's deadlines are capped at both the
+    // client's configured TTLs and the owning op-session's clock, so a
+    // rotated token can never live past either. `rotated_refresh_deadlines`
     // is the pure function that runs those caps; the two tests below pin
     // one arm each.
 
@@ -2743,7 +2741,7 @@ mod tests {
         assert_eq!(deadlines.absolute_expires_at, now + Duration::days(3));
     }
 
-    // BUNYIP-636: `OpSession::is_alive` is a pure function of the row and the
+    // `OpSession::is_alive` is a pure function of the row and the
     // "now" instant. Pins the three arms the SQL twin also refuses: revoked,
     // past absolute deadline, past idle deadline.
     #[test]
@@ -2817,7 +2815,7 @@ mod tests {
         assert!(!expired_idle.is_alive(base_now));
     }
 
-    /// BUNYIP-864: a logout token signed by `sign_logout_token` must verify
+    /// A logout token signed by `sign_logout_token` must verify
     /// against the published JWKS the way an RP does: kid lookup against the
     /// key set, EdDSA signature, `typ=logout+jwt`. Catches a signing-vs-JWKS
     /// mismatch before it goes out on the wire.

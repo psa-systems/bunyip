@@ -1,6 +1,6 @@
-//! BUNYIP-145: the app's realtime event type + bus alias.
+//! The app's realtime event type + bus alias.
 //!
-//! DEV-528: the in-process bus and the SSE framing moved to the shared
+//! The in-process bus and the SSE framing moved to the shared
 //! `dunite-events` crate, generic over an event type. bunyip keeps its concrete
 //! `BunyipEvent` enum (the wire shape the SPA consumes) and implements
 //! `dunite_events::SseEvent` for it; `EventBus` is now a type alias for
@@ -55,7 +55,7 @@ pub enum BunyipEvent {
         reason: &'static str,
     },
 
-    /// The user deleted their own account (BUNYIP-211). Published AFTER the
+    /// The user deleted their own account. Published AFTER the
     /// soft delete commits so local subscribers (audit log, SSE) observe the
     /// same terminal event that fans out to downstream apps via the webhook
     /// dispatch.

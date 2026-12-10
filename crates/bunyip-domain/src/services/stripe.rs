@@ -1,4 +1,4 @@
-//! Stripe config construction + the shared Stripe service (DEV-515).
+//! Stripe config construction + the shared Stripe service.
 //!
 //! The async-stripe `StripeService`, runtime `StripeConfig`, and response DTOs
 //! now live in the shared `dunite-stripe` crate (consumed by a8n-tools too) and
@@ -11,10 +11,10 @@
 //! secret encryption and the "bunyip" app-tag default), and the checkout-URL
 //! defaults shared with the admin read model.
 //!
-//! BUNYIP-482: the `stripe_config` DB row is the ONLY source of Stripe
+//! The `stripe_config` DB row is the ONLY source of Stripe
 //! configuration. No Stripe-prefixed environment variable is read here; the
 //! at-rest key material for that row is the application key set
-//! (`APP_ENCRYPTION_KEY`, BUNYIP-483) and lives in `config.rs`.
+//! (`APP_ENCRYPTION_KEY`) and lives in `config.rs`.
 
 pub use dunite_stripe::{StripeConfig, StripeErrorDetails, StripeService, StripeServiceError};
 use dunite_stripe::{SECRET_KEY_PLACEHOLDER, WEBHOOK_SECRET_PLACEHOLDER};
@@ -24,11 +24,11 @@ use crate::models::stripe::decrypt_secret;
 use crate::services::EncryptionKeySet;
 
 // SPEC-8.34.1
-/// BUNYIP-516: a Stripe restricted-key permission, spelled the way Stripe's own
+/// A Stripe restricted-key permission, spelled the way Stripe's own
 /// key editor spells it. The variants are the complete set bunyip's Stripe calls
 /// need, and their labels are the only permission names that reach a user: a
 /// permission failure is explained with bunyip-authored copy built from these,
-/// never with Stripe's own `error.message` (BUNYIP-265).
+/// never with Stripe's own `error.message` (bunyip-authored strings only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StripePermission {
     Products,
@@ -55,7 +55,7 @@ impl StripePermission {
         }
     }
 
-    /// BUNYIP-532: the stable machine name used on the wire (JSON key / test id),
+    /// The stable machine name used on the wire (JSON key / test id),
     /// so the web panel keys off an identifier rather than the display label.
     pub fn key(self) -> &'static str {
         match self {
@@ -71,7 +71,7 @@ impl StripePermission {
 }
 
 // SPEC-8.34.7
-/// BUNYIP-532: the outcome of probing one restricted-key permission by making a
+/// The outcome of probing one restricted-key permission by making a
 /// harmless read against that resource. `Untested` is not a probe result: it
 /// marks a permission bunyip needs but cannot classify from a bunyip-only call
 /// today (the checkout-time resources, whose dunite-stripe methods collapse
@@ -92,8 +92,8 @@ pub enum ProbeStatus {
 }
 
 // SPEC-8.34.6
-/// BUNYIP-532: classify a probe read into a [`ProbeStatus`]. Reuses the same
-/// key-rejected / permission-denied predicates BUNYIP-516 uses to build the
+/// Classify a probe read into a [`ProbeStatus`]. Reuses the same
+/// key-rejected / permission-denied predicates the reactive mapper uses to build the
 /// reactive error copy, so the proactive test and the reactive message agree on
 /// what a given Stripe failure means. Only the classified `Stripe { details }`
 /// variant can be a permission verdict; every other error is inconclusive.
@@ -120,7 +120,7 @@ const KEY_FIX_STEPS: &str =
     "in the Stripe dashboard, paste the key into Secret key above, and save.";
 
 // SPEC-8.34.4
-/// BUNYIP-516: Stripe rejected the key itself (401, or one of the key-specific
+/// Stripe rejected the key itself (401, or one of the key-specific
 /// codes) rather than the operation.
 const KEY_REJECTED_MESSAGE: &str = "Stripe rejected your secret key: it is invalid, expired or revoked. Create a new restricted key in the Stripe dashboard, paste it into Secret key above, and save.";
 
@@ -166,7 +166,7 @@ pub fn stripe_err(e: StripeServiceError) -> AppError {
 }
 
 // SPEC-8.34.2
-/// BUNYIP-516: [`stripe_err`] for a call site that knows which restricted-key
+/// [`stripe_err`] for a call site that knows which restricted-key
 /// permission it needs, so a 403 is answered with the permission's name instead
 /// of a generic "an unexpected error occurred". Used as
 /// `.map_err(stripe_err_for(StripePermission::WebhookEndpoints))?`.
@@ -181,11 +181,11 @@ fn map_stripe_err(e: StripeServiceError, permission: Option<StripePermission>) -
         StripeServiceError::Validation { field, message } => AppError::validation(field, message),
         StripeServiceError::NotFound(resource) => AppError::not_found(resource),
         StripeServiceError::Unauthorized => AppError::Unauthorized,
-        // DUNITE-10 carries Stripe's own classification out of the service.
+        // The service's Stripe variant carries Stripe's own classification out.
         StripeServiceError::Stripe { message, details } => {
-            // BUNYIP-513: a missing object is bunyip's own 404 (e.g. unarchiving
-            // a price id Stripe no longer knows), not a 500. Otherwise fall to
-            // BUNYIP-516's permission/key mapping, which keeps the 500 for codes
+            // A missing object is bunyip's own 404 (e.g. unarchiving a price id
+            // Stripe no longer knows), not a 500. Otherwise fall to the
+            // permission/key mapping, which keeps the 500 for codes
             // bunyip cannot explain.
             if details.is_resource_missing() {
                 AppError::not_found("Stripe resource")
@@ -197,14 +197,14 @@ fn map_stripe_err(e: StripeServiceError, permission: Option<StripePermission>) -
 }
 
 // SPEC-8.34.3, SPEC-8.34.4, SPEC-8.34.5: 400 so the copy reaches the page
-/// BUNYIP-516: turn Stripe's error code into an answer the admin can act on.
+/// Turn Stripe's error code into an answer the admin can act on.
 ///
 /// The two causes bunyip can actually explain answer `400`, which is what makes
 /// the copy survive: `ApiError::user_message` in bunyip-web collapses every 5xx
-/// to a generic line by design (BUNYIP-477), so a message attached to a 500
+/// to a generic line by design, so a message attached to a 500
 /// could never reach the page. Every other code keeps the 500, so the only
 /// user-facing strings remain the enumerated, bunyip-authored ones above; Stripe's
-/// `error.message` is not carried by [`StripeErrorDetails`] at all (BUNYIP-265).
+/// `error.message` is not carried by [`StripeErrorDetails`] at all.
 fn stripe_upstream_err(
     message: &str,
     details: &StripeErrorDetails,
@@ -228,17 +228,17 @@ fn stripe_upstream_err(
     AppError::internal(format!("{message} ({details})"))
 }
 
-/// BUNYIP-209: default length of the signup free trial, in days. Overridable
+/// Default length of the signup free trial, in days. Overridable
 /// via `BUNYIP_BILLING_TRIAL_PERIOD_DAYS` so ops can dial it without a redeploy.
 const DEFAULT_TRIAL_PERIOD_DAYS: u32 = 30;
 
 // SPEC-8.35.1
-/// BUNYIP-482: app tag used to filter products/prices in a shared Stripe
+/// App tag used to filter products/prices in a shared Stripe
 /// account when the `stripe_config.app_tag` column is NULL. Admins override it
 /// from the admin Stripe page.
 pub const DEFAULT_APP_TAG: &str = "bunyip";
 
-/// BUNYIP-188: pull the first non-empty origin out of a (possibly
+/// Pull the first non-empty origin out of a (possibly
 /// comma-separated) `CORS_ORIGIN`-style value. Returns `None` when every entry
 /// is empty so the caller can apply its own default. Trims surrounding
 /// whitespace per entry so `"a, b"` -> `Some("a")`.
@@ -249,7 +249,7 @@ fn first_origin(raw: &str) -> Option<&str> {
 // SPEC-8.35.2
 /// The single frontend origin used to derive the default checkout URLs: the
 /// first non-empty entry of `CORS_ORIGIN` (a comma-list on multi-RP
-/// deployments), trailing slash trimmed (BUNYIP-188).
+/// deployments), trailing slash trimmed.
 fn checkout_base_from_env() -> String {
     let frontend_origin =
         std::env::var("CORS_ORIGIN").unwrap_or_else(|_| "http://localhost:5173".to_string());
@@ -260,7 +260,7 @@ fn checkout_base_from_env() -> String {
 }
 
 // SPEC-8.35.2
-/// BUNYIP-351/482: default Stripe Checkout success URL, derived from the first
+/// Default Stripe Checkout success URL, derived from the first
 /// `CORS_ORIGIN` entry. Shared by the runtime config and the admin read model so
 /// the DB NULL fallback can never diverge. Admins override it from the admin
 /// Stripe page.
@@ -269,13 +269,13 @@ pub fn default_success_url() -> String {
 }
 
 // SPEC-8.35.2
-/// BUNYIP-351/482: default Stripe Checkout cancel URL (see [`default_success_url`]).
+/// Default Stripe Checkout cancel URL (see [`default_success_url`]).
 pub fn default_cancel_url() -> String {
     format!("{}/pricing?checkout=canceled", checkout_base_from_env())
 }
 
 // SPEC-8.35.3
-/// BUNYIP-351: env default for the signup free-trial length (days). A blank or
+/// Env default for the signup free-trial length (days). A blank or
 /// unparseable `BUNYIP_BILLING_TRIAL_PERIOD_DAYS` falls back to the 30-day
 /// default rather than disabling the trial.
 pub fn trial_period_days_from_env() -> u32 {
@@ -284,7 +284,7 @@ pub fn trial_period_days_from_env() -> u32 {
         Ok(raw) => match raw.trim().parse::<u32>() {
             Ok(v) => v,
             Err(e) => {
-                // BUNYIP-1048: previously fell through to the 30-day default
+                // Previously fell through to the 30-day default
                 // with no trace, so a malformed env value was indistinguishable
                 // from an unset one. Log at warn so the operator can see the
                 // fallback kicked in.
@@ -301,7 +301,7 @@ pub fn trial_period_days_from_env() -> u32 {
 }
 
 // SPEC-8.35.4, SPEC-8.35.7
-/// BUNYIP-482: the runtime [`StripeConfig`] for a deployment with no saved
+/// The runtime [`StripeConfig`] for a deployment with no saved
 /// Stripe config. The placeholder secrets keep `StripeService::is_configured()`
 /// reporting false, so the api boots with payment disabled until an admin saves
 /// real keys on the admin Stripe page.
@@ -311,7 +311,7 @@ pub fn unconfigured_stripe_config() -> StripeConfig {
         webhook_secret: WEBHOOK_SECRET_PLACEHOLDER.to_string(),
         success_url: default_success_url(),
         cancel_url: default_cancel_url(),
-        // BUNYIP-482: the $0 price id lives in `tier_config` and is read from
+        // The $0 price id lives in `tier_config` and is read from
         // the live `TierConfig` at the call site, never baked in here.
         free_price_id: None,
         app_tag: DEFAULT_APP_TAG.to_string(),
@@ -322,7 +322,7 @@ pub fn unconfigured_stripe_config() -> StripeConfig {
 // SPEC-8.35.5, SPEC-8.35.7
 /// Build a runtime [`StripeConfig`] from the DB row's NON-SECRET columns only
 /// (app tag, checkout URLs, trial length), leaving the two secrets on their
-/// unconfigured placeholders (BUNYIP-542).
+/// unconfigured placeholders.
 ///
 /// Those columns are configuration, not secrets: they stay editable and
 /// readable in every `SECRETS_STORAGE` mode. The caller overlays the secret key
@@ -340,7 +340,7 @@ pub fn stripe_settings_from_db_model(db: &crate::models::stripe::StripeConfig) -
     }
 }
 
-// BUNYIP-1048: a negative or out-of-u32-range `trial_period_days` column used
+// A negative or out-of-u32-range `trial_period_days` column used
 // to silently become the derived default with no trace. Log at warn so the
 // malformed row is attributable; the default fallback itself stays so an
 // operator seeing a stale wrong value is not stuck unable to boot the api.
@@ -377,8 +377,8 @@ pub fn stripe_config_from_db_model(
 ) -> Result<StripeConfig, AppError> {
     let defaults = unconfigured_stripe_config();
 
-    // BUNYIP-1048: a row with only one of (ciphertext, nonce) set is a
-    // schema invariant violation (BUNYIP-483 pairs them). Previously it
+    // A row with only one of (ciphertext, nonce) set is a
+    // schema invariant violation (the encryption layer pairs them). Previously it
     // fell through to the unconfigured placeholder with no trace, so Stripe
     // quietly stayed in "payments disabled" mode until someone noticed.
     // Surface the inconsistency as an internal error naming which column is
@@ -414,7 +414,7 @@ pub fn stripe_config_from_db_model(
 
     let app_tag = db.app_tag.clone().unwrap_or(defaults.app_tag);
 
-    // BUNYIP-351: checkout knobs live in the DB row too; NULL falls back to the
+    // Checkout knobs live in the DB row too; NULL falls back to the
     // derived default.
     let success_url = db.success_url.clone().unwrap_or(defaults.success_url);
     let cancel_url = db.cancel_url.clone().unwrap_or(defaults.cancel_url);
@@ -447,7 +447,7 @@ mod tests {
         }
     }
 
-    // -- BUNYIP-351/482: checkout knobs resolve DB-over-derived-default --
+    // -- Checkout knobs resolve DB-over-derived-default --
 
     fn empty_db_row() -> crate::models::stripe::StripeConfig {
         crate::models::stripe::StripeConfig {
@@ -497,7 +497,7 @@ mod tests {
         std::env::remove_var("CORS_ORIGIN");
     }
 
-    /// BUNYIP-482: an empty DB row resolves to placeholder secrets (so
+    /// An empty DB row resolves to placeholder secrets (so
     /// `is_configured()` stays false) and derived checkout URLs, identically to
     /// the unconfigured constructor. `scripts/check-no-stripe-env.nu` is the
     /// gate that keeps env out of this path; this asserts the resulting state.
@@ -524,7 +524,7 @@ mod tests {
         std::env::remove_var("CORS_ORIGIN");
     }
 
-    // -- BUNYIP-188: first_origin helper --
+    // -- first_origin helper --
 
     #[test]
     fn first_origin_single_value_passthrough() {
@@ -564,7 +564,7 @@ mod tests {
         assert_eq!(first_origin(",,"), None);
     }
 
-    // -- BUNYIP-209: signup free trial --
+    // -- Signup free trial --
 
     #[test]
     fn default_trial_period_days_is_30() {
@@ -594,7 +594,7 @@ mod tests {
         ));
     }
 
-    /// BUNYIP-513: the classified Stripe-call failure maps to a 404 when Stripe
+    /// The classified Stripe-call failure maps to a 404 when Stripe
     /// said the object is missing, and (for a code bunyip cannot explain) to 500.
     #[test]
     fn stripe_err_maps_the_classified_stripe_variant() {
@@ -619,7 +619,7 @@ mod tests {
         ));
     }
 
-    // -- BUNYIP-516: Stripe's error code becomes an answer, at a 4xx --
+    // -- Stripe's error code becomes an answer, at a 4xx --
 
     use actix_web::ResponseError;
 
@@ -663,7 +663,7 @@ mod tests {
     }
 
     /// The mapping is worthless unless it answers a 4xx: bunyip-web collapses
-    /// every 5xx to a generic line (BUNYIP-477), so a 500 could not carry this
+    /// every 5xx to a generic line, so a 500 could not carry this
     /// text to the page no matter how good the text was.
     #[test]
     fn the_permission_mapping_answers_4xx_so_the_message_survives() {
@@ -738,7 +738,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-265: only bunyip-authored strings are user-facing. Stripe's own
+    /// Only bunyip-authored strings are user-facing. Stripe's own
     /// `error.message` is not even carried by `StripeErrorDetails`, and the
     /// mapping must not start echoing the machine-readable fields at the user.
     #[test]
@@ -785,7 +785,7 @@ mod tests {
         assert_eq!(StripePermission::Invoices.label(), "Invoices");
     }
 
-    // -- BUNYIP-532: probe classification (the proactive self-test) --
+    // -- Probe classification (the proactive self-test) --
 
     /// A successful read means the key can at least see the resource.
     #[test]
@@ -795,7 +795,7 @@ mod tests {
     }
 
     /// The reported incident: a 403 / `more_permissions_required` on a probe read
-    /// is the permission being missing, the same failure BUNYIP-516 maps
+    /// is the permission being missing, the same failure the reactive mapper handles
     /// reactively.
     #[test]
     fn classify_probe_403_is_missing() {

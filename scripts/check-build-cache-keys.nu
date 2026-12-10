@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Build-cache key ordering gate (BUNYIP-519).
+# Build-cache key ordering gate.
 #
 # A RUN's buildkit cache key includes its exec environment; a COPY's does not.
 # So an `ENV` whose value changes every build leaves every RUN below it in the
@@ -125,7 +125,7 @@ def self-test []: nothing -> nothing {
     "FROM node AS build\nENV GIT_TAG=${GIT_TAG}\nRUN cd web && bun install --frozen-lockfile\n" | save --force $bun
 
     let commented = $"($dir)/Dockerfile.commented"
-    "FROM rust AS builder\n# ENV BUILD_DATE used to sit here, above the cook (BUNYIP-519)\nRUN cargo chef cook --release\nENV BUILD_DATE=${BUILD_DATE}\n" | save --force $commented
+    "FROM rust AS builder\n# ENV BUILD_DATE used to sit here, above the cook\nRUN cargo chef cook --release\nENV BUILD_DATE=${BUILD_DATE}\n" | save --force $commented
 
     let prefix_name = $"($dir)/Dockerfile.prefix"
     "FROM rust AS builder\nENV MY_BUILD_DATE_SUFFIX=1\nRUN cargo chef cook --release\n" | save --force $prefix_name
@@ -170,7 +170,7 @@ def main [
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
-        print --stderr "A RUN's BuildKit cache key includes its exec environment (BUNYIP-519), so an"
+        print --stderr "A RUN's BuildKit cache key includes its exec environment, so an"
         print --stderr "`ENV` whose value changes every build makes every RUN below it in the stage"
         print --stderr "uncacheable. Declare build-metadata ENVs after the cargo-chef cook, next to the"
         print --stderr "`COPY . .` + `cargo build` that actually consume them."

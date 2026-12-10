@@ -18,7 +18,7 @@ pub struct Application {
     pub description: Option<String>,
     pub icon_url: Option<String>,
     pub is_active: bool,
-    /// BUNYIP-797: coming-soon marker. Rendered as a pill on the dashboard tile
+    /// Coming-soon marker. Rendered as a pill on the dashboard tile
     /// and keeps the entry visible even without a reachability signal (the
     /// periodic health check is a separate ticket). Defaults FALSE so existing
     /// entries stay unchanged.
@@ -28,7 +28,7 @@ pub struct Application {
     pub is_hosted: bool,
     /// When TRUE, member access alone is not enough: the user also needs an
     /// active entitlement for this product (admins bypass). FALSE means the
-    /// product is open to every member, the pre-BUNYIP-39 default.
+    /// product is open to every member, the historical default.
     pub requires_entitlement: bool,
     pub maintenance_mode: bool,
     pub maintenance_message: Option<String>,
@@ -38,7 +38,7 @@ pub struct Application {
     pub webhook_url: Option<String>,
     pub version: Option<String>,
     pub source_code_url: Option<String>,
-    /// Admin-editable link to this application's release notes (BUNYIP-343),
+    /// Admin-editable link to this application's release notes,
     /// surfaced per app in the applications view. Typically the Forgejo releases
     /// page of the app's repo; `None` = no link shown.
     pub release_notes_url: Option<String>,
@@ -56,7 +56,7 @@ pub struct Application {
     pub oci_image_name: Option<String>,
     pub pinned_image_tag: Option<String>,
     pub sort_order: i32,
-    /// Nullable FK to `application_groups` (BUNYIP-100). `None` = ungrouped.
+    /// Nullable FK to `application_groups`. `None` = ungrouped.
     pub group_id: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -73,18 +73,18 @@ pub struct ApplicationResponse {
     pub icon_url: Option<String>,
     pub version: Option<String>,
     pub source_code_url: Option<String>,
-    /// Release-notes URL (BUNYIP-343): the admin-set link to this app's release
+    /// Release-notes URL: the admin-set link to this app's release
     /// notes. `None` when unset; the web layer omits the link then.
     pub release_notes_url: Option<String>,
     pub subdomain: Option<String>,
     pub is_accessible: bool,
     pub maintenance_mode: bool,
     pub maintenance_message: Option<String>,
-    /// BUNYIP-797: coming-soon marker. When TRUE the web layer renders a
+    /// Coming-soon marker. When TRUE the web layer renders a
     /// coming-soon pill and the tile is launch-disabled.
     #[serde(default)]
     pub coming_soon: bool,
-    /// Group membership (BUNYIP-100), so the web layer can group apps under
+    /// Group membership, so the web layer can group apps under
     /// their group heading. `None` = ungrouped.
     pub group_id: Option<Uuid>,
 }
@@ -103,7 +103,7 @@ impl ApplicationResponse {
             source_code_url: app.source_code_url,
             release_notes_url: app.release_notes_url,
             subdomain: app.subdomain,
-            // BUNYIP-797: a coming-soon tile is not launchable even though it
+            // A coming-soon tile is not launchable even though it
             // stays visible. Keeping the accessibility branch narrow so the
             // existing is_active + maintenance callers don't widen.
             is_accessible: has_access && app.is_active && !app.maintenance_mode && !app.coming_soon,
@@ -128,7 +128,7 @@ pub const ARTIFACT_SOURCE_GENERIC_PACKAGE: &str = "generic_package";
 
 impl Application {
     // SPEC-7.2.10: single per-product access decision.
-    /// The per-product access decision (BUNYIP-39), in ONE place so the OCI,
+    /// The per-product access decision, in ONE place so the OCI,
     /// download, and web gates cannot drift. Given whether the caller is an
     /// admin and whether they hold an active entitlement, returns whether the
     /// entitlement requirement is satisfied. Membership (`is_access_allowed`)
@@ -150,7 +150,7 @@ impl Application {
     // SPEC-7.2.17: downloadable iff a source resolves.
     /// Convenience wrapper over [`Application::download_source`]: whether this
     /// application's Forgejo download configuration is complete. Public API
-    /// surface for admin/UI code (BUNYIP-33/34); handlers that also need the
+    /// surface for admin/UI code; handlers that also need the
     /// source itself call `download_source()` directly.
     pub fn is_downloadable(&self) -> bool {
         self.download_source().is_some()
@@ -171,7 +171,7 @@ impl Application {
     // unknown source warns and yields None; no allow-list check here.
     /// Like [`download_source`](Self::download_source) but resolves an explicit version
     /// tag instead of the current `pinned_release_tag`, so the download proxy can serve a
-    /// recorded historical version (BUNYIP-386). Callers MUST gate `version` against the
+    /// recorded historical version. Callers MUST gate `version` against the
     /// version-history allow-list (`ApplicationRepository::is_pullable_version`) before
     /// serving it; this method does no allow-list check of its own.
     pub fn download_source_for(&self, version: &str) -> Option<ArtifactSource> {
@@ -385,7 +385,7 @@ pub struct CreateApplication {
     /// Whether this is a hosted app (hub launch tile) or a catalog-only
     /// distribution product. Defaults to hosted (the DB column default).
     pub is_hosted: Option<bool>,
-    /// BUNYIP-797: start the entry as coming-soon. Defaults to the DB column
+    /// Start the entry as coming-soon. Defaults to the DB column
     /// default (FALSE) when omitted.
     pub coming_soon: Option<bool>,
     pub maintenance_message: Option<String>,
@@ -431,7 +431,7 @@ pub struct DeleteApplicationRequest {
 }
 
 // SPEC-7.2.35: full ordered id list.
-/// Request body for reordering applications (BUNYIP-473): the full list of
+/// Request body for reordering applications: the full list of
 /// application ids in their new display order. Each id's `sort_order` is set to
 /// its index, so positions are always distinct and the previous "swap two equal
 /// values" no-op cannot recur.
@@ -457,7 +457,7 @@ pub struct UpdateApplication {
     /// Whether this is a hosted app (hub launch tile) or a catalog-only
     /// distribution product.
     pub is_hosted: Option<bool>,
-    /// BUNYIP-797: coming-soon toggle. `None` keeps the current value.
+    /// Coming-soon toggle. `None` keeps the current value.
     pub coming_soon: Option<bool>,
     pub maintenance_mode: Option<bool>,
     pub maintenance_message: Option<String>,
@@ -526,7 +526,7 @@ mod tests {
     use super::*;
     use chrono::Utc;
 
-    // BUNYIP-473: the reorder request carries the full ordered id list off the
+    // The reorder request carries the full ordered id list off the
     // JSON body. Guards the wire contract the web client and JS post to.
     #[test]
     fn reorder_request_parses_ordered_ids() {
@@ -617,7 +617,7 @@ mod tests {
 
     #[test]
     fn from_application_carries_release_notes_url() {
-        // BUNYIP-343: the stored release_notes_url column flows through to the
+        // The stored release_notes_url column flows through to the
         // API response verbatim (the web layer renders the link from it).
         let mut app = test_app();
         app.release_notes_url =
@@ -649,7 +649,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-797: a coming-soon application is not accessible even when every
+    /// A coming-soon application is not accessible even when every
     /// other precondition would allow it, and the response carries the flag so
     /// the web layer can render the pill without inferring from maintenance.
     #[test]
@@ -695,7 +695,7 @@ mod tests {
 
     #[test]
     fn download_source_for_serves_an_explicit_version() {
-        // BUNYIP-386: the versioned download path resolves an arbitrary historical tag,
+        // The versioned download path resolves an arbitrary historical tag,
         // not just the current pin, so an old binary stays reachable after a bump.
         let mut app = test_app();
         app.forgejo_owner = Some("a8n".to_string());

@@ -1,4 +1,4 @@
-//! BUNYIP-206: forced post-registration onboarding. A new user must provide a
+//! Forced post-registration onboarding. A new user must provide a
 //! first + last name and verify their email before any app surface unlocks.
 //! The hard enforcement lives in `guard()` (handlers/mod.rs); this module only
 //! renders the page and saves the name. The emailed verification link continues
@@ -32,7 +32,7 @@ const VERIFY_SENT_COOKIE: &str = "bunyip_onboard_verify_sent";
 #[derive(Deserialize)]
 pub struct OnboardingQuery {
     pub error: Option<String>,
-    /// BUNYIP-324: success feedback (e.g. "Verification email sent to ...")
+    /// Success feedback (e.g. "Verification email sent to ...")
     /// carried back here when a resend originated on the onboarding page.
     pub ok: Option<String>,
 }
@@ -61,20 +61,20 @@ pub async fn onboarding_get(
     // treats email verification as satisfied when delivery is disabled, so a
     // dev / no-SMTP user who has set their name is forwarded on, not trapped.
     //
-    // BUNYIP-229: when the user lands here AFTER the dual gate has been
+    // When the user lands here AFTER the dual gate has been
     // satisfied OUT-OF-BAND (the cross-browser case: they verified email
     // in a different browser, then refreshed this tab), the next hop is
     // /dashboard but their cookie still carries a pre-grant JWT with
     // `trial_ends_at = None`. Rotate the access token before the
     // redirect so /dashboard's /v1/applications call reads fresh claims
-    // on first paint and the launcher does not stay Locked. BUNYIP-226
+    // on first paint and the launcher does not stay Locked. The grant-gate
     // covered the same-browser flow on `onboarding_post`; this completes
     // the coverage on the GET-side forwarder. Refresh failure is
     // non-fatal: the redirect still happens with the original cookies.
     if !needs_onboarding(&st, &user).await {
         let mut cookies = c.set_cookies.clone();
         if let Some(cookie) = c.forward.as_deref() {
-            // BUNYIP-1057: refresh failure is non-fatal here but used to
+            // Refresh failure is non-fatal here but used to
             // vanish silently; log it so a chronic refresh outage shows up.
             match auth_api::refresh(&st.api, Some(cookie)).await {
                 Ok(rotated) => cookies.extend(rotated),
@@ -90,7 +90,7 @@ pub async fn onboarding_get(
     // Auto-send the verification email on first arrival only (cookie-gated, see
     // VERIFY_SENT_COOKIE). A failure must not break the page and the Resend
     // control stays available either way, but a 429 is no longer swallowed
-    // silently (BUNYIP-314): surface the standard "try again in about N
+    // silently: surface the standard "try again in about N
     // minutes" copy via the page's error slot so a throttled user knows why no
     // email arrived. Other errors stay silent, exactly as before.
     let mut send_error: Option<String> = None;
@@ -99,7 +99,7 @@ pub async fn onboarding_get(
             if e.status == 429 {
                 send_error = Some(e.verification_message());
             } else {
-                // BUNYIP-1057: every non-429 error used to drop with no log or
+                // Every non-429 error used to drop with no log or
                 // on-screen message; the user just never got the verify email
                 // and the page silently reused the page's generic error slot.
                 // The user-facing silence is deliberate (the Resend control is
@@ -159,7 +159,7 @@ pub async fn onboarding_post(
         // Back to /onboarding: the GET re-checks completeness and forwards to
         // /dashboard once the email is verified too.
         //
-        // BUNYIP-226: when this name save closes BUNYIP-221's dual gate
+        // When this name save closes the dual gate
         // (email already verified), the API runs `maybe_grant_initial_tier`
         // and the user's `trial_ends_at` flips on the DB row. The session
         // cookie's JWT is still the pre-grant one with `trial_ends_at =
@@ -170,11 +170,11 @@ pub async fn onboarding_post(
         // claims on first paint. A refresh failure is non-fatal: the
         // grant already landed in the DB, the user just keeps the stale
         // JWT until something else triggers a refresh (no worse than
-        // pre-BUNYIP-226).
+        // before the gate was in place).
         Ok(()) => {
             let mut cookies = c.set_cookies.clone();
             if let Some(cookie) = c.forward.as_deref() {
-                // BUNYIP-1057: same refresh-is-non-fatal case; log the
+                // Same refresh-is-non-fatal case; log the
                 // failure instead of dropping it silently.
                 match auth_api::refresh(&st.api, Some(cookie)).await {
                     Ok(rotated) => cookies.extend(rotated),
@@ -198,7 +198,7 @@ fn name_present(v: &Option<String>) -> bool {
 }
 
 // SPEC-12.46.7: brand from the admin-managed record
-/// BUNYIP-561: the welcome heading names the brand from the admin-managed
+/// The welcome heading names the brand from the admin-managed
 /// record. An unbranded deployment gets the bare greeting rather than a
 /// compiled-in product name.
 fn welcome_heading(brand_name: &str) -> String {
@@ -271,7 +271,7 @@ mod tests {
     use super::{onboarding_content, welcome_heading};
     use crate::api::types::{MembershipStatus, MembershipTier, User, UserRole};
 
-    /// BUNYIP-561: the greeting names the admin-managed brand, and drops the
+    /// The greeting names the admin-managed brand, and drops the
     /// name rather than substituting one when nothing is branded.
     #[test]
     fn the_welcome_heading_follows_the_brand() {
@@ -280,7 +280,7 @@ mod tests {
     }
 
     /// A named-but-unverified user: the state in which the onboarding page shows
-    /// the "Resend verification email" control whose feedback BUNYIP-324 routes
+    /// the "Resend verification email" control whose feedback the flash flow routes
     /// back here.
     fn unverified_user() -> User {
         User {
@@ -304,7 +304,7 @@ mod tests {
         }
     }
 
-    // BUNYIP-324: before the fix, a resend that originated on /onboarding
+    // Before the fix, a resend that originated on /onboarding
     // redirected to /settings, was bounced back to /onboarding by the
     // onboarding gate (dropping the query param), and the page rendered no
     // feedback. These assert the queued-success and send-failure indications
@@ -334,7 +334,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-367: the two step cards stack on the same 24px rhythm as the rest
+    /// The two step cards stack on the same 24px rhythm as the rest
     /// of the authenticated screens.
     #[test]
     fn step_cards_are_spaced() {
