@@ -98,6 +98,13 @@ const EXCEPTIONS = [
         review_by: "2027-05-24"
         reason: "cookie 0.16.2 is transitively required by actix-web 4.x (actix-web 4.20.0 pins cookie ^0.16). bunyip is a single-process actix-web server with no fork(2) in the workspace or in its tokio/actix dependencies, so the fork-nonce reuse the advisory describes cannot trigger. cookie 0.18 is a breaking release that moves types actix-web consumes from the private API, so a [patch.crates-io] forcing 0.18.3 does not compile against actix-web 4.x. Revisit when actix-web ships a release that depends on cookie 0.18+ or when bunyip migrates off actix-web."
     }
+    {
+        id: "RUSTSEC-2024-0370"
+        package: "proc-macro-error"
+        issue: "BUNYIP-1129"
+        review_by: "2027-03-10"
+        reason: "proc-macro-error 1.0.4 is unmaintained but pulled transitively by maud_macros 0.26.0 and validator_derive 0.18.2; neither upstream has published a release using the proc-macro-error2 fork yet. Only proc-macro compile-time code runs, never at runtime. Revisit when maud or validator ship a release off proc-macro-error 1.x."
+    }
 ]
 
 # `docker compose run --rm` gives every invocation its own container, so an
