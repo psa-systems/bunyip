@@ -1,8 +1,8 @@
-//! Host-secrets route (BUNYIP-983).
+//! Host-secrets route.
 //!
 //! `GET /v1/host/secrets/{KEY}` serves one secret bunyip holds to a registered
 //! calling app, authenticated by the same machine credential the mailer relay
-//! takes (BUNYIP-602/604) and entitled per registration by
+//! takes and entitled per registration by
 //! `oauth_clients.allowed_secret_keys`.
 //!
 //! The key is a tail pattern because a key is namespaced by the product that
@@ -29,7 +29,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/secrets/{key:.*}",
                 web::get().to(handlers::host_secrets::get_host_secret),
             )
-            // BUNYIP-1011: the configuration twin, with its own allow-list.
+            // The configuration twin, with its own allow-list.
             .route(
                 "/config/{key:.*}",
                 web::get().to(handlers::host_config::get_host_config),

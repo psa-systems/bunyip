@@ -1,10 +1,10 @@
-// Live password validation for the auth pages: the BUNYIP-240 per-rule
+// Live password validation for the auth pages: the per-rule
 // indicators plus the HIBP breach check. Loaded with `defer` by the pages that
 // render the signup / reset password cards.
 //
-// BUNYIP-424: extracted from the `password_live_validation_script()` inline
+// extracted from the `password_live_validation_script` inline
 // <script> block in handlers::auth_pages so script-src can be 'self' with no
-// 'unsafe-inline'. BUNYIP-575: the show/hide toggle moved to
+// 'unsafe-inline'. the show/hide toggle moved to
 // `password-field.js`, which every password form loads - this file gates its
 // submit button on a HaveIBeenPwned lookup, and a form wanting only the toggle
 // and the no-wipe guard must not inherit that.
@@ -22,7 +22,7 @@
 
   // Tailwind utility classes for the three visual states. The leading
   // indicator glyph + the row text color flip together so the row reads as
-  // pass/fail at a glance. BUNYIP-554: the three glyphs are pre-rendered inline
+  // pass/fail at a glance. the three glyphs are pre-rendered inline
   // SVGs (handlers::auth_pages::pw_state_glyphs); the `pw-<state>` class this
   // sets is what input.css uses to reveal the matching one, so no markup is
   // built here.
@@ -31,7 +31,7 @@
     pass:    { cls: 'text-teal-600 dark:text-teal-400' },
     fail:    { cls: 'text-destructive' }
   };
-  // BUNYIP-250: when a row carries data-label-{pass,fail,pending}, the visible
+  // when a row carries data-label-{pass,fail,pending}, the visible
   // label flips per state. The breach row uses this so a ✗ stops appearing next
   // to the contradictory "Not found in a known data breach" copy.
   function syncRowLabel(row, state) {
@@ -50,7 +50,7 @@
       .replace(/\b(text-muted-foreground|text-teal-600|dark:text-teal-400|text-destructive|pw-pending|pw-pass|pw-fail)\b/g, '')
       .trim() + ' pw-' + state + ' ' + s.cls;
     syncRowLabel(row, state);
-    // BUNYIP-250: the breach row carries a follow-up help paragraph
+    // the breach row carries a follow-up help paragraph
     // (#pw-breach-help) that explains what to do; surface it only when the row
     // is in `fail` so the help text never falsely warns the user.
     if (row.id === 'pw-breach') {
@@ -96,7 +96,7 @@
     }
     return out.toUpperCase();
   }
-  // BUNYIP-596: whether the LAST breach lookup could actually run. It is false
+  // whether the LAST breach lookup could actually run. It is false
   // only once a lookup has FAILED (outage, blocked request, no WebCrypto); a
   // lookup that is scheduled or still in flight leaves it true, so the gate
   // stays shut until the answer arrives instead of opening on the way there.
@@ -151,7 +151,7 @@
       }
       breachAvailable = true;
       setState(rowBreach, seen ? 'fail' : 'pass');
-      // BUNYIP-283: refresh the submit gate so the button flips state when the
+      // refresh the submit gate so the button flips state when the
       // breach result lands. The input-event refresh ran 500 ms ago with
       // rowBreach=pending; without this call, a clean password that resolved to
       // pass leaves the gate computed against the stale pending state and the
@@ -186,7 +186,7 @@
     var local = ['pw-len','pw-case','pw-digit']
       .map(function (id) { return document.getElementById(id); })
       .every(function (r) { return rowState(r) === 'pass'; });
-    // BUNYIP-596: a confirmed breach hit (`fail`) blocks; a lookup that could
+    // a confirmed breach hit (`fail`) blocks; a lookup that could
     // not run does NOT, or a HaveIBeenPwned outage would block every sign-up
     // and password reset. `pending` still blocks while the lookup is in flight,
     // so the gate never opens ahead of the answer.
@@ -224,7 +224,7 @@
       refreshSubmit();
     });
   }
-  // Initial pass so a value preserved across a server re-render (BUNYIP-240
+  // Initial pass so a value preserved across a server re-render (
   // preserves the typed password on rejection) immediately reflects state.
   if (pw.value) {
     checkLocal(pw.value);

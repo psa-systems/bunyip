@@ -37,7 +37,7 @@ if [ "$CURRENT_UID" != "0" ]; then
 fi
 
 # SPEC-14.36.3: restore /etc under a read-only root
-# BUNYIP-981: under read_only, /etc is mounted as an empty tmpfs so the
+# under read_only, /etc is mounted as an empty tmpfs so the
 # usermod/groupmod rewrite below (and any /etc/entrypoint.d hook) has
 # somewhere to write; repopulate it from the image's pristine copy first. A
 # no-op when /etc is not a tmpfs (the Dockerfile's /etc.dist is identical to

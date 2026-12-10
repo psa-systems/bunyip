@@ -1,6 +1,6 @@
 //! Webhook service for outbound notifications to child apps.
 //!
-//! DEV-527: the transport (HMAC-SHA256 signing, fire-and-forget delivery, and
+//! The transport (HMAC-SHA256 signing, fire-and-forget delivery, and
 //! the bounded-retry account-delete dispatch) moved to the shared
 //! `dunite-webhook` crate. This wrapper keeps the bunyip-specific surface: it
 //! builds each event payload from an [`Application`] and pulls the destination

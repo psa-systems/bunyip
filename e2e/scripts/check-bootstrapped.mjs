@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// E2E seed readiness gate (BUNYIP-163).
+// E2E seed readiness gate.
 //
 // Probes the deployed bunyip-api's `GET /e2e-bootstrapped` and writes
 // `bootstrapped=<true|false>` to `$GITHUB_OUTPUT`, so e2e.yml can SKIP the

@@ -18,7 +18,7 @@ migration order at a glance.
 
 To stop a genuine collision (two files sqlx would treat as the **same**
 migration) from ever merging, CI runs the shared `common/scripts/check-migration-versions.nu`
-guard (via the `just check-migration-versions` recipe, BUNYIP-870), which
+guard (via the `just check-migration-versions` recipe), which
 fails if any two migrations share a version or are out of order. The
 trailing index is left as-is; renumbering already-applied files would diverge
 `_sqlx_migrations` on live databases, so we gate future additions instead of
@@ -44,7 +44,7 @@ inert and is left in place rather than renumbering applied history.
 > modified` until the recorded checksum is reconciled. Prefer a forward-only
 > migration over an in-place edit for exactly this reason.
 
-## BUNYIP-79 in-place edits: automated checksum reconciliation
+## in-place edits: automated checksum reconciliation
 
 Commit `9c082eb` edited 11 already-applied migrations in place (closing
 data-integrity gaps). To keep databases that applied the original bodies from
@@ -63,7 +63,7 @@ that already ran the original bodies. Delivering those guards to already-migrate
 data requires new forward-only migrations and is tracked separately. This is why
 new behavioral changes must ship as fresh migrations, not in-place edits.
 
-## BUNYIP-457: source-check backfill (when forward-only is blocked)
+##: source-check backfill (when forward-only is blocked)
 
 The caveat above bit `20260605000010`: its `CHECK (source IN ('admin', 'stripe',
 'backfill'))` on `application_entitlements.source` was added by the `9c082eb`
@@ -84,7 +84,7 @@ databases (802 applied), on virgin databases (no ledger yet), on fresh databases
 (table created in order by the migrator), and on every boot after it has run once,
 and it can never fight a future migration that deliberately alters the constraint.
 Both reconcilers check `to_regclass` before reading any relation, because they run
-before the migrator and a virgin database has none of them (BUNYIP-563). `20260802000010` itself is left unedited (immutable), so databases
+before the migrator and a virgin database has none of them. `20260802000010` itself is left unedited (immutable), so databases
 that already applied it need no checksum reconciliation.
 
 This is a deliberate exception to "deliver un-retro-applied guards via forward

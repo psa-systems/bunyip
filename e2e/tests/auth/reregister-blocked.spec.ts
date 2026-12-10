@@ -3,17 +3,17 @@ import { routes } from '../../lib/api';
 import { env } from '../../lib/env';
 import { registerDisposable, softDeleteMe, deleteMe, DISPOSABLE_PASSWORD } from '../../lib/accounts';
 
-// BUNYIP-330: a soft-deleted email is permanently reserved. Registering under
+// a soft-deleted email is permanently reserved. Registering under
 // a soft-deleted account's address must be refused (HTTP 409, same "Email
 // already registered" copy as an in-use active account, so an outside caller
 // cannot enumerate deleted-vs-active state). Same guarantee holds when the
-// underlying deletion happened via the account_deleted webhook (PMS-591 on
+// underlying deletion happened via the account_deleted webhook (on
 // mokosh, EventBus locally in bunyip): the row is soft-deleted, the email
 // stays reserved.
 //
 // This spec drives the raw JSON API, so it does not need a mail sink and runs
 // on the standard e2e job (unlike `signup.spec.ts` which is fixmed on
-// BUNYIP-150). It runs on isolated request contexts and pins storageState:
+// ). It runs on isolated request contexts and pins storageState:
 // undefined so the shared login cannot leak into the flow.
 //
 // test.fixme on the initial PR: the CI job runs against `E2E_STAGING_BASE_URL`,
@@ -23,10 +23,10 @@ import { registerDisposable, softDeleteMe, deleteMe, DISPOSABLE_PASSWORD } from 
 // `expected 409 on re-register, got 201`). Once this PR merges and staging
 // redeploys, un-fixme in a follow-up PR so the coverage pins the reservation
 // on every subsequent PR. Same fixme pattern as `signup.spec.ts` (fixme'd on
-// BUNYIP-150 mail sink).
+// mail sink).
 test.use({ storageState: undefined });
 
-test.describe('re-register blocked (BUNYIP-330)', () => {
+test.describe('re-register blocked', () => {
   test.fixme('a soft-deleted email cannot be re-registered', async ({ playwright }) => {
     const owner = await playwright.request.newContext({ baseURL: env.apiBaseURL });
     const attacker = await playwright.request.newContext({ baseURL: env.apiBaseURL });
@@ -64,7 +64,7 @@ test.describe('re-register blocked (BUNYIP-330)', () => {
       // Best-effort hard-purge so the reserved email does not clog staging on
       // repeated runs. This IS the escape hatch the reservation is supposed
       // to gate against, so it only runs in the non-production e2e purge
-      // window (BUNYIP-246 flag). If purge is refused, the reaper eventually
+      // window (flag). If purge is refused, the reaper eventually
       // sweeps by run tag.
       if (account) {
         await deleteMe(owner, account.password);

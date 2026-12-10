@@ -123,7 +123,7 @@ pub async fn list_all_downloads(
     }
     let request_id = get_request_id(&req);
     let apps = ApplicationRepository::list_active(&pool).await?;
-    // BUNYIP-388: which apps have documentation, so the catalog can gate the
+    // Which apps have documentation, so the catalog can gate the
     // Documentation link. One query for the whole set.
     let docs_apps = ApplicationDocRepository::app_ids_with_docs(&pool).await?;
 
@@ -135,7 +135,7 @@ pub async fn list_all_downloads(
     let entitled: std::collections::HashSet<uuid::Uuid> = if is_admin {
         std::collections::HashSet::new()
     } else {
-        // BUNYIP-344: read the caller's own entitlements under per-user RLS.
+        // Read the caller's own entitlements under per-user RLS.
         let mut tx = crate::db::begin_with_user(app_pool.pool(), user.0.sub).await?;
         let ids = EntitlementRepository::active_application_ids(&mut *tx, user.0.sub).await?;
         tx.commit().await?;
@@ -182,7 +182,7 @@ async fn build_download_group(
     let has_docs = docs_apps.contains(&app.id);
 
     // A restricted product the caller can't access is hidden - UNLESS it has
-    // public docs to show (BUNYIP-395). Then it is emitted as a docs-only
+    // public docs to show. Then it is emitted as a docs-only
     // "locked" card so a user can read about it. The download surface below is
     // computed only for a caller WITH access, so a locked group's response
     // carries no pull reference and no assets.
@@ -272,7 +272,7 @@ async fn download_asset_core(
     let app = ApplicationRepository::find_active_by_slug(&pool, &slug)
         .await?
         .ok_or(AppError::not_found("Application"))?;
-    // Resolve which release version to serve (BUNYIP-386).
+    // Resolve which release version to serve.
     let source = match requested_version.as_deref() {
         // Versioned route: serve-relax allow-list, mirroring the OCI proxy. The current
         // pin is always servable; any other tag must be a recorded, non-yanked version.
@@ -517,7 +517,7 @@ async fn download_asset_core(
                 },
             );
 
-            // BUNYIP-1052: asset_name reaches a quoted header value, so a
+            // asset_name reaches a quoted header value, so a
             // name containing `"`, `\` or a control character could break
             // the Content-Disposition line and, with CR/LF, inject a new
             // header. Strip control chars and escape the quote characters,
@@ -536,7 +536,7 @@ async fn download_asset_core(
                     format!("attachment; filename=\"{}\"", safe_name),
                 ))
                 .streaming(stream);
-            // BUNYIP-559 F12: exempt from the `Compress` middleware. Encoding
+            // Exempt from the `Compress` middleware. Encoding
             // would drop the Content-Length set just above (actix switches an
             // encoded body to chunked), and release assets are already
             // compressed archives, so there is nothing to win.
@@ -611,7 +611,7 @@ pub async fn download_asset(
 }
 
 /// `GET /applications/{slug}/downloads/{version}/{asset_name}` - serve an asset from a
-/// specific recorded historical release (BUNYIP-386), so a pin bump no longer makes the
+/// specific recorded historical release, so a pin bump no longer makes the
 /// old binary version unreachable through Bunyip.
 // SPEC-10.32.11, SPEC-10.32.12: historical release
 pub async fn download_asset_versioned(

@@ -1,4 +1,4 @@
-//! Outbound-URL screening for the BUNYIP-1089 URL health worker.
+//! Outbound-URL screening for the URL health worker.
 //!
 //! Resolves the host once, up front, and refuses when any resolved address
 //! sits in an IANA-reserved private, loopback, link-local or wildcard range.

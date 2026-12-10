@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Wire-compatibility gate for the bunyip-api response models (BUNYIP-506).
+# Wire-compatibility gate for the bunyip-api response models.
 #
 # serde requires a field to be PRESENT unless it carries `#[serde(default)]`.
 # `Option<T>` is not enough: it permits an explicit `null`, not an absent key.
@@ -198,7 +198,7 @@ def main [
     let problems = (check-types $types_file $essential)
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
-        print --stderr "error: every field of a Deserialize response struct needs `#[serde(default)]` or an ESSENTIAL_FIELDS entry (BUNYIP-506)"
+        print --stderr "error: every field of a Deserialize response struct needs `#[serde(default)]` or an ESSENTIAL_FIELDS entry"
         exit 1
     }
 

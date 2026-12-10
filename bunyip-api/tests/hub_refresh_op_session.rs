@@ -1,4 +1,4 @@
-//! BUNYIP-636 PR 3b: hub `refresh_tokens` is bound to its op-session and the
+//! Hub `refresh_tokens` is bound to its op-session and the
 //! hub refresh path (`AuthService::refresh_tokens`) reads and slides it.
 //!
 //! Three behavioural halves land here. First, the happy path: a rotation
@@ -6,7 +6,7 @@
 //! keeps the session the RP families also read alive - the "one session
 //! clock" the ticket promises. Second, the refusal path: a revoked op-session
 //! stops the next hub rotation, matching how PR 2 already refused an RP
-//! rotation. Third (BUNYIP-850): a revoke that commits WHILE a concurrent
+//! rotation. Third: a revoke that commits WHILE a concurrent
 //! rotation is mid-flight also wins the race, now that the read, liveness
 //! check and idle-slide run inside one SERIALIZABLE transaction instead of
 //! as separate un-transacted statements.
@@ -177,7 +177,7 @@ async fn read_op_session_idle(pool: &PgPool, id: Uuid) -> DateTime<Utc> {
 #[tokio::test]
 async fn a_hub_refresh_rotation_slides_the_owning_op_session() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-636 PR 3b hub slide test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping hub slide test");
         return;
     };
 
@@ -229,7 +229,7 @@ async fn a_hub_refresh_rotation_slides_the_owning_op_session() {
 #[tokio::test]
 async fn a_hub_refresh_rotation_refuses_when_the_op_session_is_revoked() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-636 PR 3b refusal test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping hub refusal test");
         return;
     };
 
@@ -253,9 +253,9 @@ async fn a_hub_refresh_rotation_refuses_when_the_op_session_is_revoked() {
         .refresh_tokens(raw, None, None)
         .await
         .expect_err("a revoked op-session refuses the hub rotation");
-    // BUNYIP-636 PR 3b maps the three refusal arms to `InvalidCredentials`
+    // The hub path maps the three refusal arms to `InvalidCredentials`
     // (the hub path's existing error type) so a revoked session reads the
-    // same as any other invalid refresh at the wire, per BUNYIP-373.
+    // same as any other invalid refresh at the wire.
     match err {
         bunyip_api::errors::AppError::InvalidCredentials => {}
         other => panic!("expected InvalidCredentials, got {other:?}"),
@@ -264,7 +264,7 @@ async fn a_hub_refresh_rotation_refuses_when_the_op_session_is_revoked() {
     cleanup(&pool, user_id).await;
 }
 
-/// BUNYIP-850: a revoke that commits DURING a concurrent rotation, not just
+/// A revoke that commits DURING a concurrent rotation, not just
 /// one already committed before it started, must still win. The revoke here
 /// runs inside its own transaction held open across the row-locking `UPDATE`,
 /// so the concurrent `refresh_tokens` call's `SELECT ... FOR UPDATE` (run
@@ -274,7 +274,7 @@ async fn a_hub_refresh_rotation_refuses_when_the_op_session_is_revoked() {
 #[tokio::test]
 async fn a_hub_refresh_rotation_loses_a_revoke_that_commits_mid_rotation() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-850 mid-rotation race test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping mid-rotation race test");
         return;
     };
 
@@ -325,7 +325,7 @@ async fn a_hub_refresh_rotation_loses_a_revoke_that_commits_mid_rotation() {
     cleanup(&pool, user_id).await;
 }
 
-/// BUNYIP-885: a session sitting exactly on its ABSOLUTE deadline refuses the
+/// A session sitting exactly on its ABSOLUTE deadline refuses the
 /// hub rotation, matching `oidc_provider.rs`'s
 /// `check_op_session_alive_refuses_at_the_absolute_deadline_instant`. Seeding
 /// `expires_at = NOW()` means the `Utc::now()` `refresh_tokens` reads is at or
@@ -335,7 +335,7 @@ async fn a_hub_refresh_rotation_loses_a_revoke_that_commits_mid_rotation() {
 #[tokio::test]
 async fn a_hub_refresh_rotation_refuses_at_the_absolute_deadline_instant() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-885 absolute-boundary test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping absolute-boundary test");
         return;
     };
 
@@ -359,7 +359,7 @@ async fn a_hub_refresh_rotation_refuses_at_the_absolute_deadline_instant() {
     cleanup(&pool, user_id).await;
 }
 
-/// BUNYIP-885: the same boundary agreement on the IDLE arm, mirroring
+/// The same boundary agreement on the IDLE arm, mirroring
 /// `check_op_session_alive_refuses_at_the_idle_deadline_instant`. Seeding
 /// `idle_expires_at = NOW()` with the absolute deadline far out isolates the
 /// idle arm; the old inline `now > idle_expires_at` copy accepted this
@@ -367,7 +367,7 @@ async fn a_hub_refresh_rotation_refuses_at_the_absolute_deadline_instant() {
 #[tokio::test]
 async fn a_hub_refresh_rotation_refuses_at_the_idle_deadline_instant() {
     let Some(pool) = connect_and_migrate().await else {
-        eprintln!("RLS_TEST_DATABASE_URL unset; skipping BUNYIP-885 idle-boundary test");
+        eprintln!("RLS_TEST_DATABASE_URL unset; skipping idle-boundary test");
         return;
     };
 

@@ -1,4 +1,4 @@
-//! BUNYIP-840: the feature-toggle registry at the HTTP layer.
+//! The feature-toggle registry at the HTTP layer.
 //!
 //! The probe test needs no database. The admin-endpoint test needs a migrated
 //! PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or `RLS_TEST_DATABASE_URL`) and skips without one.

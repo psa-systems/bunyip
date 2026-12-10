@@ -302,7 +302,7 @@ pub fn seed_guard(environment: &str, allow: bool) -> Result<(), SeedError> {
     }
     let env = environment.trim();
     // `ENVIRONMENT` has exactly one production spelling, `production`
-    // (BUNYIP-600); there is no `prod` variant to recognize.
+    // There is no `prod` variant to recognize.
     let prod_like = env.is_empty() || env.eq_ignore_ascii_case("production");
     if prod_like {
         return Err(SeedError::Guard(format!(
@@ -757,7 +757,7 @@ pub async fn load(pool: &PgPool, file: &SeedFile) -> Result<LoadSummary, LoadErr
     // SPEC-9.35.4: Argon2 off the request future
     // Every hash runs up front in ONE blocking task: `load` is reachable from
     // the admin seed endpoint, so N sequential Argon2 hashes on the request
-    // future would stall the whole actix arbiter (BUNYIP-553).
+    // future would stall the whole actix arbiter.
     let raw_passwords = file
         .users
         .iter()
@@ -856,7 +856,7 @@ pub async fn load(pool: &PgPool, file: &SeedFile) -> Result<LoadSummary, LoadErr
                 message: fb.message.clone(),
                 page_path: fb.page_path.clone(),
                 is_spam: fb.is_spam,
-                // Seeded feedback has no live request; BUNYIP-411 metadata is
+                // Seeded feedback has no live request; submission metadata is
                 // only captured on real submissions.
                 submitter_ip: None,
                 user_agent: None,
@@ -1121,7 +1121,7 @@ mod tests {
     fn guard_blocks_production_and_unset_allows_nonprod() {
         assert!(seed_guard("development", true).is_ok());
         assert!(seed_guard("staging", true).is_ok());
-        // `prod` is not a recognized production spelling (BUNYIP-600):
+        // `prod` is not a recognized production spelling:
         // `ENVIRONMENT` has exactly one production value, `production`.
         assert!(seed_guard("prod", true).is_ok());
         // allow flag missing

@@ -11,14 +11,14 @@ use crate::api::types::{
 /// Format a Stripe price amount for display. A zero-amount lifetime price is
 /// `Some(0)` -> "$0.00" (not "--"); a null amount -> "--".
 ///
-/// BUNYIP-487: shared, because the public pricing page now renders the same
+/// Shared, because the public pricing page now renders the same
 /// resolved amount the admin Stripe / Pricing tiers pages show. One formatter
 /// means the marketing price and the admin price cannot be formatted apart.
 pub fn format_stripe_amount(unit_amount: Option<i64>, currency: &str) -> String {
     match unit_amount {
         None => "--".to_string(),
         Some(cents) => {
-            // BUNYIP-1053: compute magnitude and sign separately so values
+            // Compute magnitude and sign separately so values
             // whose absolute magnitude is <100 (e.g. -5) keep their sign;
             // the previous `cents / 100` was 0 for -5 and the formatter
             // emitted "$0.05" instead of "-$0.05".
@@ -39,7 +39,7 @@ pub fn format_stripe_amount(unit_amount: Option<i64>, currency: &str) -> String 
 // SPEC-11.12.2
 /// "year" when the tier's own `recurring_interval` says so, else "month" -
 /// the admin catalog form offers only Monthly and Yearly per price
-/// (BUNYIP-828), so any other value (including absent, e.g. a one-time
+/// explicitly, so any other value (including absent, e.g. a one-time
 /// Lifetime price) is treated as monthly.
 pub fn price_period(interval: Option<&str>) -> &'static str {
     if interval == Some("year") {
@@ -51,7 +51,7 @@ pub fn price_period(interval: Option<&str>) -> &'static str {
 
 // SPEC-11.12.2
 /// The formatted amount plus the period it actually bills for, e.g.
-/// "$99.00/year" - never an assumed "/month" (BUNYIP-828).
+/// "$99.00/year" - never an assumed "/month".
 pub fn price_with_period(amount: i64, currency: &str, interval: Option<&str>) -> String {
     format!(
         "{}/{}",
@@ -61,9 +61,9 @@ pub fn price_with_period(amount: i64, currency: &str, interval: Option<&str>) ->
 }
 
 // SPEC-11.12.3
-/// BUNYIP-590: the cheapest monthly price a visitor can still sign up for,
+/// The cheapest monthly price a visitor can still sign up for,
 /// formatted with its period, or `None` when nothing is published. Restricted
-/// to tiers whose `recurring_interval` is `"month"` (BUNYIP-828), which also
+/// to tiers whose `recurring_interval` is `"month"`, which also
 /// excludes Lifetime (a one-time price, not a monthly one) and so is a
 /// sold-out tier, so every number this returns is one the reader can actually
 /// buy at that cadence. Callers phrase the sentence and render a non-numeric
@@ -82,8 +82,8 @@ pub fn entry_price(pricing: &PricingResponse) -> Option<String> {
 }
 
 // SPEC-11.12.4
-/// BUNYIP-590: the published price of ONE tier, formatted with its actual
-/// period (BUNYIP-828), or `None` when that tier is not published.
+/// The published price of ONE tier, formatted with its actual period, or
+/// `None` when that tier is not published.
 /// Availability is ignored on purpose: a sold-out tier still prices the
 /// members already on it.
 pub fn tier_price(pricing: &PricingResponse, tier: &MembershipTier) -> Option<String> {
@@ -100,7 +100,7 @@ pub fn tier_price(pricing: &PricingResponse, tier: &MembershipTier) -> Option<St
 }
 
 // SPEC-11.12.5
-/// BUNYIP-590: the currency the published tiers are priced in, for the amounts
+/// The currency the published tiers are priced in, for the amounts
 /// that arrive without one of their own (the per-user locked price, which
 /// bunyip-api stores as bare cents). `usd` when nothing is published, matching
 /// what `format_stripe_amount` renders for an unknown currency.
@@ -115,7 +115,7 @@ pub fn pricing_currency(pricing: &PricingResponse) -> String {
 }
 
 // SPEC-11.12.6
-/// BUNYIP-684: `{subdomain}.{domain}`, only when the row declares a subdomain and
+/// `{subdomain}.{domain}`, only when the row declares a subdomain and
 /// an app domain is configured. The slug is never guessed into a host.
 pub fn app_host(app: &Application, domain: &str) -> Option<String> {
     let sub = app
@@ -135,7 +135,7 @@ pub fn app_link(app: &Application, domain: &str) -> Option<String> {
 
 // SPEC-11.12.6
 /// Launch URL for a SIGNED-IN user: [`app_link`]'s host plus `/dashboard`
-/// (BUNYIP-638). `/dashboard`, not the apex, so the child app's AuthGuard sees a
+/// `/dashboard`, not the apex, so the child app's AuthGuard sees a
 /// protected route and starts the OIDC code flow against the user's existing OP
 /// session; the apex just shows its marketing page and makes the user click
 /// "Sign in" before the SSO bridge fires. `None` exactly when [`app_link`] is.
@@ -157,7 +157,7 @@ pub const APP_GRADIENTS: [&str; 4] = [
 pub const UNGROUPED_APP_GRADIENT: &str = "from-primary to-primary";
 
 // SPEC-11.12.7
-/// Accent for one application card, keyed to its group (BUNYIP-495). Colour
+/// Accent for one application card, keyed to its group. Colour
 /// means "these belong together", so it only moves when an admin regroups the
 /// application. It is deliberately NOT a function of the card's position: a
 /// position-keyed accent repainted every tile whenever one was added, removed
@@ -186,7 +186,7 @@ fn is_future(iso: &str) -> bool {
     match DateTime::parse_from_rfc3339(iso) {
         Ok(d) => d.with_timezone(&Utc) > Utc::now(),
         Err(e) => {
-            // BUNYIP-1053: an unparseable `trial_ends_at` used to read as
+            // An unparseable `trial_ends_at` used to read as
             // "no trial" with no trace, so a malformed stored value quietly
             // hid an active trial. Falls back to false so the UI stays
             // safe, but warn-log the offending value so the row can be
@@ -256,7 +256,7 @@ fn abs_time(iso: &str) -> String {
 }
 
 // SPEC-11.12.10
-/// Render an ISO-8601 timestamp as a `<time>` element (BUNYIP-466 F23): a
+/// Render an ISO-8601 timestamp as a `<time>` element: a
 /// machine-readable `datetime`, an absolute-time `title` tooltip, and the coarse
 /// `relative_time` string as the visible text. Single source for relative
 /// timestamps across the dashboard/admin views.
@@ -326,9 +326,9 @@ mod tests {
         }
     }
 
-    /// BUNYIP-533: the "Let's Chat" product is served at `chat.{app_domain}`, so
+    /// The "Let's Chat" product is served at `chat.{app_domain}`, so
     /// its row carries `subdomain = "chat"` and only the domain half varies per
-    /// environment. BUNYIP-684: without a declared subdomain there is NO link;
+    /// environment. Without a declared subdomain there is NO link;
     /// the old slug guess pointed six of eight live applications at 404 hosts.
     #[test]
     fn app_link_needs_a_declared_subdomain_and_domain() {
@@ -354,7 +354,7 @@ mod tests {
         assert_eq!(app_link(&with, ""), None, "no app domain, no link");
     }
 
-    /// BUNYIP-638: the launch link is the same host plus the `/dashboard` suffix
+    /// The launch link is the same host plus the `/dashboard` suffix
     /// that makes the child app's AuthGuard start the OIDC flow, and is absent
     /// whenever the host is.
     #[test]
@@ -371,7 +371,7 @@ mod tests {
         assert_eq!(app_launch_link(&with, ""), None);
     }
 
-    /// BUNYIP-638: one construction of the launch URL, so the reason for the
+    /// One construction of the launch URL, so the reason for the
     /// `/dashboard` suffix lives in one doc comment instead of being re-derived
     /// per view. It was hand-built in two places and documented in one of them.
     #[test]
@@ -400,7 +400,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-495: the accent follows the group, so every member of a group is
+    /// The accent follows the group, so every member of a group is
     /// painted alike and an application keeps its colour when the catalog is
     /// reordered. The old `app_gradient(index)` moved every tile's colour on any
     /// insert, delete or reorder.
@@ -421,7 +421,7 @@ mod tests {
 
     /// Every accent call site keys off the group, and nothing else. A source
     /// scan, because the signature alone would also accept the card's position
-    /// converted to a string, which is the shape BUNYIP-495 removed.
+    /// converted to a string, which is the shape the group accent helper removed.
     #[test]
     fn every_app_gradient_call_site_keys_off_the_group() {
         let sources = [
@@ -495,7 +495,7 @@ mod tests {
             }
         }
 
-        /// BUNYIP-590: the marketing price is the cheapest one a visitor can
+        /// The marketing price is the cheapest one a visitor can
         /// still buy. Lifetime is not a monthly price and a sold-out tier is not
         /// purchasable, so neither can become the advertised number.
         #[test]
@@ -519,7 +519,7 @@ mod tests {
             assert_eq!(entry_price(&p), None);
         }
 
-        /// BUNYIP-828: a yearly-priced tier is never a monthly entry price,
+        /// A yearly-priced tier is never a monthly entry price,
         /// even when it is the cheapest number on the page.
         #[test]
         fn entry_price_excludes_a_cheaper_yearly_tier() {
@@ -563,7 +563,7 @@ mod tests {
             assert_eq!(tier_price(&unknown, &MembershipTier::Unknown), None);
         }
 
-        /// BUNYIP-828: a tier mapped to a yearly Stripe price renders "/year",
+        /// A tier mapped to a yearly Stripe price renders "/year",
         /// not the previously-hardcoded "/month".
         #[test]
         fn tier_price_states_a_yearly_tiers_real_period() {

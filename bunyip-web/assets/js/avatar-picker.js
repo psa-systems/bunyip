@@ -1,11 +1,11 @@
-// BUNYIP-408: the client-side controller for every [data-avatar-picker] on the
+// the client-side controller for every [data-avatar-picker] on the
 // page. Mounted once from views::layout; a no-op when no picker is present.
 // Markup + component CSS live in views::avatar_picker.
 //
-// BUNYIP-424: moved out of the AVATAR_PICKER_JS inline <script> constant so
+// moved out of the AVATAR_PICKER_JS inline <script> constant so
 // script-src can be 'self' with no 'unsafe-inline'.
 (function () {
-// BUNYIP-613: a suppressed failure still has to be visible somewhere. Guarded
+// a suppressed failure still has to be visible somewhere. Guarded
 // so a console-less environment does not throw inside the handler.
 function report(level,what,e){if(window.console&&console[level])console[level]('bunyip: '+what,e||'');}
 // SPEC-11.39.11

@@ -21,7 +21,7 @@ use crate::api::types::{
 use crate::api::ApiError;
 use crate::handlers::{admin_guard, admin_response, dashboard_input};
 use crate::views::password::{password_field, PwField, PwRole};
-use crate::views::ui::{button_class, error_box_for};
+use crate::views::ui::{button_class, error_box_for, icon};
 use crate::web::{redirect_cookies, AppState};
 
 use super::{refuse_non_super_admin, with_attachment_hardening};
@@ -99,7 +99,7 @@ fn export_card(is_super_admin: bool) -> Markup {
                     button
                         type="submit"
                         class=(button_class("default", "default", ""))
-                    { "Download Archive" }
+                    { (icon("download", "mr-2 h-4 w-4")) "Download Archive" }
                 }
             }
         }
@@ -160,7 +160,7 @@ fn import_card(is_super_admin: bool, state: &PageState) -> Markup {
                     button
                         type="submit"
                         class=(button_class("default", "default", ""))
-                    { "Import Archive" }
+                    { (icon("upload", "mr-2 h-4 w-4")) "Import Archive" }
                 }
             }
         }

@@ -1,10 +1,10 @@
-//! BUNYIP-995: `GET /v1/admin/invites` and `GET /v1/admin/feedback` compute
+//! `GET /v1/admin/invites` and `GET /v1/admin/feedback` compute
 //! their SQL `OFFSET` as `(page - 1) * per_page` in `i32` before any
 //! widening. A `page` near `i32::MAX` overflows that multiply: a debug build
 //! panics (`attempt to multiply with overflow`), a release build wraps to an
 //! arbitrary value that Postgres then rejects as a negative `OFFSET`,
 //! surfacing as an unhandled 500. The fix computes the offset in `i64` via
-//! `saturating_mul` (BUNYIP-946 F14's precedent) before it ever reaches SQL.
+//! `saturating_mul` (the pagination-guard precedent) before it ever reaches SQL.
 //!
 //! Env-gated like `support_tickets.rs`: needs a throwaway Postgres to
 //! migrate. Set `BUNYIP_TEST_DATABASE_URL` (or reuse `RLS_TEST_DATABASE_URL`)
@@ -60,7 +60,7 @@ async fn bearer_for_fresh_admin(pool: &sqlx::PgPool, jwt: &JwtService) -> String
 }
 
 /// `page=2147483647` on the admin invites list (`InviteRepository::list_filtered`,
-/// BUNYIP-995 AC1) must return a normal, empty paginated page, not a panic or
+/// AC1) must return a normal, empty paginated page, not a panic or
 /// a 500 from Postgres rejecting a wrapped-negative `OFFSET`.
 #[actix_rt::test]
 async fn admin_invites_list_tolerates_a_page_value_that_would_overflow_i32() {
@@ -116,7 +116,7 @@ async fn admin_invites_list_tolerates_a_page_value_that_would_overflow_i32() {
 }
 
 /// Same check for the feedback list endpoint backing `list_paginated_filtered`
-/// (BUNYIP-995 AC2).
+/// (AC2).
 #[actix_rt::test]
 async fn admin_feedback_list_tolerates_a_page_value_that_would_overflow_i32() {
     let Some(pool) = test_pool("the admin feedback overflow-page test").await else {

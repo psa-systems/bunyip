@@ -31,22 +31,22 @@ pub type OidcProviderData =
 /// provider is not configured (non-OP deploys), or if session creation fails -
 /// callers simply skip setting the cookie in that case.
 ///
-/// BUNYIP-257: `acr` and `amr` are passed in by the caller so the persisted
+/// `acr` and `amr` are passed in by the caller so the persisted
 /// op_session row reflects the ACTUAL authentication method (password,
 /// magic-link, MFA, trusted-device, ...) instead of a hardcoded `pwd`
 /// fallback. Every downstream consumer (the /authorize at+jwt mint, the
 /// silent-SSO refresh-token path's family seed, the back-channel logout
 /// fan-out) inherits the truthful value.
 ///
-/// BUNYIP-266, BUNYIP-793: `op_session_cookie_domain` is sourced from
+/// `op_session_cookie_domain` is sourced from
 /// `Config::shared_cookie_domain()`, NOT `Config::cookie_domain`. Without
 /// the explicit `BUNYIP_COOKIE_SHARED_DOMAIN=true` opt-in this resolves to
 /// `None`, so the session cookie is host-scoped and never sent to sibling
-/// subdomains regardless of how `COOKIE_DOMAIN` is set. BUNYIP-793 moved
+/// subdomains regardless of how `COOKIE_DOMAIN` is set. A later change moved
 /// every other cookie-set site in this handler module behind the same
 /// method call, so the opt-in now decides for every cross-subdomain
 /// cookie, not just the OP session.
-/// BUNYIP-636 PR 3b: the return type carries the newly-minted session's
+/// The return type carries the newly-minted session's
 /// row id alongside the cookie, so the caller can bind the hub refresh
 /// token to the session (via `AuthService::link_refresh_token_to_op_session`)
 /// on the same login. Old callers that only set the cookie can ignore the
@@ -74,7 +74,7 @@ pub(crate) async fn establish_op_session(
         .and_then(|v| v.to_str().ok());
     let ip = extract_client_ip(req);
 
-    // BUNYIP-255: drop any pre-existing op_session sid the browser
+    // Drop any pre-existing op_session sid the browser
     // carries BEFORE minting the new one. A pre-login sid planted by a
     // sibling-subdomain XSS (or a stale cookie from an unrelated
     // browser session) would otherwise stay live and shadow the new
@@ -103,7 +103,7 @@ pub(crate) async fn establish_op_session(
     }
 }
 
-/// BUNYIP-636 PR 3b: helper for every login handler - after `establish_op_session`
+/// Helper for every login handler - after `establish_op_session`
 /// succeeds, bind the hub refresh token to the session so its rotation
 /// goes through the same check-and-slide gate the RP families use. Best-
 /// effort: a link failure warns and does NOT fail the login, because the
@@ -127,25 +127,25 @@ pub(crate) async fn link_hub_refresh_to_op_session(
             error = %e,
             user_id = %user_id,
             session_id = %session.session_id,
-            "Failed to link hub refresh token to op-session (BUNYIP-636); rotation falls back to legacy deadline",
+            "Failed to link hub refresh token to op-session; rotation falls back to legacy deadline",
         );
     }
 }
 
-/// BUNYIP-257: ACR for a password-only login (no second factor).
+/// ACR for a password-only login (no second factor).
 // SPEC-10.21.6: recorded ACR values
 pub(crate) const ACR_PASSWORD: &str = "urn:bunyip:loa:pwd";
 
-/// BUNYIP-257: ACR after a TOTP-verified login (second factor satisfied).
+/// ACR after a TOTP-verified login (second factor satisfied).
 pub(crate) const ACR_MFA: &str = "urn:bunyip:loa:mfa";
 
-/// BUNYIP-257: ACR for a magic-link login (one-time-password channel).
+/// ACR for a magic-link login (one-time-password channel).
 pub(crate) const ACR_OTP: &str = "urn:bunyip:loa:otp";
 
 /// Revoke all of a user's OP sessions and fan out back-channel logout tokens.
 ///
 /// The DB revoke is awaited SYNCHRONOUSLY so an immediately-subsequent
-/// `/oauth2/authorize` sees no active session (the BUNYIP-53 race). Only the
+/// `/oauth2/authorize` sees no active session (the known race). Only the
 /// back-channel HTTP delivery to registered clients (e.g. DMARC) is spawned.
 /// No-op when the OP provider is not configured.
 // SPEC-10.21.7, SPEC-10.21.8, SPEC-10.21.9: DB revoke awaited, delivery spawned
@@ -213,12 +213,12 @@ pub struct RegisterRequest {
     pub stripe_customer_id: Option<String>,
     /// Payment method ID returned by stripe.confirmSetup() on the frontend.
     pub payment_method_id: Option<String>,
-    /// BUNYIP-377: honeypot. A hidden field a human leaves empty; a non-empty
+    /// Honeypot. A hidden field a human leaves empty; a non-empty
     /// value marks an automated submit. Named innocuously so browser autofill
     /// ignores it.
     #[serde(default)]
     pub contact_channel: Option<String>,
-    /// BUNYIP-377: the signup timing-challenge token the form was rendered with
+    /// The signup timing-challenge token the form was rendered with
     /// (from `GET /v1/auth/register-challenge`).
     #[serde(default)]
     pub signup_token: Option<String>,
@@ -231,7 +231,7 @@ pub struct LoginRequest {
     pub password: String,
     #[serde(default)]
     pub remember: bool,
-    /// BUNYIP-373: opaque, client-generated stable device identifier. Feeds the
+    /// Opaque, client-generated stable device identifier. Feeds the
     /// suspicious-login gate's "new device" signal. Optional: absent = the gate
     /// falls back to the country signal only.
     #[serde(default)]
@@ -242,7 +242,7 @@ pub struct LoginRequest {
 mod request_shape_tests {
     use super::LoginRequest;
 
-    /// BUNYIP-506: the wire-compatibility rule is asymmetric by direction.
+    /// The wire-compatibility rule is asymmetric by direction.
     /// Response models in bunyip-web default every non-essential field, but a
     /// request body keeps its required inputs required, so a malformed request
     /// still fails (actix turns this deserialize error into a 400) instead of
@@ -270,12 +270,12 @@ pub struct MagicLinkRequest {
 #[derive(Debug, Deserialize)]
 pub struct VerifyMagicLinkRequest {
     pub token: String,
-    /// BUNYIP-373: same client-generated device id as the login path.
+    /// Same client-generated device id as the login path.
     #[serde(default)]
     pub device_id: Option<String>,
 }
 
-/// BUNYIP-373: request body to complete a login withheld pending email
+/// Request body to complete a login withheld pending email
 /// approval. The challenge token was returned by `/login` or `/magic-link/verify`
 /// as `challenge_token`; `code` is the 6-digit value from the approval email.
 #[derive(Debug, Deserialize)]
@@ -299,20 +299,20 @@ pub struct PasswordResetConfirmRequest {
 
 /// Response for the feature-flags probe (`GET /v1/auth/setup/status`).
 ///
-/// BUNYIP-290: this used to carry `setup_required` for the removed first-admin
+/// This used to carry `setup_required` for the removed first-admin
 /// wizard. The endpoint now only advertises which optional integrations are
 /// wired, which the web UI reads to hide unavailable actions.
 #[derive(Debug, Serialize)]
 pub struct SetupStatusResponse {
     pub email_enabled: bool,
     pub stripe_enabled: bool,
-    /// BUNYIP-493: the organizations and teams switch. This is the ONE public
+    /// The organizations and teams switch. This is the ONE public
     /// read of that flag, so bunyip-web can gate its nav and its routes without
     /// admin credentials. It is answered from the process-wide `TierConfig`
     /// snapshot the admin save hot-reloads, so the probe still touches no table
     /// and stays in `rate_limit_floor::EXEMPT_PATHS`.
     pub orgs_enabled: bool,
-    /// BUNYIP-840: every registered feature toggle by key, from the process-wide
+    /// Every registered feature toggle by key, from the process-wide
     /// snapshot, so the probe still touches no table.
     pub features: BTreeMap<&'static str, bool>,
 }
@@ -341,19 +341,19 @@ pub async fn register(
     let ip_address = extract_client_ip(&req);
     let device_info = extract_device_info(&req);
 
-    // Rate limit by IP address. BUNYIP-426 F7: the cap applies in EVERY
-    // environment (skipping it below production once left `/v1/auth/register`
-    // unthrottled on the publicly reachable dev-sso stack). BUNYIP-601: the cap
-    // no longer branches on the environment in code. There is one preset, and a
-    // non-production instance that needs a looser budget (the deployed-instance
-    // e2e suite self-provisions disposable accounts from one CI egress IP and
-    // would trip the 3/hour production cap: BUNYIP-150 / 196 / 197) sets
+    // Rate limit by IP address: the cap applies in EVERY environment
+    // (skipping it below production once left `/v1/auth/register` unthrottled
+    // on the publicly reachable dev-sso stack), and no longer branches on the
+    // environment in code. There is one preset, and a non-production instance
+    // that needs a looser budget (the deployed-instance e2e suite
+    // self-provisions disposable accounts from one CI egress IP and would trip
+    // the 3/hour production cap) sets
     // `RATE_LIMIT_REGISTRATION_MAX_REQUESTS`, resolved by `check_rate_limit` via
     // the const -> env -> persisted chain.
     let ip_key = ip_address.map(|ip| ip.to_string()).unwrap_or_default();
     check_rate_limit(&pool, &ip_key, &RateLimitConfig::REGISTRATION).await?;
 
-    // BUNYIP-377: bot guard (honeypot + submit timing). Opt-in via
+    // Bot guard (honeypot + submit timing). Opt-in via
     // SIGNUP_BOT_GUARD_ENABLED, off until every register form carries the hidden
     // fields. Rejects uniformly so no individual check is an oracle for bots.
     if config.signup_bot_guard_enabled {
@@ -380,7 +380,7 @@ pub async fn register(
             ip_address,
             None,
             None,
-            // BUNYIP-381: a fresh registration is not "remember me" (1-day refresh).
+            // A fresh registration is not "remember me" (1-day refresh).
             false,
         )
         .await?;
@@ -394,7 +394,7 @@ pub async fn register(
             ));
         }
         LoginResult::ApprovalRequired { .. } => {
-            // BUNYIP-373: a brand-new account has no baseline country/device to
+            // A brand-new account has no baseline country/device to
             // deviate from, so the suspicious-login gate never fires here.
             return Err(AppError::internal(
                 "Unexpected login-approval challenge during registration",
@@ -418,7 +418,7 @@ pub async fn register(
     let secure = config.cookies_secure(&req);
     let cookie_domain = config.shared_cookie_domain();
 
-    // BUNYIP-381 / BUNYIP-636: a fresh registration is not "remember me",
+    // A fresh registration is not "remember me",
     // so the OP session takes the shorter idle window in step with the
     // 1-day refresh-token cookie set below.
     let established = establish_op_session(
@@ -435,12 +435,12 @@ pub async fn register(
     link_hub_refresh_to_op_session(&auth_service, &established, &tokens.refresh_token, user.id)
         .await;
 
-    // BUNYIP-296: await the welcome inline before returning so the
-    // /onboarding page's auto-fired POST /v1/users/me/email/verify cannot
-    // race the welcome onto the SMTP wire. Best-effort: a mail failure
-    // still logs and continues, because the register itself has already
-    // committed and the user's dashboard access does not depend on the
-    // welcome. BUNYIP-265 rule holds: do not log the raw email address.
+    // Await the welcome inline before returning so the /onboarding page's
+    // auto-fired POST /v1/users/me/email/verify cannot race the welcome onto
+    // the SMTP wire. Best-effort: a mail failure still logs and continues,
+    // because the register itself has already committed and the user's
+    // dashboard access does not depend on the welcome. Do not log the raw
+    // email address (PII + enumeration).
     // Password signup: the address is not verified yet (the onboarding page
     // fires the verify step), so the email keeps its "verify your email" prompt.
     if let Err(e) = email_service.send_account_created(&body.email, false).await {
@@ -478,7 +478,7 @@ pub async fn register(
 }
 
 /// GET /v1/auth/register-challenge
-/// BUNYIP-377: issue a short-lived signup timing-challenge token for a freshly
+/// Issue a short-lived signup timing-challenge token for a freshly
 /// rendered register form. Unauthenticated; the token is just a signed
 /// timestamp, so minting one is harmless and needs no rate limit. The register
 /// handler verifies it (when SIGNUP_BOT_GUARD_ENABLED is on).
@@ -507,7 +507,7 @@ pub async fn login(
     let ip_address = extract_client_ip(&req);
     let device_info = extract_device_info(&req);
 
-    // BUNYIP-255: multi-keyed login rate limit. The previous per-email
+    // Multi-keyed login rate limit. The previous per-email
     // window alone left credential spraying ("one password across many
     // victim emails") under the radar - each victim had a fresh budget,
     // so an attacker with one common password could try it against
@@ -534,7 +534,7 @@ pub async fn login(
     .await?;
     check_rate_limit(&pool, &email_key, &RateLimitConfig::LOGIN).await?;
 
-    // Trusted-device cookie (BUNYIP-138): if present and valid, a subscriber
+    // Trusted-device cookie: if present and valid, a subscriber
     // skips the 2FA prompt. Forwarded verbatim by the web BFF.
     let trusted_device_token = req
         .cookie(AuthCookies::TRUSTED_DEVICE_COOKIE)
@@ -557,7 +557,7 @@ pub async fn login(
             serde_json::json!({ "requires_2fa": true, "challenge_token": challenge_token }),
             request_id,
         )),
-        // BUNYIP-373: suspicious login - an approval code was emailed. Same
+        // Suspicious login - an approval code was emailed. Same
         // challenge-token handshake as 2FA; the client re-submits with the code
         // to POST /auth/login-approval/verify.
         LoginResult::ApprovalRequired { challenge_token } => Ok(success(
@@ -568,7 +568,7 @@ pub async fn login(
             let secure = config.cookies_secure(&req);
             let cookie_domain = config.shared_cookie_domain();
 
-            // BUNYIP-636: the OP session's idle window matches the refresh
+            // The OP session's idle window matches the refresh
             // token cookie's max-age (`body.remember`), so both clocks are
             // driven by the same signal from the same login.
             let established = establish_op_session(
@@ -657,7 +657,7 @@ pub async fn request_magic_link(
     let email_svc = email_service.get_ref().clone();
     tokio::spawn(async move {
         if let Err(e) = email_svc.send_magic_link(&email, &token).await {
-            // BUNYIP-265: drop raw email (PII + enumeration).
+            // Drop raw email (PII + enumeration).
             tracing::error!(error = %e, "Failed to send magic link email");
         }
     });
@@ -706,7 +706,7 @@ pub async fn verify_magic_link(
             challenge_token,
             is_new_user: _,
         } => {
-            // BUNYIP-1052: this branch used to claim "still send welcome
+            // This branch used to claim "still send welcome
             // email for new users" and then run `let _ = email_svc` as a
             // no-op, so the email was never sent. The path is reachable
             // only when a user set up 2FA via magic-link account creation
@@ -719,20 +719,19 @@ pub async fn verify_magic_link(
                 request_id,
             ))
         }
-        // BUNYIP-373: suspicious magic-link login - approval code emailed. Same
+        // Suspicious magic-link login - approval code emailed. Same
         // handshake as the password path.
         crate::services::MagicLinkResult::ApprovalRequired { challenge_token } => Ok(success(
             serde_json::json!({ "requires_approval": true, "challenge_token": challenge_token }),
             request_id,
         )),
         crate::services::MagicLinkResult::Success(tokens, user, is_new_user) => {
-            // BUNYIP-296: welcome email for a magic-link-created account is
-            // awaited inline to match the register path. Magic-link signup
-            // verifies the email as part of the flow itself so no verify
-            // message follows, meaning the ordering-race concern does not
-            // apply here; the inline await is stylistic uniformity so both
-            // signup paths behave identically. BUNYIP-265 rule holds: do
-            // not log the raw email address.
+            // Welcome email for a magic-link-created account is awaited
+            // inline to match the register path. Magic-link signup verifies
+            // the email as part of the flow itself so no verify message
+            // follows, meaning the ordering-race concern does not apply here;
+            // the inline await is stylistic uniformity so both signup paths
+            // behave identically. Do not log the raw email address.
             if is_new_user {
                 // Magic-link signup already verified the address (above), so
                 // pass true to suppress the email's "verify your email" prompt.
@@ -744,7 +743,7 @@ pub async fn verify_magic_link(
             let secure = config.cookies_secure(&req);
             let cookie_domain = config.shared_cookie_domain();
 
-            // BUNYIP-636: the magic-link cookie has always been set with
+            // The magic-link cookie has always been set with
             // the remember-me (30-day) lifetime; carry the same signal into
             // the OP session so both clocks match.
             let established = establish_op_session(
@@ -799,7 +798,7 @@ pub async fn verify_magic_link(
 }
 
 /// POST /v1/auth/login-approval/verify
-/// BUNYIP-373: complete a login that was withheld pending email approval (NO
+/// Complete a login that was withheld pending email approval (NO
 /// auth required - it is gated by the challenge token). Verifies the emailed
 /// code and, on success, sets the same session cookies a normal login would.
 // SPEC-10.22.7, SPEC-10.22.8: gated by challenge token, not a session
@@ -839,7 +838,7 @@ pub async fn verify_login_approval(
     // common single-factor assurance (a follow-up can thread the exact origin
     // through the challenge if the distinction ever matters).
     //
-    // BUNYIP-636: the refresh_token cookie set below has always used the
+    // The refresh_token cookie set below has always used the
     // remember-me (30-day) lifetime for this flow, so the OP session takes
     // the same signal. Threading the challenge's actual `remember` here is
     // a follow-up if the copy-paste ever needs to become a real choice.
@@ -931,7 +930,7 @@ pub async fn accept_admin_invite(
             let secure = config.cookies_secure(&req);
             let cookie_domain = config.shared_cookie_domain();
 
-            // BUNYIP-636: the invite-accept refresh_token cookie has always
+            // The invite-accept refresh_token cookie has always
             // been remember-me, so the OP session matches.
             let established = establish_op_session(
                 &oidc_provider,
@@ -1060,7 +1059,7 @@ pub async fn refresh_token(
 /// POST /v1/auth/logout
 /// Logout current session
 ///
-/// BUNYIP-323: uses `OptionalUser`, NOT `AuthenticatedUser`. A logout must
+/// Uses `OptionalUser`, NOT `AuthenticatedUser`. A logout must
 /// succeed even when the caller's access_token is expired, missing, or
 /// invalid, so the browser's cookies are guaranteed to be cleared regardless
 /// of the session's state. Previously the handler required a valid
@@ -1071,7 +1070,7 @@ pub async fn refresh_token(
 ///
 /// With a valid user (the common case) we still revoke the refresh token in
 /// the DB and fan out OIDC op-session revocations + back-channel logout
-/// tokens, matching the pre-BUNYIP-323 semantics. Without a valid user we
+/// tokens, matching the earlier semantics. Without a valid user we
 /// skip those steps but still emit the `AuthCookies::clear` set so the
 /// browser purges its cookies; the residual DB state (an expired refresh
 /// token or an unreachable op_session) is either already unusable or gets
@@ -1127,9 +1126,9 @@ pub async fn logout(
     });
 
     for cookie in AuthCookies::clear(secure, cookie_domain) {
-        // BUNYIP-1052: a failure to emit a clearing cookie leaves the
-        // browser signed in; log it so operators see the failure instead
-        // of a silent half-logout.
+        // A failure to emit a clearing cookie leaves the browser signed
+        // in; log it so operators see the failure instead of a silent
+        // half-logout.
         if let Err(e) = response.add_cookie(&cookie) {
             tracing::warn!(error = %e, name = %cookie.name(), "logout: could not emit clearing cookie");
         }
@@ -1256,9 +1255,9 @@ pub async fn logout_all(
     });
 
     for cookie in AuthCookies::clear(secure, cookie_domain) {
-        // BUNYIP-1052: a failure to emit a clearing cookie leaves the
-        // browser signed in; log it so operators see the failure instead
-        // of a silent half-logout.
+        // A failure to emit a clearing cookie leaves the browser signed
+        // in; log it so operators see the failure instead of a silent
+        // half-logout.
         if let Err(e) = response.add_cookie(&cookie) {
             tracing::warn!(error = %e, name = %cookie.name(), "logout_all: could not emit clearing cookie");
         }
@@ -1296,7 +1295,7 @@ pub async fn request_password_reset(
         .request_password_reset(body.email.clone(), ip_address)
         .await?
     {
-        // BUNYIP-397: the reset email names the country the request came from
+        // The reset email names the country the request came from
         // when the IP resolves (best-effort; None for local IPs or no GeoIP DB).
         let country = auth_service.country_name_for_ip(ip_address);
         // Send email
@@ -1307,7 +1306,7 @@ pub async fn request_password_reset(
                 .send_password_reset(&email, &token, country.as_deref())
                 .await
             {
-                // BUNYIP-265: drop raw email (PII + enumeration).
+                // Drop raw email (PII + enumeration).
                 tracing::error!(error = %e, "Failed to send password reset email");
             }
         });
@@ -1348,7 +1347,7 @@ pub async fn confirm_password_reset(
     let email_svc = email_service.get_ref().clone();
     tokio::spawn(async move {
         if let Err(e) = email_svc.send_password_changed(&email).await {
-            // BUNYIP-265: drop raw email (PII + enumeration).
+            // Drop raw email (PII + enumeration).
             tracing::error!(error = %e, "Failed to send password changed email");
         }
     });
@@ -1392,7 +1391,7 @@ pub async fn auth_redirect(
 ) -> Result<HttpResponse, AppError> {
     let target_url = &query.url;
 
-    // BUNYIP-265: log only the URL's path; the query string can carry
+    // Log only the URL's path; the query string can carry
     // OIDC `state` / `code` / `return_to` values that have request-level
     // sensitivity and do not belong in log files.
     let target_path = url::Url::parse(target_url)
@@ -1510,7 +1509,7 @@ pub async fn auth_redirect(
 
 /// GET /v1/auth/setup/status
 /// Feature-flags probe: reports which optional integrations are wired
-/// (email, Stripe) so the web UI can hide unavailable actions. BUNYIP-290
+/// (email, Stripe) so the web UI can hide unavailable actions. An earlier change
 /// dropped the first-admin `setup_required` flag along with the setup wizard.
 // SPEC-10.22.26: table-free feature probe
 pub async fn setup_status(
@@ -1522,7 +1521,7 @@ pub async fn setup_status(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
 
-    // BUNYIP-493: read through the poison rather than taking the process down
+    // Read through the poison rather than taking the process down
     // over a feature flag; a poisoned lock means a writer panicked while the
     // data itself is structurally intact.
     let orgs_enabled = tier_config

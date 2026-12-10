@@ -1,4 +1,4 @@
-//! BUNYIP-356: the real Mokosh backup adapter.
+//! The real Mokosh backup adapter.
 //!
 //! Calls mokosh-server's tenant data export/import API (`/api/v1/data/export`,
 //! `/api/v1/data/import`) on behalf of the account admin, fulfilling the
@@ -80,7 +80,7 @@ impl MokoshHttpBackupAdapter {
             BACKUP_TOKEN_ACR,
             &[],
             None,
-            // BUNYIP-636 PR 4: this internal-only mint has no OP session
+            // This internal-only mint has no OP session
             // context (it authenticates the backup pipeline as the admin
             // user, not a browser flow), so the `sid` claim is absent.
             None,
@@ -112,7 +112,7 @@ impl AppBackupAdapter for MokoshHttpBackupAdapter {
 
 // SPEC-9.17.7
 /// The `confirm` value Mokosh's import requires: the tenant name, which the
-/// export envelope carries (PMS-647). A bundle without it cannot be imported.
+/// export envelope carries (the tenant_name field). A bundle without it cannot be imported.
 fn confirm_from_bundle(bundle: &Value) -> Result<&str, AppError> {
     bundle
         .get("tenant_name")
@@ -175,7 +175,7 @@ async fn mokosh_import(
     if status.is_success() {
         Ok(true)
     } else {
-        // BUNYIP-1052: a non-2xx used to return Ok(false) silently, so an
+        // A non-2xx used to return Ok(false) silently, so an
         // import failure left no record. Log the status and a truncated
         // body at warn before returning false; the caller still handles
         // the boolean.

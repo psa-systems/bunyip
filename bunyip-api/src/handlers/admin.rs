@@ -39,7 +39,7 @@ use bunyip_domain::services::{BunyipEvent, EventBus};
 use bunyip_oci::services::ManifestCache;
 
 // SPEC-10.12.1: a refused startup-only value is a 400 naming the variable, never a silent fallback.
-/// BUNYIP-643: the declared provider stack for one admin-managed section, plus
+/// the declared provider stack for one admin-managed section, plus
 /// the one-word source label the page shows.
 ///
 /// A Group-1 startup value in a row is refused by the database provider and
@@ -67,7 +67,7 @@ pub(crate) fn section_stack(
 }
 
 // SPEC-10.2.15: publish only after the revoke and the audit write.
-/// BUNYIP-145: publish a `claims_changed` event for the given user. Fire-and-
+/// publish a `claims_changed` event for the given user. Fire-and-
 /// forget: the event bus drops the event silently when no tabs are subscribed.
 /// Mutation handlers call this AFTER the revoke + audit write so a busy SPA
 /// reacting to the SSE delivery never races a half-applied DB change.
@@ -76,11 +76,11 @@ fn announce_claims_changed(bus: &EventBus, user_id: uuid::Uuid) {
 }
 
 // SPEC-10.2.15: next refresh fails so a new sign-in carries the changed claims.
-/// BUNYIP-144: revoke every refresh-token family belonging to `user_id` so the
+/// revoke every refresh-token family belonging to `user_id` so the
 /// next request from any of their tabs 401s on `/auth/refresh`, bounces to
 /// `/login`, and the fresh sign-in mints tokens carrying the just-mutated
 /// claims (role / membership / lifetime / status). Mirrors the pattern
-/// BUNYIP-137 already wired into [`update_user_role`].
+/// already wired into [`update_user_role`].
 ///
 /// Returns `Ok(true)` to signal "sessions revoked" so the audit log can carry
 /// `sessions_revoked: true` metadata. `Ok(false)` is reserved for callers that
@@ -104,16 +104,16 @@ pub struct ListUsersQuery {
     pub search: Option<String>,
     pub status: Option<String>,
     /// When `Some(false)`, list suspended (soft-deleted) accounts instead of
-    /// live ones, so an admin can find and reactivate them (BUNYIP-120).
+    /// live ones, so an admin can find and reactivate them.
     pub active: Option<bool>,
-    /// BUNYIP-410: filter by subscription tier (`early_adopter` / `standard` /
+    /// filter by subscription tier (`early_adopter` / `standard` /
     /// `lifetime` / `free`). Blank / absent = all tiers.
     #[serde(default)]
     pub tier: Option<String>,
-    /// BUNYIP-410: filter by email-verified status. Absent = both.
+    /// filter by email-verified status. Absent = both.
     #[serde(default)]
     pub verified: Option<bool>,
-    /// BUNYIP-410 overhaul: whitelisted sort column - `email` / `tier` /
+    /// overhaul: whitelisted sort column - `email` / `tier` /
     /// `verified` / `joined`. Absent / unknown = newest-first by join date.
     #[serde(default)]
     pub sort: Option<String>,
@@ -140,7 +140,7 @@ pub async fn list_users(
         .as_ref()
         .map(|s| MembershipStatus::from(s.as_str()));
 
-    // BUNYIP-410: tier / verified filters for the consolidated users list. Blank
+    // tier / verified filters for the consolidated users list. Blank
     // tier is treated as "no filter" so `?tier=` from an "All" selection is a
     // no-op rather than matching nothing.
     let tier_filter = query
@@ -220,14 +220,14 @@ pub async fn update_user_status(
             return Err(AppError::not_found("Deleted user"));
         }
 
-        // BUNYIP-998: deactivating removed the account from both Mirzam lists.
+        // deactivating removed the account from both Mirzam lists.
         // A reactivated account with a verified address rejoins them as on
         // verification: notices always (only bunyip ever removes anyone from
         // it), product updates only if the person had not left it themselves.
         // The sync reads the account and skips it when it is unverified.
         crate::mirzam_sync::notify(&mirzam, AccountChange::Verified { user_id });
 
-        // BUNYIP-144: revoke any lingering refresh-token families. A soft-
+        // revoke any lingering refresh-token families. A soft-
         // deleted user shouldn't have live tokens (auth middleware drops them
         // on `deleted_at IS NOT NULL`) but belt-and-braces so a stale token
         // from a future regression cannot leak past reactivation.
@@ -241,7 +241,7 @@ pub async fn update_user_status(
             }));
         AuditLogRepository::create(&pool, audit_log).await?;
 
-        // BUNYIP-145: tell any open SPA tab the claims set is dirty.
+        // tell any open SPA tab the claims set is dirty.
         announce_claims_changed(bus.as_ref(), user_id);
     } else {
         let target_user = UserRepository::find_by_id(&pool, user_id)
@@ -250,7 +250,7 @@ pub async fn update_user_status(
 
         UserRepository::soft_delete(&pool, user_id).await?;
 
-        // BUNYIP-998: a deactivated account is a deleted one (the same soft
+        // a deactivated account is a deleted one (the same soft
         // delete), so it leaves both Mirzam lists. Reactivating rejoins them
         // (see the branch above).
         crate::mirzam_sync::notify(
@@ -262,7 +262,7 @@ pub async fn update_user_status(
             },
         );
 
-        // BUNYIP-144: a deactivation must take effect immediately. Without
+        // a deactivation must take effect immediately. Without
         // this, an already-signed-in user keeps an admin-claim access token
         // until it expires (up to 15 min) and a refresh token usable for its
         // full TTL even though the row now has `deleted_at` set.
@@ -281,10 +281,10 @@ pub async fn update_user_status(
             tokio::spawn(dispatch_lifecycle_event(provider, user_id, "user.deleted"));
         }
 
-        // BUNYIP-145: also publish a session_revoked event so any tabs the
+        // also publish a session_revoked event so any tabs the
         // user has open redirect to /login immediately. claims_changed alone
         // would also catch them on next refresh but session_revoked is the
-        // proactive surface BUNYIP-145's design uses for explicit revoke.
+        // proactive surface 's design uses for explicit revoke.
         bus.publish(BunyipEvent::SessionRevoked {
             user_id,
             reason: "admin_deactivate",
@@ -328,13 +328,13 @@ pub async fn delete_user(
 
     UserRepository::soft_delete(&pool, user_id).await?;
 
-    // BUNYIP-1051: revoke every refresh-token family for the deleted user so
+    // revoke every refresh-token family for the deleted user so
     // existing sessions cannot keep minting access tokens against the
     // now-tombstoned row. Matches the sibling `update_user_status` deactivation
     // path (line 415), which already does this.
     TokenRepository::revoke_all_user_refresh_tokens(pool.get_ref(), user_id).await?;
 
-    // BUNYIP-998: leave Mirzam's two lists, with the address read above.
+    // leave Mirzam's two lists, with the address read above.
     crate::mirzam_sync::notify(
         &mirzam,
         AccountChange::Deleted {
@@ -412,14 +412,14 @@ pub async fn update_user_role(
     let updated_user = UserRepository::update_role(&pool, user_id, &body.role).await?;
 
     // Revoke the target user's existing sessions when the role actually changes
-    // (BUNYIP-137). A privilege change must take effect immediately: otherwise a
+    // . A privilege change must take effect immediately: otherwise a
     // demoted admin keeps an admin-claim access token until it expires (up to
     // 15 min) and an admin-capable refresh token for up to its full lifetime.
     // Revoking forces a re-login that mints tokens carrying the new role claim.
     let role_changed = old_role != body.role;
     if role_changed {
         TokenRepository::revoke_all_user_refresh_tokens(pool.get_ref(), user_id).await?;
-        // BUNYIP-145: send a session_revoked event so the user's open tabs
+        // send a session_revoked event so the user's open tabs
         // redirect to /login at once (claims_changed would also work but
         // session_revoked carries the explicit reason the SPA can flash).
         bus.publish(BunyipEvent::SessionRevoked {
@@ -450,7 +450,7 @@ pub async fn update_user_role(
     Ok(success(UserResponse::from(updated_user), request_id))
 }
 
-/// Request body for admin email correction (BUNYIP-119).
+/// Request body for admin email correction.
 #[derive(Debug, Deserialize)]
 pub struct UpdateUserEmailRequest {
     pub email: String,
@@ -463,7 +463,7 @@ pub struct UpdateUserEmailRequest {
 
 // SPEC-10.2.8, SPEC-10.2.9, SPEC-10.2.14: soft-deleted addresses stay reserved.
 /// PUT /v1/admin/users/{user_id}/email
-/// Correct a user's email address (BUNYIP-119). Admin-only override of the
+/// Correct a user's email address. Admin-only override of the
 /// normal user-initiated, email-confirmed change flow: the new address is
 /// written directly, optionally marked verified in the same edit.
 pub async fn update_user_email(
@@ -488,7 +488,7 @@ pub async fn update_user_email(
 
     // No-op edits that only flip verification are still allowed, but a real
     // address change must not collide with another live OR soft-deleted
-    // account (BUNYIP-330: soft-deleted emails are permanently reserved, so
+    // account (: soft-deleted emails are permanently reserved, so
     // even an admin cannot rename a user's email onto a reserved identity).
     if new_email != old_email.to_lowercase()
         && UserRepository::email_reserved(pool.get_ref(), &new_email).await?
@@ -498,7 +498,7 @@ pub async fn update_user_email(
 
     UserRepository::update_email(pool.get_ref(), user_id, &new_email, body.verified).await?;
 
-    // BUNYIP-998: move, add or remove the address on Mirzam's lists according
+    // move, add or remove the address on Mirzam's lists according
     // to the verified state either side of the edit.
     crate::mirzam_sync::notify(
         &mirzam,
@@ -537,7 +537,7 @@ pub async fn update_user_email(
 // SPEC-10.2.10, SPEC-10.2.14: force-verify, audited even when already verified.
 /// POST /v1/admin/users/{user_id}/email/verify
 /// Force-verify a user's email address without the user completing the
-/// email-verification flow (BUNYIP-119).
+/// email-verification flow.
 pub async fn verify_user_email(
     req: HttpRequest,
     admin: VerifiedAdminUser,
@@ -553,7 +553,7 @@ pub async fn verify_user_email(
         .ok_or(AppError::not_found("User"))?;
 
     if UserRepository::set_email_verified(&pool, user_id).await? {
-        // BUNYIP-998: newly verified, so the account joins Mirzam's lists.
+        // newly verified, so the account joins Mirzam's lists.
         crate::mirzam_sync::notify(&mirzam, AccountChange::Verified { user_id });
     }
 
@@ -576,7 +576,7 @@ pub async fn verify_user_email(
 
 // SPEC-10.2.11, SPEC-10.2.14: secret deleted before the flag is cleared.
 /// POST /v1/admin/users/{user_id}/two-factor/reset
-/// Clear a user's two-factor authentication (BUNYIP-119): delete their TOTP
+/// Clear a user's two-factor authentication: delete their TOTP
 /// secret + recovery codes and flip `two_factor_enabled` off so a locked-out
 /// user can re-enrol from scratch.
 pub async fn reset_user_two_factor(
@@ -646,7 +646,7 @@ pub async fn grant_membership(
     let user =
         UserRepository::grant_free_membership(pool.get_ref(), body.user_id, admin.0.sub).await?;
 
-    // Create $0 Stripe subscription for invoice generation (BUNYIP-482: the
+    // Create $0 Stripe subscription for invoice generation (: the
     // price id comes from the live tier config, not from env).
     if let Some(free_price_id) = live_free_price_id(&tier_config) {
         let customer_id = match user.stripe_customer_id {
@@ -679,13 +679,13 @@ pub async fn grant_membership(
         .await?;
     }
 
-    // BUNYIP-144: `grant_free_membership` sets `lifetime_member=true` and
+    // `grant_free_membership` sets `lifetime_member=true` and
     // `membership_status=active`. Both are inputs to `has_member_access`
     // (the dashboard's per-app gate), so existing tokens minted before the
     // grant carry stale claims. Force re-login so the next request mints
     // fresh tokens with the new state.
     let sessions_revoked = revoke_user_sessions(pool.get_ref(), body.user_id).await?;
-    // BUNYIP-145: notify any open SPA tab so it refreshes in place.
+    // notify any open SPA tab so it refreshes in place.
     announce_claims_changed(bus.as_ref(), body.user_id);
 
     let audit_log = CreateAuditLog::new(AuditAction::AdminMembershipGranted)
@@ -714,7 +714,7 @@ pub async fn revoke_membership(
 ) -> Result<HttpResponse, AppError> {
     let request_id = get_request_id(&req);
 
-    // BUNYIP-946 F9: fail fast on a nonexistent user instead of running three
+    // fail fast on a nonexistent user instead of running three
     // bare UPDATEs that update zero rows, then writing an audit log that
     // claims the operation succeeded. Mirrors `grant_membership`'s pattern.
     UserRepository::find_by_id(pool.get_ref(), body.user_id)
@@ -734,12 +734,12 @@ pub async fn revoke_membership(
     // Clear any grace period
     UserRepository::clear_grace_period(pool.get_ref(), body.user_id).await?;
 
-    // BUNYIP-144: a revoke is a privilege-DOWNGRADE so the security argument
+    // a revoke is a privilege-DOWNGRADE so the security argument
     // is the strongest of any handler in this set. Without this, the user
     // keeps an admin-or-active-member claim for the full refresh-token TTL
     // (30 days for subscribers) after their membership was canceled.
     let sessions_revoked = revoke_user_sessions(pool.get_ref(), body.user_id).await?;
-    // BUNYIP-145: revoked membership is a privilege-downgrade visible to the
+    // revoked membership is a privilege-downgrade visible to the
     // user immediately as "Membership Required" banners. Push the event so
     // the open tab does not keep flashing the active-member UI.
     announce_claims_changed(bus.as_ref(), body.user_id);
@@ -761,14 +761,14 @@ pub struct ListMembershipsQuery {
     pub page: Option<i32>,
     pub per_page: Option<i32>,
     pub status: Option<String>,
-    /// BUNYIP-291 AC4: filter by subscription tier (`early_adopter` /
+    /// AC4: filter by subscription tier (`early_adopter` /
     /// `standard` / `lifetime` / `free`) for the members-by-tier admin view.
     /// Takes precedence over `status`.
     pub tier: Option<String>,
 }
 
 // SPEC-10.3.6: tier view lists oldest first so early-adopter slots read in claim order.
-/// SQL backing the BUNYIP-291 members-by-tier filter. Ordered by `created_at`
+/// SQL backing the members-by-tier filter. Ordered by `created_at`
 /// ASC so early-adopter slot holders list in the deterministic order they
 /// claimed their slots (earliest first = slot 1..N), making occupancy
 /// referenceable. Held as a const so the ordering/predicate is unit-testable
@@ -798,13 +798,13 @@ pub async fn list_memberships(
 
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
-    // BUNYIP-995: compute the offset in i64 and saturate, mirroring
-    // BUNYIP-946 F14, so a page value large enough to overflow an i32
+    // compute the offset in i64 and saturate, mirroring
+    // , so a page value large enough to overflow an i32
     // multiply cannot panic (debug) or wrap to a negative OFFSET (release).
     let offset = (page as i64 - 1).saturating_mul(per_page as i64).max(0);
 
     let (memberships, total) = if let Some(ref tier) = query.tier {
-        // BUNYIP-291 AC4: members-by-tier view. All (non-deleted) holders of
+        // AC4: members-by-tier view. All (non-deleted) holders of
         // the tier, oldest first so early-adopter slots read in claim order.
         let rows = sqlx::query_as::<_, crate::models::AdminMembershipResponse>(MEMBERS_BY_TIER_SQL)
             .bind(per_page)
@@ -886,7 +886,7 @@ pub async fn list_memberships(
 
 // SPEC-10.5.1: includes inactive applications.
 /// GET /v1/admin/applications
-/// List all applications (including inactive). BUNYIP-1089 decorates each row
+/// List all applications (including inactive). decorates each row
 /// with its most-recent `application_url_checks` outcome so the admin list can
 /// render the "Last check" column in one request.
 pub async fn list_all_applications(
@@ -933,7 +933,7 @@ pub async fn list_all_applications(
 // SPEC-10.5.2: sort order is the index in the list.
 /// PUT /v1/admin/applications/reorder
 /// Set the display order of all applications from an explicit id list
-/// (BUNYIP-473). Replaces the pairwise swap: each id's `sort_order` becomes its
+/// . Replaces the pairwise swap: each id's `sort_order` becomes its
 /// index in the list, so positions stay distinct and reordering cannot no-op.
 pub async fn reorder_applications(
     req: HttpRequest,
@@ -987,7 +987,7 @@ pub async fn update_application(
 
     let app = ApplicationRepository::update(&pool, app_id, &body).await?;
 
-    // BUNYIP-386: retain the current pin(s) in the version history so a later bump adds a
+    // retain the current pin(s) in the version history so a later bump adds a
     // version rather than losing this one. Covers both distribution paths - the OCI image
     // tag and the binary release/package tag - so binaries are retained the same way
     // images are; an app sets one of the two. Idempotent; best-effort so a history-write
@@ -1076,7 +1076,7 @@ pub async fn update_application(
     Ok(success(app, request_id))
 }
 
-/// Body for [`replay_account_delete`]: which app to re-notify (BUNYIP-211).
+/// Body for [`replay_account_delete`]: which app to re-notify.
 #[derive(Debug, Deserialize)]
 pub struct ReplayAccountDeleteRequest {
     /// Slug of the connected app whose `account_deleted` webhook to re-fire.
@@ -1085,7 +1085,7 @@ pub struct ReplayAccountDeleteRequest {
 
 // SPEC-10.5.8, SPEC-10.5.9: a failed replay is an error, with the failure row recorded.
 /// POST /v1/admin/account-deletes/{user_id}/replay
-/// BUNYIP-211: re-fire the `account_deleted` webhook to a single app for a user
+/// re-fire the `account_deleted` webhook to a single app for a user
 /// whose original delete dispatch failed (its row sits in
 /// `account_delete_dispatch_failures`). Admin-gated. Lets ops resolve a stuck
 /// downstream purge without re-deleting the user. The outcome is recorded the
@@ -1236,7 +1236,7 @@ pub async fn delete_application(
 
     // Verify TOTP code (2FA must be enabled).
     //
-    // BUNYIP-1051: `.map_err(|_|)` discarded the cause and reported every
+    // `.map_err(|_|)` discarded the cause and reported every
     // error as "2FA must be enabled" - a DB failure looked indistinguishable
     // from a missing enrolment. Log the real cause at warn and still return
     // the validation error, so an admin sees a sensible message while the
@@ -1278,7 +1278,7 @@ pub async fn delete_application(
 }
 
 // =============================================================================
-// Application Groups (BUNYIP-100)
+// Application Groups
 // =============================================================================
 
 // SPEC-10.5.14: group list.
@@ -1430,15 +1430,15 @@ pub struct ListAuditLogsQuery {
     pub user_id: Option<uuid::Uuid>,
     pub action: Option<String>,
     pub admin_only: Option<bool>,
-    /// BUNYIP-936: optional severity filter (`info`, `warning`, `error`,
+    /// optional severity filter (`info`, `warning`, `error`,
     /// `critical`). Rejected with 400 if it does not round-trip through
     /// `AuditSeverity::parse`.
     pub severity: Option<String>,
-    /// BUNYIP-936: optional time window. Accepts an ISO 8601 timestamp OR a
+    /// optional time window. Accepts an ISO 8601 timestamp OR a
     /// short vocabulary (`1h`, `24h`, `7d`, `30d`). Resolves to a
     /// `created_at >=` lower bound.
     pub since: Option<String>,
-    /// BUNYIP-937: free-text search over `actor_email` and
+    /// free-text search over `actor_email` and
     /// `resource_id::text`. 128-char cap; longer is a 400.
     pub q: Option<String>,
 }
@@ -1479,7 +1479,7 @@ pub async fn list_audit_logs(
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(50).clamp(1, 100);
 
-    // BUNYIP-936: severity is validated against the enum before touching
+    // severity is validated against the enum before touching
     // the repository, so a stored row with an unknown value never masks a
     // bad request.
     let severity = query
@@ -1500,7 +1500,7 @@ pub async fn list_audit_logs(
         .filter(|v| !v.is_empty())
         .map(resolve_since)
         .transpose()?;
-    // BUNYIP-937: 128-char cap on `q`; longer is a 400 so an operator does
+    // 128-char cap on `q`; longer is a 400 so an operator does
     // not drag the DB with a 10k pattern.
     let search = query.q.as_deref().map(str::trim).filter(|v| !v.is_empty());
     if let Some(s) = search {
@@ -1527,7 +1527,7 @@ pub async fn list_audit_logs(
 }
 
 // =============================================================================
-// Error Log (BUNYIP-327)
+// Error Log
 // =============================================================================
 
 /// Query parameters for the in-memory error log view.
@@ -1556,7 +1556,7 @@ pub struct ErrorLogsResponse {
 // SPEC-10.7.5: in-memory ERROR ring buffer view.
 /// GET /v1/admin/logs
 /// Return the newest-first ERROR-level events from the in-memory ring buffer,
-/// optionally filtered by category (BUNYIP-327). Admin-only via [`AdminUser`].
+/// optionally filtered by category. Admin-only via [`AdminUser`].
 pub async fn get_error_logs(
     req: HttpRequest,
     _admin: AdminUser,
@@ -1636,7 +1636,7 @@ pub async fn list_seed_templates(
 ) -> Result<HttpResponse, AppError> {
     // A malformed embedded template is skipped rather than 500-ing the list
     // (a test asserts every one parses, so this never drops one in practice).
-    // BUNYIP-1052: the previous `filter_map(.ok())` swallowed the parse
+    // the previous `filter_map(.ok)` swallowed the parse
     // error entirely, so a bad template would silently vanish. Log at
     // error with the template name before the skip; the list stays
     // partial so a broken template does not take the picker offline.
@@ -1714,7 +1714,7 @@ pub async fn import_seed_data(
 /// Dashboard statistics response. `Default` yields an all-zero snapshot the
 /// system-health endpoint surfaces when the DB sub-query behind
 /// `collect_dashboard_stats` fails, so the health report can still ship as
-/// `degraded` instead of failing the whole endpoint (BUNYIP-1051 /
+/// `degraded` instead of failing the whole endpoint (/
 /// SPEC-10.9.4).
 #[derive(Debug, Serialize, Default)]
 pub struct DashboardStats {
@@ -1834,7 +1834,7 @@ pub async fn admin_reset_password(
     .await?;
 
     // Send password reset email. Admin-initiated, so there is no requester IP
-    // and no location to show (BUNYIP-397).
+    // and no location to show.
     email_service
         .send_password_reset(&user.email, &raw_token, None)
         .await?;
@@ -1949,7 +1949,7 @@ pub async fn list_notifications(
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
-    // BUNYIP-946 F17: honour page/per_page on the unread branch too. The
+    // honour page/per_page on the unread branch too. The
     // previous shape fetched every unread row, truncated to the first
     // `per_page` client-side (via `paginated`'s positional args), and
     // returned a `per_page: 100` envelope regardless of the caller's
@@ -2022,23 +2022,23 @@ pub struct SystemHealth {
     pub database: HealthStatus,
     pub uptime_seconds: u64,
     pub version: String,
-    /// BUNYIP-931: short git commit hash the binary was built from, from
+    /// short git commit hash the binary was built from, from
     /// `build.rs`'s `GIT_COMMIT` env. `"unknown"` for a local build with no
     /// git context (same fallback the build script emits).
     pub git_commit: String,
-    /// BUNYIP-931: `git describe --tags --always --dirty` at build time.
+    /// `git describe --tags --always --dirty` at build time.
     /// On a tagged commit this matches the release tag (`v0.19.0`);
     /// otherwise it includes a commit count plus the short hash.
     pub git_tag: String,
-    /// BUNYIP-931: UTC ISO-8601 timestamp of the build, from `build.rs`'s
+    /// UTC ISO-8601 timestamp of the build, from `build.rs`'s
     /// `BUILD_DATE` env.
     pub build_date: String,
-    /// BUNYIP-931: live Postgres connection pool size (`PgPool::size`) and
+    /// live Postgres connection pool size (`PgPool::size`) and
     /// idle count (`PgPool::num_idle`). A pool near its ceiling under light
     /// load points at a connection leak before `acquire` starts timing out.
     pub db_pool_size: u32,
     pub db_pool_idle: usize,
-    /// BUNYIP-474: age/staleness of the offline IP datasets (IP2Location for
+    /// age/staleness of the offline IP datasets (IP2Location for
     /// login country, IP2Proxy for ASN/VPN enrichment), so a missed refresh is
     /// visible to an admin.
     pub datasets: Vec<DatasetHealth>,
@@ -2052,7 +2052,7 @@ pub struct HealthStatus {
     pub message: Option<String>,
 }
 
-/// One offline dataset's freshness (BUNYIP-474). The `.BIN` is provisioned and
+/// One offline dataset's freshness. The `.BIN` is provisioned and
 /// refreshed outside the app (see `scripts/refresh-ip2-datasets.nu`); this only
 /// reports what is on disk so a stale or missing file surfaces in admin.
 #[derive(Debug, Serialize)]
@@ -2072,7 +2072,7 @@ pub struct DatasetHealth {
 // SPEC-10.9.6: stale threshold.
 /// IP2Location / IP2Proxy LITE datasets refresh about monthly, so flag one stale
 /// once it is older than this. Gives a missed monthly refresh a week of grace
-/// before it lights up (BUNYIP-474).
+/// before it lights up.
 const DATASET_STALE_AFTER_DAYS: i64 = 40;
 
 fn dataset_is_stale(age_days: Option<i64>) -> bool {
@@ -2120,10 +2120,10 @@ pub struct CreateAdminInviteRequest {
 pub struct ListAdminInvitesQuery {
     pub page: Option<i32>,
     pub per_page: Option<i32>,
-    /// BUNYIP-939: derived-state filter. One of `pending`, `accepted`,
+    /// derived-state filter. One of `pending`, `accepted`,
     /// `revoked`, `expired`; anything else is a 400.
     pub status: Option<String>,
-    /// BUNYIP-939: email substring filter. 128-char cap; longer is a
+    /// email substring filter. 128-char cap; longer is a
     /// 400.
     pub email: Option<String>,
 }
@@ -2154,7 +2154,7 @@ pub async fn create_admin_invite(
         )
         .await?;
 
-    // Send invite email (in background per SPEC-10.8.5); BUNYIP-265: no raw
+    // Send invite email (in background per SPEC-10.8.5);: no raw
     // email in logs, correlate via the initiating admin id.
     let email = body.email.clone();
     let email_svc = email_service.get_ref().clone();
@@ -2189,7 +2189,7 @@ pub async fn list_admin_invites(
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
 
-    // BUNYIP-939: validate `status` against the closed set so an unknown
+    // validate `status` against the closed set so an unknown
     // value is a per-field 400 rather than silently returning the full
     // (unfiltered) list.
     let status = query
@@ -2277,7 +2277,7 @@ pub async fn get_system_health(
     // Reuse the dashboard counts (no duplicated SQL) and surface the recent
     // audit-log volume.
     //
-    // BUNYIP-1051 / SPEC-10.9.4: the stats and recent-logs queries used to
+    // / SPEC-10.9.4: the stats and recent-logs queries used to
     // propagate with `?`, which meant an unhealthy database made the whole
     // endpoint fail first and the `degraded`/`unhealthy` branch never
     // shipped. Surface those failures into the degraded report instead:
@@ -2311,7 +2311,7 @@ pub async fn get_system_health(
     };
     let recent_logs = (recent_logs_count,);
 
-    // BUNYIP-474: dataset freshness. Read-only (the .BIN is refreshed out of
+    // dataset freshness. Read-only (the.BIN is refreshed out of
     // band by scripts/refresh-ip2-datasets.nu); this just reports the on-disk age.
     let datasets = vec![
         dataset_health(
@@ -2354,7 +2354,7 @@ pub async fn get_system_health(
 // SPEC-10.9.7: classified integration state from runtime signals.
 /// GET /v1/admin/integrations
 ///
-/// BUNYIP-623: each integration's Configured / Unconfigured / Failing state for
+/// each integration's Configured / Unconfigured / Failing state for
 /// the admin System Status page. The classification is pure and lives in
 /// `bunyip_domain::services::integration_status`; this handler only gathers the
 /// runtime signals from `Config` and the governed-secrets survey. Secret presence
@@ -2386,7 +2386,7 @@ pub async fn get_integration_status(
     let present =
         |secret: GovernedSecret| survey.value(secret).is_some_and(|v| !v.trim().is_empty());
 
-    // BUNYIP-763: the 4 gated capabilities the classifier previously missed.
+    // the 4 gated capabilities the classifier previously missed.
     let update_status = update_checker.status().await;
     let mokosh_webhook_configured = ApplicationRepository::find_by_slug(&pool, "mokosh")
         .await?
@@ -2453,7 +2453,7 @@ pub struct UpdateStripeConfigRequest {
     pub secret_key: Option<String>,
     pub webhook_secret: Option<String>,
     pub app_tag: Option<String>,
-    // BUNYIP-351: non-secret checkout knobs. Empty string == "no change".
+    // non-secret checkout knobs. Empty string == "no change".
     pub success_url: Option<String>,
     pub cancel_url: Option<String>,
     pub trial_period_days: Option<i32>,
@@ -2461,7 +2461,7 @@ pub struct UpdateStripeConfigRequest {
 
 // SPEC-10.10.1: masked config, secrets read from the declared provider.
 /// GET /v1/admin/stripe
-/// Returns the current Stripe config with secrets masked. BUNYIP-542: the
+/// Returns the current Stripe config with secrets masked.: the
 /// non-secret columns come from the DB row; the two secrets come from the
 /// provider `SECRETS_STORAGE` declares, so the masked hints describe what the running
 /// service uses rather than what the database happens to still hold.
@@ -2525,7 +2525,7 @@ pub async fn update_stripe_config(
     let secret_key_plain = body.secret_key.as_deref().filter(|s| !s.is_empty());
     let webhook_secret_plain = body.webhook_secret.as_deref().filter(|s| !s.is_empty());
 
-    // BUNYIP-542: the two secrets are written to the ONE declared provider. The
+    // the two secrets are written to the ONE declared provider. The
     // non-secret fields below (app tag, checkout URLs, trial length) stay
     // editable in every mode.
     let provider = config.secrets_provider;
@@ -2546,7 +2546,7 @@ pub async fn update_stripe_config(
         .as_deref()
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string());
-    // BUNYIP-351: checkout knobs. Empty string == "no change" (COALESCE).
+    // checkout knobs. Empty string == "no change" (COALESCE).
     let success_url = body
         .success_url
         .as_deref()
@@ -2624,7 +2624,7 @@ pub async fn update_stripe_config(
     .await?;
 
     // Hot-reload the live StripeService so new API calls use the updated keys.
-    // BUNYIP-542: the reload reads the secrets back from the declared provider,
+    // the reload reads the secrets back from the declared provider,
     // so `database` and `infisical` saves take effect identically.
     let new_config =
         crate::secrets::stripe_runtime_config(&pool, &config, &app_key_set, &updated).await?;
@@ -2634,12 +2634,12 @@ pub async fn update_stripe_config(
         "Stripe service reloaded with updated config"
     );
 
-    // BUNYIP-515: the secret key and the app tag both decide which prices
+    // the secret key and the app tag both decide which prices
     // /pricing can see, so a save takes effect on the next load rather than
     // after the TTL.
     pricing_cache.invalidate();
 
-    // BUNYIP-189: bootstrap a default app-tagged product + recurring
+    // bootstrap a default app-tagged product + recurring
     // price when no app-tagged price exists yet. Closes the silent-400
     // gotcha from BUNYIP-A-5 gotcha 3 - a fresh Stripe account no
     // longer needs an out-of-band `stripe products create` step to
@@ -2652,13 +2652,13 @@ pub async fn update_stripe_config(
             tracing::info!(
                 product_id = %product.id,
                 price_id = %price.id,
-                "BUNYIP-189: bootstrapped default Stripe product + price"
+                "bootstrapped default Stripe product + price"
             );
             Some((product.id, price.id))
         }
         Ok(None) => None,
         Err(e) => {
-            tracing::warn!(error = %e, "BUNYIP-189: bootstrap_default_product failed; admin must create product manually");
+            tracing::warn!(error = %e, "bootstrap_default_product failed; admin must create product manually");
             None
         }
     };
@@ -2671,13 +2671,13 @@ pub async fn update_stripe_config(
                 "webhook_secret": webhook_secret_plain.is_some(),
                 "app_tag": app_tag,
             },
-            // BUNYIP-542: which provider the secrets went to. Writing to
+            // which provider the secrets went to. Writing to
             // Infisical loses the row's updated_by attribution, so this entry is
             // the in-app trail for that mode. The metadata key stays
-            // `secret_store`: audit rows already on disk carry it (BUNYIP-642).
+            // `secret_store`: audit rows already on disk carry it.
             "secret_store": (secret_key_plain.is_some() || webhook_secret_plain.is_some())
                 .then(|| provider.as_str()),
-            // BUNYIP-189: surface the auto-bootstrap outcome in the
+            // surface the auto-bootstrap outcome in the
             // audit log so an operator chasing the "where did this
             // product come from" question can trace it to the config
             // save that produced it.
@@ -2718,9 +2718,9 @@ pub async fn update_stripe_config(
 // =============================================================================
 
 // SPEC-10.3.7: 2FA gate body for lifetime grant and revoke.
-/// BUNYIP-943: the acting admin's current 2FA code, required on both lifetime
+/// the acting admin's current 2FA code, required on both lifetime
 /// grant and revoke since they have the exact billing-consequential effect
-/// `set_user_tier` requires it for (BUNYIP-431).
+/// `set_user_tier` requires it for.
 #[derive(Debug, Deserialize)]
 pub struct LifetimeMembershipRequest {
     pub totp_code: String,
@@ -2744,10 +2744,10 @@ pub async fn grant_lifetime_membership(
     let request_id = get_request_id(&req);
     let user_id = path.into_inner();
 
-    // BUNYIP-943: 2FA gate, BEFORE any mutation, mirroring set_user_tier so a
+    // 2FA gate, BEFORE any mutation, mirroring set_user_tier so a
     // cancelled or wrong code leaves lifetime_member and the $0 invoice
     // subscription untouched.
-    // BUNYIP-1051: log the swallowed cause before mapping to the generic
+    // log the swallowed cause before mapping to the generic
     // "2FA must be enabled" message so a DB failure is attributable.
     let totp_valid = totp_service
         .verify_code(admin.0.sub, body.totp_code.trim())
@@ -2766,7 +2766,7 @@ pub async fn grant_lifetime_membership(
 
     let user = UserRepository::grant_lifetime_membership(&pool, user_id, admin.0.sub).await?;
 
-    // Create $0 Stripe subscription for invoice generation (BUNYIP-482: the
+    // Create $0 Stripe subscription for invoice generation (: the
     // price id comes from the live tier config, not from env).
     if let Some(free_price_id) = live_free_price_id(&tier_config) {
         let customer_id = match user.stripe_customer_id.clone() {
@@ -2786,7 +2786,7 @@ pub async fn grant_lifetime_membership(
             .map_err(stripe_err)?;
     }
 
-    // BUNYIP-144: lifetime is a privilege-elevation that feeds directly into
+    // lifetime is a privilege-elevation that feeds directly into
     // `has_member_access` ("role=admin OR lifetime_member OR ..."), gating
     // every per-app tile on the dashboard (Mokosh / Drillmark / Lets Chat).
     // Without revoking, the customer keeps seeing tiles greyed out until
@@ -2794,7 +2794,7 @@ pub async fn grant_lifetime_membership(
     // remints stale claims unless every tab triggers a fresh refresh. This
     // is the exact bug the brendon@netcal.com triage on 2026-06-19 hit.
     let sessions_revoked = revoke_user_sessions(pool.get_ref(), user_id).await?;
-    // BUNYIP-145: same brendon@netcal.com bug, UX half. The revoke above
+    // same brendon@netcal.com bug, UX half. The revoke above
     // closes the security gap (next request 401s); the publish below
     // closes the UX gap (open tab updates without the customer having to
     // hit F5 OR be bounced to /login).
@@ -2830,8 +2830,8 @@ pub async fn revoke_lifetime_membership(
     let request_id = get_request_id(&req);
     let user_id = path.into_inner();
 
-    // BUNYIP-943: same 2FA gate as grant_lifetime_membership, before any mutation.
-    // BUNYIP-1051: log the underlying cause before mapping to the generic message.
+    // same 2FA gate as grant_lifetime_membership, before any mutation.
+    // log the underlying cause before mapping to the generic message.
     let totp_valid = totp_service
         .verify_code(admin.0.sub, body.totp_code.trim())
         .await
@@ -2849,12 +2849,12 @@ pub async fn revoke_lifetime_membership(
 
     let user = UserRepository::revoke_lifetime_membership(&pool, user_id).await?;
 
-    // BUNYIP-144: privilege-downgrade. Cut existing sessions immediately so
+    // privilege-downgrade. Cut existing sessions immediately so
     // the user does not retain `lifetime_member=true` JWT claims past the
     // revoke (otherwise they'd see "Active" on every app tile for the full
     // refresh-token TTL).
     let sessions_revoked = revoke_user_sessions(pool.get_ref(), user_id).await?;
-    // BUNYIP-145: tell the open tab to update in place.
+    // tell the open tab to update in place.
     announce_claims_changed(bus.as_ref(), user_id);
 
     AuditLogRepository::create(
@@ -2874,7 +2874,7 @@ pub async fn revoke_lifetime_membership(
 }
 
 // =============================================================================
-// Admin tier change (BUNYIP-431)
+// Admin tier change
 // =============================================================================
 
 #[derive(Debug, Deserialize)]
@@ -2905,7 +2905,7 @@ fn parse_admin_tier(raw: &str) -> Result<MembershipTier, AppError> {
 /// The side effects a tier move entails, decided purely from the 2FA result and
 /// the before/after tiers so upgrade / downgrade / cancelled-2FA are unit-testable
 /// without a database or Stripe. `Err` means the 2FA code failed and the caller
-/// must mutate nothing (BUNYIP-431 AC6). On `Ok`, `create_lifetime_invoice` is
+/// must mutate nothing (AC6). On `Ok`, `create_lifetime_invoice` is
 /// true only when NEWLY moving to lifetime (mirrors `grant_lifetime_membership`'s
 /// $0 invoice subscription), and `revoke_sessions` is true for any real tier
 /// change because tier flips `has_member_access` inputs on the JWT claims.
@@ -2931,7 +2931,7 @@ fn plan_admin_tier_move(
 }
 
 // SPEC-10.3.7, SPEC-10.3.10, SPEC-10.3.11, SPEC-10.3.12, SPEC-10.2.14: gated tier move.
-/// POST /v1/admin/users/{user_id}/tier (BUNYIP-431)
+/// POST /v1/admin/users/{user_id}/tier
 /// Move any member to any configured tier, gated on the acting admin's 2FA code.
 /// Slot usage is a live COUNT over `membership_tier`, so the single UPDATE in
 /// `admin_set_membership_tier` debits the source tier and credits the
@@ -2960,7 +2960,7 @@ pub async fn set_user_tier(
 
     // 2FA gate. A missing/invalid code yields Err here, BEFORE any mutation, so
     // a cancelled or wrong code leaves the tier and every slot count unchanged.
-    // BUNYIP-1051: log the underlying cause before mapping to the generic message.
+    // log the underlying cause before mapping to the generic message.
     let totp_valid = totp_service
         .verify_code(admin.0.sub, body.totp_code.trim())
         .await
@@ -2994,7 +2994,7 @@ pub async fn set_user_tier(
 
     // Moving TO lifetime mirrors grant_lifetime_membership: mint the $0 invoice
     // subscription so the member keeps receiving invoices.
-    // BUNYIP-482: the $0 price id comes from the tier settings resolved above
+    // the $0 price id comes from the tier settings resolved above
     // (freshly read from the DB), not from env.
     if plan.create_lifetime_invoice {
         if let Some(free_price_id) = tier_config.free_price_id.clone() {
@@ -3043,7 +3043,7 @@ pub async fn set_user_tier(
 }
 
 // =============================================================================
-// Email Configuration (BUNYIP-351)
+// Email Configuration
 // =============================================================================
 
 #[derive(Debug, Deserialize)]
@@ -3057,7 +3057,7 @@ pub struct UpdateEmailConfigRequest {
     pub from_email: Option<String>,
     pub from_name: Option<String>,
     pub admin_notification_emails: Option<String>,
-    // BUNYIP-571: inbound IMAP settings.
+    // inbound IMAP settings.
     pub imap_host: Option<String>,
     pub imap_port: Option<i32>,
     pub imap_username: Option<String>,
@@ -3075,7 +3075,7 @@ fn smtp_tls_str(tls: &crate::config::SmtpTls) -> String {
 }
 
 // SPEC-10.11.1: the SMTP password never leaves the server, only a boolean.
-/// Build the API response from a resolved [`EmailConfig`]. BUNYIP-432: the SMTP
+/// Build the API response from a resolved [`EmailConfig`].: the SMTP
 /// password is write-only, so the response carries only the boolean
 /// `has_smtp_password`; the plaintext (and any masked/last-4 form of it) never
 /// leaves the server. The client renders a fixed-length mask from the flag.
@@ -3131,7 +3131,7 @@ pub async fn get_email_config(
         EmailConfig::database_provider(&row),
         crate::config_providers::EMAIL_KEYS,
     )?;
-    // BUNYIP-542: the non-secret settings come from the row (or the env
+    // the non-secret settings come from the row (or the env
     // defaults); the password comes from the declared provider alone, so the page
     // can never claim a password the running service does not use.
     let smtp_password = crate::secrets::read_secret(
@@ -3182,7 +3182,7 @@ pub async fn update_email_config(
 
     let request_id = get_request_id(&req);
 
-    // BUNYIP-1052: refuse a production attempt to disable email BEFORE the
+    // refuse a production attempt to disable email BEFORE the
     // repository write, not after; the previous order let the disabled
     // row land on disk even when the request was about to be rejected.
     // (The post-write check still runs so a stack-resolved flip is caught
@@ -3225,7 +3225,7 @@ pub async fn update_email_config(
     let from_name = nonempty(&body.from_name);
     let admin_notification_emails = nonempty(&body.admin_notification_emails);
 
-    // BUNYIP-542: the SMTP password is written to the ONE declared provider.
+    // the SMTP password is written to the ONE declared provider.
     let provider = config.secrets_provider;
     let smtp_password_plain = body.smtp_password.as_deref().filter(|s| !s.is_empty());
     if smtp_password_plain.is_some() && !provider.is_writable() {
@@ -3233,7 +3233,7 @@ pub async fn update_email_config(
             crate::config::GovernedSecret::SmtpPassword,
         ));
     }
-    // BUNYIP-571: the IMAP password follows the same governed-provider rules.
+    // the IMAP password follows the same governed-provider rules.
     let imap_password_plain = body.imap_password.as_deref().filter(|s| !s.is_empty());
     if imap_password_plain.is_some() && !provider.is_writable() {
         return Err(crate::secrets::read_only_provider_error(
@@ -3290,7 +3290,7 @@ pub async fn update_email_config(
     )
     .await?;
 
-    // BUNYIP-571: IMAP password to the declared provider (Infisical write-through
+    // IMAP password to the declared provider (Infisical write-through
     // first, DB ciphertext only in database mode), then the non-secret IMAP
     // settings, then re-read so the resolved config reflects all of it.
     if let (Some(pw), crate::config::SecretsProvider::Infisical) = (imap_password_plain, provider) {
@@ -3359,7 +3359,7 @@ pub async fn update_email_config(
                 "smtp_tls": body.smtp_tls,
                 "smtp_username": body.smtp_username,
                 // Never log the password itself; record only that it changed,
-                // and (BUNYIP-542) which provider it was written to. Writing to
+                // and which provider it was written to. Writing to
                 // Infisical loses the row's updated_by attribution, so this
                 // entry is the in-app trail for that mode. The metadata key
                 // stays `secret_store`: audit rows already on disk carry it.
@@ -3400,10 +3400,10 @@ pub async fn update_email_config(
 // SPEC-10.11.8, SPEC-10.11.9: per-admin rate limit; a failing SMTP target is a 200 with ok false.
 /// POST /v1/admin/email/test
 ///
-/// BUNYIP-433: verify the *currently saved* SMTP settings by opening a real
+/// verify the *currently saved* SMTP settings by opening a real
 /// connection, negotiating TLS, and authenticating, without sending any mail.
 /// Reports the specific stage that failed (connect / tls / auth) so an admin can
-/// tell a bad host from bad TLS from a rejected password. Motivated by PMS-669:
+/// tell a bad host from bad TLS from a rejected password. Motivated by:
 /// a rotated password silently broke delivery, and only an auth-stage probe
 /// would have named it.
 ///
@@ -3477,7 +3477,7 @@ pub async fn test_email_config(
 }
 
 // SPEC-10.11.11: failure text reaches the admin as a 200, not a 5xx.
-/// BUNYIP-508: shape a test-send outcome into the `{ ok, message }` body. The
+/// shape a test-send outcome into the `{ ok, message }` body. The
 /// generic `Internal error: ` wrapper is stripped so the banner leads with the
 /// relay's own reason. Pure, so the failure path (200 carrying the relay text,
 /// never a 5xx) is unit-testable without a relay or a database.
@@ -3502,7 +3502,7 @@ fn test_send_outcome(outcome: &Result<(), AppError>) -> (bool, String) {
 // SPEC-10.11.10, SPEC-10.11.11, SPEC-10.11.12: sends only to the caller's own address.
 /// POST /v1/admin/email/test-send
 ///
-/// BUNYIP-508: send a real test message through the *saved* SMTP settings so an
+/// send a real test message through the *saved* SMTP settings so an
 /// admin can prove end-to-end delivery, not just that the relay authenticates
 /// (which is all `test_email_config` proves: a relay can accept AUTH and still
 /// refuse or drop mail).
@@ -3514,7 +3514,7 @@ fn test_send_outcome(outcome: &Result<(), AppError>) -> (bool, String) {
 ///
 /// Shares `RateLimitConfig::SMTP_TEST` with the connection probe (both hammer
 /// the same relay). Always returns 200 with `{ ok, message }`: a 5xx would be
-/// collapsed to a generic line by `ApiError::user_message` (BUNYIP-477), hiding
+/// collapsed to a generic line by `ApiError::user_message`, hiding
 /// the one thing the admin clicked the button to see. The failure is still
 /// loud: it is logged at `error`, `ok: false` is not a value a successful send
 /// can produce, and the page renders a red banner.
@@ -3567,7 +3567,7 @@ pub async fn send_test_email_message(
         &pool,
         CreateAuditLog::new(AuditAction::AdminTestEmailSent)
             .with_actor(admin.0.sub, &admin.0.email, &admin.0.role)
-            // BUNYIP-265: never the recipient address, only the relay facts.
+            // never the recipient address, only the relay facts.
             .with_metadata(serde_json::json!({
                 "smtp_host": resolved.smtp_host,
                 "smtp_port": resolved.smtp_port,
@@ -3599,18 +3599,18 @@ pub struct UpdateTierConfigRequest {
     pub lifetime_product_id: Option<String>,
     pub early_adopter_product_id: Option<String>,
     pub standard_product_id: Option<String>,
-    /// BUNYIP-487: publish switch for the public `/pricing` page.
+    /// publish switch for the public `/pricing` page.
     pub pricing_enabled: Option<bool>,
-    /// BUNYIP-527: per-tier visibility on the public `/pricing` page.
+    /// per-tier visibility on the public `/pricing` page.
     pub lifetime_visible: Option<bool>,
     pub early_adopter_visible: Option<bool>,
     pub standard_visible: Option<bool>,
-    /// BUNYIP-493: enable switch for the organizations and teams feature.
+    /// enable switch for the organizations and teams feature.
     pub orgs_enabled: Option<bool>,
 }
 
 // SPEC-10.12.6: the stored product is derived from the price so the two cannot disagree.
-/// BUNYIP-517: resolve a mapped price id to the Stripe product bunyip stores for
+/// resolve a mapped price id to the Stripe product bunyip stores for
 /// webhook tier classification (`resolve_tier_for_product`). `prices` is the
 /// app-tagged price list. A price that is not in the list (unknown id, or a
 /// product not tagged for this app) or that is archived is refused, naming the
@@ -3641,13 +3641,13 @@ fn derive_product_for_price(
 }
 
 // SPEC-10.11.6: shared with the settings archive import.
-/// BUNYIP-204/351: refuse to disable email in production, even via the database.
+/// refuse to disable email in production, even via the database.
 ///
 /// A production deployment with email off cannot send a password reset, a
 /// verification or an admin notification, and the failure is silent: the user
 /// simply never receives the message. The refusal lives here rather than inline
 /// in the handler because a settings archive can write the same column
-/// (BUNYIP-714), and a restore that bypassed the check would be a second way in.
+/// , and a restore that bypassed the check would be a second way in.
 pub(crate) fn refuse_disabled_email_in_production(
     is_production: bool,
     enabled: bool,
@@ -3662,7 +3662,7 @@ pub(crate) fn refuse_disabled_email_in_production(
 }
 
 // SPEC-10.12.5: every offending tier is named in one message.
-/// BUNYIP-609: "Show this tier on the pricing page" only means something for a
+/// "Show this tier on the pricing page" only means something for a
 /// tier that has a price mapped. `pricing::resolve` builds the public payload
 /// from the three price ids and drops any tier whose id is empty, so a visible
 /// tier with no price was silently omitted from `/pricing` while the save
@@ -3794,7 +3794,7 @@ pub async fn update_tier_config(
         }
     }
 
-    // BUNYIP-517 / BUNYIP-527: the catalog form sends a price per tier and no
+    // the catalog form sends a price per tier and no
     // product id. Each price is three-state: omitted keeps the stored mapping; an
     // explicit empty string CLEARS it (and its derived product); a non-empty id
     // sets it, and the product bunyip stores for webhook classification is derived
@@ -3819,7 +3819,7 @@ pub async fn update_tier_config(
         ("Early adopter", price_op(&body.early_adopter_price_id)),
         ("Standard", price_op(&body.standard_price_id)),
     ];
-    // BUNYIP-609: refuse a mapping that shows a tier on the public page with no
+    // refuse a mapping that shows a tier on the public page with no
     // price. Either half can be omitted from a request, so a tier is judged on
     // its EFFECTIVE values (this request merged onto the stored row), and only a
     // tier this request actually touches is judged at all: the slots and trials
@@ -3932,7 +3932,7 @@ pub async fn update_tier_config(
     )?;
     let resolved = TierConfig::resolve(&stack, Some(&row));
     auth_service.reload_tier_config(resolved.clone());
-    // BUNYIP-487: the public /pricing payload is derived from exactly this row
+    // the public /pricing payload is derived from exactly this row
     // plus the Stripe price it maps to, so a save must not wait out the TTL.
     pricing_cache.invalidate();
     tracing::info!(?resolved, "Tier config updated and hot-reloaded");
@@ -3953,7 +3953,7 @@ pub async fn update_tier_config(
                 "free_price_id": body.free_price_id,
                 "early_adopter_price_id": body.early_adopter_price_id,
                 "standard_price_id": body.standard_price_id,
-                // BUNYIP-517: product ids are derived from the mapped prices, so
+                // product ids are derived from the mapped prices, so
                 // the audit records the derived values actually written.
                 "lifetime_product_id": lifetime_product_id,
                 "early_adopter_product_id": early_adopter_product_id,
@@ -4175,7 +4175,7 @@ pub async fn update_tier_settings(
 }
 
 // =============================================================================
-// Auto-ban Configuration (BUNYIP-351)
+// Auto-ban Configuration
 // =============================================================================
 
 #[derive(Debug, Deserialize)]
@@ -4321,7 +4321,7 @@ pub struct KeyHealthCheck {
 // SPEC-10.14.1: healthy means some key in the set reads the value.
 /// Evaluate decryptability of an optional (ciphertext, nonce) pair.
 ///
-/// BUNYIP-483: "healthy" means SOME key in the application set reads the value;
+/// "healthy" means SOME key in the application set reads the value;
 /// `needs_reencrypt` is true whenever it is not the current key/version, which
 /// is what a row still on a retired key looks like during the consolidation
 /// window (the version alone can no longer tell them apart).
@@ -4365,7 +4365,7 @@ fn evaluate_key_health(
 // SPEC-10.14.2: roll-up rules for a multi-value store.
 /// Combine several per-column [`KeyHealthCheck`]s into one, the way a
 /// singleton config row or a `user_totp` table full of rows reports as a
-/// single key-health result (BUNYIP-689).
+/// single key-health result.
 ///
 /// - `status` is `unhealthy` if any check is, naming every unhealthy label and
 ///   its error in `message`; otherwise `healthy` if any check has data;
@@ -4520,7 +4520,7 @@ async fn check_email_key(
     ]))
 }
 
-/// BUNYIP-997: the Mirzam API token's `database`-provider ciphertext.
+/// the Mirzam API token's `database`-provider ciphertext.
 async fn check_mirzam_key(
     pool: &PgPool,
     keys: &EncryptionKeySet,
@@ -4537,7 +4537,7 @@ async fn check_mirzam_key(
     )]))
 }
 
-/// BUNYIP-983: the Mokosh Google client secret's `database`-provider
+/// the Mokosh Google client secret's `database`-provider
 /// ciphertext.
 async fn check_mokosh_key(
     pool: &PgPool,
@@ -4557,7 +4557,7 @@ async fn check_mokosh_key(
 
 // SPEC-10.14.3: unknown id is a 404.
 /// Dispatch a key health check by key_id. Every id now checks the SAME
-/// application key (BUNYIP-483); they differ in which stored secret they read.
+/// application key; they differ in which stored secret they read.
 async fn run_key_check(
     key_id: &str,
     pool: &PgPool,
@@ -4654,7 +4654,7 @@ pub async fn key_rotation_status(
     let request_id = get_request_id(&req);
     let key_id = path.into_inner();
 
-    // BUNYIP-483: one key version for every store.
+    // one key version for every store.
     let current_version = config.app_key_version;
 
     match key_id.as_str() {
@@ -4786,7 +4786,7 @@ fn singleton_rotation_status(
 
 // SPEC-10.14.7: idempotent re-encrypt; undecryptable values are reported, never cleared.
 /// POST /v1/admin/key-rotation/{key_id}/reencrypt
-/// Re-encrypts every record that is not already on the current key (BUNYIP-483:
+/// Re-encrypts every record that is not already on the current key (:
 /// one application key, so "not current" covers both an older key version and a
 /// row still written under a retired key). Delegates to the same pass the
 /// `bunyip-api reencrypt-secrets` subcommand runs, and is idempotent.
@@ -4859,7 +4859,7 @@ pub(crate) async fn dispatch_lifecycle_event(
         return;
     }
 
-    // BUNYIP-1051: previously `.unwrap_or_default()` silently fell back to
+    // previously `.unwrap_or_default` silently fell back to
     // a default reqwest client (no 5s timeout) on a client build failure,
     // and a non-2xx response was treated as delivered. Log the build
     // failure and bail out rather than send with the wrong client; also
@@ -4925,7 +4925,7 @@ mod tests {
     use super::*;
     use sqlx::PgPool;
 
-    // BUNYIP-517: deriving the tier's product id from its mapped price.
+    // deriving the tier's product id from its mapped price.
 
     fn price(id: &str, product_id: &str, active: bool) -> StripePriceResponse {
         StripePriceResponse {
@@ -4973,7 +4973,7 @@ mod tests {
         );
     }
 
-    // BUNYIP-609: a tier shown on the public pricing page must have a price
+    // a tier shown on the public pricing page must have a price
     // mapped, or `pricing::resolve` drops it and the save reports success on a
     // config the page silently ignores.
 
@@ -5068,7 +5068,7 @@ mod tests {
         assert_eq!(err.status_code(), actix_web::http::StatusCode::BAD_REQUEST);
     }
 
-    // BUNYIP-474: a dataset is stale only once it is past the refresh cadence;
+    // a dataset is stale only once it is past the refresh cadence;
     // an unread/unconfigured file (None age) is never "stale" (it is "not
     // present" instead, a distinct state the readout shows separately).
     #[test]
@@ -5105,7 +5105,7 @@ mod tests {
         PgPool::connect(&url).await.ok()
     }
 
-    // -- BUNYIP-432: SMTP password is write-only ------------------------------
+    // --: SMTP password is write-only ------------------------------
 
     #[test]
     fn email_config_response_never_carries_the_password() {
@@ -5144,8 +5144,8 @@ mod tests {
             !body.contains("smtp_password_masked"),
             "no masked-password field is serialized"
         );
-        // The only `password` tokens are the two boolean keys (BUNYIP-432's
-        // has_smtp_password / smtp_password_editable, plus BUNYIP-571's
+        // The only `password` tokens are the two boolean keys ('s
+        // has_smtp_password / smtp_password_editable, plus 's
         // has_imap_password / imap_password_editable); any password value or
         // masked field would add another.
         assert_eq!(
@@ -5155,7 +5155,7 @@ mod tests {
         );
     }
 
-    // -- BUNYIP-431: admin tier move ------------------------------------------
+    // --: admin tier move ------------------------------------------
 
     #[test]
     fn parse_admin_tier_accepts_every_tier_and_rejects_unknown() {
@@ -5255,7 +5255,7 @@ mod tests {
 
     #[test]
     fn members_by_tier_sql_filters_by_tier_and_orders_by_claim_order() {
-        // BUNYIP-291 AC4: the members-by-tier list must filter on the tier
+        // AC4: the members-by-tier list must filter on the tier
         // column, exclude soft-deleted rows, and order oldest-first so
         // early-adopter slot occupancy reads in the order slots were claimed.
         let sql = MEMBERS_BY_TIER_SQL;
@@ -5352,15 +5352,15 @@ mod tests {
             .unwrap();
     }
 
-    // BUNYIP-732: bunyip-web's `AdminUser`-only extractor never checked
+    // bunyip-web's `AdminUser`-only extractor never checked
     // verification, so a caller that skips bunyip-web (an at+jwt bearer token,
-    // another app in the suite) could exercise every action BUNYIP-619 gated
+    // another app in the suite) could exercise every action gated
     // without ever being verification-complete. The scan below is the API-side
     // twin of `bunyip-web/src/handlers/mod.rs`'s `GATED_ACTIONS` /
     // `ESCAPE_HATCH_ACTIONS` scan: it fails the build the moment a gated
     // handler's extractor reverts to `AdminUser`, or an escape hatch gains
     // `VerifiedAdminUser` and re-traps an admin who cannot yet verify because
-    // mail is unconfigured (BUNYIP-401).
+    // mail is unconfigured.
 
     /// The bunyip-api handler sources, with the set of gated action functions in
     /// each. Every listed function MUST take `VerifiedAdminUser`, the extractor
@@ -5399,7 +5399,7 @@ mod tests {
 
     /// The escape-hatch handlers an unverified admin MUST still be able to call
     /// directly, so a mail-less deployment can repair SMTP over the API and the
-    /// admin can then verify (BUNYIP-401). Each MUST keep taking the plain
+    /// admin can then verify. Each MUST keep taking the plain
     /// `AdminUser`, never `VerifiedAdminUser`, or the hatch closes.
     const ESCAPE_HATCH_ACTIONS: &[(&str, &str, &[&str])] = &[
         (
@@ -5444,7 +5444,7 @@ mod tests {
                     fn_body(source, name).contains("VerifiedAdminUser"),
                     "{path}: {name} is a verification-gated action but does not take \
                      VerifiedAdminUser, so an unverified admin could still call it directly \
-                     (BUNYIP-732)"
+                    "
                 );
             }
         }
@@ -5457,13 +5457,13 @@ mod tests {
                 assert!(
                     !fn_body(source, name).contains("VerifiedAdminUser"),
                     "{path}: {name} must NOT take VerifiedAdminUser - an unverified admin needs \
-                     it to repair mail over the API and then verify, or BUNYIP-401 reopens"
+                     it to repair mail over the API and then verify, or the admin flow reopens"
                 );
             }
         }
     }
 
-    /// BUNYIP-732: the two binaries share no crate a Rust constant could live
+    /// the two binaries share no crate a Rust constant could live
     /// in, so the refusal wording is pinned identical by scanning bunyip-web's
     /// own source for its `VERIFICATION_REQUIRED_MESSAGE` literal rather than by
     /// sharing a symbol.
@@ -5600,7 +5600,7 @@ mod key_health_tests {
         assert_eq!(result.needs_reencrypt, Some(true));
     }
 
-    /// BUNYIP-483: a row still on a retired key reads fine (it is listed in
+    /// a row still on a retired key reads fine (it is listed in
     /// APP_ENCRYPTION_KEY_PREV) but is flagged for the re-encrypt pass, even
     /// though its stored version matches the current one.
     #[test]
@@ -5733,11 +5733,11 @@ mod key_health_tests {
         assert_eq!(json["message"], "Decryption failed");
     }
 
-    // -- BUNYIP-508: admin "Test email" send ----------------------------------
+    // --: admin "Test email" send ----------------------------------
 
     /// A failed send is a diagnostic result, not an API error: it stays a 200
     /// carrying `ok: false` plus the relay's own text, because a 5xx would be
-    /// collapsed to a generic line before the admin ever sees it (BUNYIP-477).
+    /// collapsed to a generic line before the admin ever sees it.
     #[test]
     fn test_send_failure_reports_the_relay_reason_not_a_server_error() {
         let (ok, message) = test_send_outcome(&Ok(()));

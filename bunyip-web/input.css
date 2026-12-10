@@ -2,7 +2,7 @@
 
 /* SPEC-14.8.3, SPEC-14.8.4: committed output must equal a rebuild */
 /* Tailwind's automatic source detection is rooted at this crate, so it stops at
-   bunyip-web/ and never sees the shared SSR components. Declare them (BUNYIP-566):
+   bunyip-web/ and never sees the shared SSR components. Declare them:
    the web-kit extraction moved shell/ui/common/avatar out of bunyip-web/src, and
    because nobody rebuilt styles.css afterwards the classes those files use (the
    theme toggle's rotate/scale pair, the switch, the button variants) survived only
@@ -18,7 +18,7 @@
 
 /* SPEC-14.10.1, SPEC-14.10.2, SPEC-14.10.3: self-hosted fonts, versioned file names */
 /* ---------------------------------------------------------------------------
-   Self-hosted web fonts (BUNYIP-554). These replace the render-blocking
+   Self-hosted web fonts. These replace the render-blocking
    `fonts.googleapis.com` stylesheet, which pulled up to 7 woff2 files from a
    second origin: two DNS lookups, two TLS handshakes and two round trips on the
    critical path, plus the `font-src`/`style-src` grants to Google that
@@ -33,7 +33,7 @@
    `immutable` for a year and stylesheet URLs carry no `?v=`.
 
    Licence: both are SIL Open Font License 1.1, same as the Font Awesome free
-   build BUNYIP-424 vendored.
+   the self-hoster bundle vendored.
    --------------------------------------------------------------------------- */
 @font-face {
   font-family: "Inter";
@@ -110,7 +110,7 @@
 
   --primary: 117 26% 24%;
   /* Foreground twin of --primary, mirroring the --destructive-text split
-     (BUNYIP-485): the fill is too dark to read as text on the dark surfaces. */
+     the fill is too dark to read as text on the dark surfaces. */
   --primary-text: 117 26% 24%;
   /* Text/icon colour ON a --primary-filled surface (a button, an active nav
      pill), mirroring the --destructive-foreground split. */
@@ -269,7 +269,7 @@
    The brand colour scales (primary / indigo / teal / rust) point at the
    `--color-brand-primary-*` / `--color-brand-accent-*` twins below, which
    mirror tailwind.config.js by default and follow `--skin-primary-*` /
-   `--skin-accent-*` when a skin sets them (BUNYIP-722).
+   `--skin-accent-*` when a skin sets them.
    --------------------------------------------------------------------------- */
 @theme inline {
   --color-border: hsl(var(--border));
@@ -299,7 +299,7 @@
   --color-brand-accent-900: var(--skin-accent-900, #0e2730);
 
   /* `primary` reads the live theme token, so the four theme blocks' own
-     `--primary` / `--primary-foreground` declarations take effect (BUNYIP-722).
+     `--primary` / `--primary-foreground` declarations take effect.
      The *-50..900 ramp points at the brand-primary twin of each step (the
      same hex today, and `--skin-primary-*` tomorrow) rather than repeating
      the literal, so a skin reaches every legacy `from-primary-600` utility
@@ -391,7 +391,7 @@
 /* SPEC-14.9.4: html painted so a transparent track shows no canvas */
   html {
     scroll-behavior: smooth;
-    /* BUNYIP-867: the scrollbar track is intentionally transparent, so without a
+    /* the scrollbar track is intentionally transparent, so without a
        background on <html> the track reveals the browser canvas as a pale strip
        next to the themed body. Paint <html> from the same token the body uses so
        the strip disappears in every theme, light and dark. `color-scheme` also
@@ -426,7 +426,7 @@
 /* Centered, padded container. Reproduce the React `theme.container` (center,
    2rem padding, full-width until the 2xl 1400px cap).
 
-   BUNYIP-338: Tailwind v4.3 ships a built-in `container` utility that emits a
+   Tailwind v4.3 ships a built-in `container` utility that emits a
    max-width at every breakpoint (`sm` 40rem .. `2xl` 96rem). Those core rules
    sequester `.container` content in a box narrower than the viewport at every
    width below 1400px (e.g. 1024px on a 1200px screen), instead of filling the
@@ -576,7 +576,7 @@
   transition-delay: 0.5s;
 }
 /* SPEC-14.12.1: no child past the sixth stays blank */
-/* BUNYIP-992: every child past the sixth, or it stays at opacity 0 and its row
+/* every child past the sixth, or it stays at opacity 0 and its row
    is a blank band (the landing page lists every application). */
 .scroll-fade-up-child.in-view > *:nth-child(n + 7) {
   opacity: 1;
@@ -585,7 +585,7 @@
 }
 
 /* SPEC-14.12.2: CSS picks the visible password glyph */
-/* Password UX glyph states (BUNYIP-554). The show/hide eye and the three
+/* Password UX glyph states. The show/hide eye and the three
    per-requirement indicators used to be Font Awesome `<i>` elements whose class
    `assets/js/password.js` rewrote. Every state is now a pre-rendered inline SVG
    (handlers::auth_pages::pw_toggle_glyphs / pw_state_glyphs) and CSS picks
@@ -614,8 +614,8 @@
 }
 
 /* SPEC-14.11.1: animatable scrollbar alpha */
-/* Auto-hiding scrollbars (BUNYIP-848, superseding BUNYIP-509's always-visible rule): a 5px thumb,
-   no track, BUNYIP-509's 14px grab zone; app.js reveals it and check-scrollbars.nu gates it. */
+/* Auto-hiding scrollbars (superseding the earlier always-visible rule): a 5px thumb,
+   no track, a 14px grab zone; app.js reveals it and check-scrollbars.nu gates it. */
 @property --sb-alpha {
   syntax: "<number>";
   inherits: true;
@@ -702,7 +702,7 @@
   }
 }
 
-/* BUNYIP-1079: Safari <= 15.6 (the macOS 12 system WebKit the Let's Chat desktop
+/* Safari <= 15.6 (the macOS 12 system WebKit the Let's Chat desktop
    app embeds) lacks `@property` (needs 16.4+) and `color-mix()` (needs 16.2+),
    which Tailwind v4 emits for its translate utilities and every opacity-modified
    color. Two portal components the desktop app shows render broken there: the

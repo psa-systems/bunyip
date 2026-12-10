@@ -17,7 +17,7 @@ services:
   # PostgreSQL database (used by the api). The api runs migrations against it on
   # startup (sqlx::migrate!).
   postgres:
-    # Postgres 18, matching compose.yml + the deployed template (BUNYIP-350).
+    # Postgres 18, matching compose.yml + the deployed template.
     image: postgres:18.2-alpine3.23
     container_name: dev-bunyip-postgres-${USER}
     restart: unless-stopped
@@ -29,7 +29,7 @@ services:
       - "5432"
     volumes:
       # Whole tree, not .../data: Postgres >= 18 defaults PGDATA to
-      # /var/lib/postgresql/<MAJOR>/docker (BUNYIP-350). On an existing PG16 dev
+      # /var/lib/postgresql/<MAJOR>/docker. On an existing PG16 dev
       # volume, PG18 just initializes fresh under the new subpath (the old
       # .../data tree is ignored, not migrated); run `just dev-clean` to drop the
       # stale volume for a clean start. Dev data is disposable.
@@ -63,7 +63,7 @@ services:
       SQLX_OFFLINE: "true"
       DATABASE_URL: ${DATABASE_URL:-postgres://bunyip:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/bunyip}
       # SPEC-14.29.5: RLS role password defaults off the postgres one
-      # BUNYIP-360: activate per-user RLS. The api provisions the unprivileged
+      # activate per-user RLS. The api provisions the unprivileged
       # NOBYPASSRLS `bunyip_app` role at startup using BUNYIP_APP_PASSWORD (over
       # the primary superuser pool above), then serves self-service reads on
       # APP_DATABASE_URL as that role. Both default off POSTGRES_PASSWORD so a
@@ -75,41 +75,41 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       APP_NAME: ${APP_NAME:-PSA Systems}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4400}
-      # BUNYIP-749: explicit rather than left to fall back to CORS_ORIGIN's
+      # explicit rather than left to fall back to CORS_ORIGIN's
       # first entry, matching compose.yml. Plain `just dev` serves bunyip-web
       # at localhost:4400, the same default CORS_ORIGIN already uses.
       APP_URL: ${APP_URL:-http://localhost:4400}
       BUNYIP_WEB_ORIGIN: ${BUNYIP_WEB_ORIGIN:-http://localhost:4400}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
-      # BUNYIP-409: trust bunyip-web (and Traefik on dev-sso) on the internal
+      # trust bunyip-web (and Traefik on dev-sso) on the internal
       # Docker network so a forwarded X-Forwarded-For surfaces the end-user IP on
       # the Active Sessions list instead of the internal Docker peer. RFC1918
       # ranges; the API is only reachable over the Docker network + Traefik.
       TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
       RUST_LOG: ${RUST_LOG:-info,bunyip_api=debug,bunyip_core=info}
-      # BUNYIP-542: the ONE store for the governed integration secrets (SMTP
+      # the ONE store for the governed integration secrets (SMTP
       # password, Stripe secret key, Stripe webhook secret). `database` is what
       # dev has always used - they are entered on the admin pages - so `just
       # dev` is unchanged.
       SECRETS_STORAGE: ${SECRETS_STORAGE:-database}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-at-least-32-characters-long-000000}
-      # BUNYIP-483: the ONE at-rest AES-256-GCM key for the secrets stored in
+      # the ONE at-rest AES-256-GCM key for the secrets stored in
       # user_totp / stripe_config / email_config. NOT Stripe API configuration
-      # (BUNYIP-482). APP_ENCRYPTION_KEY_PREV is the comma-separated list of
+      # . APP_ENCRYPTION_KEY_PREV is the comma-separated list of
       # keys still needed to read rows written under an earlier key.
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
       APP_ENCRYPTION_KEY_PREV: ${APP_ENCRYPTION_KEY_PREV:-}
-      # BUNYIP-482: Stripe API keys and checkout URLs live ONLY in the
+      # Stripe API keys and checkout URLs live ONLY in the
       # stripe_config DB row; enter them on the admin Stripe page. The checkout
       # URLs default to the first CORS_ORIGIN entry. See docs/stripe-test-mode.md.
       SETUP_DEFAULT_ADMIN: ${SETUP_DEFAULT_ADMIN:-}
-      # BUNYIP-290: bootstrap the first admin from an email (no password in env).
+      # bootstrap the first admin from an email (no password in env).
       # Promotes on sign-up / sign-in while zero admins exist; inert afterwards.
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
-      # BUNYIP-603: verifies the mailer bounce/complaint feedback webhook's
+      # verifies the mailer bounce/complaint feedback webhook's
       # X-Webhook-Signature. Unlike compose.yml's _FILE indirection, this is
-      # the plain dev .env fallback .env.example documents (BUNYIP-777).
+      # the plain dev.env fallback.env.example documents.
       MAILER_WEBHOOK_SECRET: ${MAILER_WEBHOOK_SECRET:-}
       # Bunyip IS the OIDC issuer; Ed25519 keys mounted from ./secrets/oidc (volumes).
       OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:4401}
@@ -134,7 +134,7 @@ services:
       OCI_REGISTRY_SERVICE: ${OCI_REGISTRY_SERVICE:-localhost:${BUNYIP_OCI_PORT:-18081}}
       OCI_REGISTRY_REALM: ${OCI_REGISTRY_REALM:-http://localhost:${BUNYIP_OCI_PORT:-18081}/auth/token}
       OCI_BLOB_CACHE_DIR: /var/cache/bunyip-oci
-      # Distribution limits + cache TTLs (BUNYIP-42). Defaults mirror
+      # Distribution limits + cache TTLs. Defaults mirror
       # crates/bunyip-domain/src/config.rs so `docker compose config` shows the
       # effective value; override any of them in .env to exercise enforcement.
       DOWNLOAD_CONCURRENCY_PER_USER: ${DOWNLOAD_CONCURRENCY_PER_USER:-2}
@@ -179,16 +179,16 @@ services:
     environment:
       BUNYIP_BIND_ADDR: 0.0.0.0:4400
       BUNYIP_API_URL: ${BUNYIP_API_URL:-http://api:4401}
-      # BUNYIP-192 / BUNYIP-510: browser-facing origin of bunyip-api (SSE +
+      # browser-facing origin of bunyip-api (SSE +
       # the prefilled Stripe webhook URL). Loopback IS the public URL in dev.
       BUNYIP_API_PUBLIC_ORIGIN: ${BUNYIP_API_PUBLIC_ORIGIN:-http://localhost:4401}
       BUNYIP_APP_DOMAIN: ${BUNYIP_APP_DOMAIN:-localhost}
       BUNYIP_COMMUNITY_URL: ${BUNYIP_COMMUNITY_URL:-}
-      # BUNYIP-1077: optional product-blog URL; empty hides every blog link.
+      # optional product-blog URL; empty hides every blog link and the landing announcements.
       BUNYIP_BLOG_URL: ${BUNYIP_BLOG_URL:-}
-      # BUNYIP-1077: optional external docs URL; empty hides the Docs entry.
+      # optional external docs URL; empty hides the Docs entry.
       BUNYIP_DOCS_URL: ${BUNYIP_DOCS_URL:-}
-      # BUNYIP-409: trust the ingress (Traefik on dev-sso) so bunyip-web reads
+      # trust the ingress (Traefik on dev-sso) so bunyip-web reads
       # the end-user IP from X-Forwarded-For and forwards it to bunyip-api.
       # RFC1918 ranges; no effect on plain localhost dev (the browser sends no
       # XFF, so nothing is forwarded).
@@ -211,7 +211,7 @@ volumes:
   postgres-data:
     name: dev-bunyip-postgres-${USER}
   cargo-target:
-    # BUNYIP-856: WORKTREE_SUFFIX is empty on the main checkout and "-<hash>"
+    # WORKTREE_SUFFIX is empty on the main checkout and "-<hash>"
     # on a linked worktree, so two worktrees building at once do not share
     # one `/app/target` and corrupt each other's incremental state.
     name: dev-bunyip-cargo-target-${USER}${WORKTREE_SUFFIX:-}

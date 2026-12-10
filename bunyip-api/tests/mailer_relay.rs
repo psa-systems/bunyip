@@ -1,4 +1,4 @@
-//! BUNYIP-602 mailer relay integration test.
+//! Mailer relay integration test.
 //!
 //! Drives `POST /v1/mailer/send` through the real HTTP stack against a real
 //! `oauth_clients` registration and a MOCKED SMTP transport
@@ -165,7 +165,7 @@ async fn the_relay_authenticates_throttles_and_sends() {
 
     // Start from a known cap: 2 sends per minute for this action, so the 429 is
     // three requests away instead of sixty-one. This also exercises the
-    // persisted-override chain the enforcement path resolves (BUNYIP-413).
+    // persisted-override chain the enforcement path resolves.
     RateLimitConfigRepository::upsert(&pool, "mailer_send", 2, 60, None)
         .await
         .expect("pin the relay cap");

@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Refresh the offline IP2Location / IP2Proxy LITE .BIN datasets (BUNYIP-474).
+# Refresh the offline IP2Location / IP2Proxy LITE .BIN datasets.
 #
 # bunyip reads these files at the paths IP2LOCATION_DB_PATH (login-country geoip)
 # and IP2PROXY_DB_PATH (ASN / VPN enrichment). The library never fetches them;
@@ -80,7 +80,7 @@ def refresh-one [id: string, token: string, dataset_dir: string, tmp: string]: n
     # Extract into a fresh per-id subdir (no existing files, so no overwrite),
     # then stage in the destination directory and rename into place atomically.
     #
-    # BUNYIP-1041: `^unzip -j ... | ignore` used to drop the extract exit
+    # `^unzip -j... | ignore` used to drop the extract exit
     # status; a failed extract then showed up as a confusing `mv: no such
     # file` from the follow-up rename. Inspect `$env.LAST_EXIT_CODE` and
     # fail loudly here.
@@ -126,7 +126,7 @@ def main [] {
         print --stderr $"refresh: ($err.msg)"
         [false]
     })
-    # BUNYIP-1041: a cleanup failure (permission denied, filesystem gone,
+    # a cleanup failure (permission denied, filesystem gone,
     # etc.) used to be swallowed silently. Still non-fatal (the refresh
     # itself has already succeeded or failed by this point), but a warn
     # keeps the operator informed when `$tmp` could not be removed.

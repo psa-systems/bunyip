@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Workflow-shell gate (BUNYIP-489).
+# Workflow-shell gate.
 #
 # Every `run:` step in `.forgejo/workflows/` executes under Nushell. The shell is
 # declared once per job (`defaults.run.shell: nu {0}`) rather than per step, so a
@@ -37,7 +37,7 @@ def check-workflow [path: string]: nothing -> list<string> {
     $jobs | transpose name job | each {|entry|
         # A reusable-workflow caller is a pure `uses:` job: it runs no step of its
         # own, and Forgejo's schema rejects the whole workflow if `defaults` (or
-        # `runs-on`) appears beside `uses` (BUNYIP-838). The Nushell-shell rule is
+        # `runs-on`) appears beside `uses`. The Nushell-shell rule is
         # vacuous for it and must not be demanded, or the two rules contradict.
         if ($entry.job | get --optional uses | is-not-empty) {
             return []
@@ -80,7 +80,7 @@ def self-test []: nothing -> nothing {
     "jobs:\n  build:\n    defaults:\n      run:\n        shell: nu {0}\n    steps:\n      - name: Do a thing\n        run: print hi\n" | save --force $compliant
 
     # A reusable-workflow caller (`uses:`) runs no step and cannot carry
-    # `defaults`; the gate must accept it (BUNYIP-838).
+    # `defaults`; the gate must accept it.
     let reusable_caller = $"($dir)/reusable-caller.yml"
     "jobs:\n  call:\n    uses: org/repo/.forgejo/workflows/x.yml@main\n    secrets: inherit\n" | save --force $reusable_caller
 
@@ -130,7 +130,7 @@ def main [
     let problems = ($files | each {|f| check-workflow $f } | flatten)
     if ($problems | is-not-empty) {
         for p in $problems { print --stderr $"error: ($p)" }
-        print --stderr "error: every workflow job must declare `defaults: {run: {shell: nu {0}}}` and no step may opt out (BUNYIP-489)"
+        print --stderr "error: every workflow job must declare `defaults: {run: {shell: nu {0}}}` and no step may opt out"
         exit 1
     }
 

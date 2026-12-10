@@ -1,5 +1,5 @@
--- BUNYIP-101: reconcile _sqlx_migrations checksums after the in-place edits
--- made by 9c082eb (BUNYIP-79, fix(migrations): close data-integrity gaps).
+-- Reconcile _sqlx_migrations checksums after the in-place edits made by
+-- 9c082eb (fix(migrations): close data-integrity gaps).
 --
 -- Run this against the bunyip-api Postgres database BEFORE bringing the new
 -- image up. The script edits 11 rows in _sqlx_migrations and applies the

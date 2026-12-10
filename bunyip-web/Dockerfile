@@ -16,7 +16,7 @@ WORKDIR /app
 
 # Cache JS deps (tailwindcss). bun ships in the builder image. bunyip-web is a
 # workspace member, so the package.json lives under bunyip-web/. The lockfile
-# travels with it and the install is frozen (BUNYIP-566) so dev builds the CSS
+# travels with it and the install is frozen so dev builds the CSS
 # with the pinned Tailwind rather than whatever `^4.0.0` resolves to today.
 COPY bunyip-web/package.json bunyip-web/bun.lock /app/bunyip-web/
 # SPEC-14.8.2, SPEC-14.35.1: frozen; repeated at run time because mounts shadow it

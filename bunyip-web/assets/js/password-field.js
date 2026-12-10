@@ -1,5 +1,5 @@
-// The two behaviours every password input shares: the BUNYIP-282 show/hide
-// toggle and the BUNYIP-575 submit guard. Rendered by `views::password`, loaded
+// The two behaviours every password input shares: the show/hide
+// toggle and the submit guard. Rendered by `views::password`, loaded
 // with `defer` by the pages that render those fields, and inert on a page that
 // renders neither marker.
 //
@@ -10,9 +10,9 @@
 // Both halves are idempotent: they attach listeners only once per element, so a
 // second render (e.g. a future htmx swap) does not double-bind.
 
-// BUNYIP-282: every [data-pw-toggle] button flips its target input's `type`
+// every [data-pw-toggle] button flips its target input's `type`
 // between password and text and updates aria-pressed + aria-label so the reveal
-// state is announced. BUNYIP-554: both eye glyphs are pre-rendered inline SVGs
+// state is announced. both eye glyphs are pre-rendered inline SVGs
 // and input.css picks one off `aria-pressed`, so nothing is swapped here.
 (function () {
   // SPEC-11.39.1
@@ -23,7 +23,7 @@
     var targetId = btn.getAttribute('data-pw-toggle');
     var input = document.getElementById(targetId);
     if (!input) {
-      // BUNYIP-1054: a data-pw-toggle whose target id does not exist used
+      // a data-pw-toggle whose target id does not exist used
       // to skip silently, so a typo on the id produced a dead toggle with
       // no console trace.
       console.warn('password-field: data-pw-toggle target id not found', targetId);
@@ -38,7 +38,7 @@
   });
 })();
 
-// BUNYIP-575: a form carrying [data-pw-guard] checks its new-password pair in
+// a form carrying [data-pw-guard] checks its new-password pair in
 // the browser and REFUSES to submit while a rule fails, showing the rule in the
 // form's [data-pw-guard-msg] instead. A rejected password change answers with a
 // redirect, and a redirect re-renders every password input empty, so refusing

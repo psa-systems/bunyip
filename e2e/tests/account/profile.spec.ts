@@ -3,7 +3,7 @@ import { bunyipWebPostHeaders } from '../../lib/csrf';
 import { env } from '../../lib/env';
 import { tagged } from '../../lib/factories';
 
-// Profile-edit coverage (BUNYIP-149). Runs in the `account-ui` project: the
+// Profile-edit coverage. Runs in the `account-ui` project: the
 // browser context is ALREADY authenticated (storageState saved by `setup`), so
 // `page.request` carries the live session cookies without a fresh login.
 //
@@ -11,16 +11,16 @@ import { tagged } from '../../lib/factories';
 // CI runner: its software rasterizer (swiftshader, forced by `--disable-gpu` on
 // a GPU-less container) crashes the chromium renderer mid-paint on that page -
 // `goto` commits, `networkidle` fires, but `DOMContentLoaded` never does and the
-// context dies (BUNYIP-176). The page renders fine for real GPU browsers, so the
+// context dies. The page renders fine for real GPU browsers, so the
 // fault is the CI environment, not the product. This spec therefore exercises
 // the real `POST /settings/profile` endpoint and verifies persistence by
 // re-fetching the `/settings` HTML, both over `page.request` (no render).
 //
-// bunyip-web has no per-form CSRF token, but BUNYIP-259 added an
+// bunyip-web has no per-form CSRF token, but added an
 // `Origin`/`Referer`-matching middleware (bunyip-web/src/csrf.rs) that fails
 // closed (403) on every state-changing POST whose `Origin` does not match the
 // BFF host. The canonical posture for `page.request`-driven bunyip-web POSTs
-// lives in `e2e/lib/csrf.ts::bunyipWebPostHeaders()` (BUNYIP-287); spread it
+// lives in `e2e/lib/csrf.ts::bunyipWebPostHeaders()`; spread it
 // into every such POST. The read-only `GET /settings` re-fetch needs no such
 // header.
 //
@@ -36,7 +36,7 @@ test.describe('account profile', () => {
 
     // Submit the real server-rendered profile form endpoint. page.request
     // follows the post-submit redirect back to /settings by default. The
-    // CSRF helper sets `Origin` so the BUNYIP-259 middleware admits the POST.
+    // CSRF helper sets `Origin` so the middleware admits the POST.
     const post = await page.request.post(env.baseURL + '/settings/profile', {
       headers: bunyipWebPostHeaders(),
       form: { first_name: firstName, last_name: lastName, phone },

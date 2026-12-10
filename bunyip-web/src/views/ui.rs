@@ -1,5 +1,5 @@
 //! Maud UI helpers (buttons, inline lucide icons, badges, boxes). The toolkit
-//! moved to the shared `web-kit` crate (BUNYIP-502); re-exported here so every
+//! moved to the shared `web-kit` crate; re-exported here so every
 //! `crate::views::ui::*` call site is unchanged.
 //!
 //! Two things stay in bunyip-web: the `#[cfg(test)] pub` assertion helpers the
@@ -28,14 +28,14 @@ pub fn filter_chip_select(name: &str, current: &str, options: &[(&str, &str)]) -
 }
 
 // SPEC-11.27.2: load failures show cause and request id
-/// BUNYIP-844: an [`error_box_detailed`] populated from a load failure's
+/// An [`error_box_detailed`] populated from a load failure's
 /// `ApiError`, so every "could not load X" surface tells the admin the actual
 /// cause and request id instead of the bare headline `error_box` gives.
 pub fn error_box_for(headline: &str, e: &crate::api::ApiError) -> maud::Markup {
     error_box_detailed(headline, Some(&e.user_message()), e.request_id.as_deref())
 }
 
-/// BUNYIP-421 regression guard, shared by the page tests. `truncate` is
+/// Regression guard, shared by the page tests. `truncate` is
 /// `overflow:hidden` + `text-overflow:ellipsis` + `white-space:nowrap`, and the
 /// latter two do nothing on a flex/grid container: its items keep their
 /// max-content width and any sibling past the container's edge is clipped away
@@ -55,13 +55,13 @@ pub fn assert_no_truncating_flex_container(html: &str) {
         assert!(
             !(tokens.contains(&"truncate") && boxes_children),
             "`truncate` on a flex/grid container clips its siblings instead of \
-             ellipsising the text (BUNYIP-421); move it to the text span: \
+             ellipsising the text; move it to the text span: \
              class=\"{classes}\""
         );
     }
 }
 
-/// BUNYIP-367 regression guard, shared by the dashboard page tests. Sibling
+/// Regression guard, shared by the dashboard page tests. Sibling
 /// cards are separated by the page's 24px rhythm - `gap-6` on a card grid,
 /// `space-y-6` on a card stack. A container that lays its cards out with no
 /// spacing utility leaves their 1px borders touching, which reads as cards
@@ -98,7 +98,7 @@ pub fn assert_cards_are_spaced(html: &str) {
                             .any(|t| is(t, "gap-6") || is(t, "space-y-6")),
                     "a container of {cards} sibling cards must space them on the page's \
                      24px rhythm (gap-6 / space-y-6), else their borders touch and the \
-                     cards read as overlapping (BUNYIP-367): class=\"{classes}\""
+                     cards read as overlapping: class=\"{classes}\""
                 );
             }
             continue;
@@ -114,7 +114,7 @@ pub fn assert_cards_are_spaced(html: &str) {
                     .split_whitespace()
                     .any(|t| t.starts_with("-m") || t.contains(":-m")),
                 "a negative margin on a card pulls it over its neighbour \
-                 (BUNYIP-367): class=\"{classes}\""
+                 (overlapping cards): class=\"{classes}\""
             );
             if let Some((_, cards)) = stack.last_mut() {
                 *cards += 1;
@@ -128,7 +128,7 @@ pub fn assert_cards_are_spaced(html: &str) {
 
 #[cfg(test)]
 mod tests {
-    /// BUNYIP-502: the source-scanning guards below must cover both this crate's
+    /// The source-scanning guards below must cover both this crate's
     /// `src/` AND the extracted `web-kit` toolkit, which now holds the icon /
     /// badge markup lifted out of `views`. Without this second root a typo'd
     /// icon name or a sub-AA amber added in web-kit would slip the scan.
@@ -136,7 +136,7 @@ mod tests {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/web-kit/src")
     }
 
-    // -- BUNYIP-485: primary-as-foreground contrast --------------------------
+    // -- Primary-as-foreground contrast ---------------------------------------
     //
     // `--primary` is the button FILL. Used as text it measured 1.6:1 on the
     // dark card, so every foreground use moved to `--primary-text` (the same
@@ -302,7 +302,7 @@ mod tests {
         }
     }
 
-    // -- BUNYIP-548: amber text over its own tint ----------------------------
+    // -- Amber text over its own tint -----------------------------------------
     //
     // The `warning` badge paints amber text on a 15% amber-500 wash. The wash
     // lightens the surface beneath the text, so the ratio has to be measured
@@ -491,10 +491,10 @@ mod tests {
         );
     }
 
-    /// BUNYIP-550: an arrow written as a literal character renders in the body
+    /// An arrow written as a literal character renders in the body
     /// font and cannot be sized or coloured with the surrounding icon classes,
     /// so it is never the arrow. Every view, marketing skin included, uses
-    /// [`icon`] (`arrow-left` / `arrow-right`); BUNYIP-554 retired the Font
+    /// [`icon`] (`arrow-left` / `arrow-right`); the retired Font
     /// Awesome `<i>` the skin used to carry. The needles are `\u{}` escapes so
     /// this file's own source does not match.
     #[test]
@@ -522,7 +522,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-554: `inner()` answers `""` for a name it does not know, so a
+    /// `inner()` answers `""` for a name it does not know, so a
     /// typo renders an empty `<svg>` - the icon just vanishes, with nothing in
     /// a log and nothing on screen to say why. Every literal name passed to
     /// [`icon`] anywhere in the tree must resolve. This is what keeps the
@@ -578,7 +578,7 @@ mod tests {
         );
     }
 
-    // -- BUNYIP-656: an `extra` that cannot override its variant -------------
+    // -- An `extra` that cannot override its variant -------------------------
     //
     // `button_class` concatenates BTN_BASE, the variant, the size and the
     // caller's `extra`, so an `extra` naming a colour the variant already
@@ -773,7 +773,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-815 (F7): `BTN_BASE`'s `disabled:pointer-events-none` takes a
+    /// `BTN_BASE`'s `disabled:pointer-events-none` takes a
     /// disabled button out of hit-testing and keyboard focus, so a `title`
     /// tooltip on it never fires and its reason is unreachable by keyboard or
     /// touch. Every disabled action states its reason in the visible label
