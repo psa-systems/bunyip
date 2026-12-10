@@ -182,11 +182,13 @@ fn dashboard_apps_grid(
                                     (disabled_button("default", "default", "w-full", "Not configured"))
                                 }
                             } @else {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    @if !is_member { "Membership Required" }
-                                    @else if app.maintenance_mode { "Under Maintenance" }
-                                    @else { "Not Available" }
-                                }
+                                (disabled_button("default", "default", "w-full", if !is_member {
+                                    "Membership Required"
+                                } else if app.maintenance_mode {
+                                    "Under Maintenance"
+                                } else {
+                                    "Not Available"
+                                }))
                             }
                         }
                     }
@@ -410,9 +412,13 @@ fn app_card(
                         (disabled_button("default", "default", "w-full", "Not configured"))
                     }
                 } @else {
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                        @if !is_member { "Membership Required" } @else if app.maintenance_mode { "Under Maintenance" } @else { "Not Available" }
-                    }
+                    (disabled_button("default", "default", "w-full", if !is_member {
+                        "Membership Required"
+                    } else if app.maintenance_mode {
+                        "Under Maintenance"
+                    } else {
+                        "Not Available"
+                    }))
                 }
                 @if let Some(g) = downloads { (download_affordance(g, is_member)) }
                 // link to the app's release notes (its Forgejo
@@ -847,7 +853,7 @@ fn download_only_card(g: &AppDownloadGroup, is_member: bool) -> Markup {
                 } @else {
                     // a restricted product the user can't access.
                     // Docs stay public, but the download/pull surface is locked.
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) { "Requires access" }
+                    (disabled_button("default", "default", "w-full", "Requires access"))
                 }
                 // docs link, only when the app actually has pages.
                 @if g.has_docs {
