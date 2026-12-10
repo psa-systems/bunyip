@@ -1,11 +1,12 @@
 ---
 
-# Publish this repo's docs to docs.prod.example.com/docs/bunyip on every push to
+# Publish this repo's docs under /docs/bunyip on every push to
 # develop or main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
 #
 # The pushing binary is the `latest` artifact from psa-systems' Forgejo Generic
 # Packages, not a build from HEAD; it lags HEAD by one sarracenia main-push
-# cycle by design. The target site, base path and include globs live in
+# cycle by design. The target URL is the DOCS_STOREFRONT_URL Actions variable;
+# the site, base path and include globs live in
 # docs/public/sarracenia.toml (walk root pattern: the Publish docs step
 # cd's into docs/public/ before invoking sarracenia). Every step uses
 # `nu {0}` per CLAUDE.md "Workflow shell", identical to the other consumers
@@ -26,7 +27,7 @@ on:
 
 jobs:
   publish:
-    name: Publish docs to docs.prod.example.com
+    name: Publish docs
     # Medium: one HTTP download plus one `sarracenia push`, no compile.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     permissions:
@@ -91,6 +92,7 @@ jobs:
           # Step-scoped for the same reason FORGEJO_TOKEN is above. Also keeps
           # the token's env lifetime to this one step.
           SARRACENIA_TOKEN: ${{ secrets.DOCS_A8N_SYSTEMS_SARRACENIA }}
+          DOCS_STOREFRONT_URL: ${{ vars.DOCS_STOREFRONT_URL }}
         run: |
           # sarracenia walks from cwd; cd into the docs/public/ directory so
           # docs/public/ is the walk root. The sidebar then renders content
@@ -117,7 +119,16 @@ jobs:
               print --stderr $"guard: publish-docs expects cwd to end in /docs/public, got ($env.PWD)"
               exit 1
           }
-          ^$bin push --no-media
+          # Publishing is optional: with no target configured, warn and publish nothing.
+          let docs_url = ($env.DOCS_STOREFRONT_URL? | default "" | str trim)
+          if ($docs_url | is-empty) {
+              print "::warning::Docs not published: the DOCS_STOREFRONT_URL Actions variable is not set"
+              exit 0
+          }
+          # sarracenia reads the URL only from its config file, so add it to a temporary copy.
+          let config = (mktemp --directory --tmpdir | path join "sarracenia.toml")
+          open sarracenia.toml | upsert storefront.url $docs_url | to toml | save $config
+          ^$bin --config $config push --no-media
 
       - name: Report job metrics
         if: always()
