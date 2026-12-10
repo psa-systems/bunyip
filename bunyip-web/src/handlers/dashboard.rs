@@ -3177,6 +3177,23 @@ mod tests {
         );
     }
 
+    /// `dashboard_apps_grid`'s Coming Soon branch must call `disabled_button()`
+    /// rather than hand-roll the same markup, so a future change to the helper
+    /// reaches both this surface and `app_card`. Asserts the grid's button is
+    /// byte-identical to the helper's own output, which fails if the call site
+    /// reverts to an inline `button disabled` block.
+    #[test]
+    fn dashboard_grid_coming_soon_button_matches_disabled_button_helper() {
+        let mut app = app_with_release_notes(None);
+        app.coming_soon = true;
+        let grid = dashboard_apps_grid(&[app], None, "example.com", true).into_string();
+        let expected = disabled_button("default", "default", "w-full", "Coming Soon").into_string();
+        assert!(
+            grid.contains(&expected),
+            "grid's Coming Soon button must equal disabled_button()'s output: {grid}"
+        );
+    }
+
     /// Validates the toggle-off behaviour: with `coming_soon = false` the card
     /// renders its ordinary launch surfaces, so a flip-on changes the state the
     /// test above locks in.
