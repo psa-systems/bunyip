@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Compose env-parity gate (BUNYIP-749, extended by BUNYIP-750).
+# Compose env-parity gate (extended by).
 #
 # `crates/bunyip-domain/src/config.rs` falls back to CORS_ORIGIN's first entry
 # when APP_URL / BUNYIP_WEB_ORIGIN are unset - a reasonable default for a
@@ -11,7 +11,7 @@
 # finding F1, carried from 09-04 F1). This gate fails the build the moment a
 # shipped compose file's api service is missing either key.
 #
-# BUNYIP-750: SUPPORT_INBOX_EMAIL / SUPPORT_IMAP_POLL_SECS (env-only, no DB
+# SUPPORT_INBOX_EMAIL / SUPPORT_IMAP_POLL_SECS (env-only, no DB
 # fallback) and the seven INFISICAL_* vars had documentation lines in
 # .env.example but no supply line in any compose file, so the support-inbox
 # poller and Infisical-backed secrets storage silently no-op or fail closed on
@@ -40,7 +40,7 @@ const PROD_ONLY_KEYS = [
 ]
 
 # Every key from `keys` present as an indented `  KEY:` line ANYWHERE in the
-# file. BUNYIP-1041: an earlier comment claimed this matched inside the
+# file. an earlier comment claimed this matched inside the
 # bunyip-api service's environment block, but the pattern is a plain regex
 # with no service-block scoping, so a `  KEY:` line under any other service
 # (or under volumes/networks) would satisfy the guard too. Kept as-is

@@ -57,7 +57,7 @@ fn oidc_error(error: &str, description: &str) -> HttpResponse {
 /// nodes. Bunyip does not pull in a template engine for the OIDC
 /// pages, so this hand-rolled escaper is what stops a forged client
 /// `name` or a forged `redirect_uri` from injecting markup into the
-/// picker page (BUNYIP-62). Covers the five characters that matter
+/// picker page. Covers the five characters that matter
 /// for both attribute (`"`, `'`) and content (`<`, `>`, `&`) contexts.
 fn html_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -76,7 +76,7 @@ fn html_escape(s: &str) -> String {
 
 // SPEC-5.15.1
 /// Render the tenant picker for the multi-tenant `/authorize` branch
-/// (BUNYIP-62). Returns an HTML page with one radio per assignment;
+/// Returns an HTML page with one radio per assignment;
 /// the form re-submits to `/oauth2/authorize` (GET) with every
 /// original `AuthorizeQuery` field preserved as a hidden input plus
 /// the chosen `selected_tenant_id`. The handler then re-enters its
@@ -199,7 +199,7 @@ pub async fn discovery(provider: web::Data<Option<Arc<OidcProvider>>>) -> HttpRe
         "token_endpoint_auth_methods_supported": [
             "client_secret_basic", "none"
         ],
-        // BUNYIP-1043: discovery scopes and claims advertise what the
+        // Discovery scopes and claims advertise what the
         // authorize / id_token / userinfo paths actually honour. Earlier
         // lists omitted `profile`, `phone`, `given_name`, `family_name`,
         // `phone_number` and `sid`, which those paths already support.
@@ -255,14 +255,14 @@ pub struct AuthorizeQuery {
     // SPEC-5.10.4: prompt is parsed but never acted on
     #[serde(default)]
     pub prompt: Option<String>,
-    /// BUNYIP-62: when the resolved client gates on
+    /// When the resolved client gates on
     /// `oauth_client_user_tenants` AND the user has more than one
     /// assignment, the picker page submits the chosen tenant as
     /// `selected_tenant_id` and the handler re-runs with this set.
     /// Validated against the user's assignments before use.
     #[serde(default)]
     pub selected_tenant_id: Option<Uuid>,
-    /// BUNYIP-342: set to "denied" when the user clicked Deny on the consent
+    /// Set to "denied" when the user clicked Deny on the consent
     /// screen. bunyip-web sends the user back here with this flag; the handler,
     /// having already validated `redirect_uri`, returns the OIDC `access_denied`
     /// error to the RP (RFC 6749 4.1.2.1) instead of re-showing consent.
@@ -285,7 +285,7 @@ pub async fn authorize(
     let provider = require_provider!(provider);
 
     // SPEC-5.6.1
-    // BUNYIP-264: per-IP rate limit before any DB / discovery work.
+    // Per-IP rate limit before any DB / discovery work.
     let ip_key = crate::middleware::auth::extract_client_ip(&req)
         .map(|ip| ip.to_string())
         .unwrap_or_else(|| "unknown".into());
@@ -326,10 +326,10 @@ pub async fn authorize(
     //      just in bunyip-web (Bunyip launcher click path).
     //   2. Access token gone, `refresh_token` cookie (30 days) still valid -
     //      run the same rotation `/v1/auth/refresh` does, set the rotated
-    //      access + refresh cookies on the response, mint op_session. Covers
-    //      DMARC-21 cleanly: a returning user whose browser auto-expired the
-    //      15-min access_token but still has a live refresh_token gets
-    //      silent SSO without ever seeing the bunyip login form.
+    //      access + refresh cookies on the response, mint op_session. A
+    //      returning user whose browser auto-expired the 15-min access_token
+    //      but still has a live refresh_token gets silent SSO without ever
+    //      seeing the bunyip login form.
     //
     // The helper returns `Some((session, cookies))` where `cookies` carries
     // every Set-Cookie the response needs to apply (op_session always, plus
@@ -392,7 +392,7 @@ pub async fn authorize(
                 // SPEC-5.9.2: a dead sid cookie would loop the login redirect
                 if stale_cookie_present {
                     let secure = config.cookies_secure(&req);
-                    // BUNYIP-266: clear at the configured cookie_domain so a
+                    // Clear at the configured cookie_domain so a
                     // stale domain-scoped sid from a pre-host-only deploy is
                     // also removed; `clear_op_session_only` already emits a
                     // no-domain clear in parallel. We hand it the underlying
@@ -465,7 +465,7 @@ pub async fn authorize(
         return Ok(oidc_error("invalid_request", "redirect_uri not registered"));
     }
 
-    // BUNYIP-342: the user clicked Deny on the consent screen, which bounced
+    // The user clicked Deny on the consent screen, which bounced
     // them back here with consent=denied. redirect_uri is validated above, so
     // return the OIDC access_denied error to the RP per RFC 6749 4.1.2.1
     // (echoing state), rather than re-rendering the consent gate.
@@ -502,7 +502,7 @@ pub async fn authorize(
         ));
     }
 
-    // BUNYIP-1043: the `openid` check at the top of this handler runs on the
+    // The `openid` check at the top of this handler runs on the
     // RAW `q.scope`, not the intersection; a client whose `allowed_scopes`
     // did not include `openid` would pass the raw check (because the user
     // requested it) but the intersection would strip it, leaving a code
@@ -515,7 +515,7 @@ pub async fn authorize(
         ));
     }
 
-    // BUNYIP-140 JIT path: replace the old "grant every allowed_scope"
+    // JIT path: replace the old "grant every allowed_scope"
     // behaviour with a baseline-only auto-grant. Scopes that disclose
     // user-profile data (`profile`, `phone`) are no longer auto-granted;
     // they require the explicit consent screen rendered below.
@@ -539,7 +539,7 @@ pub async fn authorize(
             .await?;
     }
 
-    // BUNYIP-140 consent gate: any requested scope that isn't already in
+    // Consent gate: any requested scope that isn't already in
     // `granted_scopes` triggers the consent screen. Returns the user to
     // bunyip-web's consent page with the original authorize parameters so
     // Allow can resume the dance.
@@ -553,7 +553,7 @@ pub async fn authorize(
         .map(String::as_str)
         .filter(|s| !granted_set.contains(s))
         .collect();
-    // BUNYIP-234: log every decision the consent gate makes so the consent
+    // Log every decision the consent gate makes so the consent
     // loop ("Allow does nothing, page just refreshes") can be diagnosed from
     // the trace. Pair with the `consent_grant` log emitted by
     // /v1/users/me/consents to triangulate (a) identity drift between the
@@ -567,12 +567,12 @@ pub async fn authorize(
         requested_scopes = ?requested_scopes,
         granted_scopes = ?granted,
         missing_scopes = ?missing,
-        "BUNYIP-234: authorize consent-gate evaluation"
+        "authorize consent-gate evaluation"
     );
     if !missing.is_empty() {
         // SPEC-5.13.3
         if client.first_party {
-            // BUNYIP-342: first-party apps (e.g. Mokosh under Bunyip) skip the
+            // First-party apps (e.g. Mokosh under Bunyip) skip the
             // consent screen. Record the grant (for /settings visibility), then
             // fall through to issue the code with no prompt - mirrors Google not
             // re-prompting consent for its own core apps. Note: because the skip
@@ -588,13 +588,13 @@ pub async fn authorize(
                 user_id = %session.user_id,
                 client_id = %client_id,
                 granted_scopes = ?missing_owned,
-                "BUNYIP-342: first-party client, consent skipped and scopes auto-granted"
+                "first-party client, consent skipped and scopes auto-granted"
             );
         } else {
             // SPEC-5.13.4
             // Third-party client: hand control to bunyip-web's consent page,
-            // now carrying the client's display name (BUNYIP-342) and, when set,
-            // its logo URL (BUNYIP-406) so the screen can name and picture the
+            // now carrying the client's display name and, when set, its
+            // logo URL so the screen can name and picture the
             // requesting application. The page reads every authorize parameter
             // back from the URL so a successful Allow can issue a fresh
             // /oauth2/authorize redirect with the same state / nonce /
@@ -623,14 +623,14 @@ pub async fn authorize(
         }
     }
 
-    // BUNYIP-62: per-RP tenant gating. When the client has a non-null
+    // Per-RP tenant gating. When the client has a non-null
     // `tenant_claim_name`, the user MUST have an `oauth_client_user_tenants`
     // assignment for this client. Zero assignments => `access_denied`.
     // One => auto-select. More than one => render the tenant picker;
     // on submit the same handler re-runs with `selected_tenant_id` set.
     //
     // Clients with `tenant_claim_name = NULL` (existing seeded clients
-    // pre-BUNYIP-61) skip this block entirely and behave exactly as
+    // the pre-tenant era) skip this block entirely and behave exactly as
     // before: no tenant claim, no picker, no assignment check. The
     // gate is opt-in per client.
     // SPEC-5.14.1, SPEC-5.14.2
@@ -729,10 +729,10 @@ pub async fn authorize(
 ///      detection and audit logging are untouched. The rotated access +
 ///      refresh tokens are emitted as Set-Cookie alongside the new
 ///      op_session cookie so the browser is left in the same state as if
-///      the user had hit `/v1/auth/refresh` themselves. Catches the
-///      DMARC-21 case where the user came back days later: the 15-min
-///      access_token cookie was deleted by the browser but the 30-day
-///      refresh_token is still good.
+///      the user had hit `/v1/auth/refresh` themselves. Catches the case
+///      where the user came back days later: the 15-min access_token
+///      cookie was deleted by the browser but the 30-day refresh_token
+///      is still good.
 ///
 /// Returns `Ok(None)` for every "no, fall back to /login" branch (no
 /// cookie inputs, expired/forged JWTs, OP rejected the rotation).
@@ -757,7 +757,7 @@ async fn try_silent_sso(
     let device_info = crate::middleware::auth::extract_device_info(req);
     let secure = config.cookies_secure(req);
     let cookie_domain = config.shared_cookie_domain();
-    // BUNYIP-266: op_session cookie is host-only unless the operator
+    // op_session cookie is host-only unless the operator
     // explicitly opted into cross-subdomain sharing. access/refresh
     // cookies continue to honour `cookie_domain` (tightening those is a
     // separate ticket).
@@ -766,7 +766,7 @@ async fn try_silent_sso(
     // Path 1: valid access_token cookie.
     if let Some(access_token) = req.cookie("access_token") {
         if let Ok(claims) = jwt_service.verify_access_token(access_token.value()) {
-            // BUNYIP-636: silent SSO does not carry the original login's
+            // Silent SSO does not carry the original login's
             // remember-me signal, so a re-established session takes the
             // shorter idle window. A user who explicitly chose remember at
             // login still has their durable refresh-token family; the OP
@@ -789,7 +789,7 @@ async fn try_silent_sso(
             // Dual-emit so a stale host-only `bunyip_op_session` from a
             // pre-COOKIE_DOMAIN deployment is cleared and the domain-scoped
             // cookie wins; otherwise the next authorize reads the dead
-            // host-only sid and bounces to /login (BUNYIP-146). Path 2 below
+            // host-only sid and bounces to /login. Path 2 below
             // gets the same effect via `clear_stale`; this path sets no
             // access/refresh cookies, so it clears only the OP session.
             let cookies = crate::middleware::auth::AuthCookies::op_session_set(
@@ -828,7 +828,7 @@ async fn try_silent_sso(
             return Ok(None);
         }
     };
-    // BUNYIP-636: silent SSO takes the shorter idle window; see Path 1.
+    // Silent SSO takes the shorter idle window; see Path 1.
     let session = provider
         .create_op_session(
             refresh_claims.sub,
@@ -907,7 +907,7 @@ pub async fn token(
     let provider = require_provider!(provider);
 
     // SPEC-5.6.1
-    // BUNYIP-264: per-IP rate limit before any client / credential work.
+    // Per-IP rate limit before any client / credential work.
     // The token endpoint is the canonical brute-force surface for
     // `client_secret_basic`; cap requests well above legitimate refresh
     // cycles but tight enough to make secret-guessing infeasible.
@@ -942,7 +942,7 @@ pub async fn token(
     authenticate_client(&client, client_secret_opt.as_deref()).await?;
 
     // SPEC-5.19.2
-    // BUNYIP-254: enforce per-client `allowed_grant_types`. The schema
+    // Enforce per-client `allowed_grant_types`. The schema
     // already carries the list; the runtime previously ignored it, so a
     // client registered code-only (e.g. lets-chat per migration
     // `20260618032217_register_lets_chat_oidc_client.sql`) could still
@@ -1041,10 +1041,10 @@ async fn handle_authorization_code_grant(
         ));
     }
 
-    // Mint tokens. BUNYIP-63: pass `selected_tenant_id` so the at+jwt
+    // Mint tokens: pass `selected_tenant_id` so the at+jwt
     // and id_token carry the per-client tenant claim. The refresh row
     // takes the same value so the next rotation mints the same
-    // tenant. BUNYIP-636 PR 4: pass `op_session_sid` so the at+jwt and
+    // tenant. Pass `op_session_sid` so the at+jwt and
     // id_token carry the `sid` claim (OIDC Front-/Back-Channel Logout
     // shape); the value was JOINed into `code_row` at redemption so no
     // second query is needed here.
@@ -1054,7 +1054,7 @@ async fn handle_authorization_code_grant(
         &code_row.scope,
         code_row.auth_time,
         code_row.acr.as_deref().unwrap_or("urn:bunyip:loa:pwd"),
-        // BUNYIP-1043: the authorize path and the refresh family default amr
+        // The authorize path and the refresh family default amr
         // to `["pwd"]` (see lines 658 and 1070 in this file). The code-grant
         // path used to default to an EMPTY list via `unwrap_or_default()`,
         // so an auth code from a session without a stored amr minted an
@@ -1085,11 +1085,11 @@ async fn handle_authorization_code_grant(
             user.id,
             code_row.op_session_id,
             &code_row.scope,
-            // BUNYIP-262: persist the original-login auth_time on the
+            // Persist the original-login auth_time on the
             // family so every future rotation in this family carries
             // the truthful value instead of resetting to NOW().
             code_row.auth_time,
-            // BUNYIP-257: persist the truthful acr/amr on the family so
+            // Persist the truthful acr/amr on the family so
             // every future rotation in this family carries them forward
             // instead of defaulting to hardcoded pwd/[pwd].
             code_row.acr.as_deref().unwrap_or("urn:bunyip:loa:pwd"),
@@ -1158,10 +1158,10 @@ async fn handle_refresh_grant(
         ));
     }
 
-    // BUNYIP-200: re-validate the tenant assignment at every rotation,
+    // Re-validate the tenant assignment at every rotation,
     // mirroring the has_entitlement re-check above. The refresh-token family
     // carries the `selected_tenant_id` the user picked at the original
-    // /authorize (BUNYIP-63), but an admin may have since unassigned that
+    // /authorize, but an admin may have since unassigned that
     // tenant. For a tenant-scoped client (`tenant_claim_name IS NOT NULL`),
     // the carried tenant MUST still be among the user's current assignments;
     // otherwise the rotation would keep minting an at+jwt with a stale tenant
@@ -1189,12 +1189,12 @@ async fn handle_refresh_grant(
         &user,
         &rotated.client,
         &rotated.scope,
-        // BUNYIP-262: read the persisted original-login auth_time from
+        // Read the persisted original-login auth_time from
         // the rotation result instead of stamping `Utc::now()`. The
         // family's auth_time matches the OIDC Core §2 definition and
         // lets RPs do step-up auth on truthful deltas.
         rotated.auth_time,
-        // BUNYIP-257: read the persisted acr/amr from the rotation
+        // Read the persisted acr/amr from the rotation
         // result instead of stamping the hardcoded pwd defaults. The
         // family carries the truthful values forward so the rotated
         // at+jwt reports the authentication-method-reference set that
@@ -1202,7 +1202,7 @@ async fn handle_refresh_grant(
         &rotated.acr,
         &rotated.amr,
         rotated.selected_tenant_id,
-        // BUNYIP-636 PR 4: carry the op-session's sid through so the
+        // Carry the op-session's sid through so the
         // rotated at+jwt stays tied to the authorising session.
         Some(&rotated.op_session_sid),
     )?;
@@ -1234,7 +1234,7 @@ pub async fn userinfo(
     let provider = require_provider!(provider);
 
     // SPEC-5.6.1
-    // BUNYIP-264: per-IP rate limit; silent-SSO + RP profile hydrations
+    // Per-IP rate limit; silent-SSO + RP profile hydrations
     // call userinfo regularly so 240/min covers multi-app browsers.
     let ip_key = crate::middleware::auth::extract_client_ip(&req)
         .map(|ip| ip.to_string())
@@ -1253,7 +1253,7 @@ pub async fn userinfo(
     let user_id = Uuid::parse_str(&at_claims.sub)
         .map_err(|_| AppError::OidcInvalidToken("invalid sub in access token".into()))?;
 
-    // BUNYIP-557: the rate-limit floor verified this same bearer underneath the
+    // The rate-limit floor verified this same bearer underneath the
     // route and read the row to do it. That copy is only there when the token
     // also passed the floor's stricter RS-audience check, so guard on the id
     // and keep the query for the cross-RP tokens userinfo must still accept.
@@ -1264,7 +1264,7 @@ pub async fn userinfo(
             .ok_or_else(|| AppError::OidcInvalidToken("user not found".into()))?,
     };
 
-    // BUNYIP-140: extend the userinfo response with `profile` and `phone`
+    // Extend the userinfo response with `profile` and `phone`
     // standard OIDC claims when (a) the access token's scope set covers them
     // AND (b) the corresponding column is non-NULL. NULL columns serialize
     // as ABSENT keys (not empty strings) so a verifying RP can treat
@@ -1355,7 +1355,7 @@ pub async fn revoke(
     let provider = require_provider!(provider);
 
     // SPEC-5.6.1
-    // BUNYIP-264: per-IP rate limit. Legitimate logout calls /oauth2/revoke
+    // Per-IP rate limit. Legitimate logout calls /oauth2/revoke
     // once per session; sustained traffic is abuse.
     let ip_key = crate::middleware::auth::extract_client_ip(&req)
         .map(|ip| ip.to_string())
@@ -1382,7 +1382,7 @@ pub async fn revoke(
         .ok_or_else(|| AppError::OidcInvalidClient("unknown client".into()))?;
     authenticate_client(&client, client_secret_opt.as_deref()).await?;
 
-    // BUNYIP-1043: RFC 7009 §2.1 requires 200 "whether or not the token
+    // RFC 7009 §2.1 requires 200 "whether or not the token
     // was successfully revoked", but §2.2.1 explicitly allows 503 (and
     // `error = temporarily_unavailable`) when the AS cannot perform the
     // revocation. Previously the write failure answered 200, which the
@@ -1442,7 +1442,7 @@ async fn do_revoke(
 
 #[derive(Debug, Deserialize)]
 pub struct LogoutQuery {
-    /// BUNYIP-260 (OIDC RP-Initiated Logout 1.0 §3): the id_token the OP
+    /// Per OIDC RP-Initiated Logout 1.0 §3: the id_token the OP
     /// previously issued to the calling RP. When provided, the OP uses
     /// it to identify the calling client and scopes
     /// `post_logout_redirect_uri` to that client's allowlist only.
@@ -1473,7 +1473,7 @@ pub async fn logout(
         None => return Ok(HttpResponse::NotFound().finish()),
     };
 
-    // BUNYIP-260 (OIDC RP-Initiated Logout 1.0 §3 + audit finding):
+    // Per OIDC RP-Initiated Logout 1.0 §3 + audit finding:
     // `post_logout_redirect_uri` is honoured ONLY when it belongs to the
     // client the `id_token_hint` was issued to. The previous lookup
     // matched the URI against ANY client's allowlist, which let RP-A
@@ -1511,7 +1511,7 @@ pub async fn logout(
                 .await?;
                 registered.is_some()
             } else {
-                // BUNYIP-260: no verified id_token_hint -> no redirect.
+                // No verified id_token_hint -> no redirect.
                 // Cross-RP open-redirect surface closed.
                 tracing::warn!(
                     %uri,
@@ -1542,7 +1542,7 @@ pub async fn logout(
             Ok(targets) if !targets.is_empty() => {
                 let provider_arc = Arc::clone(&provider_arc);
                 // Reuse the single app-state reqwest client (built once at
-                // startup) rather than rebuilding one per logout (BUNYIP-74).
+                // startup) rather than rebuilding one per logout.
                 let http = http_client.get_ref().clone();
                 // SPEC-5.31.2: fire-and-forget, no retry
                 tokio::spawn(async move {
@@ -1589,7 +1589,7 @@ pub async fn logout(
             }
             Ok(_) => {} // no clients with backchannel URIs
             Err(e) => {
-                // BUNYIP-1043: previously logged and still redirected with
+                // Previously logged and still redirected with
                 // cleared cookies, so the user was told they are signed out
                 // while the OP session and refresh families stayed live on
                 // the server. Surface the failure as a 500 so the UI stays
@@ -1625,7 +1625,7 @@ fn extract_client_credentials(
 ) -> Result<(String, Option<String>), AppError> {
     // Try HTTP Basic auth first.
     //
-    // BUNYIP-1043: an undecodable client_id or client_secret used to collapse
+    // An undecodable client_id or client_secret used to collapse
     // to an empty string via `urlencoding::decode(...).unwrap_or_default()`,
     // so a malformed Basic header silently authenticated as "empty id with
     // empty secret" and then fell through to `authenticate_client` which
@@ -1671,7 +1671,7 @@ fn extract_client_credentials(
 // SPEC-5.18.1, SPEC-5.18.2, SPEC-5.18.3, SPEC-5.18.4, SPEC-5.18.5
 /// Verify the client authenticates per its registered method.
 ///
-/// BUNYIP-254: previously this returned Ok for any `client_type == "public"`
+/// Previously this returned Ok for any `client_type == "public"`
 /// regardless of the registered `token_endpoint_auth_method`. A confidential
 /// client mis-registered as public would bypass secret verification. Branch
 /// explicitly on the registered method so the schema and runtime stay in
@@ -1688,7 +1688,7 @@ fn extract_client_credentials(
 ///   does not yet implement JWT client assertion verification. Refuse
 ///   rather than silently fall through; tracked as a follow-up.
 ///
-/// BUNYIP-602: also the credential check behind
+/// Also the credential check behind
 /// [`crate::machine_client::verify_machine_client`], so a machine endpoint
 /// outside the OIDC surface applies these same registration rules rather than
 /// growing a second, drifting copy of them.
@@ -1726,7 +1726,7 @@ pub(crate) async fn authenticate_client(
             let secret = provided_secret.ok_or_else(|| {
                 AppError::OidcInvalidClient("client_secret required for confidential client".into())
             })?;
-            // Off the request future like every other Argon2 call (BUNYIP-553):
+            // Off the request future like every other Argon2 call:
             // the token endpoint is hit once per client credential exchange, and
             // actix would otherwise spend the whole verify on the arbiter.
             let expected_hash = expected_hash.to_string();
@@ -1743,7 +1743,7 @@ pub(crate) async fn authenticate_client(
             .await
         }
         "private_key_jwt" => {
-            // BUNYIP-254: schema allows this value, but the runtime
+            // Schema allows this value, but the runtime
             // does not implement JWT client assertion verification.
             // Refuse rather than fall through (which would otherwise
             // either accept any caller or 500). A follow-up ticket

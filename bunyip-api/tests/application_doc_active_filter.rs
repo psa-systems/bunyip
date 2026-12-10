@@ -1,4 +1,4 @@
-//! BUNYIP-765: a deactivated application's documentation must not be publicly
+//! A deactivated application's documentation must not be publicly
 //! reachable through either public doc route.
 //!
 //! Env-gated like `rls_isolation.rs` / `applications_catalog.rs`: it needs a
@@ -32,7 +32,7 @@ async fn test_pool(purpose: &str) -> Option<sqlx::PgPool> {
 
 /// A deactivated application's doc index and doc page both 404 through the
 /// public `/v1/applications/{slug}/docs` and `/v1/applications/{slug}/docs/{doc_slug}`
-/// routes (BUNYIP-765 AC2).
+/// routes (AC2).
 #[actix_rt::test]
 async fn a_deactivated_application_s_docs_404_through_both_public_routes() {
     let Some(pool) = test_pool("the doc-route active-filter test").await else {
@@ -45,7 +45,7 @@ async fn a_deactivated_application_s_docs_404_through_both_public_routes() {
         &CreateApplication {
             name: slug.clone(),
             slug: slug.clone(),
-            display_name: "BUNYIP-765 Test App".to_string(),
+            display_name: "Doc Active Filter Test App".to_string(),
             description: None,
             icon_url: None,
             container_name: slug.clone(),
@@ -84,7 +84,7 @@ async fn a_deactivated_application_s_docs_404_through_both_public_routes() {
     .await
     .expect("create application doc");
 
-    // Deactivate the application (BUNYIP-765's failure condition).
+    // Deactivate the application (the failure condition).
     ApplicationRepository::set_active(&pool, app_row.id, false)
         .await
         .expect("deactivate application");

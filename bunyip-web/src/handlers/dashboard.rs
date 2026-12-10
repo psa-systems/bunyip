@@ -49,13 +49,13 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
     };
     let fwd = c.forward.as_deref();
 
-    // BUNYIP-546: an unreadable catalog and an empty one are different facts,
+    // an unreadable catalog and an empty one are different facts,
     // so the grid is told which it is rather than rendering a heading over
     // empty space in both cases.
-    // BUNYIP-555: neither fetch consumes the other's result, so they run
+    // neither fetch consumes the other's result, so they run
     // concurrently once the guard has resolved the forward cookie. `join!`, not
     // `try_join!`: each keeps its own fallback below.
-    // BUNYIP-590: the pricing payload rides along because the membership panel
+    // the pricing payload rides along because the membership panel
     // renders the locked price in the currency the published tiers use.
     let (apps_data, stripe_enabled, pricing) = tokio::join!(
         calls::applications(&st.api, fwd),
@@ -68,7 +68,7 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
     let tagline = TAGLINES[rotating_index(TAGLINES.len())];
     let base_domain = st.cfg.domain_or_localhost();
 
-    // BUNYIP-206: the passive "finish your profile" name banner was removed -
+    // the passive "finish your profile" name banner was removed -
     // the forced /onboarding gate (handlers::mod::guard) now guarantees a name
     // is set before the dashboard is reachable, so the nudge is dead code.
 
@@ -98,7 +98,7 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
                         div class="flex items-center justify-between" {
                             div { (membership_status(&user, &pricing)) }
                             // `outline` names its own border colour, which an `extra` cannot
-                            // override (BUNYIP-656), so this spells the outline out:
+                            // override, so this spells the outline out:
                             // `ghost` plus the border and surface it would have given.
                             a href="/membership" class=(button_class("ghost", "sm", "border bg-background border-indigo-300/30 text-indigo-600 hover:bg-indigo-500/10 dark:border-indigo-500/30 dark:text-indigo-400")) { "Manage" }
                         }
@@ -135,10 +135,10 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
 
 // SPEC-12.54.2, SPEC-12.54.3, SPEC-12.54.4: error, empty and populated are separate
 /// The "Your Applications" card grid on /dashboard. Pure so the card container
-/// is unit-testable (BUNYIP-367): `gap-6` is the same 24px rhythm the rest of
+/// is unit-testable: `gap-6` is the same 24px rhythm the rest of
 /// the authenticated shells stack their cards on. `reachable` is `false` when
 /// the catalog fetch failed, which is a different state from an empty catalog
-/// (BUNYIP-546).
+/// .
 fn dashboard_apps_grid(
     apps: &[Application],
     error: Option<&crate::api::ApiError>,
@@ -157,7 +157,7 @@ fn dashboard_apps_grid(
                         div class="flex flex-col space-y-1.5 p-6" {
                             div class="flex items-center justify-between" {
                                 h3 class="text-2xl font-semibold leading-none tracking-tight" { (app.display_name) }
-                                // BUNYIP-797: coming-soon wins over the maintenance/active/locked pill.
+                                // coming-soon wins over the maintenance/active/locked pill.
                                 @if app.coming_soon { (badge("secondary", "Coming Soon")) }
                                 @else if app.maintenance_mode { (badge("warning", "Maintenance")) }
                                 @else if app.is_accessible { (badge("success", "Active")) }
@@ -171,8 +171,8 @@ fn dashboard_apps_grid(
                                     "Coming Soon"
                                 }
                             } @else if app.is_accessible {
-                                // BUNYIP-684: no declared host, nothing to launch.
-                                // BUNYIP-755: also absent for the Community app
+                                // no declared host, nothing to launch.
+                                // also absent for the Community app
                                 // when BUNYIP_COMMUNITY_URL is unset.
                                 @if let Some(href) = app_tile_link(app, base_domain) {
                                     a href=(href) target="_blank" rel="noopener noreferrer" {
@@ -199,10 +199,10 @@ fn dashboard_apps_grid(
 }
 
 // SPEC-12.54.4: tile must agree with the Community nav entry
-/// BUNYIP-755: the row `BUNYIP-533`'s migration set `subdomain = 'chat'` on
+/// the row ``'s migration set `subdomain = 'chat'` on
 /// (`20260812000020_fix_lets_chat_subdomain.sql`), so this is the one
 /// application whose tile must agree with the sidebar Community nav entry
-/// (BUNYIP-329) on whether the feature is configured, not merely on whether
+/// on whether the feature is configured, not merely on whether
 /// `app_domain` happens to resolve a host for it.
 const COMMUNITY_APP_SLUG: &str = "lets-chat";
 
@@ -221,7 +221,7 @@ fn app_tile_link(app: &Application, domain: &str) -> Option<String> {
 }
 
 // SPEC-12.54.8: member, non-member and unconfigured routing
-/// BUNYIP-329: decide where `/community` sends the caller. A member with a
+/// decide where `/community` sends the caller. A member with a
 /// configured Let's Chat URL is redirected into it (authenticated via their
 /// existing OP session); a non-member is sent to the membership upsell; and if
 /// the feature is unconfigured there is nowhere to go, so fall back to the
@@ -236,7 +236,7 @@ fn community_redirect_target(community_url: &str, is_member: bool) -> &str {
 
 // SPEC-12.54.8: guarded redirect
 /// GET /community - drop an authenticated member into the team Let's Chat
-/// ("Community") instance (BUNYIP-329). The target URL already runs Let's
+/// ("Community") instance. The target URL already runs Let's
 /// Chat's OIDC client against bunyip-api, so the member's existing OP session
 /// logs them in with no separate login (the same single-sign-in bridge the app
 /// tiles use). Non-members are routed to the membership upsell instead.
@@ -256,7 +256,7 @@ pub fn membership_badge(user: &User) -> Markup {
     // `has_active_membership`, which treats role == Admin as access-granted).
     // Without this, an admin whose `membership_status` is None/Canceled/etc.
     // gets a "No Membership" pill next to "You have access to all
-    // applications" - a direct contradiction (BUNYIP-108).
+    // applications" - a direct contradiction.
     if matches!(user.role, crate::api::types::UserRole::Admin) {
         return badge("default", "Admin");
     }
@@ -286,9 +286,9 @@ fn membership_prompt(user: &User) -> Markup {
 }
 
 // SPEC-12.54.7: locked price text only from real data
-/// BUNYIP-590: the currency and period come from the published tiers
+/// the currency and period come from the published tiers
 /// (`util::pricing_currency` and the member's own tier's `interval`,
-/// BUNYIP-828), because the per-user locked amount arrives as bare cents. A
+/// ), because the per-user locked amount arrives as bare cents. A
 /// locked price whose amount is absent says only "Price locked": the number
 /// it used to print (`$3/month`) was a compile-time literal, and a locked
 /// price is exactly the one a current tier price may not equal.
@@ -330,7 +330,7 @@ fn membership_status(user: &User, pricing: &PricingResponse) -> Markup {
 
 // SPEC-12.54.20: date format
 fn fmt_ts(ts: i64) -> String {
-    // BUNYIP-1057: an unparseable timestamp used to render as an empty
+    // an unparseable timestamp used to render as an empty
     // string with no trace; a visible `"unknown date"` plus a warn log
     // surfaces the bad value so neither the operator nor the viewer
     // sees a silent missing date.
@@ -367,7 +367,7 @@ fn format_size(bytes: i64) -> String {
 // ===========================================================================
 
 // SPEC-12.54.4, SPEC-12.54.12: host and launch only for a declared subdomain
-/// One application card on the Applications page. BUNYIP-495: `h-full` plus a
+/// One application card on the Applications page.: `h-full` plus a
 /// column flex layout makes the card fill its grid cell and `mt-auto` drops the
 /// action block to the bottom, so a card carrying an optional block (downloads,
 /// release notes, the Backup link) lines up with one that carries none. The
@@ -387,7 +387,7 @@ fn app_card(
                     div class={ "flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br " (gradient) } {
                         @if let Some(ic) = &app.icon_url { img src=(ic) alt=(app.display_name) class="h-6 w-6"; } @else { (icon("link-2", "h-6 w-6 text-white")) }
                     }
-                    // BUNYIP-797: coming-soon takes precedence over the maintenance pill.
+                    // coming-soon takes precedence over the maintenance pill.
                     @if app.coming_soon { (badge("secondary", "Coming Soon")) }
                     @else if app.maintenance_mode { (badge("warning", "Maintenance")) }
                 }
@@ -395,14 +395,14 @@ fn app_card(
                 p class="text-sm text-muted-foreground" { (app.description.clone().unwrap_or_default()) }
             }
             div class="p-6 pt-0 mt-auto" {
-                // BUNYIP-684: host and Launch only for a declared subdomain.
+                // host and Launch only for a declared subdomain.
                 @if let Some(host) = &host { p class="text-sm text-muted-foreground mb-4" { (host) } }
                 @if app.coming_soon {
                     (disabled_button("default", "default", "w-full", "Coming Soon"))
                 } @else if app.is_accessible {
                     // The `/dashboard` deep link, not the apex: see
                     // `util::app_launch_link` for why the suffix is load-bearing.
-                    // BUNYIP-755: also absent for the Community app when
+                    // also absent for the Community app when
                     // BUNYIP_COMMUNITY_URL is unset.
                     @if let Some(href) = app_tile_link(app, domain) {
                         a href=(href) target="_blank" rel="noopener noreferrer" {
@@ -417,7 +417,7 @@ fn app_card(
                     }
                 }
                 @if let Some(g) = downloads { (download_affordance(g, is_member)) }
-                // BUNYIP-343: link to the app's release notes (its Forgejo
+                // link to the app's release notes (its Forgejo
                 // releases page) when the repo association is configured, so
                 // users can see what changed. Opens in a new tab like Launch.
                 @if let Some(notes) = app.release_notes_url.as_deref().filter(|s| !s.is_empty()) {
@@ -425,7 +425,7 @@ fn app_card(
                         span class=(button_class("outline", "default", "w-full mt-2")) { "Release notes" (icon("file-text", "ml-2 h-4 w-4")) }
                     }
                 }
-                // BUNYIP-353: the Backup add-on is configured in-app rather than
+                // the Backup add-on is configured in-app rather than
                 // launched to an external subdomain.
                 @if app.slug == "backup" {
                     a href="/integrations/backup" {
@@ -444,13 +444,13 @@ pub async fn applications(State(st): State<AppState>, headers: HeaderMap) -> Res
         Err(r) => return r,
     };
     let fwd = c.forward.as_deref();
-    // BUNYIP-555: four independent fetches, none consuming another's result, so
+    // four independent fetches, none consuming another's result, so
     // they run concurrently once the guard has resolved the forward cookie: the
     // page costs the slowest of the four rather than their sum. `join!`, not
     // `try_join!` - each fetch keeps the independent fallback and log line it
     // had when they ran serially, so one failure still degrades only its own
     // part of the page.
-    // BUNYIP-546: the catalog fetch outcome decides between the error box and
+    // the catalog fetch outcome decides between the error box and
     // the empty state below; both used to render as a bare page.
     let (apps_data, groups_data, downloads_data, stripe) = tokio::join!(
         calls::applications(&st.api, fwd),
@@ -460,9 +460,9 @@ pub async fn applications(State(st): State<AppState>, headers: HeaderMap) -> Res
     );
     let apps_error = apps_data.as_ref().err().cloned();
     let apps = apps_data.unwrap_or_default();
-    // Groups (BUNYIP-100). A failed fetch degrades to a flat ungrouped list,
+    // Groups. A failed fetch degrades to a flat ungrouped list,
     // which is a usable page rather than an error, so it is logged rather than
-    // surfaced (BUNYIP-546).
+    // surfaced.
     let groups = groups_data.unwrap_or_else(|e| {
         tracing::warn!(
             endpoint = "/v1/application-groups",
@@ -472,7 +472,7 @@ pub async fn applications(State(st): State<AppState>, headers: HeaderMap) -> Res
         );
         Vec::new()
     });
-    // Per-product downloads (BUNYIP-100), joined onto each card by slug so
+    // Per-product downloads, joined onto each card by slug so
     // downloads live on the Applications page (the standalone Downloads page is
     // retired). A failed fetch degrades to cards with no Download affordance;
     // same reasoning as the groups fetch above.
@@ -536,7 +536,7 @@ pub async fn applications(State(st): State<AppState>, headers: HeaderMap) -> Res
                     }
                 }
             }
-            // BUNYIP-546: could-not-load, empty and populated are three states,
+            // could-not-load, empty and populated are three states,
             // not two. Nothing to render used to look identical either way.
             @if let Some(e) = &apps_error {
                 (error_box_for("Could not reach the API to load applications.", e))
@@ -578,7 +578,7 @@ pub async fn applications(State(st): State<AppState>, headers: HeaderMap) -> Res
 // ===========================================================================
 
 // SPEC-12.54.13: retired page keeps old links working
-/// The standalone Downloads page is retired (BUNYIP-100): downloads now live on
+/// The standalone Downloads page is retired: downloads now live on
 /// each application card via the per-card Download affordance. Old links and
 /// bookmarks land on the Applications page. The `/downloads/{slug}/{asset}`
 /// proxy below stays: the card download links still route through it.
@@ -595,7 +595,7 @@ pub async fn downloads(_: State<AppState>, _: HeaderMap) -> Response {
 /// `/v1/applications/{slug}/downloads/{asset}`, and stream the bytes back with
 /// the upstream Content-Type / Content-Disposition. Without this hop the anchor
 /// resolved against the web origin, fell through to the HTML 404 fallback, and
-/// the browser saved that HTML page under the asset's filename (BUNYIP-64).
+/// the browser saved that HTML page under the asset's filename.
 pub async fn download_asset(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -629,7 +629,7 @@ pub async fn download_asset(
                     format!("attachment; filename=\"{safe}\"")
                 });
             // Forward the upstream status (always 200 here) and Content-Length so
-            // the browser can show download progress. BUNYIP-554: the compression
+            // the browser can show download progress.: the compression
             // layer's predicate exempts the archive / octet-stream types the
             // release pipeline emits, so this path is always identity and the
             // forwarded length always survives - gzip over an already-compressed
@@ -650,7 +650,7 @@ pub async fn download_asset(
             builder
                 .body(Body::from_stream(resp.bytes_stream()))
                 .unwrap_or_else(|e| {
-                    // BUNYIP-1057: a response-build failure used to redirect
+                    // a response-build failure used to redirect
                     // with no trace; the user saw the Downloads page again
                     // for no visible reason. Log the cause before the bounce.
                     tracing::warn!(
@@ -667,7 +667,7 @@ pub async fn download_asset(
         // so navigating the browser back renders HTML instead of downloading it:
         // sign-in on 401, the downloads page otherwise.
         Ok(resp) if resp.status().as_u16() == 401 => redirect_cookies("/login", &c.set_cookies),
-        // BUNYIP-1057: every other non-2xx used to silently redirect, so an
+        // every other non-2xx used to silently redirect, so an
         // upstream outage was invisible to operators while users saw the
         // Downloads page. Log status and the slug/asset for correlation.
         Ok(resp) => {
@@ -693,7 +693,7 @@ pub async fn download_asset(
 }
 
 /// A numbered instruction step: a bold "N. Title" line above its body (a copy
-/// block, a download button, or plain text). BUNYIP-358.
+/// block, a download button, or plain text)..
 fn instruction_step(n: u32, title: &str, body: Markup) -> Markup {
     html! {
         li class="space-y-1" {
@@ -708,7 +708,7 @@ fn instruction_step(n: u32, title: &str, body: Markup) -> Markup {
 /// line plus numbered steps (sign in - the registry is a private proxy, so this
 /// is always required - pull, then
 /// either a one-shot `docker run` or a copy-pasteable Docker Compose skeleton).
-/// Docker only, per the BUNYIP-358 decision. No digest-verify step: `reference`
+/// Docker only, per the decision. No digest-verify step: `reference`
 /// is tag-pinned and the API exposes no separate digest to check against. The
 /// compose skeleton stays app-agnostic (image interpolated, ports/env/volumes
 /// left as operator-filled placeholders), since this helper is shared across
@@ -746,7 +746,7 @@ fn container_instructions(oci: &OciImage) -> Markup {
 /// Download-and-run instructions for each binary asset. The download uses the
 /// same-origin BFF proxy (`/downloads/...`); the API's `download_url` is not
 /// browser-reachable. No checksum-verify step: the download API exposes no
-/// per-asset checksum yet (a BUNYIP-358 follow-up would add one here).
+/// per-asset checksum yet (a follow-up would add one here).
 fn binary_instructions(g: &AppDownloadGroup) -> Markup {
     html! {
         @for a in &g.assets {
@@ -764,7 +764,7 @@ fn binary_instructions(g: &AppDownloadGroup) -> Markup {
                 ol class="space-y-3" {
                     // No `download` attribute: the proxy's Content-Disposition drives
                     // the save, and an error response navigates rather than saving an
-                    // error body as the file (BUNYIP-64).
+                    // error body as the file.
                     (instruction_step(1, "Download the file", html! {
                         a href=(href) class=(button_class("default", "default", "")) {
                             (icon("download", "mr-2 h-4 w-4")) "Download " (a.asset_name)
@@ -782,7 +782,7 @@ fn binary_instructions(g: &AppDownloadGroup) -> Markup {
 /// `<dialog>` of step-by-step download/pull instructions - a Docker section when
 /// the product ships an OCI image, and a section per binary asset. Members only;
 /// non-members get an upgrade prompt. Renders nothing when the product has no
-/// downloads. BUNYIP-100 / BUNYIP-358.
+/// downloads..
 fn download_affordance(g: &AppDownloadGroup, is_member: bool) -> Markup {
     let has_binary = !g.assets.is_empty();
     let has_oci = g.oci.is_some();
@@ -794,15 +794,15 @@ fn download_affordance(g: &AppDownloadGroup, is_member: bool) -> Markup {
     }
     // Label the affordance by the distribution surfaces this product offers:
     // binary assets only ("Download"), an OCI image only ("OCI"), or both
-    // ("Download/OCI"). BUNYIP-289.
+    // ("Download/OCI")..
     let label = match (has_binary, has_oci) {
         (true, true) => "Download/OCI",
         (false, true) => "OCI",
         _ => "Download",
     };
     // The slug is validated lowercase/digits/hyphens, so it is a safe element id.
-    // BUNYIP-358 always opens the dialog (even for a lone binary) so the
-    // instructions are always shown. BUNYIP-424: the id travels as a passive
+    // always opens the dialog (even for a lone binary) so the
+    // instructions are always shown.: the id travels as a passive
     // `data-dialog-open` attribute that `assets/js/app.js` resolves at click
     // time, so no server value is ever emitted as executable JavaScript.
     let dialog_id = format!("dl-{}", g.app_slug);
@@ -814,7 +814,7 @@ fn download_affordance(g: &AppDownloadGroup, is_member: bool) -> Markup {
         // `m-auto` restores the native modal-dialog centering that Tailwind v4
         // Preflight removes (it resets `margin:0` on `*`, so the UA's
         // `dialog:modal { margin:auto }` no longer applies and the dialog pins
-        // to the top-left). BUNYIP-289.
+        // to the top-left)..
         dialog id=(dialog_id) class="m-auto rounded-lg border bg-card text-card-foreground p-0 w-full max-w-lg backdrop:bg-black/50" {
             div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto" {
                 div class="flex items-center justify-between gap-4" {
@@ -832,8 +832,8 @@ fn download_affordance(g: &AppDownloadGroup, is_member: bool) -> Markup {
 /// A download-only card for a catalog product that is not a hosted hub tile
 /// (so it has no Launch action). Keeps catalog-only distribution products
 /// visible on the Applications page now that the standalone Downloads page is
-/// retired. BUNYIP-100. Fills its grid cell and bottom-anchors its actions for
-/// the same reason `app_card` does (BUNYIP-495): the docs link is optional.
+/// retired.. Fills its grid cell and bottom-anchors its actions for
+/// the same reason `app_card` does: the docs link is optional.
 fn download_only_card(g: &AppDownloadGroup, is_member: bool) -> Markup {
     html! {
         div class="rounded-lg border bg-card text-card-foreground shadow-sm flex h-full flex-col border-border/50 transition-all hover:shadow-lg" {
@@ -847,11 +847,11 @@ fn download_only_card(g: &AppDownloadGroup, is_member: bool) -> Markup {
                 @if g.has_access {
                     (download_affordance(g, is_member))
                 } @else {
-                    // BUNYIP-395: a restricted product the user can't access.
+                    // a restricted product the user can't access.
                     // Docs stay public, but the download/pull surface is locked.
                     button type="button" disabled class=(button_class("default", "default", "w-full")) { "Requires access" }
                 }
-                // BUNYIP-388: docs link, only when the app actually has pages.
+                // docs link, only when the app actually has pages.
                 @if g.has_docs {
                     a href=(format!("/apps/{}/docs", g.app_slug)) {
                         span class=(button_class("outline", "default", "w-full mt-2")) { "Documentation" (icon("file-text", "ml-2 h-4 w-4")) }
@@ -938,7 +938,7 @@ pub async fn checkout_success(State(st): State<AppState>, headers: HeaderMap) ->
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-225: gate the "Welcome aboard" success copy on the user's
+    // gate the "Welcome aboard" success copy on the user's
     // actual membership_status, not just the tier string. The tier was
     // set at signup and stays "standard" forever for most users, so the
     // page used to confidently render success even when the webhook had
@@ -949,7 +949,7 @@ pub async fn checkout_success(State(st): State<AppState>, headers: HeaderMap) ->
     // until the webhook lands. Lifetime members and any user already
     // Active see the celebration unchanged.
     let fwd = c.forward.as_deref();
-    // BUNYIP-1057: checkout_success used to swallow a membership-fetch failure
+    // checkout_success used to swallow a membership-fetch failure
     // to None, so the "Finalizing your membership" card persisted indefinitely
     // without any operator trace on API outage. Log cause + request_id.
     let membership = match calls::membership(&st.api, fwd).await {
@@ -1027,7 +1027,7 @@ pub async fn checkout_success(State(st): State<AppState>, headers: HeaderMap) ->
                         // Refresh every 3s. As soon as the webhook lands and
                         // membership_status flips to Active, the next
                         // refresh renders the success branch above.
-                        // BUNYIP-424: `data-reload-after` is read by
+                        // `data-reload-after` is read by
                         // `assets/js/app.js`; no inline script.
                         div data-reload-after="3000" hidden {}
                     }
@@ -1048,7 +1048,7 @@ pub async fn membership_required(State(st): State<AppState>, headers: HeaderMap)
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-590: the cheapest published monthly price, or no number at all.
+    // the cheapest published monthly price, or no number at all.
     let price = entry_price(st.pricing().await.as_ref());
     let content = html! {
         div class="flex min-h-[60vh] items-center justify-center px-4" {
@@ -1091,7 +1091,7 @@ pub fn tier_name(t: &MembershipTier) -> &'static str {
         MembershipTier::Free => "Free",
         MembershipTier::EarlyAdopter => "Early Adopter",
         MembershipTier::Standard => "Standard",
-        // BUNYIP-506: a tier this build does not know renders neutrally rather
+        // a tier this build does not know renders neutrally rather
         // than failing the response it arrived in.
         MembershipTier::Unknown => "Unknown",
     }
@@ -1101,7 +1101,7 @@ fn status_label(s: &MembershipStatus) -> &'static str {
 }
 
 // SPEC-12.55.5: names this user's deadline
-/// BUNYIP-590: the past-due banner names THIS user's grace deadline, which
+/// the past-due banner names THIS user's grace deadline, which
 /// Stripe drives through the webhook that writes `grace_period_end`. It used to
 /// promise a fixed "within 30 days", a number nothing in the system enforces,
 /// so it could tell a member the wrong deadline. With no date on the membership
@@ -1122,7 +1122,7 @@ fn dunning_banner(grace_period_end: Option<&str>) -> Markup {
 }
 
 // SPEC-12.55.6: locked price never re-read from the tier
-/// BUNYIP-590: the price on the plan card, from configuration rather than a
+/// the price on the plan card, from configuration rather than a
 /// compile-time figure. A locked price is the amount the member locked in, so
 /// it is never re-read from the tier's current price; `None` (a locked price
 /// whose amount is absent, or a tier that publishes no price) renders the
@@ -1147,7 +1147,7 @@ fn plan_price(
 }
 
 // SPEC-12.55.3: flash banner values
-/// BUNYIP-187: flash-banner query for the membership page. Mirrors
+/// flash-banner query for the membership page. Mirrors
 /// `SettingsQuery::{ok, error}`; the values are produced by
 /// `membership_subscribe`, `membership_cancel`, etc., and rendered
 /// in the page banner below.
@@ -1168,15 +1168,15 @@ pub async fn membership(
         Err(r) => return r,
     };
     let fwd = c.forward.as_deref();
-    // BUNYIP-555: five independent fetches, run concurrently after the guard.
+    // five independent fetches, run concurrently after the guard.
     // `join!`, not `try_join!`: each keeps its own fallback below, so an
     // unreadable invoice list still renders the plan card.
-    // BUNYIP-546: "no payments yet" and "we could not read your payments" are
+    // "no payments yet" and "we could not read your payments" are
     // different answers to the same question, so each list keeps its fetch
     // outcome and renders an error box rather than the empty state.
     // The page now absorbs the invoices table that used to live on /billing;
     // /billing is a 308 redirect into this page.
-    // BUNYIP-590: the pricing payload is the fifth: the Price cell renders the
+    // the pricing payload is the fifth: the Price cell renders the
     // configured price for the member's tier, never a compile-time figure.
     let (membership_data, payments_data, invoices_data, stripe, pricing) = tokio::join!(
         calls::membership(&st.api, fwd),
@@ -1185,7 +1185,7 @@ pub async fn membership(
         st.stripe_enabled(),
         st.pricing(),
     );
-    // BUNYIP-1057: a membership-fetch failure used to collapse to None with
+    // a membership-fetch failure used to collapse to None with
     // no log, so the page rendered "No Active Membership" + Subscribe silently
     // on API outage. Log the cause and keep the None fallback so the rest of
     // the join still renders.
@@ -1231,13 +1231,13 @@ pub async fn membership(
     let content = html! {
         div class="space-y-6" {
             div { h1 class="text-3xl font-bold" { "Membership & Billing" } p class="mt-2 text-muted-foreground" { "Your plan, status, and invoices." } }
-            // BUNYIP-187: flash banners surface checkout failures (and any
+            // flash banners surface checkout failures (and any
             // other ?error= / ?ok= flash) at the top of the page so the
             // user sees why a click "did nothing".
             @if let Some(ok) = &q.ok { (success_box(ok)) }
             @if let Some(e) = &q.error { (error_box(e)) }
             @if past_due { (dunning_banner(grace_end)) }
-            // BUNYIP-291 AC2: label the applied signup trial by tier
+            // AC2: label the applied signup trial by tier
             // (early-adopter vs standard) so the member sees which trial they
             // received, not just an unlabeled "Trial" badge.
             @if !lifetime {
@@ -1267,7 +1267,7 @@ pub async fn membership(
                         // grid is a stutter. The badge carries the identity;
                         // the body just has to convey what makes lifetime
                         // different from a paid plan: no billing, no expiry.
-                        // (BUNYIP-91.)
+                        // (.)
                         p class="text-sm text-muted-foreground" { "No billing. Access never expires." }
                     } @else if has {
                         // `has` is driven by membership_status (Active or
@@ -1284,7 +1284,7 @@ pub async fn membership(
                                 div { p class="text-sm text-muted-foreground" { "Price" } p class="font-medium" { @if let Some(p) = &price { (p) } @else { "See pricing" } } }
                                 div { p class="text-sm text-muted-foreground" { "Status" } p class="font-medium" { (status_label(&m.status)) } }
                                 div { p class="text-sm text-muted-foreground" { "Next Billing" } p class="font-medium" {
-                                    // BUNYIP-330: current_period_end is None until the
+                                    // current_period_end is None until the
                                     // Stripe subscription webhook syncs it. Show the
                                     // concrete date when known; otherwise a plain-English
                                     // phrase, never the bare "N/A" it used to print.
@@ -1296,7 +1296,7 @@ pub async fn membership(
                                     } } }
                             }
                             div class="flex gap-4 pt-4" {
-                                // BUNYIP-760: the API's billing-portal endpoint had no
+                                // the API's billing-portal endpoint had no
                                 // caller, so a member could not reach Stripe's own
                                 // billing portal (payment methods, past invoices) from
                                 // here despite the API already supporting it.
@@ -1304,11 +1304,11 @@ pub async fn membership(
                                 @if will_cancel {
                                     form method="post" action="/membership/reactivate" { button type="submit" class=(button_class("default", "default", "bg-gradient-to-r from-primary to-indigo-500 text-white border-0")) { "Reactivate Membership" } }
                                 } @else {
-                                    // BUNYIP-291 AC3: a single cancel control that
+                                    // AC3: a single cancel control that
                                     // offers the two distinct cancel modes (keep
                                     // access until period end vs cancel now) as a
                                     // choice, rather than two sibling buttons.
-                                    // BUNYIP-330: see Next Billing above - fall back to a
+                                    // see Next Billing above - fall back to a
                                     // readable phrase instead of "N/A" when the period end
                                     // has not synced from Stripe yet.
                                     @let end = m.current_period_end.as_deref().map(fmt_date_iso);
@@ -1407,7 +1407,7 @@ pub async fn membership_subscribe(State(st): State<AppState>, headers: HeaderMap
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-187: surface checkout failures as a flash banner on
+    // surface checkout failures as a flash banner on
     // `/membership` instead of silently redirecting. The api returns
     // a useful 400 (e.g. `price_id: No active price configured`)
     // when no app-tagged product is configured (gotcha 3 in
@@ -1438,7 +1438,7 @@ pub async fn membership_subscribe(State(st): State<AppState>, headers: HeaderMap
 }
 
 // SPEC-12.55.9: operator-facing checkout messages
-/// BUNYIP-187: map the api's raw checkout-error message to operator-
+/// map the api's raw checkout-error message to operator-
 /// friendly copy. The recognised messages come from
 /// `bunyip-api/src/handlers/membership.rs` and the gotchas catalogued
 /// in BUNYIP-A-5; anything we have not seen yet falls through to the
@@ -1452,7 +1452,7 @@ fn humanise_checkout_error(raw: &str) -> String {
     if trimmed.contains("Stripe is not configured") {
         return "Stripe is not configured on this deployment. Save the Stripe keys on the admin Stripe page before subscribing.".to_string();
     }
-    // BUNYIP-191: dunite-core maps every `AppError::InternalError` /
+    // dunite-core maps every `AppError::InternalError` /
     // `AppError::DatabaseError` to this single user-facing string,
     // which left the operator with no actionable hint (the real
     // cause is logged on the api side). Replace it with a message
@@ -1472,7 +1472,7 @@ pub async fn membership_cancel(State(st): State<AppState>, headers: HeaderMap) -
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1057: `.unwrap_or_default()` used to turn a failed cancel into
+    // `.unwrap_or_default` used to turn a failed cancel into
     // an empty cookie list, so a Membership redirect looked like success to
     // the user. Log the cause so the operator can trace the silent fail; the
     // bounce back to /membership re-reads the real membership state so the
@@ -1499,7 +1499,7 @@ pub async fn membership_cancel_now(State(st): State<AppState>, headers: HeaderMa
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1057: same silent-fail pattern as membership_cancel.
+    // same silent-fail pattern as membership_cancel.
     let extra = match calls::cancel_now(&st.api, c.forward.as_deref()).await {
         Ok(v) => v,
         Err(e) => {
@@ -1522,7 +1522,7 @@ pub async fn membership_reactivate(State(st): State<AppState>, headers: HeaderMa
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-1057: same silent-fail pattern as membership_cancel.
+    // same silent-fail pattern as membership_cancel.
     let extra = match calls::reactivate(&st.api, c.forward.as_deref()).await {
         Ok(v) => v,
         Err(e) => {
@@ -1541,7 +1541,7 @@ pub async fn membership_reactivate(State(st): State<AppState>, headers: HeaderMa
 }
 
 // SPEC-12.55.11: follow the API portal redirect
-/// BUNYIP-760: open the Stripe-hosted billing portal for the member's own
+/// open the Stripe-hosted billing portal for the member's own
 /// customer record, following the API redirect straight to Stripe rather than
 /// rendering the URL. The API 404s when the caller has no Stripe customer id
 /// yet (e.g. never checked out), which surfaces here as a flash banner.
@@ -1568,17 +1568,17 @@ pub async fn membership_billing_portal(State(st): State<AppState>, headers: Head
 pub struct SettingsQuery {
     pub ok: Option<String>,
     pub error: Option<String>,
-    /// 1-indexed page for the Active Sessions list (BUNYIP-177).
+    /// 1-indexed page for the Active Sessions list.
     pub session_page: Option<i64>,
-    /// 1-indexed page for the Trusted Devices list (BUNYIP-177).
+    /// 1-indexed page for the Trusted Devices list.
     pub device_page: Option<i64>,
 }
 
 // SPEC-12.56.1: page size for sessions and devices
-/// Page size for the Settings sessions / trusted-device lists (BUNYIP-177).
+/// Page size for the Settings sessions / trusted-device lists.
 const SETTINGS_PAGE_SIZE: i64 = 20;
 
-/// BUNYIP-561: the note under the profile fields names the account from the
+/// the note under the profile fields names the account from the
 /// admin-managed brand, and leaves it unnamed when nothing is branded.
 fn profile_fields_note(brand_name: &str) -> String {
     let account = if brand_name.is_empty() {
@@ -1593,7 +1593,7 @@ fn profile_fields_note(brand_name: &str) -> String {
 }
 
 // SPEC-12.56.6: brand-aware danger copy
-/// BUNYIP-816 (F9): the Danger Zone copy names this app (the admin-managed
+/// (F9): the Danger Zone copy names this app (the admin-managed
 /// brand), not the sibling product it was hardcoded to before.
 fn danger_zone_app_name(brand_name: &str) -> String {
     if brand_name.is_empty() {
@@ -1615,19 +1615,19 @@ pub async fn settings(
     };
     let fwd = c.forward.as_deref();
     let is_admin = matches!(user.role, crate::api::types::UserRole::Admin);
-    // Active sessions (BUNYIP-137), paginated (BUNYIP-177). A failure here must
+    // Active sessions, paginated. A failure here must
     // not break the rest of the settings page, so it stays local to the card:
     // `None` means the fetch failed and the card says so, rather than claiming
-    // the account has no sessions (BUNYIP-546).
+    // the account has no sessions.
     let session_page = q.session_page.unwrap_or(1).max(1);
     let device_page = q.device_page.unwrap_or(1).max(1);
-    // BUNYIP-555: the 2FA status and the trusted-device list are a genuine
+    // the 2FA status and the trusted-device list are a genuine
     // dependency - devices are fetched ONLY when 2FA is enabled, and that is
     // still true here - so that pair stays sequential inside one branch of the
     // join and runs alongside the independent sessions fetch.
     let ((twofa_enabled, trusted_devices), sessions_data) = tokio::join!(
         async {
-            // BUNYIP-1057: a failed `/users/me/2fa/status` fetch used to fall
+            // a failed `/users/me/2fa/status` fetch used to fall
             // back to the claim flag with no log; the user's trusted-device
             // section could silently render or hide based on a stale value.
             // Log the cause so the operator can trace flaps; keep the user's
@@ -1648,7 +1648,7 @@ pub async fn settings(
                 .as_ref()
                 .map(|s| s.enabled)
                 .unwrap_or(user.two_factor_enabled);
-            // Trusted devices (BUNYIP-138). Only 2FA users have any, and the
+            // Trusted devices. Only 2FA users have any, and the
             // card below renders under the same condition, so `None` here can
             // only mean a failed fetch.
             let trusted_devices = if twofa_enabled {
@@ -1687,14 +1687,14 @@ pub async fn settings(
                 }
             }
 
-            // BUNYIP-139: Profile (first_name, last_name, phone). All three
+            // Profile (first_name, last_name, phone). All three
             // are optional at the DB level; the Settings form trims input and
             // empty submission clears the column to NULL. Length is bounded
             // at 64 per the DB CHECK; the same limit is enforced at the API
             // edge. Persistence: PUT /v1/users/me/profile via
             // `auth_api::update_profile`.
             (settings_card("user-cog", "from-primary to-teal-500", "Profile", html! {
-                // BUNYIP-408: reusable avatar picker. Aligned to the field stack
+                // reusable avatar picker. Aligned to the field stack
                 // width below; all interaction (preview, validation, downscale,
                 // upload, remove) is handled by the shared component.
                 div class="pb-4 mb-4 border-b border-border/60 max-w-md" {
@@ -1704,7 +1704,7 @@ pub async fn settings(
                     div class="space-y-2" { label for="first_name" class="text-sm font-medium" { "First Name" } input id="first_name" name="first_name" type="text" maxlength="64" value=(user.first_name.as_deref().unwrap_or("")) class=(crate::handlers::dashboard_input()); }
                     div class="space-y-2" { label for="last_name" class="text-sm font-medium" { "Last Name" } input id="last_name" name="last_name" type="text" maxlength="64" value=(user.last_name.as_deref().unwrap_or("")) class=(crate::handlers::dashboard_input()); }
                     div class="space-y-2" { label for="phone" class="text-sm font-medium" { "Phone " span class="text-xs text-muted-foreground" { "(optional)" } } input id="phone" name="phone" type="tel" maxlength="64" value=(user.phone.as_deref().unwrap_or("")) class=(crate::handlers::dashboard_input()); }
-                    // BUNYIP-561: the account is named from the admin-managed
+                    // the account is named from the admin-managed
                     // brand, and unnamed when nothing is branded.
                     p class="text-xs text-muted-foreground" { (profile_fields_note(&crate::views::layout::brand_name())) }
                     button type="submit" class=(button_class("default", "default", "bg-gradient-to-r from-primary to-teal-500 text-white border-0")) { "Save Profile" }
@@ -1720,7 +1720,7 @@ pub async fn settings(
             // the manager filling it.
             (settings_card("mail", "from-primary to-teal-500", "Change Email", html! {
                 form method="post" action="/settings/email" autocomplete="off" class="space-y-4 max-w-md" {
-                    // BUNYIP-117: bound the new-email at the edge (254
+                    // bound the new-email at the edge (254
                     // chars / RFC 5321 max, required + type=email for the
                     // browser's own shape check). Authoritative validation
                     // is still in `services::auth::request_email_change`.
@@ -1745,14 +1745,14 @@ pub async fn settings(
                                 button type="submit" class=(button_class("outline", "sm", "text-destructive-text hover:text-destructive-text")) { (icon("shield-off", "mr-2 h-4 w-4")) "Disable 2FA" }
                             }
                         } @else { p class="text-xs text-muted-foreground" { "Admin accounts cannot disable two-factor authentication." } }
-                        // BUNYIP-355: recovery-code regeneration is available to
+                        // recovery-code regeneration is available to
                         // every 2FA user, admins included - they cannot disable,
                         // so keeping working backup codes matters most for them.
                         div class="pt-2 border-t" {
                             p class="text-xs text-muted-foreground mb-2" { "Lost your recovery codes, or used some up? Generate a fresh set (this invalidates the old codes)." }
                             a href="/settings/2fa/recovery-codes" class=(button_class("outline", "sm", "")) { (icon("key", "mr-2 h-4 w-4")) "Regenerate recovery codes" }
                         }
-                        // BUNYIP-355: re-key to a new authenticator (e.g. new
+                        // re-key to a new authenticator (e.g. new
                         // phone). Available to admins too; the old authenticator
                         // keeps working until the new one is confirmed.
                         div class="pt-2 border-t" {
@@ -1768,10 +1768,10 @@ pub async fn settings(
                 }
             }))
 
-            // Active sessions (BUNYIP-137)
+            // Active sessions
             (settings_card("key", "from-indigo-500 to-primary", "Active Sessions", sessions_card_body(sessions.as_ref(), device_page)))
 
-            // Trusted devices (BUNYIP-138). Only meaningful with 2FA on.
+            // Trusted devices. Only meaningful with 2FA on.
             @if twofa_enabled {
                 @let td = trusted_devices
                     .as_ref()
@@ -1802,7 +1802,7 @@ pub async fn settings(
             }
         }
     };
-    // BUNYIP-554: the only page that renders `avatar_picker`, so the only one
+    // the only page that renders `avatar_picker`, so the only one
     // that ships its stylesheet and controller.
     dashboard_response_with_avatar_picker(&c, &user, "/settings", "Settings", content)
 }
@@ -1811,7 +1811,7 @@ pub async fn settings(
 /// password manager SHOULD help: current-password lets it fill the saved value,
 /// new-password lets it offer to save the updated credential after submit.
 ///
-/// BUNYIP-575: every input carries the shared reveal toggle, and the form
+/// every input carries the shared reveal toggle, and the form
 /// carries `data-pw-guard` so a password that breaks a rule is reported inline
 /// instead of posted. `settings_password` answers a failed check with a
 /// redirect to `/settings?error=...`, and that re-render necessarily returns
@@ -1847,9 +1847,9 @@ fn settings_card(icon_name: &str, gradient: &str, title: &str, body: Markup) -> 
 /// Body of the "Active Sessions" card: one row per session with device, IP,
 /// last-active time, a "This device" badge on the current session, a per-row
 /// revoke action for non-current sessions, and a "log out all other devices"
-/// action when there is at least one other session (BUNYIP-137). `None` is a
+/// action when there is at least one other session. `None` is a
 /// failed fetch, which someone auditing a compromised account very much needs
-/// told apart from an account with no sessions (BUNYIP-546).
+/// told apart from an account with no sessions.
 fn sessions_card_body(
     page: Result<
         &crate::api::types::PaginatedResponse<crate::api::types::SessionInfo>,
@@ -1863,7 +1863,7 @@ fn sessions_card_body(
     };
     let sessions = &page.items;
     // "Log out all other devices" appears whenever the account has more than one
-    // active session, even if the others are on a later page (BUNYIP-177).
+    // active session, even if the others are on a later page.
     let has_others = page.total > 1;
     html! {
         @if sessions.is_empty() {
@@ -1875,7 +1875,7 @@ fn sessions_card_body(
                         div class="min-w-0" {
                             // `truncate` belongs on the text span, not the flex
                             // row: on the container it clips the badge away
-                            // instead of ellipsising the label (BUNYIP-421).
+                            // instead of ellipsising the label.
                             p class="font-medium flex items-center gap-2 min-w-0" {
                                 span class="truncate" { (s.device_info.as_deref().unwrap_or("Unknown device")) }
                                 @if s.current { (badge("success", "This device")) }
@@ -1943,9 +1943,9 @@ pub async fn settings_revoke_other_sessions(
 }
 
 // SPEC-12.56.3: failed fetch differs from no devices
-/// Body of the "Trusted Devices" card (BUNYIP-138): devices that skip the TOTP
+/// Body of the "Trusted Devices" card: devices that skip the TOTP
 /// prompt at login, each with a revoke action. `None` is a failed fetch
-/// (BUNYIP-546).
+/// .
 fn trusted_devices_card_body(
     page: Result<
         &crate::api::types::PaginatedResponse<crate::api::types::TrustedDeviceInfo>,
@@ -2009,12 +2009,12 @@ pub struct EmailChangeForm {
     pub new_email: String,
     #[serde(default)]
     pub current_password: String,
-    /// TOTP/recovery code, required by the API when 2FA is on (BUNYIP-138).
+    /// TOTP/recovery code, required by the API when 2FA is on.
     #[serde(default)]
     pub totp_code: String,
 }
 
-/// BUNYIP-139: Settings -> Profile form.
+/// Settings -> Profile form.
 #[derive(Deserialize)]
 pub struct ProfileForm {
     #[serde(default)]
@@ -2026,7 +2026,7 @@ pub struct ProfileForm {
 }
 
 // SPEC-12.56.9: empty value clears the field
-/// BUNYIP-139: POST /settings/profile. Persists optional first_name /
+/// POST /settings/profile. Persists optional first_name /
 /// last_name / phone via `auth_api::update_profile`. Every field is sent on
 /// every submit (trimmed at the API edge) so a user can clear a value by
 /// erasing the input and saving.
@@ -2057,7 +2057,7 @@ pub async fn settings_profile(
 }
 
 // SPEC-12.56.10: matches the API ceiling
-/// BUNYIP-408: 2 MiB avatar upload ceiling on the BFF, matching the API's
+/// 2 MiB avatar upload ceiling on the BFF, matching the API's
 /// `MAX_AVATAR_SIZE`. The API re-validates type/size/dimensions; rejecting an
 /// oversized body here avoids relaying it upstream.
 const MAX_AVATAR_UPLOAD_BYTES: usize = 2 * 1024 * 1024;
@@ -2101,7 +2101,7 @@ async fn read_avatar_upload(
 }
 
 // SPEC-12.56.11: XHR vs no-JS form
-/// BUNYIP-408: does the caller want a JSON reply (the avatar picker's XHR) rather
+/// does the caller want a JSON reply (the avatar picker's XHR) rather
 /// than a redirect (the no-JS form fallback)? Keyed on the `Accept` header the
 /// XHR sets explicitly, so a normal form submit still gets the redirect + toast.
 fn wants_json(headers: &HeaderMap) -> bool {
@@ -2245,7 +2245,7 @@ pub async fn settings_email(
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-117: web-edge shape + bound check on the email. Authoritative
+    // web-edge shape + bound check on the email. Authoritative
     // shape-check still happens in `services::auth::request_email_change`,
     // but bouncing garbage / over-length values here means the bad-input
     // user error is "your email is malformed" rather than a generic
@@ -2292,7 +2292,7 @@ pub struct PasswordChangeForm {
     pub current_password: String,
     pub new_password: String,
     pub confirm: String,
-    /// TOTP/recovery code, required by the API when 2FA is on (BUNYIP-138).
+    /// TOTP/recovery code, required by the API when 2FA is on.
     #[serde(default)]
     pub totp_code: String,
 }
@@ -2364,14 +2364,14 @@ pub async fn settings_resend_verification(
     State(st): State<AppState>,
     headers: HeaderMap,
 ) -> Response {
-    // BUNYIP-206: guard with the real route path so the onboarding allowlist
+    // guard with the real route path so the onboarding allowlist
     // (handlers::mod::onboarding_allowed) admits it - a not-yet-onboarded user
     // must be able to resend the verification email from /onboarding.
     let (user, c) = match guard(&st, &headers, "/settings/verify-email/resend").await {
         Ok(v) => v,
         Err(r) => return r,
     };
-    // BUNYIP-324: the resend control lives on BOTH /settings and /onboarding.
+    // the resend control lives on BOTH /settings and /onboarding.
     // An onboarding-incomplete user is bounced off /settings by the onboarding
     // gate (handlers::mod::guard), which drops the ?ok / ?error feedback param,
     // so they saw nothing after a resend. Route the feedback back to the page
@@ -2391,7 +2391,7 @@ pub async fn settings_resend_verification(
             ),
             &c.set_cookies,
         ),
-        // BUNYIP-314: a throttled resend surfaces the standard verification
+        // a throttled resend surfaces the standard verification
         // "try again in about N minutes" copy (from the real Retry-After);
         // other errors keep their generic message.
         Err(e) => redirect_cookies(
@@ -2418,7 +2418,7 @@ pub async fn settings_delete(
         Err(r) => return r,
     };
     // Account deletion is irreversible; require a non-empty password at the
-    // edge instead of forwarding a blank credential to the API (BUNYIP-116).
+    // edge instead of forwarding a blank credential to the API.
     if f.password.trim().is_empty() {
         return redirect_cookies(
             &format!(
@@ -2452,7 +2452,7 @@ pub async fn settings_delete(
 
 // SPEC-12.57.4: QR for the authenticator setup
 fn qr_svg(uri: &str) -> String {
-    // BUNYIP-1057: a QR encode failure used to render as an empty string
+    // a QR encode failure used to render as an empty string
     // with no trace, so the setup card showed a blank panel. Log the
     // cause; the caller still handles the empty string gracefully.
     match qrcode::QrCode::new(uri.as_bytes()) {
@@ -2469,7 +2469,7 @@ fn qr_svg(uri: &str) -> String {
 }
 
 // SPEC-12.57.6: shared by enrollment and regeneration
-/// BUNYIP-371: wrap a rendered secret (the TOTP key + QR, or recovery codes) so
+/// wrap a rendered secret (the TOTP key + QR, or recovery codes) so
 /// it is heavily blurred by default and revealed only on an explicit toggle, so
 /// a casual screen share does not expose it. CSS-only: a hidden checkbox toggled
 /// by its label un-blurs the value via `peer-checked:blur-none`, so it works
@@ -2626,8 +2626,8 @@ fn sensitive_reveal(id: &str, label: &str, content: Markup) -> Markup {
 ///
 /// Caller passes `setup` (the `/v1/auth/2fa/setup` response, or on a retry the
 /// `/v1/auth/2fa/setup/resume` one, which returns the SAME secret). Shared with
-/// the BUNYIP-355 re-key, which points the form at another action. `setup_token`
-/// rides along as a hidden field for the setup confirm (BUNYIP-886).
+/// the re-key, which points the form at another action. `setup_token`
+/// rides along as a hidden field for the setup confirm.
 fn twofa_qr_view(
     setup: &TwoFactorSetupResponse,
     setup_token: Option<&str>,
@@ -2642,7 +2642,7 @@ fn twofa_qr_view(
             div { h1 class="text-3xl font-bold" { (heading) } p class="mt-2 text-muted-foreground" { (subtitle) } }
             div class="rounded-lg border bg-card text-card-foreground shadow-sm border-border/50" {
                 div class="p-6 space-y-6" {
-                    // BUNYIP-371: blur the QR + manual key by default so an
+                    // blur the QR + manual key by default so an
                     // in-progress enrollment on a shared screen is not captured;
                     // the reveal toggle un-blurs to scan or copy.
                     (sensitive_reveal("reveal-totp-key", "the authenticator setup key", html! {
@@ -2661,10 +2661,10 @@ fn twofa_qr_view(
                         @if let Some(token) = setup_token.filter(|t| !t.is_empty()) {
                             input type="hidden" name="setup_token" value=(token);
                         }
-                        // BUNYIP-117: bound the TOTP edge before submit
+                        // bound the TOTP edge before submit
                         // (maxlength + pattern). Authoritative check is
                         // still domain-side via `services::totp::verify_code`.
-                        // BUNYIP-331: data-otp-autosubmit submits this
+                        // data-otp-autosubmit submits this
                         // single-field form once the six-digit code is complete.
                         div class="space-y-2" { label for="code" class="text-sm font-medium" { "Verification Code" } input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" autocomplete="one-time-code" data-otp-autosubmit class=(crate::handlers::dashboard_input()); }
                         button type="submit" class=(button_class("default", "default", "w-full")) { (button) }
@@ -2680,7 +2680,7 @@ const TWOFA_SETUP_HEADING: &str = "Set Up Two-Factor Authentication";
 const TWOFA_SETUP_SUBTITLE: &str = "Scan the QR code, then enter a code to confirm.";
 
 // SPEC-12.57.2, SPEC-12.57.3: key shown only after the password step
-/// Password step that starts setup (BUNYIP-886): the key is shown only after it.
+/// Password step that starts setup: the key is shown only after it.
 /// `field_err` renders under the password; `general_err` (not about it) above the card.
 fn twofa_setup_password_form(field_err: Option<&str>, general_err: Option<&str>) -> Markup {
     html! {
@@ -2709,7 +2709,7 @@ fn twofa_setup_password_form(field_err: Option<&str>, general_err: Option<&str>)
 
 // SPEC-12.57.3: setup would be refused; point to re-key
 /// Shown instead of the password step when two-factor is already on: setup
-/// would be refused, and changing the app is the re-key flow (BUNYIP-886).
+/// would be refused, and changing the app is the re-key flow.
 fn twofa_setup_already_on() -> Markup {
     html! {
         div class="mx-auto max-w-lg space-y-6" {
@@ -2724,7 +2724,7 @@ fn twofa_setup_already_on() -> Markup {
 
 // SPEC-12.57.1: no setup call on GET
 /// GET /settings/2fa/setup - the password step only. Makes no setup call, so
-/// loading the URL can never touch an enrollment (BUNYIP-886).
+/// loading the URL can never touch an enrollment.
 pub async fn twofa_setup_get(State(st): State<AppState>, headers: HeaderMap) -> Response {
     let (user, c) = match guard(&st, &headers, "/settings/2fa/setup").await {
         Ok(v) => v,
@@ -2753,7 +2753,7 @@ pub struct TwoFactorSetupStartForm {
 
 // SPEC-12.57.2, SPEC-12.57.3: password check then QR with setup token
 /// POST /settings/2fa/setup - check the password via the API, then show the QR
-/// code with the setup token carried in a hidden field (BUNYIP-886).
+/// code with the setup token carried in a hidden field.
 pub async fn twofa_setup_post(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -2829,7 +2829,7 @@ pub async fn twofa_setup_confirm_post(
                     "Verify & Enable",
                 ),
                 Err(e2) => {
-                    // BUNYIP-1057: the resume_2fa_setup failure used to be
+                    // the resume_2fa_setup failure used to be
                     // dropped by `Err(_)`. Log the cause so a chronic
                     // backend issue shows up alongside the original
                     // setup failure.
@@ -2852,7 +2852,7 @@ pub async fn twofa_setup_confirm_post(
 }
 
 // SPEC-12.57.7: password gate
-/// Password-confirm form for regenerating recovery codes (BUNYIP-355). Mirrors
+/// Password-confirm form for regenerating recovery codes. Mirrors
 /// the API's password gate on `POST /auth/2fa/recovery-codes`.
 fn twofa_recovery_form(err: Option<&str>) -> Markup {
     html! {
@@ -2878,8 +2878,8 @@ fn twofa_recovery_form(err: Option<&str>) -> Markup {
 
 // SPEC-12.57.6, SPEC-12.57.7: codes shown once
 /// Show the freshly-generated recovery codes exactly once, matching the setup
-/// flow's codes panel (BUNYIP-355) and its Copy / Download / gated-Done shape
-/// (BUNYIP-801). Delegates to [`recovery_codes_panel`] so the two cannot drift
+/// flow's codes panel and its Copy / Download / gated-Done shape
+/// . Delegates to [`recovery_codes_panel`] so the two cannot drift
 /// on the gate.
 fn twofa_recovery_result(codes: &[String]) -> Markup {
     recovery_codes_panel(
@@ -2934,7 +2934,7 @@ pub async fn twofa_recovery_post(
 }
 
 // SPEC-12.57.8: password plus current code
-/// Step-up form that starts an authenticator re-key (BUNYIP-355): password + a
+/// Step-up form that starts an authenticator re-key: password + a
 /// current code, matching the API gate on `POST /auth/2fa/rekey`.
 fn twofa_rekey_stepup_form(err: Option<&str>) -> Markup {
     html! {
@@ -2961,7 +2961,7 @@ fn twofa_rekey_stepup_form(err: Option<&str>) -> Markup {
 
 // SPEC-12.57.9: code-only retry
 /// Bare code-entry form for finishing a re-key after the QR was already shown
-/// (the pending secret is still staged, so no need to re-scan) (BUNYIP-355).
+/// (the pending secret is still staged, so no need to re-scan).
 fn twofa_rekey_code_form(err: Option<&str>) -> Markup {
     html! {
         div class="mx-auto max-w-lg space-y-6" {
@@ -3061,7 +3061,7 @@ mod tests {
     use super::*;
     use crate::api::types::{MembershipStatus, MembershipTier, User, UserRole};
 
-    /// BUNYIP-682: the chrome's signed-in `Applications` link points at a page
+    /// the chrome's signed-in `Applications` link points at a page
     /// behind the auth wall, so an anonymous request is sent to sign in.
     #[tokio::test]
     async fn applications_redirects_an_anonymous_visitor_to_login() {
@@ -3132,7 +3132,7 @@ mod tests {
 
     #[test]
     fn app_card_links_release_notes_when_present() {
-        // BUNYIP-343: the card links to the app's Forgejo releases page.
+        // the card links to the app's Forgejo releases page.
         let notes = "https://dev.a8n.run/psa-systems/mokosh-server/releases";
         let html =
             app_card(&app_with_release_notes(Some(notes)), "a8n.run", true, None).into_string();
@@ -3153,7 +3153,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-797: an app with `coming_soon = true` renders the pill, a disabled
+    /// an app with `coming_soon = true` renders the pill, a disabled
     /// Coming Soon button, and never a Launch link, even if `is_accessible` is
     /// otherwise true.
     #[test]
@@ -3186,7 +3186,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-684: an accessible application without a declared subdomain has
+    /// an accessible application without a declared subdomain has
     /// no host label and no launch control on either surface; a slug is never
     /// guessed into a host. With one, both render.
     #[test]
@@ -3241,7 +3241,7 @@ mod tests {
             .expect("the card paints an accent")
     }
 
-    /// BUNYIP-495: a card carrying optional blocks (release notes, the Backup
+    /// a card carrying optional blocks (release notes, the Backup
     /// link) and one carrying none render the same root class set, so both fill
     /// their grid cell and both bottom-anchor their action block. Cards used to
     /// be as tall as their content, so a row of them did not line up.
@@ -3276,7 +3276,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-495: the accent is keyed to the application's group, so members of
+    /// the accent is keyed to the application's group, so members of
     /// a group are painted alike and reordering the catalog repaints nothing.
     /// The accent used to be `APP_GRADIENTS[position]`, which moved on every
     /// insert, delete and reorder and so meant nothing.
@@ -3347,7 +3347,7 @@ mod tests {
 
     #[test]
     fn community_sends_member_into_lets_chat() {
-        // BUNYIP-329: a member with a configured Let's Chat URL is redirected
+        // a member with a configured Let's Chat URL is redirected
         // straight into it (authenticated via their existing OP session).
         let url = "https://chat.a8n.systems/auth/bunyip";
         assert_eq!(community_redirect_target(url, true), url);
@@ -3373,7 +3373,7 @@ mod tests {
 
     #[test]
     fn community_app_tile_agrees_with_the_sidebar() {
-        // BUNYIP-755: `community_enabled()` reads the process-wide flag `main`
+        // `community_enabled` reads the process-wide flag `main`
         // installs from `BUNYIP_COMMUNITY_URL`; nothing in this test binary
         // installs it, so it reads its default `false` - the same "unconfigured"
         // state the sidebar's Community nav entry hides on. The Let's Chat tile
@@ -3400,7 +3400,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-815 (F18): `app_tile_link` returning `None` for an accessible app
+    /// (F18): `app_tile_link` returning `None` for an accessible app
     /// used to leave the card's action slot empty - no button, no label, no
     /// explanation. Both call sites must fall back to a disabled button that
     /// states a reason.
@@ -3460,7 +3460,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-590: the past-due banner carries the member's own Stripe-driven
+    /// the past-due banner carries the member's own Stripe-driven
     /// deadline. It used to promise a fixed "within 30 days", which nothing in
     /// the system enforces, so it could name a date that was not the real one.
     #[test]
@@ -3492,7 +3492,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-590: the plan card prices from configuration. A locked price is
+    /// the plan card prices from configuration. A locked price is
     /// the amount the member locked in, so it never re-reads the current tier.
     #[test]
     fn plan_price_prefers_the_locked_amount() {
@@ -3509,7 +3509,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-828: a tier mapped to a yearly Stripe price prices the plan card
+    /// a tier mapped to a yearly Stripe price prices the plan card
     /// as "/year", whether the member's price is locked or current.
     #[test]
     fn plan_price_states_a_yearly_tiers_real_period() {
@@ -3557,7 +3557,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-590: the dashboard membership panel states the locked price from
+    /// the dashboard membership panel states the locked price from
     /// the user's own locked amount, and says only "Price locked" when the
     /// amount is absent rather than printing the old `$3/month` literal.
     #[test]
@@ -3575,7 +3575,7 @@ mod tests {
         assert!(!html.contains("/month"), "no invented price: {html}");
     }
 
-    /// BUNYIP-828: a member locked into a yearly tier sees the real period,
+    /// a member locked into a yearly tier sees the real period,
     /// not the previously hardcoded "/month".
     #[test]
     fn membership_panel_states_a_yearly_lock_period() {
@@ -3592,7 +3592,7 @@ mod tests {
 
     #[test]
     fn admin_badge_shows_admin_not_no_membership() {
-        // BUNYIP-108: an admin has all-access, so the badge must not read
+        // an admin has all-access, so the badge must not read
         // "No Membership" (which contradicted "You have access to all
         // applications" on the dashboard).
         let markup = membership_badge(&user(UserRole::Admin, MembershipStatus::None)).into_string();
@@ -3634,7 +3634,7 @@ mod tests {
             .contains("Invalid password"));
     }
 
-    /// BUNYIP-575: every input of the change-password form can be revealed, so
+    /// every input of the change-password form can be revealed, so
     /// the user can check what they typed instead of guessing.
     #[test]
     fn change_password_form_reveals_every_password_input() {
@@ -3651,7 +3651,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-575: `settings_password` answers a failed check with a redirect,
+    /// `settings_password` answers a failed check with a redirect,
     /// and that re-render returns three empty inputs. The guard is what stops
     /// the round trip, so the form must carry every marker the controller
     /// (`assets/js/password-field.js`) looks for, and the controller must ship
@@ -3670,7 +3670,7 @@ mod tests {
         assert!(html.contains("/assets/js/password-field.js"), "{html}");
     }
 
-    /// BUNYIP-597: the two 2FA step-up pages are their own documents, so they
+    /// the two 2FA step-up pages are their own documents, so they
     /// have to ship the controller themselves; `password_card_body` only covers
     /// the Settings page. Without it the eye button renders and does nothing.
     #[test]
@@ -3732,7 +3732,7 @@ mod tests {
         );
     }
 
-    // BUNYIP-371: secrets/codes are masked (blurred) by default and revealed only
+    // secrets/codes are masked (blurred) by default and revealed only
     // via a CSS-only (no-JS) checkbox toggle, but stay in the DOM (masking, not
     // removal).
     #[test]
@@ -3767,7 +3767,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-886: the setup page's first step asks for the current password
+    /// the setup page's first step asks for the current password
     /// and posts it as `current_password`; it shows no key.
     #[test]
     fn setup_password_form_asks_for_the_current_password() {
@@ -3786,7 +3786,7 @@ mod tests {
         assert!(!html.contains("data-sensitive-value"), "no key yet: {html}");
     }
 
-    /// BUNYIP-886: the setup QR view posts the setup token with the code.
+    /// the setup QR view posts the setup token with the code.
     #[test]
     fn setup_qr_view_carries_the_setup_token_to_confirm() {
         let setup = crate::api::types::TwoFactorSetupResponse {
@@ -3823,7 +3823,7 @@ mod tests {
     }
 }
 
-/// BUNYIP-421: the sessions list has the same identity-cell shape as the admin
+/// the sessions list has the same identity-cell shape as the admin
 /// users list, so it gets the same guard.
 #[cfg(test)]
 mod session_row_clipping_tests {
@@ -3861,7 +3861,7 @@ mod session_row_clipping_tests {
     }
 }
 
-/// BUNYIP-367: the /dashboard application cards are the container the bug was
+/// the /dashboard application cards are the container the bug was
 /// reported against - adjacent cards read as overlapping by a pixel or two
 /// rather than being spaced.
 #[cfg(test)]
@@ -3916,7 +3916,7 @@ mod card_spacing_tests {
     }
 }
 
-/// BUNYIP-546: every fetched list on these pages tells populated, empty and
+/// every fetched list on these pages tells populated, empty and
 /// could-not-load apart. Before this, a failed fetch rendered exactly what an
 /// empty one did, so "your sessions could not be loaded" read as "you have no
 /// sessions".
@@ -4034,7 +4034,7 @@ mod fetch_state_tests {
         );
     }
 
-    /// BUNYIP-555: `/settings` fans its fetches out concurrently, but the
+    /// `/settings` fans its fetches out concurrently, but the
     /// trusted-device list is NOT independent - only a 2FA user has devices, and
     /// the card renders under the same condition. The pair therefore stays
     /// sequential inside one arm of the join: the fetch must remain behind the
@@ -4259,7 +4259,7 @@ mod recovery_codes_panel_tests {
     }
 }
 
-/// BUNYIP-886: the setup routes against a recording stand-in for bunyip-api, so
+/// the setup routes against a recording stand-in for bunyip-api, so
 /// each test can assert exactly which upstream calls a request made.
 #[cfg(test)]
 mod twofa_setup_flow_tests {

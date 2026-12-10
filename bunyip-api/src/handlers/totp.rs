@@ -21,7 +21,7 @@ use super::user::self_user;
 
 // --- Request/Response types ---
 
-/// Body of `POST /v1/auth/2fa/setup` (BUNYIP-886). Defaulted so an older
+/// Body of `POST /v1/auth/2fa/setup`. Defaulted so an older
 /// client gets a validation error on the field rather than a parse failure.
 #[derive(Debug, Deserialize)]
 pub struct SetupRequest {
@@ -32,12 +32,12 @@ pub struct SetupRequest {
 #[derive(Debug, Deserialize)]
 pub struct ConfirmSetupRequest {
     pub code: String,
-    /// Required by `confirm_2fa` (BUNYIP-886); unused by `confirm_rekey`.
+    /// Required by `confirm_2fa`; unused by `confirm_rekey`.
     #[serde(default)]
     pub setup_token: Option<String>,
 }
 
-/// Body of `POST /v1/auth/2fa/setup/resume` (BUNYIP-886).
+/// Body of `POST /v1/auth/2fa/setup/resume`.
 #[derive(Debug, Deserialize)]
 pub struct ResumeSetupRequest {
     #[serde(default)]
@@ -55,7 +55,7 @@ pub struct PasswordConfirmRequest {
     pub password: String,
     /// Fresh TOTP (or recovery) code. Required by `disable_2fa` for accounts
     /// with 2FA, so a trusted-device session alone cannot turn 2FA off
-    /// (BUNYIP-138). Unused by other handlers that accept this body.
+    /// (the 2FA setup token). Unused by other handlers that accept this body.
     #[serde(default)]
     pub totp_code: Option<String>,
 }
@@ -94,7 +94,7 @@ fn present(value: Option<&str>) -> Option<&str> {
 }
 
 /// POST /v1/auth/2fa/setup
-/// Begin 2FA setup: 409 when enrolled, else password-gated key plus setup token (BUNYIP-886).
+/// Begin 2FA setup: 409 when enrolled, else password-gated key plus setup token.
 // SPEC-10.23.1, SPEC-10.23.2, SPEC-10.23.3: enrolled check precedes the password check
 pub async fn setup_2fa(
     req: HttpRequest,
@@ -138,7 +138,7 @@ pub async fn setup_2fa(
 }
 
 /// POST /v1/auth/2fa/setup/resume
-/// Re-show an unfinished setup's key for its setup token, with no new secret (BUNYIP-886).
+/// Re-show an unfinished setup's key for its setup token, with no new secret.
 // SPEC-10.23.4: no new secret on resume
 pub async fn resume_2fa_setup(
     req: HttpRequest,
@@ -176,7 +176,7 @@ pub async fn confirm_2fa(
     let request_id = get_request_id(&req);
     let ip_address = extract_client_ip(&req);
 
-    // BUNYIP-886: no live setup token, nothing is enrolled.
+    // No live setup token, nothing is enrolled.
     let token = present(body.setup_token.as_deref()).ok_or_else(setup_token_error)?;
     let codes = totp_service
         .confirm_setup(user.0.sub, token, &body.code)
@@ -228,7 +228,7 @@ pub async fn verify_2fa(
     let claims = jwt_service.verify_2fa_challenge_token(&body.challenge_token)?;
     let user_id = claims.sub;
 
-    // Per-account failed-attempt lockout, independent of source IP (BUNYIP-201).
+    // Per-account failed-attempt lockout, independent of source IP.
     // The per-IP cap above does nothing against an attacker who rotates cheap
     // proxy IPs against a single victim's challenge token, so gate on a
     // per-account FAILURE counter as well. Read-only here (compare with `>=`, not
@@ -238,7 +238,7 @@ pub async fn verify_2fa(
     // hard lockout: the attacker must wait and the user must retry later or
     // re-authenticate.
     let user_rate_key = format!("{TWO_FACTOR_KEY_PREFIX}{user_id}");
-    // BUNYIP-413: compare against the cap actually in force (a super admin can
+    // Compare against the cap actually in force (a super admin can
     // override it), never the bare compile-time const.
     let two_factor_cfg =
         RateLimitConfigRepository::effective(&pool, &RateLimitConfig::TWO_FACTOR_VERIFY_FAILURES)
@@ -264,10 +264,10 @@ pub async fn verify_2fa(
     };
 
     if !verified {
-        // Count only failures (BUNYIP-201): a wrong code increments the
+        // Count only failures: a wrong code increments the
         // per-account counter so repeated guesses trip the lockout regardless of
         // source IP. A code whose step was already consumed reports itself as a
-        // plain verification failure (BUNYIP-428), so a replay lands here too and
+        // plain verification failure, so a replay lands here too and
         // is indistinguishable from a wrong code: same status, same message, same
         // counter behaviour. Best-effort - a counter write failure must not turn the
         // "invalid code" response into a 500, but log it because the
@@ -286,7 +286,8 @@ pub async fn verify_2fa(
 
     // A successful verification resets the per-account failure counter so a
     // legitimate user who fat-fingered a few codes is never locked out
-    // (BUNYIP-201). Best-effort: the login already succeeded, so a reset failure
+    // Reset the per-account lockout counter. Best-effort: the login already
+    // succeeded, so a reset failure
     // must not fail the request.
     if let Err(e) = RateLimitRepository::reset(
         &pool,
@@ -322,10 +323,10 @@ pub async fn verify_2fa(
         .await?;
     }
 
-    // Complete login. BUNYIP-382: device-trust is now driven by the sign-in's
+    // Complete login: device-trust is now driven by the sign-in's
     // "remember me" (carried in the challenge), so `trusted_token` is Some only
-    // when the user chose remember-me AND is a subscriber (BUNYIP-138).
-    // BUNYIP-636 adds a fourth tuple element: `remember` from the challenge,
+    // when the user chose remember-me AND is a subscriber.
+    // The challenge carries a fourth tuple element: `remember`,
     // so the OP session below can be set from the same signal.
     let (tokens, user_response, trusted_token, remember) = auth_service
         .complete_2fa_login(&body.challenge_token, device_info, ip_address)
@@ -334,9 +335,9 @@ pub async fn verify_2fa(
     let secure = config.cookies_secure(&req);
     let cookie_domain = config.shared_cookie_domain();
 
-    // BUNYIP-257: TOTP-verified login. The second factor satisfies the
+    // TOTP-verified login. The second factor satisfies the
     // MFA assurance; amr reflects both factors that participated.
-    // BUNYIP-636: the OP session takes the sign-in's `remember` so its
+    // The OP session takes the sign-in's `remember` so its
     // idle window matches the refresh-token cookie's max-age.
     let established = crate::handlers::auth::establish_op_session(
         &oidc_provider,
@@ -421,7 +422,7 @@ pub async fn disable_2fa(
     }
 
     // Require a fresh TOTP/recovery code in addition to the password
-    // (BUNYIP-138): a trusted-device session must not be able to turn 2FA off
+    // (step-up gate): a trusted-device session must not be able to turn 2FA off
     // without a live second factor.
     let code = body
         .totp_code
@@ -500,7 +501,7 @@ pub async fn regenerate_recovery_codes(
 }
 
 /// POST /v1/auth/2fa/rekey
-/// Begin an authenticator re-key (BUNYIP-355). Step-up gated exactly like
+/// Begin an authenticator re-key. Step-up gated exactly like
 /// `disable_2fa` (password + a fresh TOTP/recovery code) so a hijacked or
 /// trusted-device session cannot silently reset the second factor. Stages a new
 /// secret WITHOUT disabling the active one and returns the new otpauth URI +
@@ -526,7 +527,7 @@ pub async fn begin_rekey(
         return Err(AppError::validation("password", "Invalid password"));
     }
 
-    // Require a fresh TOTP/recovery code alongside the password (BUNYIP-138).
+    // Require a fresh TOTP/recovery code alongside the password.
     let code = body
         .totp_code
         .as_deref()
@@ -567,7 +568,7 @@ pub async fn begin_rekey(
 }
 
 /// POST /v1/auth/2fa/rekey/confirm
-/// Confirm an authenticator re-key (BUNYIP-355): verify a code from the NEW
+/// Confirm an authenticator re-key: verify a code from the NEW
 /// authenticator against the staged pending secret, promote it to active, and
 /// return fresh recovery codes. No step-up here - possession of the new device
 /// (the code) plus the earlier begin gate is the proof. Fails without touching
@@ -584,7 +585,7 @@ pub async fn confirm_rekey(
     let ip_address = extract_client_ip(&req);
 
     // Confirm verifies a TOTP without a password gate, so cap attempts per
-    // account like the login 2FA verify (BUNYIP-355 review, defense-in-depth).
+    // account like the login 2FA verify (defense-in-depth).
     check_rate_limit(
         &pool,
         &format!("2fa_rekey_confirm:{}", user.0.sub),
@@ -598,7 +599,7 @@ pub async fn confirm_rekey(
 
     // A re-key changes the second factor; drop the old trusted-device context so
     // a lost or compromised device's 2FA bypass cannot linger (mirrors
-    // disable_2fa) (BUNYIP-355 review).
+    // disable_2fa).
     TrustedDeviceRepository::revoke_all_for_user(&pool, user.0.sub).await?;
 
     let ip = ip_address.map(ipnetwork::IpNetwork::from);

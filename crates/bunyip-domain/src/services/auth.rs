@@ -41,7 +41,7 @@ pub struct AuthTokens {
 // collection, so the size imbalance costs nothing (and boxing would add a
 // pointless per-login heap allocation).
 
-/// Result of a login attempt: full success, a 2FA challenge, or (BUNYIP-373) a
+/// Result of a login attempt: full success, a 2FA challenge, or a
 /// suspicious-login approval challenge that withholds tokens until the user
 /// confirms an emailed code.
 #[allow(clippy::large_enum_variant)]
@@ -50,7 +50,7 @@ pub enum LoginResult {
     TwoFactorRequired {
         challenge_token: String,
     },
-    /// BUNYIP-373: login looked suspicious (new country or new device); an
+    /// login looked suspicious (new country or new device); an
     /// approval code was emailed. The client re-submits it with this challenge
     /// token to `complete_login_approval`.
     ApprovalRequired {
@@ -66,7 +66,7 @@ pub enum MagicLinkResult {
         challenge_token: String,
         is_new_user: bool,
     },
-    /// BUNYIP-373: same suspicious-login gate as the password path. A gated
+    /// same suspicious-login gate as the password path. A gated
     /// magic-link login is always an existing user (new users have no baseline
     /// to deviate from), so no `is_new_user` is carried here.
     ApprovalRequired {
@@ -81,12 +81,12 @@ pub enum AcceptInviteResult {
     PasswordRequired { email: String },
 }
 
-// --- session-lifetime policy (BUNYIP-381) -----------------------------------
+// --- session-lifetime policy -----------------------------------
 //
 // Uniform across roles: a refresh token lasts 1 day, or 30 days when the user
 // selected "remember me" at login. The deadline is set at login and carried
 // verbatim across refresh rotation (see `create_tokens`), so it is a true
-// absolute ceiling on session age. BUNYIP-381 removed the BUNYIP-137 admin-only
+// absolute ceiling on session age. removed the admin-only
 // short leash (30-min idle / 12h absolute) and the idle cap entirely; see that
 // issue for the accepted privileged-session tradeoff.
 
@@ -105,7 +105,7 @@ fn refresh_absolute_ttl(remember: bool) -> Duration {
 /// True for Postgres SQLSTATE 40001 ("could not serialize access due to
 /// concurrent update"), the error a SERIALIZABLE transaction's blocked `SELECT
 /// ... FOR UPDATE` raises once unblocked if the row it is locking was changed
-/// by a concurrent transaction that committed while it waited. BUNYIP-850:
+/// by a concurrent transaction that committed while it waited.:
 /// `refresh_tokens`'s op-session read hits exactly this case when a revoke
 /// commits during the wait, and the caller treats it as a refusal rather than
 /// an internal error.
@@ -116,17 +116,17 @@ fn is_serialization_failure(e: &sqlx::Error) -> bool {
         .is_some_and(|code| code == "40001")
 }
 
-// --- email resend rate-limit policy (BUNYIP-313) ---------------------------
+// --- email resend rate-limit policy ---------------------------
 
 /// Rolling window, in seconds, over which email-verify and email-change resend
 /// requests are counted. Single source of truth shared by both limiters and
-/// reusable by the admin read path (BUNYIP-315).
+/// reusable by the admin read path.
 // SPEC-8.15.1
 pub const RESEND_LIMIT_WINDOW_SECS: i64 = 3600;
 
 /// Maximum resend requests permitted within [`RESEND_LIMIT_WINDOW_SECS`]; the
 /// next request past this count is throttled. Shared source of truth for both
-/// limiters and the admin read path (BUNYIP-315).
+/// limiters and the admin read path.
 // SPEC-8.15.1
 pub const RESEND_LIMIT_MAX: i64 = 3;
 
@@ -134,8 +134,8 @@ pub const RESEND_LIMIT_MAX: i64 = 3;
 /// request's `created_at`. The window frees up one window-length after that
 /// request, so `retry_after = oldest + window - now`. Clamped to `>= 1` so a
 /// just-expired window still reports a truthful, positive `Retry-After`
-/// (BUNYIP-313). Pure and unit-testable: no clock or DB dependency. Also reused
-/// by the admin read path (BUNYIP-315) to report `retry_after` for the two
+/// . Pure and unit-testable: no clock or DB dependency. Also reused
+/// by the admin read path to report `retry_after` for the two
 /// email-resend limiters consistently with what the enforcement path returns.
 // SPEC-8.15.2
 pub fn resend_retry_after_secs(oldest: DateTime<Utc>, now: DateTime<Utc>) -> u64 {
@@ -144,7 +144,7 @@ pub fn resend_retry_after_secs(oldest: DateTime<Utc>, now: DateTime<Utc>) -> u64
         .max(1) as u64
 }
 
-// --- trusted-device policy (BUNYIP-138) -------------------------------------
+// --- trusted-device policy -------------------------------------
 
 /// How long a remembered device may skip the login TOTP prompt. Using the
 /// device does not extend this; the deadline is fixed at creation.
@@ -160,7 +160,7 @@ fn trusted_device_allows_skip(role: &str, has_valid_device: bool) -> bool {
     has_valid_device && role == UserRole::Subscriber.as_str()
 }
 
-// --- suspicious-login approval policy (BUNYIP-373) --------------------------
+// --- suspicious-login approval policy --------------------------
 
 /// How long an emailed login-approval code stays valid before the user must
 /// restart login to get a fresh one.
@@ -173,7 +173,7 @@ const LOGIN_APPROVAL_TTL_MINUTES: i64 = 15;
 // SPEC-8.11.7
 const LOGIN_APPROVAL_MAX_ATTEMPTS: i32 = 5;
 
-/// BUNYIP-373: outcome of assessing a login for suspicious signals. `flagged`
+/// outcome of assessing a login for suspicious signals. `flagged`
 /// is the gate decision (withhold tokens, email a code); `country` and
 /// `device_hash` are the resolved context, carried so a clean login can record
 /// the device and a gated login can persist both as the new baseline on
@@ -184,7 +184,7 @@ struct LoginRisk {
     device_hash: Option<String>,
 }
 
-// --- signup anti-bot policy (BUNYIP-377) ------------------------------------
+// --- signup anti-bot policy ------------------------------------
 
 /// How long a signup timing-challenge token stays valid; the register form must
 /// be submitted within this window of being rendered.
@@ -196,13 +196,13 @@ const SIGNUP_CHALLENGE_MAX_AGE_MINUTES: i64 = 30;
 // SPEC-8.9.2
 const SIGNUP_MIN_FILL_SECONDS: i64 = 2;
 
-/// BUNYIP-377: true when a register submit arrived sooner than a human could
+/// true when a register submit arrived sooner than a human could
 /// plausibly have filled the form (a bot signal). Pure for unit testing.
 fn signup_submitted_too_fast(issued_at: i64, now: i64) -> bool {
     now - issued_at < SIGNUP_MIN_FILL_SECONDS
 }
 
-/// BUNYIP-377: the single, uniform rejection for every signup bot-guard failure
+/// the single, uniform rejection for every signup bot-guard failure
 /// (a filled honeypot, or a missing / forged / expired / too-fast timing token)
 /// so none of the checks becomes an oracle a bot could tune against.
 // SPEC-8.9.2, SPEC-8.9.3: one uniform message so no check is an oracle
@@ -212,7 +212,7 @@ fn signup_rejected() -> AppError {
     )
 }
 
-/// BUNYIP-290: the first-admin bootstrap predicate, pulled out as a pure,
+/// the first-admin bootstrap predicate, pulled out as a pure,
 /// DB-free function so every branch is unit-testable. Returns true only when
 /// ALL hold: a bootstrap email is configured; it equals `user_email`
 /// (case-insensitive - `bootstrap_admin_email` is already normalized to
@@ -236,7 +236,7 @@ fn bootstrap_promotion_needed(
     )
 }
 
-/// BUNYIP-221: which side of the dual gate (email-verify vs name-save)
+/// which side of the dual gate (email-verify vs name-save)
 /// triggered the initial-tier grant. Emitted as the `trigger` field on the
 /// `InitialTierGranted` audit row so the timeline shows which event was the
 /// closer of the funnel.
@@ -261,34 +261,34 @@ pub struct AuthService {
     pool: PgPool,
     jwt: JwtService,
     /// Strength / email-containment checks only. Argon2 itself runs through
-    /// `argon2_offload`, never on the request future (BUNYIP-553).
+    /// `argon2_offload`, never on the request future.
     password: PasswordService,
     tier_config: Arc<RwLock<TierConfig>>,
-    /// BUNYIP-290: the trimmed + lowercased bootstrap admin email, if
+    /// the trimmed + lowercased bootstrap admin email, if
     /// configured. Drives the zero-admin first-admin promotion on sign-up /
     /// sign-in (see `ensure_bootstrap_admin`).
     bootstrap_admin_email: Option<String>,
-    /// BUNYIP-366: email sender for the new-login-location alert.
+    /// email sender for the new-login-location alert.
     email_service: Arc<EmailService>,
-    /// BUNYIP-366: IP -> country resolver; `None` when `IP2LOCATION_DB_PATH` is
+    /// IP -> country resolver; `None` when `IP2LOCATION_DB_PATH` is
     /// unset (login-location alerts disabled).
     geoip: Option<Arc<GeoIpService>>,
-    /// BUNYIP-373: master switch for the suspicious-login notify-and-approve
+    /// master switch for the suspicious-login notify-and-approve
     /// gate. Off by default (from `Config::login_approval_enabled`); when off,
-    /// login behaves exactly as before (BUNYIP-366 alert only).
+    /// login behaves exactly as before (alert only).
     login_approval_enabled: bool,
-    /// BUNYIP-581: ISO 3166-1 alpha-2 country allow/deny for sign-in, from the
+    /// ISO 3166-1 alpha-2 country allow/deny for sign-in, from the
     /// YAML system-config layer. `country_allow` empty means allow all; a
     /// country in `country_deny`, or absent from a non-empty `country_allow`, is
     /// refused before any credential work. Empty lists disable the gate.
     country_allow: Vec<String>,
     country_deny: Vec<String>,
-    /// BUNYIP-998: keeps account holders on Mirzam's lists. `None` (the
+    /// keeps account holders on Mirzam's lists. `None` (the
     /// default) sends nothing; bunyip-api sets it with `with_mirzam_sync`.
     mirzam: Option<MirzamSync>,
 }
 
-/// BUNYIP-581: whether a resolved country is refused sign-in. A country in
+/// whether a resolved country is refused sign-in. A country in
 /// `deny` is always refused; when `allow` is non-empty, only countries in it are
 /// permitted. Codes compare case-insensitively as ISO 3166-1 alpha-2. Pure, so
 /// the allow/deny decision is unit-tested without a geoip database.
@@ -301,7 +301,7 @@ pub fn country_blocked(country: &str, allow: &[String], deny: &[String]) -> bool
     !allow.is_empty() && !allow.iter().any(|a| a.eq_ignore_ascii_case(c))
 }
 
-/// BUNYIP-581 resolves the client IP to a country the same way the
+/// resolves the client IP to a country the same way the
 /// new-location alert does: no geoip service, no IP, or a private/loopback/
 /// link-local/unspecified address all resolve to no country.
 // SPEC-8.8.2
@@ -314,7 +314,7 @@ fn resolve_country(geoip: Option<&GeoIpService>, ip_address: Option<IpAddr>) -> 
     geoip.country_code(ip)
 }
 
-/// BUNYIP-726: the allow/deny decision for an already-resolved country (or the
+/// the allow/deny decision for an already-resolved country (or the
 /// lack of one). Three outcomes: a resolved country runs [`country_blocked`]
 /// as before; an unresolved country is refused when `allow` is non-empty,
 /// because an allow list is a promise that only its named countries pass and
@@ -335,20 +335,20 @@ fn country_gate_decision(
     match country {
         Some(country) => {
             if country_blocked(country, allow, deny) {
-                tracing::warn!(country = %country, "sign-in refused by the country allow/deny list (BUNYIP-581)");
+                tracing::warn!(country = %country, "sign-in refused by the country allow/deny list");
                 return Err(AppError::Forbidden);
             }
             Ok(())
         }
         None if !allow.is_empty() => {
             tracing::warn!(
-                "sign-in refused: country could not be resolved and an allow list is configured (BUNYIP-581)"
+                "sign-in refused: country could not be resolved and an allow list is configured"
             );
             Err(AppError::Forbidden)
         }
         None => {
             tracing::warn!(
-                "sign-in admitted with an unresolved country because only a deny list is configured (BUNYIP-581)"
+                "sign-in admitted with an unresolved country because only a deny list is configured"
             );
             Ok(())
         }
@@ -383,7 +383,7 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-998: mirror verifications and email changes onto Mirzam.
+    /// mirror verifications and email changes onto Mirzam.
     pub fn with_mirzam_sync(mut self, mirzam: MirzamSync) -> Self {
         self.mirzam = Some(mirzam);
         self
@@ -397,7 +397,7 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-726: the single country-gate call site every session-minting or
+    /// the single country-gate call site every session-minting or
     /// account-creating method runs first, before any credential work, token
     /// claim, or row write. See [`country_gate_decision`] for the outcomes.
     // SPEC-8.8.5
@@ -406,7 +406,7 @@ impl AuthService {
         country_gate_decision(country.as_deref(), &self.country_allow, &self.country_deny)
     }
 
-    /// BUNYIP-366: on a genuine login, compare the resolved country of the
+    /// on a genuine login, compare the resolved country of the
     /// client IP to the last country recorded for this user. On a change (and
     /// only when the user has not opted out via `login_location_alerts`) email a
     /// "new sign-in from <country>" alert, then persist the new country. The
@@ -473,7 +473,7 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-397: resolve the full country name for a request IP, for the
+    /// resolve the full country name for a request IP, for the
     /// password-reset email. Best-effort and privacy-preserving in the same way
     /// as the login-location signal (`assess_login` above): yields `None` when
     /// there is no GeoIP DB, no IP, or a non-public IP. Uses the long country
@@ -487,9 +487,9 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-373: decide whether a login is suspicious enough to withhold
+    /// decide whether a login is suspicious enough to withhold
     /// tokens pending email approval. Suspicious = a new sign-in country (the
-    /// same signal the BUNYIP-366 alert uses) OR a device not seen for this user
+    /// same signal the alert uses) OR a device not seen for this user
     /// before (only once the user already has a baseline device on record).
     /// Resolves the country and device hash once and returns them so the caller
     /// can persist them without re-deriving. Never errors: any lookup failure
@@ -534,7 +534,7 @@ impl AuthService {
                 Ok(None) => match TokenRepository::count_login_devices(&self.pool, user.id).await {
                     Ok(n) => n > 0,
                     Err(e) => {
-                        // BUNYIP-1047: previously `.unwrap_or(false)` silently
+                        // previously `.unwrap_or(false)` silently
                         // ate the DB error, so the new-device signal did not
                         // flag. Log at warn (sibling Err arm on
                         // `find_login_device` already does).
@@ -561,7 +561,7 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-373: a flagged login mints no tokens. Instead generate a 6-digit
+    /// a flagged login mints no tokens. Instead generate a 6-digit
     /// code, store its hash bound to a short-lived challenge (with the resolved
     /// country/device so completion can persist them), email the code, and
     /// return the challenge token the client re-submits with the code. The
@@ -577,7 +577,7 @@ impl AuthService {
         device_info: Option<&str>,
         remember: bool,
     ) -> Result<String, AppError> {
-        // BUNYIP-382: carry the sign-in's "remember me" into the approval
+        // carry the sign-in's "remember me" into the approval
         // challenge so completion mints a 30-day session, not the 1-day default.
         let (challenge_token, challenge_jti) = self
             .jwt
@@ -605,7 +605,7 @@ impl AuthService {
             .country
             .as_deref()
             .unwrap_or("an unrecognized location");
-        // BUNYIP-375: fail closed on a send failure. Returning the challenge
+        // fail closed on a send failure. Returning the challenge
         // anyway would leave the client waiting for a code that never arrives
         // (stuck until the TTL); instead surface a retryable error so the UI can
         // prompt a fresh attempt. The abandoned challenge row expires via TTL and
@@ -620,12 +620,12 @@ impl AuthService {
                 "Could not send your sign-in approval code. Please try again.",
             ));
         }
-        tracing::info!(user_id = %user.id, "Login withheld pending email approval (BUNYIP-373)");
+        tracing::info!(user_id = %user.id, "Login withheld pending email approval");
 
         Ok(challenge_token)
     }
 
-    /// BUNYIP-373: remember the device that just completed a login so a later
+    /// remember the device that just completed a login so a later
     /// login from it is not treated as new. No-ops when the client sent no
     /// device id. Best-effort: a write failure is logged but must not fail the
     /// login that already succeeded.
@@ -646,7 +646,7 @@ impl AuthService {
         }
     }
 
-    /// BUNYIP-373: finish a login that was withheld pending email approval.
+    /// finish a login that was withheld pending email approval.
     /// Verify the challenge token and the emailed code, then mint tokens exactly
     /// as a normal login would and persist the approved country/device as the
     /// new baseline so the next login from here is not flagged again. Mirrors
@@ -664,7 +664,7 @@ impl AuthService {
             .verify_login_approval_challenge_token(challenge_token)?;
         let user_id = claims.sub;
 
-        // BUNYIP-375: resolve the exact row this challenge token was minted for
+        // resolve the exact row this challenge token was minted for
         // (by jti), not merely the user's newest pending code.
         let approval = TokenRepository::find_valid_login_approval_code_by_jti(
             &self.pool,
@@ -682,7 +682,7 @@ impl AuthService {
         }
 
         let code = code.trim().replace(' ', "");
-        // BUNYIP-375: constant-time comparison. Defense-in-depth only - both
+        // constant-time comparison. Defense-in-depth only - both
         // sides are already SHA-256 hashes, so a timing leak would expose a hash
         // prefix that still needs a preimage to yield the code - but comparing
         // secret-derived material in constant time is cheap hygiene.
@@ -724,7 +724,7 @@ impl AuthService {
             .await?
             .ok_or(AppError::InvalidCredentials)?;
 
-        // BUNYIP-382: honour the sign-in's "remember me" (carried in the
+        // honour the sign-in's "remember me" (carried in the
         // approval challenge) for the session length.
         let tokens = self
             .create_tokens(
@@ -769,7 +769,7 @@ impl AuthService {
     /// Hash a raw refresh token the same way it is stored, so callers (e.g.
     /// the active-sessions endpoint) can match a presented refresh-token cookie
     /// to its stored row without reaching into the private JWT service
-    /// (BUNYIP-137).
+    /// .
     // SPEC-8.7.11
     pub fn hash_token(&self, token: &str) -> String {
         self.jwt.hash_token(token)
@@ -782,7 +782,7 @@ impl AuthService {
         *tc = config;
     }
 
-    /// BUNYIP-290: promote `user` to `admin` when it is the configured
+    /// promote `user` to `admin` when it is the configured
     /// bootstrap admin and no admin currently exists. Called from the auth
     /// paths (sign-up and sign-in) BEFORE any session / JWT is minted, and
     /// mutates `user` in place on promotion so the freshly-issued token carries
@@ -819,17 +819,17 @@ impl AuthService {
         if !bootstrap_promotion_needed(bootstrap, &user.email, &user.role, any_admin_exists) {
             return Ok(false);
         }
-        // BUNYIP-265: user_id only, raw email is PII.
+        // user_id only, raw email is PII.
         UserRepository::update_role(&self.pool, user.id, UserRole::Admin.as_str()).await?;
-        // BUNYIP-413: the bootstrap admin IS the first setup account, so it also
+        // the bootstrap admin IS the first setup account, so it also
         // carries the super-admin flag that gates rate-limit / IP-ban management.
         let updated = UserRepository::set_super_admin(&self.pool, user.id, true).await?;
-        tracing::info!(user_id = %user.id, "BUNYIP-290: bootstrap admin promoted to admin");
+        tracing::info!(user_id = %user.id, "bootstrap admin promoted to admin");
         *user = updated;
         Ok(true)
     }
 
-    /// BUNYIP-377: mint a signup timing-challenge token for a freshly-rendered
+    /// mint a signup timing-challenge token for a freshly-rendered
     /// register form (served by `GET /v1/auth/register-challenge`).
     // SPEC-8.9.1
     pub fn create_signup_challenge(&self) -> Result<String, AppError> {
@@ -837,7 +837,7 @@ impl AuthService {
             .create_signup_challenge_token(Duration::minutes(SIGNUP_CHALLENGE_MAX_AGE_MINUTES))
     }
 
-    /// BUNYIP-377: reject a registration that looks automated. `honeypot` is a
+    /// reject a registration that looks automated. `honeypot` is a
     /// hidden form field a human leaves empty; `token` is the timing challenge
     /// the form was rendered with. Fails uniformly (via `signup_rejected`) when
     /// the honeypot is filled, or the token is missing / forged / expired, or the
@@ -863,7 +863,7 @@ impl AuthService {
         Ok(())
     }
 
-    /// BUNYIP-426 F8: verify a signup challenge token alone (signature, issuer,
+    /// verify a signup challenge token alone (signature, issuer,
     /// purpose, expiry), with no submit-timing check.
     ///
     /// This gates the unauthenticated pre-account Stripe write at
@@ -888,7 +888,7 @@ impl AuthService {
         password: String,
         ip_address: Option<IpAddr>,
     ) -> Result<UserResponse, AppError> {
-        // BUNYIP-726: refuse a gated country before any validation or write.
+        // refuse a gated country before any validation or write.
         // SPEC-8.8.5: gate first, before validation or write
         self.enforce_country_gate(ip_address)?;
 
@@ -897,8 +897,8 @@ impl AuthService {
         self.password
             .validate_not_contains_email(&password, &email)?;
 
-        // BUNYIP-253: server-side HIBP backstop. The /register SPA shipped
-        // BUNYIP-240 with a client-side breach check; this matches it on
+        // server-side HIBP backstop. The /register SPA shipped
+        // with a client-side breach check; this matches it on
         // the server so any non-browser POST (curl, automation, a
         // forged fetch) cannot land a breached password in the DB.
         // `is_breached` fails open on HIBP outage (logged at warn).
@@ -909,7 +909,7 @@ impl AuthService {
             ));
         }
 
-        // BUNYIP-330: block re-registration of a soft-deleted email. The
+        // block re-registration of a soft-deleted email. The
         // reservation is permanent - a deleted user's email can't be reused
         // by anyone else, matching the belt-and-braces posture that keeps a
         // fresh bunyip account from reaching the previous owner's mokosh
@@ -925,7 +925,7 @@ impl AuthService {
         let password_hash = argon2_offload::hash_password(password).await?;
 
         // Create user. Everyone registers as a subscriber; the bootstrap-admin
-        // promotion below (BUNYIP-290) is the sole path that upgrades the first
+        // promotion below is the sole path that upgrades the first
         // admin, and it is gated on zero admins so it fires at most once.
         let mut user = UserRepository::create(
             &self.pool,
@@ -937,7 +937,7 @@ impl AuthService {
         )
         .await?;
 
-        // BUNYIP-290: if this is the bootstrap admin and no admin exists yet,
+        // if this is the bootstrap admin and no admin exists yet,
         // promote before the audit log records the actor role. The subsequent
         // login the handler performs will observe an admin already present and
         // no-op, so the issued session already carries `role = "admin"`.
@@ -970,13 +970,13 @@ impl AuthService {
         device_id: Option<String>,
         remember: bool,
     ) -> Result<LoginResult, AppError> {
-        // BUNYIP-381: absolute refresh-session deadline chosen here from
+        // absolute refresh-session deadline chosen here from
         // `remember` (1 day, or 30 days), then carried across rotation by
         // `create_tokens`. Both mint paths below (trusted-device skip and the
         // normal 2FA-cleared path) use it.
         let refresh_deadline = Some(Utc::now() + refresh_absolute_ttl(remember));
 
-        // BUNYIP-726/BUNYIP-581: country allow/deny gate for spam prevention,
+        // country allow/deny gate for spam prevention,
         // before any credential work.
         // SPEC-8.8.5: gate before any credential work
         self.enforce_country_gate(ip_address)?;
@@ -1001,7 +1001,7 @@ impl AuthService {
             return Err(AppError::InvalidCredentials);
         }
 
-        // BUNYIP-290: promote the bootstrap admin now - after the password is
+        // promote the bootstrap admin now - after the password is
         // verified, before any 2FA branch or token mint - so every downstream
         // path (trusted-device skip, 2FA challenge, normal login) reflects the
         // updated role and the issued JWT carries `role = "admin"`. No-op once
@@ -1015,7 +1015,7 @@ impl AuthService {
             let has_verified_totp = totp_record.map(|r| r.verified).unwrap_or(false);
 
             if has_verified_totp {
-                // Trusted-device skip (BUNYIP-138): the password has already
+                // Trusted-device skip: the password has already
                 // been verified above; a subscriber presenting a valid trusted-
                 // device cookie may skip the SECOND factor only. The opaque
                 // cookie value is hashed and matched to a non-revoked, non-
@@ -1067,7 +1067,7 @@ impl AuthService {
             UserRepository::set_two_factor_enabled(&self.pool, user.id, false).await?;
         }
 
-        // BUNYIP-373: suspicious-login notify-and-approve gate. Only non-2FA
+        // suspicious-login notify-and-approve gate. Only non-2FA
         // logins reach here (2FA accounts returned above), and those are already
         // second-factor protected. When enabled and this login looks suspicious
         // (new country or new device), withhold tokens and email a one-time
@@ -1103,7 +1103,7 @@ impl AuthService {
         UserRepository::update_last_login(&self.pool, user.id).await?;
         self.check_login_location(&user, ip_address, device_info.as_deref())
             .await;
-        // BUNYIP-373: remember this device on a clean login so it is a known
+        // remember this device on a clean login so it is a known
         // device (not a "new device" signal) next time.
         if let Some(risk) = &device_risk {
             self.record_login_device(&user, risk.device_hash.as_deref(), device_info.as_deref())
@@ -1205,7 +1205,7 @@ impl AuthService {
             .await?
             .ok_or(AppError::InvalidCredentials)?;
 
-        // BUNYIP-636 PR 3b: if this hub refresh token was linked to an OP
+        // PR 3b: if this hub refresh token was linked to an OP
         // session at login, refuse the rotation when the session is dead
         // by any of its three arms (revoked, past absolute deadline, past
         // idle deadline), then slide `last_active_at` + `idle_expires_at`
@@ -1215,14 +1215,14 @@ impl AuthService {
         // an `op_session_id` (pre-PR-3b row, or a mint where no op-session
         // was configured) falls back to the legacy behaviour further down.
         //
-        // BUNYIP-381: no idle-timeout revocation on the legacy path. A
+        // no idle-timeout revocation on the legacy path. A
         // refresh token lives for its absolute deadline (1 day, or 30 days
         // for "remember me"), carried across rotation below rather than
         // rolling forward.
         let mut refresh_expires_at = stored_token.expires_at;
         // SPEC-8.7.6, SPEC-8.7.7
         if let Some(op_session_id) = stored_token.op_session_id {
-            // BUNYIP-850: read, liveness-check and idle-slide the op_session
+            // read, liveness-check and idle-slide the op_session
             // row inside one SERIALIZABLE transaction, matching
             // `rotate_refresh_token`'s pattern in bunyip-oidc. Un-transacted,
             // `FOR UPDATE` took and released its row lock within its own
@@ -1269,15 +1269,15 @@ impl AuthService {
                     return Err(AppError::InvalidCredentials);
                 }
             };
-            // BUNYIP-885: the SAME tri-arm liveness predicate the OIDC RP
+            // the SAME tri-arm liveness predicate the OIDC RP
             // rotation calls (`OidcProvider::rotate_refresh_token`), so the hub
             // and RP paths agree at every instant including the exact boundary.
-            // Its `now >= deadline` semantics (BUNYIP-852) match
+            // Its `now >= deadline` semantics match
             // `OpSession::is_alive`'s `deadline > now` and the SQL
             // `expires_at > NOW()` filter; the old inline `now > deadline` copy
             // treated `now == expires_at` as still alive, a one-instant window
             // where the hub accepted a rotation every other path refused. The
-            // three arms collapse to `InvalidCredentials` as before (BUNYIP-373:
+            // three arms collapse to `InvalidCredentials` as before (:
             // a revoked session reads the same as any other invalid refresh).
             check_op_session_alive(
                 session.revoked_at,
@@ -1307,7 +1307,7 @@ impl AuthService {
 
         // Revoke old token.
         //
-        // BUNYIP-1047: the earlier unguarded `UPDATE ... WHERE id` ignored
+        // the earlier unguarded `UPDATE... WHERE id` ignored
         // whether the row was already revoked, so two concurrent refreshes
         // for the same token could both fall through and mint new tokens
         // (single-use broken). Consume via the guarded UPDATE and refuse the
@@ -1337,7 +1337,7 @@ impl AuthService {
                         error = %e,
                         user_id = %user.id,
                         session_id = %op_session_id,
-                        "Failed to relink rotated hub refresh token to op-session (BUNYIP-636); next rotation falls back to legacy deadline",
+                        "Failed to relink rotated hub refresh token to op-session; next rotation falls back to legacy deadline",
                     );
                 });
         }
@@ -1345,7 +1345,7 @@ impl AuthService {
         Ok(tokens)
     }
 
-    /// BUNYIP-636 PR 3b: bind a just-minted hub refresh token to the OP
+    /// PR 3b: bind a just-minted hub refresh token to the OP
     /// session that authorised its login, so the hub refresh path
     /// (`refresh_tokens` above) can gate and slide the session on
     /// rotation. Called by each login handler AFTER `establish_op_session`
@@ -1403,7 +1403,7 @@ impl AuthService {
         ip_address: Option<IpAddr>,
     ) -> Result<(), AppError> {
         TokenRepository::revoke_all_user_refresh_tokens(&self.pool, user_id).await?;
-        // "Log out everywhere" also drops trusted devices (BUNYIP-138).
+        // "Log out everywhere" also drops trusted devices.
         TrustedDeviceRepository::revoke_all_for_user(&self.pool, user_id).await?;
 
         // Get user for audit log
@@ -1448,7 +1448,7 @@ impl AuthService {
         )
         .await?;
 
-        // BUNYIP-1047 / BUNYIP-265: sibling auth paths log user id only.
+        // sibling auth paths log user id only.
         // Look up once, log user_id when known, and omit the raw email in both
         // the structured log line and the audit metadata for the unknown-email
         // branch.
@@ -1492,7 +1492,7 @@ impl AuthService {
         ip_address: Option<IpAddr>,
         device_id: Option<String>,
     ) -> Result<MagicLinkResult, AppError> {
-        // BUNYIP-726: refuse a gated country before the single-use token is
+        // refuse a gated country before the single-use token is
         // claimed, so a refusal never burns it.
         self.enforce_country_gate(ip_address)?;
 
@@ -1510,7 +1510,7 @@ impl AuthService {
         // Claim the token before any side-effecting work. The guarded UPDATE is
         // the race arbiter, so two concurrent verifies of the same token can no
         // longer both fall through to `UserRepository::create` and collide on
-        // the unique email index (BUNYIP-426 F9).
+        // the unique email index.
         if !TokenRepository::mark_magic_link_token_used(&self.pool, magic_token.id).await? {
             return Err(AppError::InvalidCredentials);
         }
@@ -1530,7 +1530,7 @@ impl AuthService {
                     (user, false)
                 }
                 None => {
-                    // BUNYIP-330: a soft-deleted email is permanently
+                    // a soft-deleted email is permanently
                     // reserved. `find_by_email` above skipped past a
                     // tombstoned row, but we must not silently create a new
                     // account under the same address. Refuse with the same
@@ -1580,7 +1580,7 @@ impl AuthService {
         }
 
         // SPEC-8.13.6, SPEC-8.11.1
-        // BUNYIP-373: same suspicious-login gate as the password path. Reaches
+        // same suspicious-login gate as the password path. Reaches
         // here only for non-2FA accounts (2FA magic-link logins returned above).
         // A gated attempt is always an existing user - a brand-new magic-link
         // account has no baseline country/device to deviate from, so assess_login
@@ -1610,7 +1610,7 @@ impl AuthService {
         UserRepository::update_last_login(&self.pool, user.id).await?;
         self.check_login_location(&user, ip_address, device_info.as_deref())
             .await;
-        // BUNYIP-373: remember this device on a clean login.
+        // remember this device on a clean login.
         if let Some(risk) = &device_risk {
             self.record_login_device(&user, risk.device_hash.as_deref(), device_info.as_deref())
                 .await;
@@ -1636,13 +1636,13 @@ impl AuthService {
 
     /// Complete 2FA login after challenge token + TOTP/recovery code verification
     ///
-    /// BUNYIP-382: when the paused sign-in chose "remember me" (carried in the
+    /// when the paused sign-in chose "remember me" (carried in the
     /// challenge) and the account is a subscriber, a trusted device is created
     /// and its opaque secret is returned as the third tuple element so the
     /// handler can set the `bunyip_trusted_device` cookie. It is `None` for
     /// admins (who never skip 2FA) and when "remember me" was not chosen. The
     /// same `remember` also selects the 30-day vs 1-day session length.
-    /// BUNYIP-636: the return tuple's fourth element carries the sign-in's
+    /// the return tuple's fourth element carries the sign-in's
     /// original `remember` choice so the caller can set the OP session's
     /// idle window from the same signal that already drives the refresh
     /// TTL (`refresh_absolute_ttl(remember)`).
@@ -1666,7 +1666,7 @@ impl AuthService {
             return Err(AppError::InvalidCredentials);
         }
 
-        // BUNYIP-382: the sign-in's "remember me" (carried in the challenge)
+        // the sign-in's "remember me" (carried in the challenge)
         // drives both the session length and whether this device is trusted.
         let remember = claims.remember;
 
@@ -1681,7 +1681,7 @@ impl AuthService {
             .await?;
 
         // Trust this device only for subscribers who chose "remember me" (admins
-        // always complete 2FA - BUNYIP-138).
+        // always complete 2FA -).
         let trusted_token = if remember && trusted_device_allows_skip(&user.role, true) {
             Some(
                 self.issue_trusted_device(user.id, device_info.clone(), ip_address)
@@ -1712,7 +1712,7 @@ impl AuthService {
 
     /// Create a trusted device for a user and return the opaque cookie secret
     /// (the caller sets it as the `bunyip_trusted_device` cookie). Only the
-    /// SHA-256 hash of the secret is stored (BUNYIP-138).
+    /// SHA-256 hash of the secret is stored.
     // SPEC-8.10.9
     pub async fn issue_trusted_device(
         &self,
@@ -1766,12 +1766,12 @@ impl AuthService {
             return Ok(None);
         }
 
-        // BUNYIP-256: invalidate any still-valid prior reset tokens for
+        // invalidate any still-valid prior reset tokens for
         // this user before issuing a fresh one. Keeps the live-token
         // surface at exactly one per user, eliminates the "three reset
         // emails in my inbox, which one works?" confusion, and matches
         // the common UX where the latest link is the only working one.
-        // BUNYIP-1047: `.unwrap_or(0)` used to swallow a DB error here with no
+        // `.unwrap_or(0)` used to swallow a DB error here with no
         // trace, leaving prior reset tokens live (the ones we claim to
         // invalidate) while the new one was still issued. Log the failure at
         // warn so an operator can see when the invariant does not hold.
@@ -1858,8 +1858,8 @@ impl AuthService {
         // Validate new password
         self.password.validate_strength(&new_password)?;
 
-        // BUNYIP-253: server-side HIBP backstop on reset (mirror of the
-        // register check). The /reset-password SPA shipped BUNYIP-240
+        // server-side HIBP backstop on reset (mirror of the
+        // register check). The /reset-password SPA shipped
         // with a client-side breach check; this closes the bypass for
         // non-browser POSTs.
         if crate::services::password_breach::is_breached(&new_password).await {
@@ -1894,7 +1894,7 @@ impl AuthService {
         let password_hash = argon2_offload::hash_password(new_password).await?;
 
         // Claim the token BEFORE the password write, so the loser of a
-        // concurrent race cannot also set a password (BUNYIP-426 F9).
+        // concurrent race cannot also set a password.
         if !TokenRepository::mark_password_reset_token_used(&self.pool, reset_token.id).await? {
             return Err(AppError::InvalidCredentials);
         }
@@ -1904,7 +1904,7 @@ impl AuthService {
 
         // Revoke all refresh tokens (logout everywhere)
         TokenRepository::revoke_all_user_refresh_tokens(&self.pool, user.id).await?;
-        // A password reset also drops trusted devices (BUNYIP-138).
+        // A password reset also drops trusted devices.
         TrustedDeviceRepository::revoke_all_for_user(&self.pool, user.id).await?;
 
         // Audit log
@@ -1951,7 +1951,7 @@ impl AuthService {
         self.password
             .validate_not_contains_email(&new_password, &user.email)?;
 
-        // BUNYIP-253: server-side HIBP backstop on password change (mirror
+        // server-side HIBP backstop on password change (mirror
         // of register + reset). Closes the bypass for non-browser POSTs.
         if crate::services::password_breach::is_breached(&new_password).await {
             return Err(AppError::validation(
@@ -1968,7 +1968,7 @@ impl AuthService {
         // password logs the user out everywhere, matching the password-reset
         // path. revoke_all_user_refresh_tokens unifies both surfaces.
         TokenRepository::revoke_all_user_refresh_tokens(&self.pool, user_id).await?;
-        // A password change also drops trusted devices (BUNYIP-138).
+        // A password change also drops trusted devices.
         TrustedDeviceRepository::revoke_all_for_user(&self.pool, user_id).await?;
 
         // Audit log
@@ -2012,7 +2012,7 @@ impl AuthService {
             ));
         }
 
-        // Check if new email is already taken. BUNYIP-330: also refuse
+        // Check if new email is already taken.: also refuse
         // soft-deleted emails so a renamed account can't gain access to the
         // reserved identity of a previously-deleted user.
         if UserRepository::email_reserved(&self.pool, &new_email).await? {
@@ -2045,13 +2045,13 @@ impl AuthService {
             // SPEC-8.15.1
             if count >= RESEND_LIMIT_MAX {
                 // Report the real time until the oldest in-window request ages
-                // out, not a hardcoded full window (BUNYIP-313).
+                // out, not a hardcoded full window.
                 let oldest =
                     TokenRepository::oldest_recent_email_change_request(&self.pool, user_id, since)
                         .await?
                         .unwrap_or_else(Utc::now);
                 let retry_after = resend_retry_after_secs(oldest, Utc::now());
-                // BUNYIP-327: attributable rate-limit trip for the admin log view.
+                // attributable rate-limit trip for the admin log view.
                 tracing::error!(
                     category = "rate_limit",
                     client = %user_id,
@@ -2102,7 +2102,7 @@ impl AuthService {
             // Lock the user row to prevent concurrent email changes
             UserRepository::lock_for_update(&mut *tx, user_id).await?;
 
-            // Re-check email availability inside the transaction. BUNYIP-330:
+            // Re-check email availability inside the transaction.:
             // `email_reserved` also blocks soft-deleted rows so an unverified
             // user can't rename to a reserved identity mid-transaction.
             if UserRepository::email_reserved(&mut *tx, &new_email).await? {
@@ -2165,7 +2165,7 @@ impl AuthService {
 
         let old_email = user.email.clone();
 
-        // Re-check email availability inside the transaction. BUNYIP-330:
+        // Re-check email availability inside the transaction.:
         // `email_reserved` also blocks soft-deleted rows, closing the race
         // where an email becomes reserved between request and confirmation.
         if UserRepository::email_reserved(&mut *tx, &new_email).await? {
@@ -2175,7 +2175,7 @@ impl AuthService {
         // Confirm the request FIRST so the guarded single-use claim arbitrates
         // the race: two concurrent confirmations can no longer both fall
         // through to `update_email` and race on the unique email index.
-        // BUNYIP-1046: refuse the confirmation when the row was already
+        // refuse the confirmation when the row was already
         // confirmed by a concurrent request.
         if !TokenRepository::confirm_email_change_request(&mut *tx, request.id).await? {
             return Err(AppError::InvalidCredentials);
@@ -2189,7 +2189,7 @@ impl AuthService {
 
         tx.commit().await?;
 
-        // BUNYIP-998: the new address is verified by this confirmation.
+        // the new address is verified by this confirmation.
         self.notify_mirzam(AccountChange::EmailChanged {
             user_id: user.id,
             old_email: old_email.clone(),
@@ -2241,13 +2241,13 @@ impl AuthService {
         // SPEC-8.15.1
         if count >= RESEND_LIMIT_MAX {
             // Report the real time until the oldest in-window request ages out,
-            // not a hardcoded full window (BUNYIP-313).
+            // not a hardcoded full window.
             let oldest =
                 TokenRepository::oldest_recent_email_verification_token(&self.pool, user_id, since)
                     .await?
                     .unwrap_or_else(Utc::now);
             let retry_after = resend_retry_after_secs(oldest, Utc::now());
-            // BUNYIP-327: attributable rate-limit trip for the admin log view.
+            // attributable rate-limit trip for the admin log view.
             tracing::error!(
                 category = "rate_limit",
                 client = %user_id,
@@ -2290,7 +2290,7 @@ impl AuthService {
     /// Confirm email verification using token.
     ///
     /// Returns `(user_id, email, Option<MembershipTier>)`. The tier is
-    /// returned as `Some(...)` only when the verify also crossed the BUNYIP-221
+    /// returned as `Some(...)` only when the verify also crossed the
     /// dual-condition threshold (email verified AND first / last name
     /// present), i.e. when this verify is the side that actually unlocks the
     /// trial. A verify that happens before the user has saved a name returns
@@ -2320,7 +2320,7 @@ impl AuthService {
             .ok_or(AppError::not_found("User"))?;
 
         // Flip email_verified + consume the token in one tx. Tier assignment
-        // is no longer part of this tx (BUNYIP-221): it now depends on the
+        // is no longer part of this tx: it now depends on the
         // user also having a first / last name, which is independent of the
         // verify click. The grant runs through `maybe_grant_initial_tier`
         // below, which handles the dual-condition gate + slot-count race via
@@ -2328,7 +2328,7 @@ impl AuthService {
         let mut tx = self.pool.begin().await?;
 
         // The claim runs first and inside the same tx as the write it guards, so
-        // a concurrent confirm loses the row and gets nothing (BUNYIP-426 F9).
+        // a concurrent confirm loses the row and gets nothing.
         if !TokenRepository::mark_email_verification_token_used(&mut *tx, verification_token.id)
             .await?
         {
@@ -2362,7 +2362,7 @@ impl AuthService {
         Ok((user.id, user.email, granted))
     }
 
-    /// BUNYIP-221: grant the initial membership tier (Lifetime / EarlyAdopter
+    /// grant the initial membership tier (Lifetime / EarlyAdopter
     /// / Standard) when, and only when, both gate conditions are true:
     ///
     /// 1. `email_verified = true`.
@@ -2370,7 +2370,7 @@ impl AuthService {
     ///
     /// Idempotent: a no-op for users who already have `trial_ends_at`
     /// populated or who already have a non-`standard` tier assigned (i.e. tier
-    /// already granted, possibly under the pre-BUNYIP-221 verify-only flow).
+    /// already granted, possibly under the pre- verify-only flow).
     /// Returns `Ok(Some(tier))` when this call performed the grant,
     /// `Ok(None)` when either gate failed or the grant was already done.
     ///
@@ -2402,7 +2402,7 @@ impl AuthService {
         // The "never granted" sentinel is exactly: `membership_tier =
         // 'standard'` AND `trial_ends_at IS NULL` AND `lifetime_member =
         // false`. Anything else is "granted" (by this method, by the
-        // pre-BUNYIP-221 verify-only path, or by an admin grant of `free` /
+        // pre- verify-only path, or by an admin grant of `free` /
         // `lifetime`).
         if user.lifetime_member
             || user.trial_ends_at.is_some()
@@ -2413,7 +2413,7 @@ impl AuthService {
 
         // Open a transaction to atomically assign the tier. Advisory lock
         // serialises concurrent grants so the slot count cannot be read twice
-        // for the same slot (the same race the pre-BUNYIP-221 verify path
+        // for the same slot (the same race the pre- verify path
         // protected against). The lock id matches the one the verify path
         // used so the two never race against each other either.
         let mut tx = self.pool.begin().await?;
@@ -2475,7 +2475,7 @@ impl AuthService {
                 .with_metadata(serde_json::json!({
                     "trigger": trigger.as_str(),
                     "membership_tier": tier.as_str(),
-                    // BUNYIP-291 AC2: record the applied trial explicitly so the
+                    // AC2: record the applied trial explicitly so the
                     // early-adopter (90-day) vs standard (30-day) grant is
                     // labeled at signup rather than inferred from the tier.
                     "trial_days": tier.trial_days(tc.early_adopter_trial_days, tc.standard_trial_days),
@@ -2550,7 +2550,7 @@ impl AuthService {
         device_info: Option<String>,
         ip_address: Option<IpAddr>,
     ) -> Result<AcceptInviteResult, AppError> {
-        // BUNYIP-1047 / BUNYIP-726: this path both mints a session and may
+        // this path both mints a session and may
         // create an account (the None arm below), so it must run the country
         // gate before the single-use invite token is claimed, same as every
         // other session-minting method. The in-crate test
@@ -2578,7 +2578,7 @@ impl AuthService {
             }
             Some(user) => {
                 // Existing non-admin user - upgrade to admin.
-                // BUNYIP-1046: mark_accepted is now a guarded single-use
+                // mark_accepted is now a guarded single-use
                 // claim, so a racing second accept sees `false` and is
                 // refused rather than double-upgrading the user.
                 if !InviteRepository::mark_accepted(&self.pool, invite.id).await? {
@@ -2622,7 +2622,7 @@ impl AuthService {
                 ))
             }
             None => {
-                // BUNYIP-330: `find_by_email` skipped past a tombstoned row.
+                // `find_by_email` skipped past a tombstoned row.
                 // An admin invite that lands on a soft-deleted email must
                 // NOT auto-provision a fresh user under that reserved
                 // identity. Refuse with the same conflict copy the register
@@ -2646,9 +2646,9 @@ impl AuthService {
                 self.password
                     .validate_not_contains_email(&password, &invite.email)?;
 
-                // BUNYIP-947 F6: admin-invite acceptance is the highest-
+                // admin-invite acceptance is the highest-
                 // privilege account-creation path and was missed by
-                // BUNYIP-253's breach-corpus backstop; match `register()`.
+                // 's breach-corpus backstop; match `register`.
                 if crate::services::password_breach::is_breached(&password).await {
                     return Err(AppError::validation(
                         "password",
@@ -2673,7 +2673,7 @@ impl AuthService {
                 }
 
                 // Mark invite accepted.
-                // BUNYIP-1046: guarded single-use claim; see sibling arm.
+                // guarded single-use claim; see sibling arm.
                 if !InviteRepository::mark_accepted(&self.pool, invite.id).await? {
                     return Err(AppError::InvalidCredentials);
                 }
@@ -2739,13 +2739,13 @@ impl AuthService {
     ///
     /// `refresh_expires_at` carries an existing session's absolute deadline
     /// across a refresh rotation. When the caller passes `Some`, that absolute
-    /// deadline is used verbatim (BUNYIP-381: the deadline is chosen at login
+    /// deadline is used verbatim (: the deadline is chosen at login
     /// from `remember` via `refresh_absolute_ttl` and does not drift across
     /// rotation). A mint with no carried deadline (magic-link completion, 2FA
     /// or approval completion, invite acceptance) defaults to the 1-day
     /// non-remember cap. Role no longer branches the choice; the historical
     /// 12-hour admin ceiling and rolling 30-day subscriber window from the
-    /// first BUNYIP-137 iteration no longer apply here.
+    /// first iteration no longer apply here.
     // SPEC-8.7.2
     async fn create_tokens(
         &self,
@@ -2758,7 +2758,7 @@ impl AuthService {
         let (refresh_token, token_hash) = self.jwt.create_refresh_token(user.id)?;
 
         let ip = ip_address.map(IpNetwork::from);
-        // BUNYIP-381: the absolute refresh deadline is chosen at login (from
+        // the absolute refresh deadline is chosen at login (from
         // `remember`, via `refresh_absolute_ttl`) and carried verbatim across
         // rotation. A mint with no carried deadline (magic-link, 2FA / approval
         // completion, invite acceptance) defaults to the 1-day non-remember cap.
@@ -2797,7 +2797,7 @@ pub(crate) fn generate_secure_token(length: usize) -> String {
 mod tests {
     use super::*;
 
-    /// BUNYIP-622 AC4: a self-hosted install must be able to create a username and
+    /// AC4: a self-hosted install must be able to create a username and
     /// password with no email integration configured, so login cannot hard-depend
     /// on an integration (email is application-level). `register` is the
     /// account-creation path; this asserts it never touches the email transport,
@@ -2822,19 +2822,19 @@ mod tests {
             assert!(
                 !body.contains(forbidden),
                 "register references {forbidden}: account creation must not depend on the \
-                 email integration (BUNYIP-622 AC4)"
+                 email integration"
             );
         }
     }
 
     #[test]
     fn refresh_absolute_ttl_is_remember_based() {
-        // BUNYIP-381: uniform across roles - 30 days with "remember me", else 1 day.
+        // uniform across roles - 30 days with "remember me", else 1 day.
         assert_eq!(refresh_absolute_ttl(true), Duration::days(30));
         assert_eq!(refresh_absolute_ttl(false), Duration::days(1));
     }
 
-    /// BUNYIP-581: the country allow/deny decision. An empty pair allows all; a
+    /// the country allow/deny decision. An empty pair allows all; a
     /// denied country is refused; a non-empty allow permits only its members;
     /// deny wins over allow.
     #[test]
@@ -2867,7 +2867,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-726 AC2: the three-way decision `enforce_country_gate` delegates
+    /// AC2: the three-way decision `enforce_country_gate` delegates
     /// to, exercised without a geoip database since it takes an
     /// already-resolved (or absent) country.
     #[test]
@@ -2898,7 +2898,7 @@ mod tests {
         assert!(country_gate_decision(None, &[], &deny).is_ok());
     }
 
-    /// BUNYIP-726 AC3: `login`, `verify_magic_link` and `register` all call
+    /// AC3: `login`, `verify_magic_link` and `register` all call
     /// `enforce_country_gate`, which delegates to this same pure decision, so a
     /// country denied for one is denied for all three with no per-caller logic
     /// to drift.
@@ -2913,7 +2913,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-726: fails the build if a method that mints a session or creates
+    /// fails the build if a method that mints a session or creates
     /// an account stops calling the country gate. `complete_2fa_login`,
     /// `complete_login_approval` and `refresh_tokens` are exempt because each
     /// is a continuation reached only after `login` already ran the gate for
@@ -2939,7 +2939,7 @@ mod tests {
             assert!(
                 fn_body(source, name).contains("enforce_country_gate("),
                 "{name} mints a session or creates an account and must call \
-                 enforce_country_gate (BUNYIP-726)"
+                 enforce_country_gate"
             );
         }
 
@@ -2955,7 +2955,7 @@ mod tests {
         }
     }
 
-    // ── BUNYIP-377: signup submit-timing guard ─────────────────────────────
+    // ──: signup submit-timing guard ─────────────────────────────
     #[test]
     fn signup_rejects_submits_faster_than_min_fill() {
         let now = Utc::now().timestamp();
@@ -2974,7 +2974,7 @@ mod tests {
         assert!(!signup_submitted_too_fast(now - 30, now));
     }
 
-    // ── BUNYIP-290: first-admin bootstrap predicate ────────────────────────
+    // ──: first-admin bootstrap predicate ────────────────────────
     // Covers the five promotion scenarios from the issue. The predicate is the
     // pure core of `ensure_bootstrap_admin`; the DB side (find_admin_emails /
     // update_role) is the caller's `any_admin_exists` argument and the actual
@@ -3060,7 +3060,7 @@ mod tests {
     #[test]
     fn trusted_device_skip_only_for_subscriber_with_valid_device() {
         // Subscriber with a valid device skips; admins never skip; no valid
-        // device never skips (BUNYIP-138).
+        // device never skips.
         assert!(trusted_device_allows_skip("subscriber", true));
         assert!(!trusted_device_allows_skip("admin", true));
         assert!(!trusted_device_allows_skip("subscriber", false));
@@ -3134,10 +3134,10 @@ mod tests {
         }
     }
 
-    // BUNYIP-366: only genuinely public client IPs may drive a country-change
+    // only genuinely public client IPs may drive a country-change
     // alert; loopback / RFC1918 / link-local / unspecified must be ignored.
 
-    /// BUNYIP-947 F6: DB-backed. Skipped when `DATABASE_URL` is unset (matches
+    /// DB-backed. Skipped when `DATABASE_URL` is unset (matches
     /// the convention in the repository crates).
     async fn maybe_pool() -> Option<PgPool> {
         let url = std::env::var("DATABASE_URL").ok()?;
@@ -3164,8 +3164,8 @@ mod tests {
         )
     }
 
-    /// BUNYIP-947 F6: `accept_admin_invite`'s new-user branch predates (or was
-    /// missed by) BUNYIP-253's breach-corpus backstop. A password that is
+    /// `accept_admin_invite`'s new-user branch predates (or was
+    /// missed by) 's breach-corpus backstop. A password that is
     /// otherwise valid but reported breached must be refused and must not
     /// create the account.
     #[tokio::test]

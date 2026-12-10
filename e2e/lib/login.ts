@@ -8,8 +8,8 @@ import { routes } from './api';
 // EventSource to `/v1/events` that calls `window.location.reload()` on
 // claims_changed / profile_changed / applications_changed / resync. On a form
 // page that reload fires shortly after load and wipes the inputs, so the filled
-// values never reach submit and the POST goes out empty (BUNYIP-168; the
-// server-side fix is BUNYIP-169). The subscriber bails when `window.EventSource`
+// values never reach submit and the POST goes out empty (; the
+// server-side fix is). The subscriber bails when `window.EventSource`
 // is absent (`if(!window.EventSource)return`), so remove that global before any
 // page script runs via addInitScript. NB: `page.route('**/v1/events')` does NOT
 // reliably intercept an EventSource, so routing is not enough. Call this on any
@@ -36,7 +36,7 @@ export async function blockLiveReload(page: Page): Promise<void> {
 // through to a post-login page.
 // SPEC-3.38.2, SPEC-3.38.3
 export async function loginViaHub(page: Page): Promise<void> {
-  await blockLiveReload(page); // BUNYIP-168: stop the SSE reload wiping the form
+  await blockLiveReload(page); // stop the SSE reload wiping the form
 
   // bunyip rate-limits login at 5/min per email (RateLimitConfig::LOGIN). The
   // `setup` project's login plus a busy run can fill that window, and bunyip
@@ -44,7 +44,7 @@ export async function loginViaHub(page: Page): Promise<void> {
   // try again." instead of accepting the credentials. That rejection is
   // transient - the window resets on its own - so when we see it, wait out the
   // interval bunyip names and resubmit rather than failing the spec on a
-  // harness-timing blip (BUNYIP-267). A Playwright-level retry cannot do this:
+  // harness-timing blip. A Playwright-level retry cannot do this:
   // re-running the test fires another login POST immediately and only deepens
   // the 5/min hole, which is why the auth-ui project keeps retries: 0.
   const maxAttempts = 4;
@@ -95,7 +95,7 @@ async function submitLoginOnce(page: Page): Promise<'ok' | string | null> {
   // Set the values via the DOM, not Playwright `fill()`. On the CI runner's
   // headless chromium, `fill()` is a no-op on these inputs (the value never
   // changes), while a direct `el.value = ...` assignment works and persists
-  // (proven by the BUNYIP-168 probe). bunyip-web submits the native form, which
+  // (proven by the probe). bunyip-web submits the native form, which
   // serializes each input's `.value`, so a DOM-set value is submitted correctly.
   await setInputValue(email, env.email);
   await setInputValue(password, env.password);
@@ -106,7 +106,7 @@ async function submitLoginOnce(page: Page): Promise<'ok' | string | null> {
   // against the error_box so a rate-limit rejection (which never reaches 2FA)
   // is seen in ~1s instead of after the 2FA wait's full 15s timeout - keeping
   // the per-attempt cost low enough for the backoff loop above to retry within
-  // the test budget (BUNYIP-267).
+  // the test budget.
   const reach2fa = page
     .waitForURL(/\/login\/(2fa|mfa)(\/|$|\?)/, { timeout: 15_000 })
     .then(() => '2fa' as const)
@@ -142,8 +142,8 @@ async function submitLoginOnce(page: Page): Promise<'ok' | string | null> {
     .catch(() => 'timeout' as const);
   // bunyip's error_box (views/ui.rs) is the only destructive-styled element on
   // the login/2fa page and renders solely on a failed login. Its text token is
-  // `text-destructive-text` since BUNYIP-464, so match the `text-destructive`
-  // substring (BUNYIP-480) rather than the exact class, keeping this a
+  // `text-destructive-text` since, so match the `text-destructive`
+  // substring rather than the exact class, keeping this a
   // false-positive-free signal that survives a token rename.
   const errorShown = page
     .locator('[class*="text-destructive"]')
@@ -176,7 +176,7 @@ function rateLimitBackoffMs(reason: string | null): number | null {
 
 // Set an input's value via the DOM and confirm it persisted, retrying a few
 // times. Playwright `fill()` is a no-op on these inputs in the CI runner's
-// headless chromium (BUNYIP-168), so set `.value` directly and dispatch
+// headless chromium, so set `.value` directly and dispatch
 // input/change; bunyip-web submits the native form, which serializes `.value`.
 // Throws loudly if the value cannot be made to stick (so we never submit blank
 // or partial credentials silently).
@@ -189,7 +189,7 @@ export async function setInputValue(loc: Locator, value: string): Promise<void> 
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }, value);
-    // BUNYIP-331: the six-digit TOTP field on `/login/2fa` (and the 2FA setup
+    // the six-digit TOTP field on `/login/2fa` (and the 2FA setup
     // field) auto-submits the form the moment the input event above fires,
     // which detaches this input from the DOM before this readback lands.
     // `loc.inputValue()` then waits for the element to re-attach and blows the
@@ -214,8 +214,8 @@ export async function setInputValue(loc: Locator, value: string): Promise<void> 
 }
 
 // Scrape bunyip's login error_box (token `text-destructive-text` since
-// BUNYIP-464, views/ui.rs; matched via the `text-destructive` class substring so
-// a token rename does not re-break it, BUNYIP-480) into a single-line string, or
+// , views/ui.rs; matched via the `text-destructive` class substring so
+// a token rename does not re-break it) into a single-line string, or
 // null when no error is rendered. The box holds an icon (svg, no text) plus the
 // message, so innerText is the message.
 async function readLoginError(page: Page): Promise<string | null> {
@@ -225,7 +225,7 @@ async function readLoginError(page: Page): Promise<string | null> {
     const text = (await box.innerText()).trim().replace(/\s+/g, ' ');
     return text.length > 0 ? text : null;
   } catch (err) {
-    // BUNYIP-1041: a thrown error here used to return null, which callers
+    // a thrown error here used to return null, which callers
     // then reported as "no error message rendered", hiding whether the
     // login path actually raised or just had no visible error. Log the
     // underlying cause so the spec report names it.
@@ -248,7 +248,7 @@ async function fillTotpStep(page: Page): Promise<void> {
   await codeInput.waitFor({ state: 'visible', timeout: 10_000 });
 
   // The server accepts the current 30s step AND the one before it, backward
-  // only, and consumes a code the moment it is accepted (BUNYIP-428), so the
+  // only, and consumes a code the moment it is accepted, so the
   // old "sleep when under 5s remain in the step" guard is gone: a code read at
   // the very end of a step still verifies after the boundary. What single use
   // introduces instead is a collision when two logins on the same E2E account
@@ -264,7 +264,7 @@ async function fillTotpStep(page: Page): Promise<void> {
     await codeInput.waitFor({ state: 'visible', timeout: 10_000 });
     const code = authenticator.generate(env.totpSecret);
 
-    // Single DOM-set, NOT setInputValue's 5x re-set loop (BUNYIP-168/331): the
+    // Single DOM-set, NOT setInputValue's 5x re-set loop: the
     // field auto-submits the moment six digits land, so a rejected code
     // re-renders an empty field. setInputValue would re-set and re-submit the
     // SAME rejected code up to five times, then throw "value did not stick" -
@@ -313,10 +313,10 @@ async function fillTotpStep(page: Page): Promise<void> {
     const loginError = await readLoginError(page);
     if (loginError === null) return;
 
-    // Distinguish a real code rejection from a server 5xx (BUNYIP-496):
+    // Distinguish a real code rejection from a server 5xx:
     // bunyip-web renders the SAME error box for both, but retrying a fresh code
     // cannot fix a server error and would burn the 2fa_verify budget. The 5xx
-    // copy is the stable generic message (BUNYIP-477); anything else is a
+    // copy is the stable generic message; anything else is a
     // genuine rejection.
     if (/unexpected error|try again later/i.test(loginError)) {
       throw new Error(
@@ -342,9 +342,9 @@ async function fillTotpStep(page: Page): Promise<void> {
 
 // Browser-driven logout: submits the profile menu's POST /logout form, which
 // clears the access_token / refresh_token / bunyip_2fa cookies and redirects.
-// Logout is a POST (BUNYIP-907, CSRF under SameSite=Lax), so this opens the
+// Logout is a POST (CSRF under SameSite=Lax), so this opens the
 // profile menu and clicks "Log out" rather than navigating directly. The button
-// is looked up inside that menu and by its exact name (BUNYIP-1013): a page-wide
+// is looked up inside that menu and by its exact name: a page-wide
 // substring match also finds the dashboard's "Log out all other devices", which
 // appears once the account holds more than one session.
 // SPEC-3.38.6

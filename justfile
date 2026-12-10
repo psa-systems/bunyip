@@ -28,8 +28,8 @@ compose_service := "api"
 # ./bunyip-web/node_modules mount points that compose.dev.yml nests under the
 # .:/app bind (the cargo-target and web-node-modules named volumes, Cause 2).
 # Declaring them makes common's ensure-bind-sources create each host-owned, and
-# repair an empty root-owned one, before any container starts (BUNYIP-658 for the
-# bind source, BUNYIP-659 for the named-volume mount points).
+# repair an empty root-owned one, before any container starts (for the
+# bind source, for the named-volume mount points).
 dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 
 # Mirrors .forgejo/workflows/check.yml's check-secrets `kingfisher_skip_regex`
@@ -42,10 +42,13 @@ secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
 
+# Committed migrations that predate the em-dash ban; check-em-dash comes from common.
+em_dash_exempt := "bunyip-api/migrations/20260417000040_create_oidc_clients.sql bunyip-api/migrations/20260417000042_create_oidc_tokens.sql"
+
 # SPEC-14.13.1, SPEC-14.14.6: 14-digit migration prefix
 # bunyip stamps every migration with a 14-digit `yyyyMMddHHmmss` prefix
-# (BUNYIP-79). Pass the width to the shared `check-migration-versions` recipe
-# so it also fails a shorter prefix, not just a duplicate (PC-79, BUNYIP-870).
+#. Pass the width to the shared `check-migration-versions` recipe
+# so it also fails a shorter prefix, not just a duplicate.
 migration_version_width := "14"
 
 # SPEC-14.13.1, SPEC-14.39.3, SPEC-14.1.2: version lives at workspace.package
@@ -69,8 +72,8 @@ default:
 check: check-justfile check-migrations check-migration-immutability check-workflows check-workflow-shell check-serde-compat check-runners check-security check-stripe-env check-key-env check-env-parity check-compose-env-parity check-argon2-offload check-no-bash check-scrollbars check-css-current check-ui-copy check-price-literals check-brand-literals check-domain-literals check-theme-colors check-em-dash check-doc-surface check-config-docs check-claude-md check-cache-mounts check-cache-keys check-publish-triggers check-develop-model check-dependency-audit check-build check-clippy check-fmt check-docker
 
 # SPEC-14.14.6: alias of the shared recipe
-# Gate migration version numbers: unique + uniform width (BUNYIP-79). Delegates
-# to the shared `check-migration-versions` recipe (PC-79, BUNYIP-870); the old
+# Gate migration version numbers: unique + uniform width. Delegates
+# to the shared `check-migration-versions` recipe; the old
 # "strictly increasing" rule is subsumed because a pinned 14-digit width makes
 # filename order equal numeric order, so uniqueness is the only remaining way
 # to fail.
@@ -78,7 +81,7 @@ check: check-justfile check-migrations check-migration-immutability check-workfl
 check-migrations: check-migration-versions
 
 # SPEC-14.14.3: negative fixture must fail first
-# Gate the secret scope of pull_request-triggered workflows (BUNYIP-425).
+# Gate the secret scope of pull_request-triggered workflows.
 [group: 'checks']
 check-workflows:
     ! ./scripts/check-workflow-secrets.nu scripts/fixtures/workflow-secrets-bad 2>/dev/null
@@ -86,7 +89,7 @@ check-workflows:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that every workflow step runs under Nushell: each job declares the
-# Nushell shell under `defaults.run` and no step opts out (BUNYIP-489).
+# Nushell shell under `defaults.run` and no step opts out.
 [group: 'checks']
 check-workflow-shell:
     ./scripts/check-workflow-shell.nu --self-test
@@ -96,7 +99,7 @@ check-workflow-shell:
 # Gate that every field of a Deserialize response struct in
 # bunyip-web/src/api/types.rs defaults unless it is declared essential, so a
 # field renamed or added by a newer bunyip-api degrades instead of breaking
-# the decode (BUNYIP-506).
+# the decode.
 [group: 'checks']
 check-serde-compat:
     ./scripts/check-serde-compat.nu --self-test
@@ -105,13 +108,13 @@ check-serde-compat:
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate the runner labels: the native cargo job stays on the HEAVY label, every
 # label carries its reason, no workflow installs at run time what the image
-# provides (C toolchain, BUNYIP-444; browser system libraries, BUNYIP-446).
+# provides (C toolchain; browser system libraries).
 [group: 'checks']
 check-runners:
     ./scripts/check-runner-labels.nu
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
-# Gate the security shapes the BUNYIP-426 audit sweep removed (transport-derived
+# Gate the security shapes the audit sweep removed (transport-derived
 # cookie Secure, rev-pinned dunite, no signup enumeration oracle, digest-pinned
 # base images). Grep-only, so it runs without a toolchain.
 [group: 'checks']
@@ -120,21 +123,21 @@ check-security:
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate that Stripe config stays DB-only: no STRIPE_* env surface outside the
-# e2e harness (BUNYIP-482).
+# e2e harness.
 [group: 'checks']
 check-stripe-env:
     ./scripts/check-no-stripe-env.nu
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
-# Gate the retired env names: the per-consumer encryption keys (BUNYIP-483) and
-# the dead BUNYIP_OIDC_* relying-party variables (BUNYIP-539).
+# Gate the retired env names: the per-consumer encryption keys and
+# the dead BUNYIP_OIDC_* relying-party variables.
 [group: 'checks']
 check-key-env:
     ./scripts/check-no-retired-env.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that every env var bunyip-web/src/config.rs reads has a .env.example
-# entry, so a deployer can discover it exists (BUNYIP-720).
+# entry, so a deployer can discover it exists.
 [group: 'checks']
 check-env-parity:
     ./scripts/check-env-parity.nu --self-test
@@ -143,7 +146,7 @@ check-env-parity:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that every compose file running bunyip-api sets APP_URL and
 # BUNYIP_WEB_ORIGIN explicitly, instead of silently falling back to
-# CORS_ORIGIN's first entry (BUNYIP-749).
+# CORS_ORIGIN's first entry.
 [group: 'checks']
 check-compose-env-parity:
     ./scripts/check-compose-env-parity.nu --self-test
@@ -151,7 +154,7 @@ check-compose-env-parity:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that Argon2 never runs on an actix worker: every hash and verify goes
-# through services::argon2_offload (BUNYIP-553).
+# through services::argon2_offload.
 [group: 'checks']
 check-argon2-offload:
     ./scripts/check-argon2-offload.nu --self-test
@@ -159,14 +162,14 @@ check-argon2-offload:
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate that scripts/ stays Nushell: no .sh file and no POSIX-shell shebang
-# (BUNYIP-490).
+#.
 [group: 'checks']
 check-no-bash:
     ./scripts/check-no-bash.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate the auto-hiding scrollbar contract in the authored and built CSS plus the
-# app.js idle hold (BUNYIP-848, superseding BUNYIP-509's always-visible rule).
+# app.js idle hold (superseding the earlier always-visible rule).
 [group: 'checks']
 check-scrollbars:
     ./scripts/check-scrollbars.nu --self-test
@@ -175,7 +178,7 @@ check-scrollbars:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate the committed Tailwind output: it must equal a fresh `bun run build:css`,
 # and every crates/*/src directory that emits markup must be named by an
-# `@source` line in bunyip-web/input.css (BUNYIP-598).
+# `@source` line in bunyip-web/input.css.
 [group: 'checks']
 check-css-current:
     ./scripts/check-css-current.nu --self-test
@@ -183,7 +186,7 @@ check-css-current:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate user-facing copy: no three-dot ellipsis, no emoticon and no internal
-# issue key in any string literal under bunyip-web/src (BUNYIP-551, BUNYIP-624).
+# issue key in any string literal under bunyip-web/src.
 [group: 'checks']
 check-ui-copy:
     ./scripts/check-ui-copy.nu --self-test
@@ -191,7 +194,7 @@ check-ui-copy:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate prices and deadlines: no price per period and no fixed day count in any
-# string literal under bunyip-web/src (BUNYIP-590).
+# string literal under bunyip-web/src.
 [group: 'checks']
 check-price-literals:
     ./scripts/check-price-literals.nu --self-test
@@ -199,7 +202,7 @@ check-price-literals:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that no product name is compiled into bunyip-web: the brand is an
-# admin-managed database record, not a literal (BUNYIP-561).
+# admin-managed database record, not a literal.
 [group: 'checks']
 check-brand-literals:
     ./scripts/check-brand-literals.nu --self-test
@@ -207,24 +210,17 @@ check-brand-literals:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate hard-coded hostnames in new migrations: configuration-driven seeding
-# is the intended pattern (BUNYIP-861, BUNYIP-862). The six migrations
+# is the intended pattern. The six migrations
 # already carrying hostnames on main are allowlisted by filename because
-# BUNYIP-293 forbids editing their bytes.
+# forbids editing their bytes.
 [group: 'checks']
 check-domain-literals:
     ./scripts/check-domain-literals.nu --self-test
     ./scripts/check-domain-literals.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
-# Gate the em-dash ban: no U+2014 in any tracked file (BUNYIP-694).
-[group: 'checks']
-check-em-dash:
-    ./scripts/check-em-dash.nu --self-test
-    ./scripts/check-em-dash.nu
-
-# SPEC-14.14.2: self-test runs before the real gate
 # Gate the theme tokens: no unmapped stock Tailwind scale in the client-side
-# scripts and no colour literal in the framework shell (BUNYIP-549).
+# scripts and no colour literal in the framework shell.
 [group: 'checks']
 check-theme-colors:
     ./scripts/check-theme-colors.nu --self-test
@@ -233,7 +229,7 @@ check-theme-colors:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate that ENV_INVENTORY, SYSTEM_LEVEL_ENV_KEYS and GovernedSecret::ALL each
 # name the same set of variables as their table in docs/configuration.md
-# (BUNYIP-783, absorbing BUNYIP-734's system-level-only check-system-level-keys.nu).
+# (absorbing the system-level-only check-system-level-keys.nu).
 [group: 'checks']
 check-doc-surface:
     ./scripts/check-doc-surface.nu --self-test
@@ -264,7 +260,7 @@ config-release-notes version:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate CLAUDE.md as an index: at most 20,000 bytes, no unfenced line over 400
-# characters, and every docs/ link and anchor resolves (BUNYIP-854).
+# characters, and every docs/ link and anchor resolves.
 [group: 'checks']
 check-claude-md:
     ./scripts/check-claude-md.nu --self-test
@@ -273,7 +269,7 @@ check-claude-md:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate the buildkit cargo cache mounts: every `type=cache` mount carries a
 # per-image `id=` and `sharing=locked`, so concurrent builds cannot unpack
-# crates into one registry directory (BUNYIP-534).
+# crates into one registry directory.
 [group: 'checks']
 check-cache-mounts:
     ./scripts/check-cache-mount-sharing.nu --self-test
@@ -281,7 +277,7 @@ check-cache-mounts:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # A RUN's buildkit cache key includes its exec env, so a per-build ENV above the
-# cargo-chef cook makes that layer uncacheable forever (BUNYIP-519).
+# cargo-chef cook makes that layer uncacheable forever.
 [group: 'checks']
 check-cache-keys:
     ./scripts/check-build-cache-keys.nu --self-test
@@ -289,7 +285,7 @@ check-cache-keys:
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Both publish workflows must fire on the same pushes, and the e2e deploy gate
-# must replay the same filter, so the two :latest tags stay a pair (BUNYIP-519).
+# must replay the same filter, so the two :latest tags stay a pair.
 [group: 'checks']
 check-publish-triggers:
     ./scripts/check-publish-triggers.nu --self-test
@@ -308,7 +304,7 @@ check-develop-model:
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate Cargo.lock against the RustSec advisory database: an uncovered
 # vulnerability fails, a warning is reported only, and an EXCEPTIONS row
-# suppresses one advisory until its dated review (BUNYIP-905).
+# suppresses one advisory until its dated review.
 [group: 'checks']
 check-dependency-audit:
     ./scripts/check-dependency-audit.nu --self-test
@@ -345,7 +341,7 @@ check-docker:
 # The build cache is mounted OUTSIDE /work and reached through CARGO_TARGET_DIR
 # (what common's pre-commit-docker does): a volume nested under the bind mount
 # makes Docker create the missing mountpoint on the host as root, which then
-# fails check-tree-ownership (DEV-371, BUNYIP-640).
+# fails check-tree-ownership.
 [group: 'checks']
 check-container:
     docker run --rm \
@@ -378,7 +374,7 @@ fmt:
 
 # SPEC-14.15.2: exact cargo command
 # Run unit tests. --all-targets (not --lib) so binary-crate tests run too:
-# bunyip-web is bin-only and `--lib` skips its whole suite (BUNYIP-271).
+# bunyip-web is bin-only and `--lib` skips its whole suite.
 [group: 'checks']
 test:
     cargo test --workspace --all-targets
@@ -396,7 +392,7 @@ export HOST_GID := `id -g`
 # database.
 export SQLX_OFFLINE := "true"
 # SPEC-14.16.2: per-worktree target volume
-# BUNYIP-856: isolate `/app/target` per git worktree so two worktrees building
+# isolate `/app/target` per git worktree so two worktrees building
 # at once do not corrupt each other's incremental state. The main checkout
 # (`.git/` is a directory) keeps the plain volume name so its warm cache
 # survives; linked worktrees (`.git` is a file) get a `-<hash>` suffix derived
@@ -447,7 +443,7 @@ ensure-env:
 # mounted into the api container at /run/secrets/oidc (see compose.dev.yml) and
 # is created host-owned by ensure-bind-sources, which also repairs an empty
 # root-owned one. The keypair is gitignored; this just makes a fresh clone
-# bootable without manual openssl steps. Pre-BUNYIP-38 layouts kept the keys at
+# bootable without manual openssl steps. Pre- layouts kept the keys at
 # ./secrets/ directly; they are migrated into the subdir automatically.
 [private]
 ensure-oidc-keys: ensure-bind-sources
@@ -465,7 +461,7 @@ ensure-oidc-keys: ensure-bind-sources
     print "Generated secrets/oidc/dev-2026.pem (Ed25519 OIDC signing key, kid dev-2026)."
 
 # SPEC-14.18.3: wraps the production secrets creator
-# Create/migrate the production secret files under ./secrets (BUNYIP-38).
+# Create/migrate the production secret files under ./secrets.
 # Idempotent wrapper around scripts/init-secrets.nu; see compose.yml quick start.
 [group: 'dev']
 init-secrets:
@@ -560,7 +556,7 @@ dev-stop-sso: ensure-env
     {{ compose_sso }}down --remove-orphans
 
 # SPEC-14.21.1, SPEC-14.21.2, SPEC-14.21.3, SPEC-14.21.4: stops at the first failing check
-# Automated OCI registry verification against the running dev stack (BUNYIP-31).
+# Automated OCI registry verification against the running dev stack.
 # Prerequisites: `just dev-detach` already up with the distribution proxy enabled
 # in .env (FORGEJO_BASE_URL, FORGEJO_API_TOKEN, OCI_REGISTRY_ENABLED=true) and a
 # published image to pull. Runs the docker login/pull matrix from
@@ -580,7 +576,7 @@ verify-oci slug="bunyip-api" owner="psa-systems-private" image="bunyip-api" tag=
         | parse '{name}={value}'
         | transpose --header-row --as-record
     )
-    # BUNYIP-1058: a missing BUNYIP_OCI_PORT used to silently default to
+    # a missing BUNYIP_OCI_PORT used to silently default to
     # "18081", hiding a mis-rendered .env from the operator. Fail fast with
     # the actual cause so the verification does not pretend to pass against
     # whatever is on 18081.
@@ -707,7 +703,7 @@ migrate-revert: ensure-env
     {{ compose }}exec api cargo sqlx migrate revert --source bunyip-api/migrations
 
 # SPEC-14.19.5: runs where the contract says
-# Seed the BUNYIP-52 E2E test accounts (e2e-user@a8n.run, e2e-admin@a8n.run).
+# Seed the E2E test accounts (e2e-user@a8n.run, e2e-admin@a8n.run).
 # Idempotent; runs inside the api container against the dev database. Requires
 # BUNYIP_E2E_BOOTSTRAP_ALLOW=true and BUNYIP_E2E_TEST_USER_PASSWORD in the
 # container env. Pass flags through, e.g. `just e2e-bootstrap --dry-run` or
@@ -777,7 +773,7 @@ dev-clean:
     #!/usr/bin/env nu
     {{ compose }}down --remove-orphans
     let suffix = $env.USER
-    # BUNYIP-856: match every per-worktree cargo-target volume for this user,
+    # match every per-worktree cargo-target volume for this user,
     # not just the one for the current checkout, so a tear-down from any
     # worktree (including the main one) prunes the full set.
     let existing = docker volume ls --quiet | lines
@@ -821,7 +817,7 @@ dev-clean-all: dev-clean
             docker image rm $img
         }
     }
-    # BUNYIP-1058: `docker buildx prune` has no --yes equivalent, only
+    # `docker buildx prune` has no --yes equivalent, only
     # --force. The recipe is explicit-destructive by name ("dev-clean-all"
     # is the from-scratch rebuild path), so pass --force to skip the TTY
     # prompt the recipe cannot answer. The surrounding image rm + volume

@@ -1,4 +1,4 @@
-// Theme flash prevention plus the theme / high-contrast toggles (BUNYIP-424:
+// Theme flash prevention plus the theme / high-contrast toggles (
 // extracted from the inline <script> blocks in views::layout so script-src can
 // be 'self' with no 'unsafe-inline').
 //
@@ -10,7 +10,7 @@
   // SPEC-11.38.1
   var KEY = 'theme-storage';
 
-  // BUNYIP-613: a suppressed failure still has to be visible somewhere. Guarded
+  // a suppressed failure still has to be visible somewhere. Guarded
   // so a console-less environment does not throw inside the handler.
   function report(level, what, e) {
     if (window.console && console[level]) console[level]('bunyip: ' + what, e || '');

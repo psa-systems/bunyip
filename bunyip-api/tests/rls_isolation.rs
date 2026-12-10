@@ -1,4 +1,4 @@
-//! BUNYIP-344 cross-user row level security regression.
+//! Cross-user row-level-security regression.
 //!
 //! Proves the `user_isolation` policy (migration
 //! `20260713000010_rls_self_service_tables.sql`) fail-closes: with the
@@ -200,7 +200,7 @@ async fn user_isolation_policy_blocks_cross_user_access() {
     assert_eq!(b_ids, vec![user_b], "user B sees only their own row");
     tx_b.rollback().await.expect("rollback b");
 
-    // BUNYIP-360: exercise the real provisioning + app-pool path, not just a
+    // Exercise the real provisioning + app-pool path, not just a
     // hand-rolled SET ROLE. Provision the actual `bunyip_app` role, connect a
     // pool AS it (a genuine NOBYPASSRLS login), and prove the policy binds it:
     // fail-closed with no GUC, correctly scoped through `begin_with_user`.

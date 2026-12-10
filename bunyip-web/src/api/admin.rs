@@ -18,7 +18,7 @@ use super::types::{
 use super::{ok_data, parse, Api, ApiError};
 use crate::util::urlenc;
 
-// BUNYIP-1053: percent-encode a path segment for an upstream URL. Wraps
+// Percent-encode a path segment for an upstream URL. Wraps
 // `urlencoding::encode` behind a `Display` input so Uuids, &str and &String
 // all pass through one shape. axum percent-decodes `Path` params on the
 // handler side, so an id containing `/` or `..` can otherwise re-target
@@ -38,7 +38,7 @@ pub async fn stats(api: &Api, cookie: Option<&str>) -> Result<AdminStatsResponse
 }
 
 // SPEC-11.17.1
-/// System health (BUNYIP-474): used by the dashboard for the dataset-freshness
+/// System health: used by the dashboard for the dataset-freshness
 /// card. Returns just the `health` block of `GET /v1/admin/health`.
 pub async fn system_health(api: &Api, cookie: Option<&str>) -> Result<SystemHealth, ApiError> {
     let resp: SystemHealthResponse = parse(api.get("/admin/health", cookie).await?)?;
@@ -55,7 +55,7 @@ pub async fn api_version(api: &Api) -> Result<ApiVersion, ApiError> {
 }
 
 // SPEC-11.17.1
-/// Per-integration status (BUNYIP-623): the Configured / Unconfigured / Failing
+/// Per-integration status: the Configured / Unconfigured / Failing
 /// list the admin System Status page renders. `GET /v1/admin/integrations`.
 pub async fn integration_status(
     api: &Api,
@@ -66,7 +66,7 @@ pub async fn integration_status(
 }
 
 // SPEC-11.17.1
-/// The suite provider-status aggregate (BUNYIP-634): Bunyip's own state plus
+/// The suite provider-status aggregate: Bunyip's own state plus
 /// every other application in the suite, and the discrepancies flagged across
 /// them. `GET /v1/admin/providers/status`.
 pub async fn provider_status(
@@ -79,7 +79,7 @@ pub async fn provider_status(
 // --- feedback ---------------------------------------------------------------
 
 // SPEC-11.17.1
-/// New-items count for the admin sidebar's Feedback badge (BUNYIP-919): rows
+/// New-items count for the admin sidebar's Feedback badge: rows
 /// with `status = 'new'` and not spam. `GET /v1/admin/feedback/new-count`. A
 /// dedicated endpoint, so the sidebar reads one number rather than a page of
 /// rows. An `Err` here is surfaced as the explicit "unavailable" marker, never
@@ -103,7 +103,7 @@ pub async fn users(
     page: u32,
     page_size: u32,
     search: &str,
-    // BUNYIP-410 overhaul: soft-delete segment - "active" / "suspended" / "all".
+    // Soft-delete segment: "active" / "suspended" / "all".
     status: &str,
     // Empty `tier` / `None` `verified` = unfiltered.
     tier: &str,
@@ -118,9 +118,9 @@ pub async fn users(
         path.push_str(&format!("&search={}", urlenc(search)));
     }
     // The API's `active` flag is tri-state: true = live only, false =
-    // soft-deleted only (BUNYIP-120), omitted = both ("All"). Send it
+    // soft-deleted only, omitted = both ("All"). Send it
     // explicitly for active/suspended so the default page is not the "All"
-    // view. BUNYIP-1053: closed-set `{"active", "suspended", "all"}`; an
+    // view. Closed-set `{"active", "suspended", "all"}`; an
     // unknown value used to fall through to `active=true`, silently hiding
     // what the caller actually asked for. Now returns a decode-shaped
     // error so the caller can surface the bad input.
@@ -171,7 +171,7 @@ pub async fn update_user_role(
 }
 
 // SPEC-11.17.3
-/// Correct a user's email address (BUNYIP-119). PUT /admin/users/{id}/email
+/// Correct a user's email address. PUT /admin/users/{id}/email
 /// with `{email, verified}`; the API normalizes + validates the address and
 /// rejects a collision with another live account.
 pub async fn update_user_email(
@@ -192,7 +192,7 @@ pub async fn update_user_email(
 }
 
 // SPEC-11.17.3
-/// Force-verify a user's email (BUNYIP-119). POST /admin/users/{id}/email/verify.
+/// Force-verify a user's email. POST /admin/users/{id}/email/verify.
 pub async fn verify_user_email(
     api: &Api,
     cookie: Option<&str>,
@@ -209,7 +209,7 @@ pub async fn verify_user_email(
 }
 
 // SPEC-11.17.3
-/// Clear a user's two-factor authentication (BUNYIP-119), letting a locked-out
+/// Clear a user's two-factor authentication, letting a locked-out
 /// user re-enrol. POST /admin/users/{id}/two-factor/reset.
 pub async fn reset_user_two_factor(
     api: &Api,
@@ -284,7 +284,7 @@ pub async fn suspend_user(api: &Api, cookie: Option<&str>, user_id: &str) -> Res
 // SPEC-11.17.3
 /// Reactivate a suspended user. (PUT /admin/users/{id}/status with active=true.)
 /// The API clears `deleted_at`; it 404s when the id is not a soft-deleted row
-/// (already active or unknown), so reactivation cannot silently no-op (BUNYIP-120).
+/// (already active or unknown), so reactivation cannot silently no-op.
 pub async fn reactivate_user(
     api: &Api,
     cookie: Option<&str>,
@@ -319,7 +319,7 @@ pub async fn admin_reset_password(
 
 // SPEC-11.17.4
 /// Grant lifetime membership. Creates a $0 Stripe subscription on the backend
-/// so invoices still flow. BUNYIP-943: gated on the acting admin's 2FA code,
+/// so invoices still flow. Gated on the acting admin's 2FA code,
 /// the same as `set_user_tier`; the API returns a validation error on a
 /// bad/absent code and makes no change.
 pub async fn grant_lifetime(
@@ -340,7 +340,7 @@ pub async fn grant_lifetime(
 
 // SPEC-11.17.4
 /// Revoke a previously-granted lifetime membership. Returns the user to the
-/// standard tier with no active subscription. BUNYIP-943: gated on the acting
+/// standard tier with no active subscription. Gated on the acting
 /// admin's 2FA code, same as `grant_lifetime`.
 pub async fn revoke_lifetime(
     api: &Api,
@@ -359,7 +359,7 @@ pub async fn revoke_lifetime(
 }
 
 // SPEC-11.17.4
-/// BUNYIP-431: move a member to any configured tier (lifetime, early adopter,
+/// Move a member to any configured tier (lifetime, early adopter,
 /// standard, free), gated on the acting admin's 2FA code. Wraps POST
 /// /admin/users/{id}/tier. The API returns a validation error on a bad/absent
 /// 2FA code, in which case nothing changes.
@@ -382,14 +382,14 @@ pub async fn set_user_tier(
 
 // --- memberships ------------------------------------------------------------
 //
-// BUNYIP-410: the members-by-tier list fetch (`memberships`) was removed with
+// The members-by-tier list fetch (`memberships`) was removed with
 // the standalone Memberships page (tier + verified now live on the users list).
 // The grant / revoke override actions below stay - they remain reachable via
 // `/admin/memberships/{id}/grant|revoke`, which now redirect to the user detail.
 
 // SPEC-11.17.5
 /// Grant an admin-override membership (free tier, `membership_override_by` set
-/// to the acting admin). Wraps POST /admin/memberships/grant. BUNYIP-118.
+/// to the acting admin). Wraps POST /admin/memberships/grant.
 pub async fn grant_membership(
     api: &Api,
     cookie: Option<&str>,
@@ -408,7 +408,6 @@ pub async fn grant_membership(
 // SPEC-11.17.5
 /// Revoke an admin-override membership: cancels status, resets tier to standard
 /// and clears `membership_override_by`. Wraps POST /admin/memberships/revoke.
-/// BUNYIP-118.
 pub async fn revoke_membership(
     api: &Api,
     cookie: Option<&str>,
@@ -463,8 +462,8 @@ pub async fn create_application(
 }
 
 // SPEC-11.17.6
-/// Set the display order of all applications from an explicit id list
-/// (BUNYIP-473). Wraps `PUT /v1/admin/applications/reorder`, which assigns each
+/// Set the display order of all applications from an explicit id list.
+/// Wraps `PUT /v1/admin/applications/reorder`, which assigns each
 /// id's sort_order from its index.
 pub async fn reorder_applications(
     api: &Api,
@@ -482,7 +481,7 @@ pub async fn reorder_applications(
 }
 
 // SPEC-11.17.6
-/// Assign an application to a group, or clear it (`group_id = null`). BUNYIP-100.
+/// Assign an application to a group, or clear it (`group_id = null`).
 pub async fn set_application_group(
     api: &Api,
     cookie: Option<&str>,
@@ -499,7 +498,7 @@ pub async fn set_application_group(
     ok_data(&r).map(|_| ())
 }
 
-// --- application groups (BUNYIP-100) ----------------------------------------
+// --- application groups ------------------------------------------------------
 
 // SPEC-11.17.7
 pub async fn application_groups(
@@ -626,7 +625,7 @@ pub async fn set_application_restricted(
 // --- audit logs -------------------------------------------------------------
 
 // SPEC-11.17.9
-/// BUNYIP-936 / BUNYIP-937: filter parameters the admin audit page carries.
+/// Filter parameters the admin audit page carries.
 /// Grouped into a struct so the helper signature does not grow a parameter
 /// per field as new filters land.
 #[derive(Debug, Default, Clone)]
@@ -669,7 +668,7 @@ pub async fn audit_logs(
     parse(api.get(&path, cookie).await?)
 }
 
-// --- error log (BUNYIP-327) -------------------------------------------------
+// --- error log -------------------------------------------------------------
 
 // SPEC-11.17.10
 /// Fetch the in-memory error-log ring buffer, optionally filtered to one
@@ -722,18 +721,18 @@ pub async fn import_seed_template(
     parse(api.post(&path, cookie, None).await?)
 }
 
-// --- IP auto-bans (BUNYIP-320) ----------------------------------------------
+// --- IP auto-bans ----------------------------------------------------------
 
 // SPEC-11.17.12
 /// List the currently-active IP auto-bans (IP, reason, strikes, banned-at,
-/// expires-at). Wraps `GET /v1/admin/ip-bans` (BUNYIP-319), whose `data` is a
+/// expires-at). Wraps `GET /v1/admin/ip-bans`, whose `data` is a
 /// bare array of ban objects.
 pub async fn ip_bans(api: &Api, cookie: Option<&str>) -> Result<Vec<AdminIpBan>, ApiError> {
     parse(api.get("/admin/ip-bans", cookie).await?)
 }
 
 // SPEC-11.17.12
-/// Advisory ASN / VPN enrichment for `ip` (BUNYIP-437). Wraps
+/// Advisory ASN / VPN enrichment for `ip`. Wraps
 /// `GET /v1/admin/ip-enrichment?ip=<addr>`, which returns no data (mapped to
 /// `Ok(None)`) when enrichment is unavailable: no dataset configured, a
 /// private/reserved address, or an address the dataset does not know.
@@ -749,7 +748,7 @@ pub async fn ip_enrichment(
 }
 
 // SPEC-11.17.12
-/// Ban `ip` by hand for `duration_secs` with `reason` (BUNYIP-413). Wraps
+/// Ban `ip` by hand for `duration_secs` with `reason`. Wraps
 /// `POST /v1/admin/ip-bans`, which is super-admin-only and audits the ban; a
 /// non-super-admin gets a 403 that surfaces as a permission ApiError.
 pub async fn create_ip_ban(
@@ -771,7 +770,7 @@ pub async fn create_ip_ban(
 
 // SPEC-11.17.12
 /// Lift the auto-ban for `ip`, effective on the next request. Wraps
-/// `DELETE /v1/admin/ip-bans/{ip}` (BUNYIP-319); the API audits the lift and
+/// `DELETE /v1/admin/ip-bans/{ip}`; the API audits the lift and
 /// 404s when the IP was not banned. `ip` is percent-encoded into the path so an
 /// IPv6 address (with `:`) is a single safe path segment.
 pub async fn unban_ip(api: &Api, cookie: Option<&str>, ip: &str) -> Result<(), ApiError> {
@@ -781,10 +780,10 @@ pub async fn unban_ip(api: &Api, cookie: Option<&str>, ip: &str) -> Result<(), A
     ok_data(&r).map(|_| ())
 }
 
-// --- admin invites (BUNYIP-760) ---------------------------------------------
+// --- admin invites ---------------------------------------------------------
 
 // SPEC-11.17.13
-/// BUNYIP-939: filter parameters for the admin invites list.
+/// Filter parameters for the admin invites list.
 #[derive(Debug, Default, Clone)]
 pub struct InviteFilters<'a> {
     pub status: Option<&'a str>,
@@ -841,7 +840,7 @@ pub async fn revoke_admin_invite(
     ok_data(&r).map(|_| ())
 }
 
-// --- mailer suppressions (BUNYIP-762) ---------------------------------------
+// --- mailer suppressions ---------------------------------------------------
 
 // SPEC-11.17.14
 /// List suppressed addresses, newest first. Wraps
@@ -880,12 +879,12 @@ pub async fn delete_mailer_suppression(
     ok_data(&r).map(|_| ())
 }
 
-// --- rate limits (BUNYIP-317) -----------------------------------------------
+// --- rate limits -----------------------------------------------------------
 
 // SPEC-11.17.15
 /// List the currently-active throttles (user/IP, action, count/cap, window
 /// start, retry-in), each resolved to a user where possible. Wraps
-/// `GET /v1/admin/rate-limits` (BUNYIP-315), which paginates the unified list;
+/// `GET /v1/admin/rate-limits`, which paginates the unified list;
 /// the API's page-size query param is `per_page`.
 pub async fn rate_limits(
     api: &Api,
@@ -904,7 +903,7 @@ pub async fn rate_limits(
 
 // SPEC-11.17.15
 /// Clear one active throttle so the affected user/IP can act again immediately.
-/// Wraps `POST /v1/admin/rate-limits/reset` (BUNYIP-316); `action` and `key` are
+/// Wraps `POST /v1/admin/rate-limits/reset`; `action` and `key` are
 /// exactly the identifiers `rate_limits` returns for the row. The API audits the
 /// reset and 400s on an unknown action, which surfaces as a validation ApiError.
 pub async fn reset_rate_limit(
@@ -924,7 +923,7 @@ pub async fn reset_rate_limit(
 }
 
 // SPEC-11.17.15
-/// BUNYIP-933: list every row in the rate-limit whitelist. Wraps
+/// List every row in the rate-limit whitelist. Wraps
 /// `GET /v1/admin/rate-limits/whitelist`, whose `data` is a bare array.
 pub async fn rate_limit_whitelist(
     api: &Api,
@@ -934,7 +933,7 @@ pub async fn rate_limit_whitelist(
 }
 
 // SPEC-11.17.15
-/// BUNYIP-933: add a `(kind, value)` pair to the whitelist. Wraps
+/// Add a `(kind, value)` pair to the whitelist. Wraps
 /// `POST /v1/admin/rate-limits/whitelist`. The API audits the add and
 /// 400s on an unknown `kind`.
 pub async fn add_rate_limit_whitelist(
@@ -955,7 +954,7 @@ pub async fn add_rate_limit_whitelist(
 }
 
 // SPEC-11.17.15
-/// BUNYIP-933: delete one whitelist row by id. Wraps
+/// Delete one whitelist row by id. Wraps
 /// `DELETE /v1/admin/rate-limits/whitelist/{id}`. The API audits the
 /// removal and 404s on an unknown id.
 pub async fn delete_rate_limit_whitelist(
@@ -983,7 +982,7 @@ pub async fn rate_limit_history(
     since: Option<&str>,
     limit: Option<u32>,
 ) -> Result<Vec<AdminRateLimitHistory>, ApiError> {
-    // BUNYIP-1053: the earlier builder always started with `?` and appended
+    // The earlier builder always started with `?` and appended
     // `&` after each parameter, leaving a trailing `?` or `&` when all
     // parameters were absent / the last one was present. Build the parts
     // first and join cleanly so no trailing separator reaches the API.
@@ -1004,7 +1003,7 @@ pub async fn rate_limit_history(
 
 // SPEC-11.17.15
 /// Traffic + Close-to-the-Limit rows for every `RateLimitConfig::ALL`
-/// action, batched into one call (BUNYIP-900). Wraps
+/// action, batched into one call. Wraps
 /// `GET /v1/admin/rate-limits/overview`; `window` is one of `1h`, `6h`, `1d`.
 /// Replaces the admin page's prior per-action `rate_limit_traffic` +
 /// `rate_limit_approaching` fan-out (41 ADMIN_DIAGNOSTICS-budgeted calls per
@@ -1030,7 +1029,7 @@ pub async fn rate_limit_overview(
     )
 }
 
-// --- rate-limit configuration (BUNYIP-413) ----------------------------------
+// --- rate-limit configuration ----------------------------------------------
 
 // SPEC-11.17.16
 /// The configured cap/window for every known rate-limit action, marking which
@@ -1065,7 +1064,7 @@ pub async fn set_rate_limit_config(
 }
 
 // SPEC-11.17.17
-/// Every registered feature toggle (BUNYIP-840). Wraps
+/// Every registered feature toggle. Wraps
 /// `GET /v1/admin/feature-toggles`, open to any admin.
 pub async fn feature_toggles(
     api: &Api,
@@ -1115,7 +1114,7 @@ pub async fn delete_rate_limit_config(
 // --- feedback ---------------------------------------------------------------
 
 // SPEC-11.17.18
-/// BUNYIP-938: filter parameters for the admin feedback list. Grouped so
+/// Filter parameters for the admin feedback list. Grouped so
 /// adding a filter does not reshape every call site.
 #[derive(Debug, Default, Clone)]
 pub struct FeedbackFilters<'a> {
@@ -1126,12 +1125,12 @@ pub struct FeedbackFilters<'a> {
 }
 
 // SPEC-11.17.18
-/// Feedback list bucketed by admin tab (BUNYIP-92). Bucket strings map
+/// Feedback list bucketed by admin tab. Bucket strings map
 /// 1:1 to the API's accepted set: `active` (default, excludes closed +
 /// spam), `closed` (closed and not spam), `spam` (is_spam=true, any
 /// status). The `archive` view has its own endpoint.
 ///
-/// BUNYIP-938: additionally filters by tag / has_attachment /
+/// Additionally filters by tag / has_attachment /
 /// has_response / q (text search).
 pub async fn feedback(
     api: &Api,
@@ -1246,7 +1245,7 @@ pub async fn restore_feedback(
 }
 
 // SPEC-11.17.18
-/// BUNYIP-92: flip `is_spam` to TRUE.
+/// Flip `is_spam` to TRUE.
 pub async fn mark_feedback_spam(api: &Api, cookie: Option<&str>, id: &str) -> Result<(), ApiError> {
     let r = api
         .post(
@@ -1259,7 +1258,7 @@ pub async fn mark_feedback_spam(api: &Api, cookie: Option<&str>, id: &str) -> Re
 }
 
 // SPEC-11.17.18
-/// BUNYIP-92: flip `is_spam` back to FALSE (false-positive recovery).
+/// Flip `is_spam` back to FALSE (false-positive recovery).
 pub async fn unmark_feedback_spam(
     api: &Api,
     cookie: Option<&str>,
@@ -1276,7 +1275,7 @@ pub async fn unmark_feedback_spam(
 }
 
 // SPEC-11.17.18
-/// BUNYIP-92: hard delete. Writes a `FeedbackDeleted` audit row on the
+/// Hard delete. Writes a `FeedbackDeleted` audit row on the
 /// API; the row is unrecoverable after this returns.
 pub async fn delete_feedback(api: &Api, cookie: Option<&str>, id: &str) -> Result<(), ApiError> {
     let r = api
@@ -1286,7 +1285,7 @@ pub async fn delete_feedback(api: &Api, cookie: Option<&str>, id: &str) -> Resul
 }
 
 // SPEC-11.17.18
-/// BUNYIP-93: move a single row from `feedback` to `feedback_archive`.
+/// Move a single row from `feedback` to `feedback_archive`.
 /// Reversible via the existing archive-restore endpoint.
 pub async fn archive_feedback(api: &Api, cookie: Option<&str>, id: &str) -> Result<(), ApiError> {
     let r = api
@@ -1319,7 +1318,7 @@ pub async fn update_stripe_config(
     ok_data(&r).map(|_| ())
 }
 
-// --- stripe products + prices (BUNYIP-416) ----------------------------------
+// --- stripe products + prices ----------------------------------------------
 
 // SPEC-11.17.19
 pub async fn list_stripe_products(
@@ -1354,7 +1353,7 @@ pub async fn archive_stripe_product(
 }
 
 // SPEC-11.17.19
-/// BUNYIP-511: edit a product's name/description in place (PUT). The body carries
+/// Edit a product's name/description in place (PUT). The body carries
 /// name + description only, never `active` (lifecycle is owned by
 /// archive/unarchive) or `metadata` (so the Stripe app-tag survives the update).
 pub async fn update_stripe_product(
@@ -1374,7 +1373,7 @@ pub async fn update_stripe_product(
 }
 
 // SPEC-11.17.19
-/// BUNYIP-513: restore an archived product (`active = true`). POST, no body.
+/// Restore an archived product (`active = true`). POST, no body.
 pub async fn unarchive_stripe_product(
     api: &Api,
     cookie: Option<&str>,
@@ -1421,7 +1420,7 @@ pub async fn archive_stripe_price(
 }
 
 // SPEC-11.17.19
-/// BUNYIP-513: restore an archived price (`active = true`). POST, no body.
+/// Restore an archived price (`active = true`). POST, no body.
 pub async fn unarchive_stripe_price(
     api: &Api,
     cookie: Option<&str>,
@@ -1438,7 +1437,7 @@ pub async fn unarchive_stripe_price(
 }
 
 // SPEC-11.17.19
-/// BUNYIP-511: replace a price. Stripe prices are immutable in amount, currency
+/// Replace a price. Stripe prices are immutable in amount, currency
 /// and interval, so changing what a plan costs is a create-plus-archive that also
 /// repoints bunyip's own references; the API owns that orchestration. POST, body
 /// carries the new amount/currency/interval.
@@ -1495,7 +1494,7 @@ pub async fn delete_stripe_webhook(
 }
 
 // SPEC-11.17.19
-/// BUNYIP-532: run the Stripe key permission self-test. Read-only.
+/// Run the Stripe key permission self-test. Read-only.
 pub async fn check_stripe_permissions(
     api: &Api,
     cookie: Option<&str>,
@@ -1522,7 +1521,7 @@ pub async fn update_email_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-997: the Mirzam integration settings.
+/// The Mirzam integration settings.
 pub async fn mirzam_config(
     api: &Api,
     cookie: Option<&str>,
@@ -1531,7 +1530,7 @@ pub async fn mirzam_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-997: replace the Mirzam settings; an empty `api_token` keeps the
+/// Replace the Mirzam settings; an empty `api_token` keeps the
 /// stored token.
 pub async fn update_mirzam_config(
     api: &Api,
@@ -1543,7 +1542,7 @@ pub async fn update_mirzam_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-983: the Mokosh host settings.
+/// The Mokosh host settings.
 pub async fn mokosh_config(
     api: &Api,
     cookie: Option<&str>,
@@ -1552,7 +1551,7 @@ pub async fn mokosh_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-983: replace the Mokosh client id; an empty `google_client_secret`
+/// Replace the Mokosh client id; an empty `google_client_secret`
 /// keeps the stored secret, and a changed id needs `confirm_client_id_change`.
 pub async fn update_mokosh_config(
     api: &Api,
@@ -1564,7 +1563,7 @@ pub async fn update_mokosh_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-997: check both saved lists against Mirzam. A reached-but-failing
+/// Check both saved lists against Mirzam. A reached-but-failing
 /// Mirzam is a 200 with `ok: false`; missing settings are a 400 `ApiError`.
 pub async fn check_mirzam_connection(
     api: &Api,
@@ -1574,7 +1573,7 @@ pub async fn check_mirzam_connection(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-580: read the system-config YAML values for the admin settings page.
+/// Read the system-config YAML values for the admin settings page.
 pub async fn system_config(
     api: &Api,
     cookie: Option<&str>,
@@ -1583,7 +1582,7 @@ pub async fn system_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-580: write the edited system-config values back to the YAML file.
+/// Write the edited system-config values back to the YAML file.
 pub async fn update_system_config(
     api: &Api,
     cookie: Option<&str>,
@@ -1594,7 +1593,7 @@ pub async fn update_system_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-433: run the SMTP "Test connection" probe against the saved config.
+/// Run the SMTP "Test connection" probe against the saved config.
 /// The API returns 200 with `{ ok, stage, message }` for a reached target
 /// (pass or fail); a non-2xx (e.g. 429 rate limit) becomes an `ApiError`.
 pub async fn test_email_config(
@@ -1605,7 +1604,7 @@ pub async fn test_email_config(
 }
 
 // SPEC-11.17.20
-/// BUNYIP-508: send a real test message through the saved SMTP settings to the
+/// Send a real test message through the saved SMTP settings to the
 /// signed-in admin's own address. The API returns 200 with `{ ok, message }`
 /// for an attempted send (pass or fail); a non-2xx (e.g. 429 rate limit)
 /// becomes an `ApiError`. No body: the recipient is never client-supplied.
@@ -1614,7 +1613,7 @@ pub async fn send_test_email(api: &Api, cookie: Option<&str>) -> Result<TestEmai
 }
 
 // SPEC-11.17.21
-/// BUNYIP-353: POST an uploaded account backup bundle to the restore endpoint
+/// POST an uploaded account backup bundle to the restore endpoint
 /// and return the resulting report. `bundle` is the parsed JSON of the file the
 /// admin uploaded.
 pub async fn restore_account(
@@ -1631,7 +1630,7 @@ pub async fn tier_config(api: &Api, cookie: Option<&str>) -> Result<TierConfigRe
 }
 
 // SPEC-11.17.20
-/// BUNYIP-515: what the public `/pricing` resolve produced, and why anything is
+/// What the public `/pricing` resolve produced, and why anything is
 /// missing. Bypasses the pricing cache on the API side, so it answers for the
 /// mapping as it stands now.
 pub async fn pricing_status(api: &Api, cookie: Option<&str>) -> Result<PricingStatus, ApiError> {
@@ -1681,7 +1680,7 @@ pub async fn update_auto_ban_config(
     ok_data(&r).map(|_| ())
 }
 
-// --- application docs (BUNYIP-388, admin authoring) -------------------------
+// --- application docs (admin authoring) ------------------------------------
 
 // SPEC-11.17.22
 /// Admin: all documentation pages for an app (full rows, ordered).
@@ -1751,7 +1750,7 @@ pub async fn delete_app_doc(api: &Api, cookie: Option<&str>, doc_id: &str) -> Re
     ok_data(&r).map(|_| ())
 }
 
-// BUNYIP-715: Settings-archive import (preview/apply).
+// Settings-archive import (preview/apply).
 pub async fn settings_archive_import(
     api: &Api,
     cookie: Option<&str>,
@@ -1767,8 +1766,15 @@ pub async fn settings_archive_import(
     let r = api
         .post("/admin/settings-archive/import", cookie, Some(body))
         .await?;
+    handle_settings_archive_import_response(&r)
+}
+
+// Split out of `settings_archive_import` so the response-decoding branch
+// (partial-apply 500 vs. generic failure) is unit-testable against a
+// constructed `Resp` without a real HTTP round trip.
+fn handle_settings_archive_import_response(r: &super::Resp) -> Result<Value, ApiError> {
     if r.ok() {
-        return ok_data(&r).cloned();
+        return ok_data(r).cloned();
     }
     // Partial-apply 500 carries the ImportReport body; surface it to the caller
     // so the admin page can render it under an error-box rather than the
@@ -1785,5 +1791,57 @@ pub async fn settings_archive_import(
             });
         }
     }
-    Err(super::error_from(&r))
+    Err(super::error_from(r))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// AC: a mocked 500 response shaped like the corrected api body (the
+    /// report under `data`) decodes to `PARTIAL_APPLY`, not the generic
+    /// `error_from` fallback.
+    #[test]
+    fn settings_archive_import_decodes_partial_apply_from_data_key() {
+        let r = super::super::Resp {
+            path: "/admin/settings-archive/import".to_string(),
+            status: 500,
+            body: json!({
+                "success": false,
+                "data": {
+                    "plan": { "schema_version": 1, "singletons": [], "tables": [], "secrets": [], "secrets_provider": "database" },
+                    "steps": [
+                        { "step": "tier", "applied": true, "detail": null },
+                        { "step": "branding", "applied": false, "detail": "transient failure" },
+                    ],
+                },
+                "meta": { "request_id": "req-123" },
+            }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: Some("req-123".to_string()),
+        };
+
+        let err = handle_settings_archive_import_response(&r).expect_err("500 must be an error");
+        assert_eq!(err.status, 500);
+        assert_eq!(err.code, "PARTIAL_APPLY");
+        assert!(err.message.contains("branding"));
+    }
+
+    /// A 500 with no `data` key (the pre-fix api shape) still falls back to
+    /// the generic `error_from` decoding, not a panic or a false PARTIAL_APPLY.
+    #[test]
+    fn settings_archive_import_falls_back_without_data_key() {
+        let r = super::super::Resp {
+            path: "/admin/settings-archive/import".to_string(),
+            status: 500,
+            body: json!({ "plan": {}, "steps": [] }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: Some("req-456".to_string()),
+        };
+
+        let err = handle_settings_archive_import_response(&r).expect_err("500 must be an error");
+        assert_ne!(err.code, "PARTIAL_APPLY");
+    }
 }

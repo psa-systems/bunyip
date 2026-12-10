@@ -1,6 +1,6 @@
 //! Argon2 off the request future.
 //!
-//! Thin AppError-shaped shim over `dunite_argon2_offload::offload` (DUNITE-20).
+//! Thin AppError-shaped shim over `dunite_argon2_offload::offload`.
 //! Every function in this module preserves the public shape callers already
 //! use (`offload`, `hash_password`, `verify_password`); the mechanism they
 //! previously held locally (semaphore-bounded `spawn_blocking` with a

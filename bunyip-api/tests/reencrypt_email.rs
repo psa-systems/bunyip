@@ -1,4 +1,4 @@
-//! BUNYIP-689: `reencrypt_email` rewrites both `smtp_password` and
+//! `reencrypt_email` rewrites both `smtp_password` and
 //! `imap_password` on the `email_config` row, each under its own version.
 //!
 //! Env-gated like `applications_catalog.rs`: it needs a throwaway Postgres to

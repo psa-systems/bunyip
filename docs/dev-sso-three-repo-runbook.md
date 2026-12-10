@@ -294,7 +294,7 @@ and `ls -lad <path>` shows `root root`. Cause: `compose.dev.yml` nests the
 `cargo-target` and `web-node-modules` named volumes under the `.:/app` bind mount,
 so when the daemon resolves a mount point that does not exist yet it creates it
 inside the working tree `root:root`, before the container's `user:` mapping applies
-(DEV-371 Cause 2, the named-volume sibling of the `secrets/oidc` bind source in
+(the named-volume sibling of the `secrets/oidc` bind source in
 3.7). Prevention: both paths are listed in `dev_bind_sources`, so
 `just ensure-bind-sources` (a dependency of the dev and pre-commit recipes) creates
 each host-owned before any container starts. Recovery for a path already created

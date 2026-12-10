@@ -1,4 +1,4 @@
-//! BUNYIP-1096 Option E: the break-glass password-reset CLI mints a one-time
+//! Break-glass password-reset CLI: mints a one-time
 //! reset URL out-of-band of SMTP. These tests drive the helper against a real
 //! Postgres (gated on `BUNYIP_TEST_DATABASE_URL`; skips if unset) and assert:
 //!
@@ -106,7 +106,7 @@ async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
     );
 }
 
-/// BUNYIP-1096: the audit row names the operator as `break-glass-cli` /
+/// The audit row names the operator as `break-glass-cli` /
 /// `system` with `actor_id = NULL`, so an incident review can tell this path
 /// apart from the normal admin-UI reset which carries the admin's user id.
 #[actix_rt::test]

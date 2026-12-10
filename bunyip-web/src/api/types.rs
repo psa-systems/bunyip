@@ -7,7 +7,7 @@
 //! mirror the TS `string` typing; pages parse them with `chrono` where they
 //! need arithmetic.
 //!
-//! BUNYIP-506 wire-compatibility rule: every field here carries
+//! Wire-compatibility rule: every field here carries
 //! `#[serde(default)]` unless it is listed in `ESSENTIAL_FIELDS` in
 //! `scripts/check-serde-compat.nu`, which gates the rule in CI. A one-release
 //! skew between bunyip-web and bunyip-api then degrades (an unknown value
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 // SPEC-11.18.1: an unrecognised wire value decodes to Unknown instead of failing the response.
-/// BUNYIP-506: declare a wire string enum that tolerates a value this build does
+/// Declare a wire string enum that tolerates a value this build does
 /// not know. Deserialization goes through `String`, so a variant a newer
 /// bunyip-api added decodes as `Unknown` instead of failing the whole response
 /// with "unknown variant". `#[serde(other)]` cannot do this: serde only allows
@@ -94,7 +94,7 @@ wire_enum! {
     }
 }
 
-/// One active session in the user's session list (BUNYIP-137). Mirrors the
+/// One active session in the user's session list. Mirrors the
 /// API's `SessionResponse`. Timestamps stay as ISO-8601 strings per the
 /// module convention; the settings page formats them for display.
 #[derive(Debug, Clone, Deserialize)]
@@ -112,7 +112,7 @@ pub struct SessionInfo {
     pub current: bool,
 }
 
-/// An OAuth client's public display identity (BUNYIP-697): the name and logo
+/// An OAuth client's public display identity: the name and logo
 /// the consent screen renders, resolved server-side from `client_id` rather
 /// than trusted from the query string.
 #[derive(Debug, Clone, Deserialize)]
@@ -123,7 +123,7 @@ pub struct ClientIdentity {
     pub logo_uri: Option<String>,
 }
 
-/// One trusted device (BUNYIP-138). Mirrors the API's `TrustedDeviceInfo`.
+/// One trusted device. Mirrors the API's `TrustedDeviceInfo`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct TrustedDeviceInfo {
     pub id: String,
@@ -140,7 +140,7 @@ pub struct TrustedDeviceInfo {
 }
 
 // SPEC-11.18.3, SPEC-11.18.4: only identity and security fields are required.
-/// BUNYIP-506: only identity and security carry the auth flow. Everything a
+/// Only identity and security carry the auth flow. Everything a
 /// login or a 2FA verify does not need (billing, presentation, profile) is
 /// `#[serde(default)]` with a least-privileged default, so a membership field
 /// renamed or added by a newer bunyip-api cannot abort the decode and block
@@ -170,7 +170,7 @@ pub struct User {
     pub trial_ends_at: Option<String>,
     #[serde(default)]
     pub lifetime_member: bool,
-    /// BUNYIP-139: optional profile fields surfaced for the Settings page
+    /// Optional profile fields surfaced for the Settings page
     /// Profile panel and the dashboard "fill in your name" banner.
     /// `Option<String>` here is "absent OR cleared"; the dashboard treats
     /// empty / whitespace-only strings as empty for banner purposes.
@@ -180,14 +180,14 @@ pub struct User {
     pub last_name: Option<String>,
     #[serde(default)]
     pub phone: Option<String>,
-    /// BUNYIP-408: ISO-8601 timestamp of the user's most recent avatar upload,
+    /// ISO-8601 timestamp of the user's most recent avatar upload,
     /// or `None`/absent when no avatar is set. Used purely as an existence flag
     /// and a cache-busting version for the avatar `<img>` URL; the bytes are
     /// fetched separately through the `/me/avatar` BFF proxy. `default` keeps an
     /// older API that predates the field deserialize-compatible.
     #[serde(default)]
     pub avatar_updated_at: Option<String>,
-    /// BUNYIP-413: the "first setup account" flag. Only a super admin sees the
+    /// The "first setup account" flag. Only a super admin sees the
     /// rate-limit / IP-ban management controls; the API enforces the same gate,
     /// so hiding them is presentation, not the security boundary. `default`
     /// keeps an older API that predates the field deserialize-compatible.
@@ -197,7 +197,7 @@ pub struct User {
 
 // SPEC-11.18.5
 impl User {
-    /// BUNYIP-408: the name to show in the top-bar profile menu. Prefers the
+    /// The name to show in the top-bar profile menu. Prefers the
     /// user's first name; falls back to the email local part (before `@`) when
     /// no first name is set, so the chrome never shows a raw full email address.
     pub fn display_name(&self) -> String {
@@ -213,7 +213,7 @@ impl User {
         }
     }
 
-    /// BUNYIP-408: single uppercase initial for the avatar fallback, derived
+    /// Single uppercase initial for the avatar fallback, derived
     /// from [`User::display_name`]. ASCII-uppercased first character; `?` if the
     /// display name is somehow empty.
     pub fn avatar_initial(&self) -> String {
@@ -224,7 +224,7 @@ impl User {
             .unwrap_or_else(|| "?".to_string())
     }
 
-    /// BUNYIP-408: same-origin `<img>` src for the avatar, or `None` when the
+    /// Same-origin `<img>` src for the avatar, or `None` when the
     /// user has no avatar (render the initials fallback instead). Points at the
     /// bunyip-web BFF proxy (`/me/avatar`) - never the API origin directly - and
     /// carries the `avatar_updated_at` timestamp as a `?v=` cache-buster so a
@@ -244,7 +244,7 @@ pub struct AuthResponse {
 
 // SPEC-11.18.6
 /// Feature-flags probe response (`GET /auth/setup/status`): which optional
-/// integrations are wired. BUNYIP-290 removed the `setup_required` flag along
+/// integrations are wired. The `setup_required` flag was removed along
 /// with the first-admin setup wizard.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetupStatus {
@@ -252,12 +252,12 @@ pub struct SetupStatus {
     pub email_enabled: bool,
     #[serde(default)]
     pub stripe_enabled: bool,
-    /// BUNYIP-493: the organizations and teams switch. Defaults to false, so an
+    /// The organizations and teams switch. Defaults to false, so an
     /// older API that does not send it leaves the feature dark rather than
     /// advertising a surface that is not there.
     #[serde(default)]
     pub orgs_enabled: bool,
-    /// BUNYIP-840: every feature toggle by key. Empty from an older API, so every feature stays dark.
+    /// Every feature toggle by key. Empty from an older API, so every feature stays dark.
     #[serde(default)]
     pub features: std::collections::BTreeMap<String, bool>,
 }
@@ -276,7 +276,7 @@ pub struct Application {
     pub version: Option<String>,
     #[serde(default)]
     pub source_code_url: Option<String>,
-    /// Release-notes URL (BUNYIP-343): the admin-set link to this app's release
+    /// Release-notes URL: the admin-set link to this app's release
     /// notes. `None` when unset; the card omits the link then.
     #[serde(default)]
     pub release_notes_url: Option<String>,
@@ -288,11 +288,11 @@ pub struct Application {
     pub maintenance_mode: bool,
     #[serde(default)]
     pub maintenance_message: Option<String>,
-    /// BUNYIP-797: coming-soon toggle. The card renders a pill and the launch
+    /// Coming-soon toggle. The card renders a pill and the launch
     /// button is disabled when true.
     #[serde(default)]
     pub coming_soon: bool,
-    /// Group membership (BUNYIP-100); `None` = ungrouped. Used to group the
+    /// Group membership; `None` = ungrouped. Used to group the
     /// applications page under group headings.
     #[serde(default)]
     pub group_id: Option<String>,
@@ -351,7 +351,7 @@ pub struct CheckoutSessionResponse {
     pub session_id: String,
 }
 
-/// `POST /v1/memberships/billing-portal` (BUNYIP-760): the Stripe-hosted
+/// `POST /v1/memberships/billing-portal`: the Stripe-hosted
 /// billing-portal session URL for the member's own customer record.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BillingPortalResponse {
@@ -424,7 +424,7 @@ impl AsRef<str> for FeedbackStatus {
 pub struct TwoFactorSetupResponse {
     pub otpauth_uri: String,
     pub secret: String,
-    /// One-time token confirm and resume require; set only by setup (BUNYIP-886).
+    /// One-time token confirm and resume require; set only by setup.
     #[serde(default)]
     pub setup_token: Option<String>,
 }
@@ -493,7 +493,7 @@ pub struct AppDownloadGroup {
     /// that does not send the field.
     #[serde(default)]
     pub oci: Option<OciImage>,
-    /// True when the app has documentation pages (BUNYIP-388 follow-up). The
+    /// True when the app has documentation pages. The
     /// catalog card shows the Documentation link only when set. `default` for
     /// back-compat with an API that predates the field.
     #[serde(default)]
@@ -501,7 +501,7 @@ pub struct AppDownloadGroup {
     /// True when the caller may download/pull this product. False for a
     /// restricted product the caller is not entitled to - the card then shows a
     /// locked "Requires access" state instead of the download affordance
-    /// (BUNYIP-395). Defaults to true for back-compat with an API that predates
+    /// Defaults to true for back-compat with an API that predates
     /// the field (so an older response still renders the download surface).
     #[serde(default = "default_true")]
     pub has_access: bool,
@@ -533,7 +533,7 @@ pub struct AdminStatsResponse {
     pub active_applications: i64,
 }
 
-/// Freshness of one offline IP dataset (BUNYIP-474). Mirrors
+/// Freshness of one offline IP dataset. Mirrors
 /// `bunyip_api::handlers::admin::DatasetHealth`: `age_days` is the whole days
 /// since the `.BIN`'s mtime (`None` when unconfigured/unreadable), and the
 /// (configured, present, stale) triple distinguishes "operator did not deploy
@@ -559,7 +559,7 @@ pub struct DatasetHealth {
 /// ignored.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SystemHealth {
-    /// BUNYIP-931: System Status Build card.
+    /// System Status Build card.
     #[serde(default)]
     pub version: String,
     #[serde(default)]
@@ -568,7 +568,7 @@ pub struct SystemHealth {
     pub git_tag: String,
     #[serde(default)]
     pub build_date: String,
-    /// BUNYIP-931: System Status Stats card.
+    /// System Status Stats card.
     #[serde(default)]
     pub uptime_seconds: u64,
     #[serde(default)]
@@ -601,7 +601,7 @@ pub struct ApiVersion {
 
 // SPEC-11.18.1
 wire_enum! {
-    /// One integration's state on the admin System Status page (BUNYIP-623).
+    /// One integration's state on the admin System Status page.
     /// Mirrors `bunyip_domain::services::IntegrationState`.
     IntegrationState {
         Configured = "configured",
@@ -610,7 +610,7 @@ wire_enum! {
     }
 }
 
-/// One integration's status (BUNYIP-623). Mirrors
+/// One integration's status. Mirrors
 /// `bunyip_domain::services::IntegrationStatus`: `detail` is the reason in an
 /// operator's words, `remedy` is how to configure it (empty when configured).
 #[derive(Debug, Clone, Deserialize)]
@@ -634,9 +634,9 @@ pub struct IntegrationStatusResponse {
     pub integrations: Vec<IntegrationStatus>,
 }
 
-// --- BUNYIP-634: the suite provider-status aggregate ------------------------
+// --- The suite provider-status aggregate ----------------------------------
 //
-// BUNYIP-761: these were hand-copied mirrors of
+// These were hand-copied mirrors of
 // `bunyip_domain::services::provider_status` that drifted out of parity with
 // the real DTOs (most recently dropping `deviations` / `configuration_generation`
 // / `enumeration`). Re-exported from the shared crate instead, so a future
@@ -675,13 +675,13 @@ pub struct AdminUser {
     pub last_login_at: Option<String>,
     #[serde(default)]
     pub grace_period_end: Option<String>,
-    /// BUNYIP-410 overhaul: soft-deleted (suspended) flag, so the users list can
+    /// Soft-deleted (suspended) flag, so the users list can
     /// tell active from suspended rows on the combined "All" view. `default`
     /// keeps an older API that predates the field deserialize-compatible.
     #[serde(default)]
     pub suspended: bool,
-    /// BUNYIP-930: optional first + last name. `default` keeps a build
-    /// predating the field parseable (BUNYIP-506 wire-compat convention).
+    /// Optional first + last name. `default` keeps a build
+    /// predating the field parseable (wire-compat convention).
     #[serde(default)]
     pub first_name: Option<String>,
     #[serde(default)]
@@ -720,7 +720,7 @@ pub struct AdminAuditLog {
 }
 
 /// One captured ERROR event from the API's in-memory error-log ring buffer
-/// (BUNYIP-327). Mirrors `bunyip_api::error_log::ErrorLogEntry`.
+/// Mirrors `bunyip_api::error_log::ErrorLogEntry`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminErrorLog {
     #[serde(default)]
@@ -742,7 +742,7 @@ pub struct AdminErrorLog {
     pub fields: std::collections::BTreeMap<String, String>,
 }
 
-/// Envelope returned by `GET /v1/admin/logs` (BUNYIP-327): the matched entries
+/// Envelope returned by `GET /v1/admin/logs`: the matched entries
 /// plus buffer occupancy so the view can report rotation.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ErrorLogsResponse {
@@ -791,7 +791,7 @@ pub struct SeedTemplateInfo {
 }
 
 /// One currently-active IP auto-ban as returned by `GET /v1/admin/ip-bans`
-/// (BUNYIP-320). Mirrors `bunyip_domain::middleware::auto_ban::BanInfo`: `ip`
+/// Mirrors `bunyip_domain::middleware::auto_ban::BanInfo`: `ip`
 /// serializes as a string, `banned_at` / `expires_at` as RFC3339 timestamps.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminIpBan {
@@ -806,7 +806,7 @@ pub struct AdminIpBan {
     pub expires_at: String,
 }
 
-/// One admin invite as returned by `GET /v1/admin/invites` (BUNYIP-760).
+/// One admin invite as returned by `GET /v1/admin/invites`.
 /// Mirrors `bunyip_domain::models::token::AdminInvite`; `token_hash` is never
 /// serialized by the API, so it is not carried here.
 #[derive(Debug, Clone, Deserialize)]
@@ -829,7 +829,7 @@ pub struct AdminInvite {
 }
 
 /// One suppressed address as returned by `GET /v1/admin/mailer-suppressions`
-/// (BUNYIP-762). Mirrors `bunyip_domain::repositories::mailer_suppression::MailerSuppression`.
+/// Mirrors `bunyip_domain::repositories::mailer_suppression::MailerSuppression`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MailerSuppression {
     #[serde(default)]
@@ -845,7 +845,7 @@ pub struct MailerSuppression {
 }
 
 /// Advisory ASN / VPN enrichment for one address as returned by
-/// `GET /v1/admin/ip-enrichment?ip=<addr>` (BUNYIP-437). Mirrors
+/// `GET /v1/admin/ip-enrichment?ip=<addr>`. Mirrors
 /// `bunyip_api::handlers::admin_ip_enrichment::IpEnrichmentResponse`: `category`
 /// and `vpn` are lowercase labels of the classified enums, `is_anonymizing` is
 /// the one-bit "looks like a VPN / proxy" summary, and `advisory` is always true
@@ -879,11 +879,11 @@ pub struct IpEnrichment {
 }
 
 /// One currently-active throttle as returned by `GET /v1/admin/rate-limits`
-/// (BUNYIP-315). Mirrors `bunyip_api::handlers::admin_rate_limits::RateLimitEntry`:
+/// Mirrors `bunyip_api::handlers::admin_rate_limits::RateLimitEntry`:
 /// `user_id` serializes as a UUID string, `window_start` as an RFC3339 timestamp,
 /// and `ip` / user fields are mutually exclusive (IP-keyed rows never carry a
 /// user, and vice versa). `action` + `key` together identify the throttle to the
-/// reset endpoint (BUNYIP-316).
+/// reset endpoint.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminRateLimit {
     pub action: String,
@@ -905,7 +905,7 @@ pub struct AdminRateLimit {
 }
 
 /// One past throttle event as returned by
-/// `GET /v1/admin/rate-limits/history` (BUNYIP-893). The row survives the
+/// `GET /v1/admin/rate-limits/history`. The row survives the
 /// window reset the enforcement row does not, so the admin page can still
 /// surface a throttle that fired forty minutes ago.
 #[derive(Debug, Clone, Deserialize)]
@@ -922,7 +922,7 @@ pub struct AdminRateLimitHistory {
     pub expires_at: String,
 }
 
-/// BUNYIP-933: one row of the admin-managed whitelist of principals exempt
+/// One row of the admin-managed whitelist of principals exempt
 /// from every rate limit. The web page renders this list in full and
 /// writes new rows through `add_rate_limit_whitelist`.
 #[derive(Debug, Clone, Deserialize)]
@@ -942,7 +942,7 @@ pub struct AdminRateLimitWhitelistEntry {
 }
 
 /// One point in the per-action `traffic` field of
-/// `GET /v1/admin/rate-limits/overview` (BUNYIP-900).
+/// `GET /v1/admin/rate-limits/overview`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminRateLimitTrafficPoint {
     pub bucket_start: String,
@@ -951,7 +951,7 @@ pub struct AdminRateLimitTrafficPoint {
 }
 
 /// One row of the per-action `approaching` field of
-/// `GET /v1/admin/rate-limits/overview` (BUNYIP-900): a key whose count is
+/// `GET /v1/admin/rate-limits/overview`: a key whose count is
 /// approaching the configured cap.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminRateLimitApproaching {
@@ -970,7 +970,7 @@ pub struct AdminRateLimitApproaching {
 }
 
 /// The per-action `traffic` field of `GET /v1/admin/rate-limits/overview`
-/// (BUNYIP-900). Carries the configured limit alongside the counts so the
+/// Carries the configured limit alongside the counts so the
 /// admin page's sparkline does not need a second resolver read.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminRateLimitTraffic {
@@ -986,7 +986,7 @@ pub struct AdminRateLimitTraffic {
 }
 
 /// One action's combined traffic + approaching rows, as returned by
-/// `GET /v1/admin/rate-limits/overview` (BUNYIP-900). Replaces the 2-call-
+/// `GET /v1/admin/rate-limits/overview`. Replaces the 2-call-
 /// per-action fan-out (`traffic` + `approaching`) with one row per action in
 /// a single budgeted call.
 #[derive(Debug, Clone, Deserialize)]
@@ -998,7 +998,7 @@ pub struct AdminRateLimitOverviewEntry {
 }
 
 /// The configured cap/window for one rate-limit action as returned by
-/// `GET /v1/admin/rate-limit-configs` (BUNYIP-413). Mirrors
+/// `GET /v1/admin/rate-limit-configs`. Mirrors
 /// `bunyip_api::handlers::admin_rate_limits::RateLimitConfigEntry`:
 /// `max_requests` / `window_seconds` are what is enforced, the `default_*`
 /// fields are the bootstrap defaults an override departs from, and `overridden`
@@ -1023,7 +1023,7 @@ pub struct AdminRateLimitConfig {
     pub updated_by: Option<String>,
 }
 
-/// One row of the admin Feature Toggles page (BUNYIP-840): mirrors
+/// One row of the admin Feature Toggles page: mirrors
 /// `bunyip_api::handlers::admin_feature_toggles::FeatureToggleEntry`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AdminFeatureToggle {
@@ -1046,7 +1046,7 @@ fn default_true() -> bool {
 }
 
 // SPEC-11.18.4: least-privileged default, never an inferred grant.
-/// BUNYIP-506: least-privileged default for a membership status - "no
+/// Least-privileged default for a membership status - "no
 /// membership", never a grant inferred from a field the API did not send.
 fn membership_status_none() -> MembershipStatus {
     MembershipStatus::None
@@ -1094,7 +1094,7 @@ pub struct AdminApplication {
     // distribution product. Defaults to hosted to match the DB column default.
     #[serde(default = "default_true")]
     pub is_hosted: bool,
-    /// BUNYIP-797: coming-soon toggle. Prefills the admin checkbox.
+    /// Coming-soon toggle. Prefills the admin checkbox.
     #[serde(default)]
     pub coming_soon: bool,
     // Distribution config, for prefilling the admin edit form. The backend
@@ -1115,19 +1115,19 @@ pub struct AdminApplication {
     pub oci_image_name: Option<String>,
     #[serde(default)]
     pub pinned_image_tag: Option<String>,
-    // Group membership (BUNYIP-100); `None` = ungrouped. Prefills the group
+    // Group membership; `None` = ungrouped. Prefills the group
     // selector on the application edit form.
     #[serde(default)]
     pub group_id: Option<String>,
-    /// BUNYIP-1089: most-recent URL health probe outcome. `None` means the
+    /// Most-recent URL health probe outcome. `None` means the
     /// worker has not written a row yet (feature off, or no interval has
     /// elapsed since bootstrap).
     #[serde(default)]
     pub last_check_status: Option<String>,
-    /// BUNYIP-1089: when the last probe wrote its row.
+    /// When the last probe wrote its row.
     #[serde(default)]
     pub last_check_at: Option<String>,
-    /// BUNYIP-1089: the probe's error-detail column, surfaced to the admin
+    /// The probe's error-detail column, surfaced to the admin
     /// list so a failure is attributable without a drill-down.
     #[serde(default)]
     pub last_check_error_detail: Option<String>,
@@ -1154,7 +1154,7 @@ pub struct AdminApplicationList {
     pub applications: Vec<AdminApplication>,
 }
 
-/// An application group (BUNYIP-100). Shared by the admin management page and
+/// An application group. Shared by the admin management page and
 /// the user-facing grouping of the applications list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApplicationGroup {
@@ -1192,7 +1192,7 @@ pub struct AdminFeedbackSummary {
     pub tags: Vec<String>,
     #[serde(default)]
     pub message_excerpt: String,
-    /// Mirrors the bunyip-api summary field added in BUNYIP-84 so the admin
+    /// Mirrors the bunyip-api summary field so the admin
     /// row can show the captured `?from=` path. `#[serde(default)]` keeps
     /// rolling-deploy compatibility: an older API that does not emit the
     /// field deserializes as `None`.
@@ -1213,7 +1213,7 @@ pub struct AdminFeedbackDetail {
     pub name: Option<String>,
     #[serde(default)]
     pub email: Option<String>,
-    /// BUNYIP-94: the API also emits a masked form (e.g.
+    /// The API also emits a masked form (e.g.
     /// `y***@niceguyit.biz`) alongside the raw email. The detail view
     /// renders the masked form because admins do not need the unmasked
     /// address to reply (the API holds the address and routes the
@@ -1244,7 +1244,7 @@ pub struct AdminFeedbackDetail {
     /// API that does not emit the field deserializes as an empty list.
     #[serde(default)]
     pub attachments: Vec<FeedbackAttachmentMeta>,
-    /// BUNYIP-411: request metadata captured at submission for spam tracing.
+    /// Request metadata captured at submission for spam tracing.
     /// `submitter_ip` is the external client IP resolved through the trusted
     /// proxy chain (bare host, no CIDR suffix). Both `#[serde(default)]` so an
     /// older API that does not emit them deserializes as `None`.
@@ -1252,7 +1252,7 @@ pub struct AdminFeedbackDetail {
     pub submitter_ip: Option<String>,
     #[serde(default)]
     pub user_agent: Option<String>,
-    /// BUNYIP-934: short human-readable summary of why the composite
+    /// Short human-readable summary of why the composite
     /// classifier flagged this row. `None` for a clean row or a
     /// honeypot-only flag. Rendered inline on the admin detail page so
     /// an admin reversing the call has context.
@@ -1313,7 +1313,7 @@ pub struct StripeConfigResponse {
     pub has_webhook_secret: bool,
     #[serde(default)]
     pub app_tag: String,
-    // BUNYIP-351: resolved checkout knobs, editable from the Stripe page.
+    // Resolved checkout knobs, editable from the Stripe page.
     #[serde(default)]
     pub success_url: String,
     #[serde(default)]
@@ -1324,7 +1324,7 @@ pub struct StripeConfigResponse {
     pub updated_at: Option<String>,
     #[serde(default)]
     pub source: String,
-    /// BUNYIP-542: the declared store for the two Stripe secrets
+    /// The declared store for the two Stripe secrets
     /// (`SECRETS_STORAGE`).
     #[serde(default)]
     pub secrets_storage: String,
@@ -1334,7 +1334,7 @@ pub struct StripeConfigResponse {
     pub secrets_editable: bool,
 }
 
-/// BUNYIP-416: a Stripe product surfaced in the admin Stripe panel. Mirrors
+/// A Stripe product surfaced in the admin Stripe panel. Mirrors
 /// bunyip-api's `StripeProductResponse` (metadata is omitted here - it is not
 /// displayed, and serde ignores the extra field).
 #[derive(Debug, Clone, Deserialize)]
@@ -1348,7 +1348,7 @@ pub struct StripeProduct {
     pub active: bool,
     #[serde(default)]
     pub created: i64,
-    /// BUNYIP-512: members currently on this product's plan. Drives the
+    /// Members currently on this product's plan. Drives the
     /// disabled-Archive courtesy in the admin UI (the server guard is
     /// authoritative). Not identity-bearing, so it defaults and is absent from
     /// `ESSENTIAL_FIELDS` in `scripts/check-serde-compat.nu`.
@@ -1356,7 +1356,7 @@ pub struct StripeProduct {
     pub member_count: i64,
 }
 
-/// BUNYIP-416: a Stripe price surfaced in the admin Stripe panel. Mirrors
+/// A Stripe price surfaced in the admin Stripe panel. Mirrors
 /// bunyip-api's `StripePriceResponse`. A zero-amount lifetime price has
 /// `unit_amount = Some(0)` (not `None`), so it renders as a real "$0.00".
 #[derive(Debug, Clone, Deserialize)]
@@ -1369,7 +1369,7 @@ pub struct StripePrice {
     pub currency: String,
     #[serde(default)]
     pub recurring_interval: Option<String>,
-    /// BUNYIP-514: the recurring interval multiplier (monthly = 1, quarterly = 3).
+    /// The recurring interval multiplier (monthly = 1, quarterly = 3).
     /// Part of the uniqueness key the duplicate-price warning groups on, so a
     /// monthly and an externally created quarterly price are not flagged as a
     /// pair. `#[serde(default)]` keeps `scripts/check-serde-compat.nu` green.
@@ -1377,7 +1377,7 @@ pub struct StripePrice {
     pub recurring_interval_count: Option<i64>,
     #[serde(default)]
     pub active: bool,
-    /// BUNYIP-512: members on the tier this price maps to (plus anyone who
+    /// Members on the tier this price maps to (plus anyone who
     /// locked this price). See [`StripeProduct::member_count`].
     #[serde(default)]
     pub member_count: i64,
@@ -1401,7 +1401,7 @@ pub struct StripeWebhookEndpoint {
     pub secret: Option<String>,
 }
 
-/// BUNYIP-532: one row of the Stripe key permission self-test. Mirrors
+/// One row of the Stripe key permission self-test. Mirrors
 /// bunyip-api's `StripePermissionCheck`. `status` is one of `granted`, `missing`,
 /// `key_rejected`, `unknown`, `untested` (decoded as a plain string so an added
 /// variant never fails the response).
@@ -1419,7 +1419,7 @@ pub struct StripePermissionCheck {
     pub status: String,
 }
 
-/// BUNYIP-532: the Stripe key permission self-test result. Mirrors bunyip-api's
+/// The Stripe key permission self-test result. Mirrors bunyip-api's
 /// `StripePermissionReport`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct StripePermissionReport {
@@ -1432,7 +1432,7 @@ pub struct StripePermissionReport {
 }
 
 // SPEC-11.18.11
-/// BUNYIP-561: the admin-managed product branding, from `GET /v1/branding` (and
+/// The admin-managed product branding, from `GET /v1/branding` (and
 /// from `GET /v1/admin/branding`, which adds attribution fields this form does
 /// not render). Mirrors bunyip-api's `Branding`.
 ///
@@ -1454,7 +1454,7 @@ pub struct Branding {
     /// signup posts to. Empty hides the signup.
     #[serde(default)]
     pub newsletter_url: String,
-    /// BUNYIP-560: the palette. `theme_css` is the raw custom-property block
+    /// The palette. `theme_css` is the raw custom-property block
     /// emitted into `:root`; the two colours are the `theme-color` metas. Empty
     /// means omitted, exactly like the copy above.
     #[serde(default)]
@@ -1463,9 +1463,9 @@ pub struct Branding {
     pub theme_color_light: String,
     #[serde(default)]
     pub theme_color_dark: String,
-    /// BUNYIP-560: the asset slots, as the version string their `<img src>`
+    /// The asset slots, as the version string their `<img src>`
     /// carries as a cache buster. Empty means the slot is unset, which is what
-    /// sends the favicon links and (since BUNYIP-605) the hero mascot back to
+    /// sends the favicon links and the hero mascot back to
     /// the committed fallback files, and drops the mark image from the page
     /// entirely.
     #[serde(default)]
@@ -1478,7 +1478,7 @@ pub struct Branding {
 
 // SPEC-11.18.11
 impl Branding {
-    /// BUNYIP-560: the same-origin URL for a brand asset, or `None` when the
+    /// The same-origin URL for a brand asset, or `None` when the
     /// slot is unset. `version` is the record's marker for that slot, so a
     /// re-upload changes the URL and the browser refetches instead of showing
     /// the previous logo until its cache expires.
@@ -1494,12 +1494,12 @@ impl Branding {
 
     /// The uploaded hero illustration at the 448px box the layout renders, or
     /// `None` to render the committed illustration under `assets/`
-    /// (BUNYIP-605), the same shape the favicon set uses.
+    /// the same shape the favicon set uses.
     pub fn mascot_src(&self) -> Option<String> {
         Self::asset_src("mascot", &self.mascot_version)
     }
 
-    /// BUNYIP-744: the 2x variant of the uploaded hero illustration (896px on
+    /// The 2x variant of the uploaded hero illustration (896px on
     /// the long edge), for the `srcset` a 2x device pixel ratio selects.
     pub fn mascot_src_2x(&self) -> Option<String> {
         Self::asset_src("mascot-2x", &self.mascot_version)
@@ -1513,7 +1513,7 @@ impl Branding {
 }
 
 // SPEC-11.18.8
-/// BUNYIP-351: email / SMTP configuration surfaced to the admin settings form.
+/// Email / SMTP configuration surfaced to the admin settings form.
 /// Mirrors `bunyip-api`'s `EmailConfigResponse`; the SMTP password is never
 /// returned in plaintext (only a masked hint + `has_smtp_password`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1528,7 +1528,7 @@ pub struct EmailConfigResponse {
     pub smtp_tls: String,
     #[serde(default)]
     pub smtp_username: String,
-    /// BUNYIP-432: whether a password is stored - a boolean fact only. The API
+    /// Whether a password is stored - a boolean fact only. The API
     /// no longer sends the password or any masked/truncated form of it (the
     /// field is write-only), so the settings page renders a fixed-length mask
     /// from this flag and never receives the secret.
@@ -1542,7 +1542,7 @@ pub struct EmailConfigResponse {
     pub admin_notification_emails: Vec<String>,
     #[serde(default)]
     pub source: String,
-    /// BUNYIP-542: the declared store for the SMTP password
+    /// The declared store for the SMTP password
     /// (`SECRETS_STORAGE`). Rendered so the page names the store that owns the
     /// value; the non-secret settings are unaffected by it.
     #[serde(default)]
@@ -1552,7 +1552,7 @@ pub struct EmailConfigResponse {
     /// the authority either way and answers 409 when the store is read-only.
     #[serde(default = "default_true")]
     pub smtp_password_editable: bool,
-    /// BUNYIP-571: inbound IMAP settings. `imap_password_editable` defaults true
+    /// Inbound IMAP settings. `imap_password_editable` defaults true
     /// so a response from an older api keeps the form usable.
     #[serde(default)]
     pub imap_host: String,
@@ -1575,7 +1575,7 @@ pub struct EmailConfigResponse {
 }
 
 // SPEC-11.18.8
-/// BUNYIP-997: the Mirzam integration settings. The API token is write-only:
+/// The Mirzam integration settings. The API token is write-only:
 /// `has_api_token` is the only fact about it the page receives, and it renders
 /// a fixed-length mask from that.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -1599,7 +1599,7 @@ pub struct MirzamConfigResponse {
     pub secrets_storage: String,
     #[serde(default)]
     pub updated_at: Option<String>,
-    /// BUNYIP-998: the last failed sync call and when it failed; both absent
+    /// The last failed sync call and when it failed; both absent
     /// once a later call succeeded.
     #[serde(default)]
     pub last_error: Option<String>,
@@ -1608,7 +1608,7 @@ pub struct MirzamConfigResponse {
 }
 
 // SPEC-11.18.8
-/// BUNYIP-983: the Mokosh host settings (the Google OAuth client the
+/// The Mokosh host settings (the Google OAuth client the
 /// host-secrets route serves).
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct MokoshConfigResponse {
@@ -1627,7 +1627,7 @@ pub struct MokoshConfigResponse {
     pub updated_at: Option<String>,
 }
 
-/// BUNYIP-997: one list's outcome in the Mirzam connection check.
+/// One list's outcome in the Mirzam connection check.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct MirzamListCheck {
     /// `updates_list` or `notices_list`.
@@ -1646,7 +1646,7 @@ pub struct MirzamListCheck {
 }
 
 // SPEC-11.18.10
-/// BUNYIP-997: the Mirzam connection check. Both fields default, so a body
+/// The Mirzam connection check. Both fields default, so a body
 /// that decodes without them reads as a failed check, never a silent pass.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct MirzamCheckResult {
@@ -1656,8 +1656,8 @@ pub struct MirzamCheckResult {
     pub lists: Vec<MirzamListCheck>,
 }
 
-/// BUNYIP-580/622: the application-level config values, for the admin System
-/// settings page. The system-level origins are environment-only (BUNYIP-622) and
+/// The application-level config values, for the admin System
+/// settings page. The system-level origins are environment-only and
 /// are no longer part of this payload.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SystemConfigResponse {
@@ -1671,13 +1671,13 @@ pub struct SystemConfigResponse {
     pub country_allow: String,
     #[serde(default)]
     pub country_deny: String,
-    /// BUNYIP-648: where each setting's value comes from. An older api sends no
+    /// Where each setting's value comes from. An older api sends no
     /// such field, which defaults to empty and renders as "not reported".
     #[serde(default)]
     pub provenance: Vec<SettingProvenance>,
 }
 
-/// BUNYIP-648: one system setting's provenance. Providers, condition and key
+/// One system setting's provenance. Providers, condition and key
 /// only: the api deliberately sends no configuration value here.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SettingProvenance {
@@ -1696,7 +1696,7 @@ pub struct SettingProvenance {
 }
 
 // SPEC-11.18.10
-/// BUNYIP-433: result of the SMTP "Test connection" probe. `ok` is the headline
+/// Result of the SMTP "Test connection" probe. `ok` is the headline
 /// pass/fail; on failure `stage` is one of `connect` / `tls` / `auth` and
 /// `message` is the admin-facing reason.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1710,7 +1710,7 @@ pub struct SmtpTestResult {
 }
 
 // SPEC-11.18.10
-/// BUNYIP-508: result of the admin "Test email" send. `ok` is the headline
+/// Result of the admin "Test email" send. `ok` is the headline
 /// pass/fail; `message` is the admin-facing reason (the relay's own text on a
 /// failure). Both default: a body that decodes without them reads as a failed
 /// send with an empty reason, never as a silent success.
@@ -1722,7 +1722,7 @@ pub struct TestEmailResult {
     pub message: String,
 }
 
-/// BUNYIP-351: auto-ban configuration surfaced to the admin settings form.
+/// Auto-ban configuration surfaced to the admin settings form.
 /// Mirrors `bunyip-api`'s `AutoBanConfigResponse`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoBanConfigResponse {
@@ -1742,7 +1742,7 @@ pub struct AutoBanConfigResponse {
     pub updated_by: Option<String>,
 }
 
-/// BUNYIP-353: result of restoring an account backup, surfaced back to the
+/// Result of restoring an account backup, surfaced back to the
 /// admin. Mirrors `bunyip-domain`'s `RestoreReport`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct RestoreReport {
@@ -1789,7 +1789,7 @@ pub struct TierConfigResponse {
     pub early_adopter_price_id: Option<String>,
     #[serde(default)]
     pub standard_price_id: Option<String>,
-    // BUNYIP-122: surface the Stripe product IDs that match the price IDs
+    // Surface the Stripe product IDs that match the price IDs
     // above so the admin tier-settings form can read + render them. The
     // bunyip-api side already returns these fields (see
     // bunyip-api/src/handlers/admin.rs:1577 UpdateTierConfigRequest and
@@ -1809,10 +1809,10 @@ pub struct TierConfigResponse {
     pub lifetime_slots_used: i64,
     #[serde(default)]
     pub early_adopter_slots_used: i64,
-    /// BUNYIP-487: the Enable Pricing switch on the Pricing tiers page.
+    /// The Enable Pricing switch on the Pricing tiers page.
     #[serde(default)]
     pub pricing_enabled: bool,
-    /// BUNYIP-527: per-tier visibility on the public `/pricing` page. Default
+    /// Per-tier visibility on the public `/pricing` page. Default
     /// true so an older API (without the fields) keeps every mapped tier visible.
     #[serde(default = "default_true")]
     pub lifetime_visible: bool,
@@ -1820,7 +1820,7 @@ pub struct TierConfigResponse {
     pub early_adopter_visible: bool,
     #[serde(default = "default_true")]
     pub standard_visible: bool,
-    /// BUNYIP-493: the organizations and teams switch on the Pricing tiers page.
+    /// The organizations and teams switch on the Pricing tiers page.
     #[serde(default)]
     pub orgs_enabled: bool,
     #[serde(default)]
@@ -1830,7 +1830,7 @@ pub struct TierConfigResponse {
 }
 
 // SPEC-11.18.9
-/// BUNYIP-487: the public `/v1/pricing` payload. The admin Pricing tiers page
+/// The public `/v1/pricing` payload. The admin Pricing tiers page
 /// is the only source: `enabled` is its switch and each tier's amount comes
 /// from the Stripe price that tier maps to, so the advertised price cannot
 /// disagree with the charged one.
@@ -1861,13 +1861,13 @@ pub struct PricingTier {
     pub interval: Option<String>,
     #[serde(default)]
     pub trial_days: i64,
-    /// BUNYIP-526: whether this tier can still be signed up for. A slot-limited
+    /// Whether this tier can still be signed up for. A slot-limited
     /// tier is `false` once sold out; Standard is unlimited and always `true`.
     /// Defaults to `true` so an older API (without the field) never renders a
     /// tier as wrongly sold out.
     #[serde(default = "default_true")]
     pub available: bool,
-    /// BUNYIP-526: remaining slots for a limited tier (an honest scarcity line);
+    /// Remaining slots for a limited tier (an honest scarcity line);
     /// `None` for an unlimited tier.
     #[serde(default)]
     pub slots_remaining: Option<i64>,
@@ -1882,7 +1882,7 @@ impl PricingResponse {
     }
 }
 
-/// BUNYIP-515: the admin-only diagnosis behind the public payload
+/// The admin-only diagnosis behind the public payload
 /// (`GET /v1/admin/pricing/status`). Built from the same resolve the public
 /// page runs, so what it reports cannot drift from what visitors get.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -1911,7 +1911,7 @@ pub struct PricingReason {
     pub message: String,
 }
 
-/// A per-application documentation page (BUNYIP-388). `body` is markdown.
+/// A per-application documentation page. `body` is markdown.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppDoc {
     #[serde(default)]
@@ -1936,7 +1936,7 @@ pub struct AppDocSummary {
 }
 
 /// An application that has published documentation, for the `/docs` hub
-/// (BUNYIP-635). Deliberately NOT `Application`: this list comes from
+/// Deliberately NOT `Application`: this list comes from
 /// `/v1/application-docs`, which is derived from the doc pages themselves.
 #[derive(Debug, Clone, Deserialize)]
 pub struct DocumentedApp {
@@ -1945,7 +1945,7 @@ pub struct DocumentedApp {
     pub display_name: String,
 }
 
-// BUNYIP-715: Settings-archive wire types. Every field defaults per the
+// Settings-archive wire types. Every field defaults per the
 // `check-serde-compat` rule; the api carries fuller shapes but these cover
 // what the admin page renders.
 #[derive(Debug, Clone, Deserialize)]
@@ -2029,7 +2029,7 @@ mod tests {
 
     #[test]
     fn display_name_falls_back_to_email_local_part() {
-        // BUNYIP-408: no first name -> the local part, never the raw full email.
+        // No first name -> the local part, never the raw full email.
         assert_eq!(
             user(None, "ada.lovelace@example.com", None).display_name(),
             "ada.lovelace"
@@ -2066,7 +2066,7 @@ mod tests {
         assert!(src.contains("2026-07-28T10%3A00%3A00Z"));
     }
 
-    // --- BUNYIP-506: wire compatibility ------------------------------------
+    // --- wire compatibility ------------------------------------------------
 
     #[test]
     fn v0_12_0_shaped_user_still_decodes() {
@@ -2134,7 +2134,7 @@ mod tests {
 
     #[test]
     fn provider_status_report_decodes_deviations_generation_and_enumeration() {
-        // BUNYIP-768: the exact Mokosh shape the producer's own test
+        // The exact Mokosh shape the producer's own test
         // (provider_status.rs's `envelope_parses_the_mokosh_and_drillmark_shapes`)
         // exercises, so the three fields it carries must survive decode here.
         let report: ProviderStatusReport = serde_json::from_value(serde_json::json!({

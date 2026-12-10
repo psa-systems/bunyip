@@ -3,7 +3,7 @@
 //! framework): an early flash-prevention block + toggles that flip classes on
 //! <html> and persist to the same `theme-storage` key.
 //!
-//! BUNYIP-424: every script this document loads is first-party and served from
+//! every script this document loads is first-party and served from
 //! `/assets` - no CDN, no inline `<script>` body, no `on*=` attribute - so
 //! `crate::security` can ship `script-src 'self'`. Behaviour that used to live
 //! in an inline block now lives in `assets/js/*.js` and is wired to the markup
@@ -17,14 +17,14 @@ use crate::api::types::{Branding, User, UserRole};
 use crate::config::Config;
 use crate::views::ui::{button_class, icon};
 
-// BUNYIP-589: the generic shell scaffolding (asset, install_*, palette_value,
+// the generic shell scaffolding (asset, install_*, palette_value,
 // sse_subscriber_script, theme_controls, admin_block(_grid), NavItem, nav_links,
 // the APP_* consts) moved to the shared web-kit crate; re-exported so this
 // module's kept builders and every handler call site resolve them unchanged.
 // SPEC-11.20.3
 pub use web_kit::shell::*;
 
-/// BUNYIP-561: the admin-managed branding record (product name, tagline, meta
+/// the admin-managed branding record (product name, tagline, meta
 /// description, Open Graph image), fetched from bunyip-api and refreshed on an
 /// interval by [`crate::branding`]. It replaced the `APP_NAME` /
 /// `BRAND_DESCRIPTION` `OnceLock`s and their compiled-in fallback literals: an
@@ -42,7 +42,7 @@ pub fn brand_name() -> String {
 }
 
 // SPEC-11.22.1
-/// BUNYIP-561: the browser-title string, `"<page> · <brand>"`, or the bare page
+/// the browser-title string, `"<page> · <brand>"`, or the bare page
 /// title when nothing has been branded. Also what `og:title` carries, so the
 /// two never disagree. Pure, so the omission rule is unit-testable.
 fn document_title(page_title: &str, branding: &Branding) -> String {
@@ -60,7 +60,7 @@ fn document_title(page_title: &str, branding: &Branding) -> String {
 /// link. `None` only when neither exists, which is what keeps the tags omitted
 /// rather than pointing at nothing.
 ///
-/// BUNYIP-1054: this doc used to be fused under `social_meta`'s block; moved
+/// this doc used to be fused under `social_meta`'s block; moved
 /// to its real item.
 fn share_image(branding: &Branding, fallback: Option<&str>) -> Option<String> {
     if branding.og_image_url.is_empty() {
@@ -72,7 +72,7 @@ fn share_image(branding: &Branding, fallback: Option<&str>) -> Option<String> {
 
 // SPEC-11.22.2, SPEC-11.22.3, SPEC-11.22.4, SPEC-11.22.5, SPEC-11.22.6, SPEC-11.22.7, SPEC-11.22.9:
 // every tag omitted when its source is empty
-/// BUNYIP-561: the sharing metadata. Every tag is omitted when its source value
+/// the sharing metadata. Every tag is omitted when its source value
 /// is empty, so an unbranded deployment emits none of them rather than
 /// advertising a placeholder. There is deliberately no `og:url`: `document()`
 /// has no request context, and a wrong canonical URL is worse than none.
@@ -106,7 +106,7 @@ fn social_meta(page_title: &str, branding: &Branding) -> Markup {
 }
 
 // SPEC-11.22.11, SPEC-11.22.12: derived icon set replaces the committed one
-/// BUNYIP-560: the icon set, from the branding record when an admin has
+/// the icon set, from the branding record when an admin has
 /// uploaded a favicon source, and from the committed files under
 /// `bunyip-web/assets/` when they have not.
 ///
@@ -135,7 +135,7 @@ struct IconLink {
     /// Storage key of the derived icon, when a favicon source is uploaded.
     derived_kind: &'static str,
     derived_type: Option<&'static str>,
-    /// BUNYIP-339: the committed fallback, derived from the hero art (face
+    /// the committed fallback, derived from the hero art (face
     /// crop, rounded corners) and served from /assets via ServeDir.
     committed_path: &'static str,
     committed_type: Option<&'static str>,
@@ -144,7 +144,7 @@ struct IconLink {
 // SPEC-11.22.10, SPEC-11.22.13, SPEC-11.36.2, SPEC-11.36.6: kinds must be on the /brand allow-list
 /// The icon set every page references, ordered as browsers read it.
 ///
-/// The derived 512 is PNG while the committed one is WebP: BUNYIP-554 measured
+/// The derived 512 is PNG while the committed one is WebP: measurement showed
 /// that this repo's dense hero art cannot survive PNG under the 30 KB budget
 /// (30,723 bytes only at blur 3.0 and 16 colours; WebP holds it at 28,228),
 /// while a derived icon is admin-uploaded, so a format every browser decodes
@@ -215,7 +215,7 @@ pub fn document(title: &str, body: Markup) -> Markup {
 }
 
 // SPEC-11.21.15, SPEC-11.36.1: assets are immutable for a year; the ?v= busts them
-/// BUNYIP-554: `document()` plus the avatar picker's stylesheet and controller.
+/// `document()` plus the avatar picker's stylesheet and controller.
 /// The picker renders on exactly one page (`/settings`), so the shared shell
 /// carries only `AVATAR_SLOT_CSS` - the one rule its avatar image needs - and
 /// the remaining rules plus `avatar-picker.js` ship on that page alone.
@@ -230,14 +230,14 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
                 meta charset="UTF-8";
                 meta name="viewport" content="width=device-width, initial-scale=1.0";
                 // SPEC-11.21.3
-                // BUNYIP-561: omitted, not defaulted, when the admin has set no
+                // omitted, not defaulted, when the admin has set no
                 // description. A compiled-in sentence here is exactly the copy
                 // this issue took out of the binary.
                 @if !branding.meta_description.is_empty() {
                     meta name="description" content=(branding.meta_description);
                 }
                 // SPEC-11.21.4
-                // BUNYIP-560/568: the record, else omitted. Nothing compiled in
+                // the record, else omitted. Nothing compiled in
                 // and no environment variable behind it.
                 @if let Some(c) = palette_value(&branding.theme_color_light) {
                     meta name="theme-color" media="(prefers-color-scheme: light)" content=(c);
@@ -252,34 +252,34 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
                 // SPEC-11.21.6
                 link rel="stylesheet" href=(asset("/assets/styles.css"));
                 // SPEC-11.21.7: record CSS is validated api-side to hold no angle bracket
-                // BUNYIP-500: theme override. The brand `@theme` tokens read
+                // theme override. The brand `@theme` tokens read
                 // `var(--skin-*, <default>)`, so a palette recolors the UI by
                 // setting `--skin-*` here. CSP already allows
                 // `style-src 'unsafe-inline'`. Unset -> no block -> the default
                 // palette.
                 //
-                // BUNYIP-560/568: the branding record is the only source. The
+                // the branding record is the only source. The
                 // record's value is validated api-side to carry no angle
                 // bracket, so it cannot close this element.
                 @if let Some(css) = palette_value(&branding.theme_css) {
                     style { ":root{" (PreEscaped(css)) "}" }
                 }
                 // SPEC-11.21.8, SPEC-11.21.9, SPEC-11.21.10, SPEC-11.36.4: first-party scripts; theme.js sync
-                // BUNYIP-294: `defer` so no script blocks HTML parsing. A
+                // `defer` so no script blocks HTML parsing. A
                 // render-blocking `<script src>` in `<head>` gated page-ready
                 // timing on network latency, which raced the automated credential
                 // fill on chromium CI - the `/login` form was not settled when
                 // typed into, so the submit POSTed empty and the hub re-rendered
-                // the form (mokosh PMS-605). `defer` preserves execution order and
+                // the form (mokosh). `defer` preserves execution order and
                 // runs after parse, before DOMContentLoaded.
                 //
-                // BUNYIP-742: htmx and app-reorder.js each serve exactly one
+                // htmx and app-reorder.js each serve exactly one
                 // admin page (`/admin/users`, `/admin/applications`) and no
                 // longer ship here; they are emitted by those handlers instead
                 // (`admin/users.rs`, `admin/applications.rs`), kept `defer`red
-                // so document order and BUNYIP-294's timing fix still hold.
+                // so document order and the deferred-load ordering still hold.
                 //
-                // BUNYIP-424: htmx is vendored (byte-identical to the published
+                // htmx is vendored (byte-identical to the published
                 // htmx 2.0.3 dist, sha384-0895/pl2MU10Hqc6jd4RvrthNlDiE9U1tWmX7WRESftEDRosgxNsQG/Ze9YMRzHq)
                 // instead of pulled from unpkg, which resolves from npm at request
                 // time and so is replaceable by an upstream account compromise.
@@ -288,9 +288,9 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
                 script src=(asset("/assets/js/theme.js")) {}
                 script src=(asset("/assets/js/app.js")) defer {}
                 // SPEC-11.21.11, SPEC-11.21.12
-                // BUNYIP-408: avatar CSS shipped inline (not via the separately
+                // avatar CSS shipped inline (not via the separately
                 // cached styles.css) so a stale stylesheet can never leave the
-                // component's structural rules undefined. BUNYIP-554: only the
+                // component's structural rules undefined. only the
                 // slot rule is shared; the picker's own rules and controller
                 // ship on the one page that renders it.
                 style { (PreEscaped(crate::views::avatar_picker::AVATAR_SLOT_CSS)) }
@@ -301,7 +301,7 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
             }
             body {
                 // SPEC-11.21.13
-                // BUNYIP-243: app-wide "service unavailable" banner. Renders
+                // app-wide "service unavailable" banner. Renders
                 // nothing while bunyip-api is reachable; when down it shows on
                 // every page (including /login) so an outage is communicated
                 // instead of reading as a phantom logout or silently empty page.
@@ -309,10 +309,10 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
                 (body)
                 // Toast surface: lives at top-right with pointer-events:none
                 // on the container and pointer-events:auto on each pill, so
-                // dismissed regions never block clicks. BUNYIP-818: the
+                // dismissed regions never block clicks. the
                 // container itself carries no aria-live; each pill announces
                 // itself via its own `role` (`status` or `alert`), so a live
-                // region is never nested inside another. BUNYIP-1015: `top-20`
+                // region is never nested inside another. `top-20`
                 // puts it below the `h-16` header bar (public header and app
                 // topbar alike), so a pill never covers the theme icons or the
                 // avatar; `left-4` bounds it at phone width, `sm:left-auto`
@@ -325,13 +325,13 @@ pub fn document_with_avatar_picker(title: &str, body: Markup, with_avatar_picker
 }
 
 // SPEC-11.21.14: sits below the h-16 header
-/// The toast container's classes (BUNYIP-1015). A constant so the test that
+/// The toast container's classes. A constant so the test that
 /// keeps it below the header reads the same string the shell renders.
 pub(crate) const TOAST_ROOT_CLASS: &str =
     "pointer-events-none fixed top-20 right-4 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto";
 
 // SPEC-11.23.2, SPEC-11.23.3: empty alt: the link text already names the product
-/// The nav mark: the uploaded brand image when one is set (BUNYIP-560),
+/// The nav mark: the uploaded brand image when one is set,
 /// otherwise the reed-and-eyes glyph ported from the Dioxus `BrandMark`
 /// component. The glyph is a shape drawn in the theme's own `currentColor`, not
 /// a product's artwork, so it stays as the unbranded default.
@@ -380,7 +380,7 @@ fn brand() -> Markup {
 
 // SPEC-11.24.10, SPEC-11.24.11: href is the no-JS fallback; app.js adds ?from=
 /// Floating "open feedback" launcher pinned to the bottom-right of the
-/// viewport. BUNYIP-370: mounted by EVERY authenticated shell -
+/// viewport. mounted by EVERY authenticated shell -
 /// `dashboard_shell` and `admin_shell` - so feedback can be sent from any
 /// app surface, not just the user dashboard. `public_shell` mounts it too,
 /// gated by `show_feedback` (kept off on the login / register / consent flow,
@@ -419,10 +419,10 @@ fn feedback_launcher() -> Markup {
 /// `_show_feedback` is the public-shell flag that gates whether the floating
 /// launcher is mounted; the header itself no longer renders any feedback
 /// affordance (the launcher lives below the page content, mounted by the
-/// shell). `_cfg` went the same way in BUNYIP-667: the header stopped
+/// shell). `_cfg` went the same way: the header stopped
 /// rendering per-application links, so it no longer reads the app domain
 /// those links were built from. The application-list argument that used
-/// to ride here as `_apps` is gone entirely (BUNYIP-683): the list feeds
+/// to ride here as `_apps` is gone entirely: the list feeds
 /// only the landing page now.
 ///
 /// the Applications link is gated on `app_links_allowed` rather
@@ -430,11 +430,11 @@ fn feedback_launcher() -> Markup {
 /// would immediately redirect them to `/onboarding`.
 // SPEC-11.24.1, SPEC-11.26.1 unified: both the public shell's top bar and
 // the authenticated shell's app_topbar route through `topbar(ctx)`, so there
-// is a single `<header>` definition in this crate (BUNYIP-369). The two
+// is a single `<header>` definition in this crate. The two
 // variants carry different `<header>` classes on purpose: the public variant
 // uses `sticky top-0 z-50 w-full` so the marketing nav floats above long
 // scrolling content, while the authenticated variant uses `relative z-40`
-// to preserve the stacking context BUNYIP-408 pinned for the profile-menu
+// to preserve the stacking context pinned for the profile-menu
 // dropdown next to the scrolling `<main>` and the fixed sidebar. The styling
 // difference is a stated decision, not an accident of which function survived.
 pub(crate) enum TopbarContext<'a> {
@@ -450,7 +450,7 @@ pub(crate) enum TopbarContext<'a> {
     /// Authenticated shells (dashboard / admin): mobile-nav disclosure + page
     /// title on the left, destination link row + theme controls + profile
     /// menu on the right. `nav` is the below-`md` disclosure built by
-    /// `mobile_nav` since BUNYIP-547 collapsed the sidebar below that
+    /// `mobile_nav` since the sidebar was collapsed below that
     /// breakpoint.
     App {
         user: &'a User,
@@ -459,13 +459,13 @@ pub(crate) enum TopbarContext<'a> {
     },
 }
 
-/// BUNYIP-369: a single `<header>` element emitted from one entry, parameterised
+/// a single `<header>` element emitted from one entry, parameterised
 /// by [`TopbarContext`]. Each class group below is a stated decision, not an
 /// accident of which earlier function survived:
 ///
 /// - **Position + stacking.** `Public` is `sticky top-0 z-50`: a marketing page
 ///   scrolls long and keeps the nav on screen above every public overlay.
-///   `App` is `relative z-40`: BUNYIP-408 showed that the profile-menu dropdown
+///   `App` is `relative z-40`: the stacking-context investigation showed that the profile-menu dropdown
 ///   overflows below `h-16` and gets painted over by the scrolling `<main>`
 ///   unless the header carries its own stacking context above it.
 /// - **Height.** Both `h-16`.
@@ -523,37 +523,37 @@ fn public_topbar_contents(
                 div class="flex items-center gap-6" {
                     (brand())
                     nav class="hidden md:flex items-center gap-6" aria-label="Primary" {
-                        // BUNYIP-487: /pricing 404s unless an admin enabled it
+                        // /pricing 404s unless an admin enabled it
                         // and a tier resolves to a Stripe price, so the link
                         // exists only when the page does.
                         @if pricing { a href="/pricing" class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Pricing" } }
                         a href="/our-story" class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Our Story" }
                         a href="/roadmap" class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Roadmap" }
-                        // BUNYIP-635: a plain link to the hub, never a menu of
+                        // a plain link to the hub, never a menu of
                         // per-application entries: the chrome must render the
                         // same working entry when the documented-application
                         // list cannot be read at all.
                         a href="/docs" class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Documentation" }
-                        // BUNYIP-1077: optional external product-docs site,
+                        // optional external product-docs site,
                         // additive next to the in-product `/docs` hub above.
                         // Empty BUNYIP_DOCS_URL hides this entry.
                         @if !cfg.docs_url.is_empty() {
                             a href=(cfg.docs_url) class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Docs" }
                         }
-                        // BUNYIP-1077: the external product blog. Empty
+                        // the external product blog. Empty
                         // BUNYIP_BLOG_URL hides the link entirely so a deploy
                         // without a blog never shows a dead link.
                         @if !cfg.blog_url.is_empty() {
                             a href=(cfg.blog_url) class="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" { "Blog" }
                         }
-                        // BUNYIP-667: ONE link to the list page, never a menu
+                        // ONE link to the list page, never a menu
                         // of per-application entries. This is the same rule
-                        // BUNYIP-635 states for Documentation two lines above,
+                        // the Documentation fetched-list states two lines above,
                         // and applications are now the last part of the chrome
                         // to follow it: the nav no longer grows by an entry per
                         // application, and it renders the same working link
                         // whatever the application list holds, including empty
-                        // or unreadable. It replaces BUNYIP-638's inline
+                        // or unreadable. It replaces the earlier inline
                         // per-application launch links here; the one-click
                         // launch itself is unchanged on the dashboard, which is
                         // where `app_launch_link` and its `/dashboard` SSO deep
@@ -594,7 +594,7 @@ fn footer(cfg: &Config, _user: Option<&User>, pricing: bool, app_links_allowed: 
                 div class="grid grid-cols-2 gap-8 md:grid-cols-4" {
                     div class="col-span-2 md:col-span-1" {
                         (brand())
-                        // BUNYIP-561: the tagline is the admin-managed record,
+                        // the tagline is the admin-managed record,
                         // omitted entirely when unset rather than replaced by a
                         // compiled-in line.
                         @if !branding().tagline.is_empty() {
@@ -608,21 +608,21 @@ fn footer(cfg: &Config, _user: Option<&User>, pricing: bool, app_links_allowed: 
                             @if pricing { li { a href="/pricing" class="text-muted-foreground hover:text-foreground transition-colors" { "Pricing" } } }
                             li { a href="/our-story" class="text-muted-foreground hover:text-foreground transition-colors" { "Our Story" } }
                             li { a href="/roadmap" class="text-muted-foreground hover:text-foreground transition-colors" { "Roadmap" } }
-                            // BUNYIP-635: same plain hub link as the header.
+                            // same plain hub link as the header.
                             li { a href="/docs" class="text-muted-foreground hover:text-foreground transition-colors" { "Documentation" } }
-                            // BUNYIP-1077: same optional external docs link
+                            // same optional external docs link
                             // as the header, absent when BUNYIP_DOCS_URL
                             // is unset.
                             @if !cfg.docs_url.is_empty() {
                                 li { a href=(cfg.docs_url) class="text-muted-foreground hover:text-foreground transition-colors" { "Docs" } }
                             }
-                            // BUNYIP-1077: same configured blog link as the
+                            // same configured blog link as the
                             // header, absent when BUNYIP_BLOG_URL is unset.
                             @if !cfg.blog_url.is_empty() {
                                 li { a href=(cfg.blog_url) class="text-muted-foreground hover:text-foreground transition-colors" { "Blog" } }
                             }
-                            // BUNYIP-682: one signed-in link, like the header
-                            // (BUNYIP-667), never an entry per application.
+                            // one signed-in link, like the header
+                            //, never an entry per application.
                             // same gate as the header - the link
                             // is not shown to a user the destination would
                             // redirect to /onboarding.
@@ -669,7 +669,7 @@ pub fn public_shell(
     show_feedback: bool,
     content: Markup,
 ) -> Markup {
-    // BUNYIP-369: `show_feedback` previously gated the top-bar feedback
+    // `show_feedback` previously gated the top-bar feedback
     // button, which is gone (the launcher lives below the page content and is
     // mounted here). The parameter stays so call sites keep their
     // "marketing-shell vs minimal-chrome" distinction, but the top bar
@@ -694,7 +694,7 @@ fn dashboard_items(is_member: bool) -> Vec<NavItem> {
         external: false,
         badge: None,
     }];
-    // BUNYIP-329: Community (Let's Chat) sits high in the nav so it is front
+    // Community (Let's Chat) sits high in the nav so it is front
     // and centre, but only for members and only when an instance is configured
     // (the `/community` route otherwise has nowhere to send them).
     if is_member && community_enabled() {
@@ -702,12 +702,12 @@ fn dashboard_items(is_member: bool) -> Vec<NavItem> {
             title: "Community",
             href: "/community",
             icon: "message-square-quote",
-            // BUNYIP-329: Community launches the external Let's Chat instance.
+            // Community launches the external Let's Chat instance.
             external: true,
             badge: None,
         });
     }
-    // BUNYIP-493: organizations and teams are dark until an admin switches them
+    // organizations and teams are dark until an admin switches them
     // on, so the entry (like the `/organizations` route itself) does not exist
     // while the flag is off: off means invisible, not merely inert.
     if orgs_enabled() {
@@ -727,7 +727,7 @@ fn dashboard_items(is_member: bool) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // Downloads moved onto each application card (BUNYIP-100); the
+        // Downloads moved onto each application card; the
         // standalone /downloads page is now a redirect to /applications.
         // Single nav entry covering plan, status, invoices, and payment
         // history. The standalone "Billing" item went away when /billing
@@ -739,9 +739,8 @@ fn dashboard_items(is_member: bool) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-635 put the docs hub in this list, which `shell_nav_sections`
-        // feeds to both the sidebar and the below-`md` disclosure. BUNYIP-630
-        // additionally promoted it to `TOPBAR_DESTINATIONS`; the row stays, so
+        // the docs hub decision put it in this list, which `shell_nav_sections`
+        // feeds to both the sidebar and the below-`md` disclosure. The topbar promotion put it in `TOPBAR_DESTINATIONS`; the row stays, so
         // the sidebar remains the complete destination list.
         NavItem {
             title: "Documentation",
@@ -762,7 +761,7 @@ fn dashboard_items(is_member: bool) -> Vec<NavItem> {
 }
 
 // SPEC-11.25.4, SPEC-11.25.5, SPEC-11.25.6, SPEC-11.25.7: every icon name must resolve or the glyph renders empty
-// BUNYIP-919: `feedback_badge` is the new-items bubble shown on the Feedback
+// `feedback_badge` is the new-items bubble shown on the Feedback
 // item (and only that item); every other entry passes `badge: None`. The caller
 // (`admin_response` via `admin_shell`) supplies it per render.
 fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
@@ -774,7 +773,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-623: per-integration Configured / Unconfigured / Failing status,
+        // per-integration Configured / Unconfigured / Failing status,
         // so a self-hosted deployment can see what is degraded at a glance.
         NavItem {
             title: "System Status",
@@ -783,7 +782,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-634: the suite provider-status aggregate (this deployment's
+        // the suite provider-status aggregate (this deployment's
         // own, Mokosh's, and Drillmark's) on one page.
         NavItem {
             title: "Provider Status",
@@ -792,7 +791,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-410: Memberships folded into the Users page (tier column +
+        // Memberships folded into the Users page (tier column +
         // filter bar); its nav entry is removed and /admin/memberships redirects
         // to the filtered users list.
         NavItem {
@@ -823,13 +822,13 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-561: the product name, tagline, meta description and Open
+        // the product name, tagline, meta description and Open
         // Graph image, so a rebrand is an admin edit rather than a redeploy.
         NavItem {
             title: "Branding",
             href: "/admin/branding",
             // `views::ui::icon` renders an empty glyph for a name it does not
-            // know, so this stays inside the existing set (BUNYIP-560 brings
+            // know, so this stays inside the existing set (the branding record brings
             // the brand assets, and their icon, with it).
             icon: "globe",
             external: false,
@@ -842,7 +841,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-997: the Mirzam newsletter integration.
+        // the Mirzam newsletter integration.
         NavItem {
             title: "Mirzam",
             href: "/admin/mirzam",
@@ -850,11 +849,11 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-983: the Mokosh host settings bunyip serves to the suite.
+        // the Mokosh host settings bunyip serves to the suite.
         NavItem {
             title: "Mokosh",
             href: "/admin/mokosh",
-            // BUNYIP-1014: "key-round" was not in the set and rendered blank.
+            // "key-round" was not in the set and rendered blank.
             icon: "briefcase",
             external: false,
             badge: None,
@@ -873,7 +872,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-715: passphrase-sealed export and replace-import of every
+        // passphrase-sealed export and replace-import of every
         // admin-managed setting.
         NavItem {
             title: "Settings Archive",
@@ -882,7 +881,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             external: false,
             badge: None,
         },
-        // BUNYIP-840: every feature toggle on one page.
+        // every feature toggle on one page.
         NavItem {
             title: "Feature Toggles",
             href: "/admin/features",
@@ -898,7 +897,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             badge: None,
         },
         NavItem {
-            // BUNYIP-487: label only. The route stays /admin/tier-settings so
+            // label only. The route stays /admin/tier-settings so
             // existing admin bookmarks keep working.
             title: "Pricing Tiers",
             href: "/admin/tier-settings",
@@ -911,7 +910,7 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
             href: "/admin/feedback",
             icon: "message-square-quote",
             external: false,
-            // BUNYIP-919: the only item that carries a badge.
+            // the only item that carries a badge.
             badge: feedback_badge,
         },
         NavItem {
@@ -967,12 +966,12 @@ fn admin_items(feedback_badge: Option<NavBadge>) -> Vec<NavItem> {
 }
 
 // SPEC-11.25.1, SPEC-11.25.5, SPEC-11.25.7: one list feeds the sidebar and the below-md disclosure
-/// BUNYIP-547: the complete nav destination list of an authenticated shell,
+/// the complete nav destination list of an authenticated shell,
 /// grouped into the sections a divider separates. The cross-shell switch
-/// (BUNYIP-417) is its own leading section; the page items follow. Both the
+/// is its own leading section; the page items follow. Both the
 /// sidebar and the below-`md` disclosure render from this one list, so an entry
 /// added here reaches every width.
-// BUNYIP-919: `feedback_badge` reaches the admin section's Feedback item; it is
+// `feedback_badge` reaches the admin section's Feedback item; it is
 // ignored for the non-admin dashboard shell (which has no Feedback item).
 fn shell_nav_sections(
     admin: bool,
@@ -981,7 +980,7 @@ fn shell_nav_sections(
     feedback_badge: Option<NavBadge>,
 ) -> Vec<Vec<NavItem>> {
     let mut sections = Vec::new();
-    // BUNYIP-417: the user/admin dashboard switch is a top-level, frequently
+    // the user/admin dashboard switch is a top-level, frequently
     // used control, so it sits at the TOP of the nav rather than at the bottom.
     if admin {
         sections.push(vec![NavItem {
@@ -1009,7 +1008,7 @@ fn shell_nav_sections(
 }
 
 // SPEC-11.25.8
-/// BUNYIP-547: the authenticated navigation below the `md` breakpoint, where
+/// the authenticated navigation below the `md` breakpoint, where
 /// [`sidebar`] is not rendered at all. A `<details data-menu>` disclosure, the
 /// same pattern [`profile_menu`] uses, so it inherits the click-away and Escape
 /// dismissal already bound in `assets/js/app.js` and needs no new script. Its
@@ -1045,7 +1044,7 @@ fn sidebar(
 ) -> Markup {
     let sections = shell_nav_sections(admin, is_admin, is_member, feedback_badge);
     html! {
-        // BUNYIP-368: the sidebar is its own scroll container. It fills the
+        // the sidebar is its own scroll container. It fills the
         // viewport-locked shell (`h-full`), keeps the brand row pinned
         // (`shrink-0`), and scrolls only the nav, so a long nav never drags the
         // page body with it. `shrink-0` on the column holds the w-64 width.
@@ -1064,7 +1063,7 @@ fn sidebar(
 }
 
 // SPEC-11.26.4
-/// BUNYIP-408: the round avatar shown in the profile menu. Renders the uploaded
+/// the round avatar shown in the profile menu. Renders the uploaded
 /// image when the user has one; otherwise a gradient circle with the display
 /// name's initial. `size` supplies the Tailwind sizing classes (e.g. `h-8 w-8`).
 fn avatar_badge(user: &User, size: &str) -> Markup {
@@ -1072,7 +1071,7 @@ fn avatar_badge(user: &User, size: &str) -> Markup {
     let has = src.is_some();
     html! {
         // `data-avatar-slot` marks this as an avatar surface the picker's
-        // controller repaints after an upload/removal (BUNYIP-408), so the
+        // controller repaints after an upload/removal, so the
         // header menu updates without a full-page reload. The image and the
         // letter fallback are both wired via `data-avatar-image` /
         // `data-avatar-initial`; the JS toggles between them.
@@ -1091,7 +1090,7 @@ fn avatar_badge(user: &User, size: &str) -> Markup {
 }
 
 // SPEC-11.26.3
-/// BUNYIP-408: the consistent upper-right profile menu shared by every shell
+/// the consistent upper-right profile menu shared by every shell
 /// (dashboard, admin, and the public header). An avatar button opens a dropdown
 /// containing a link to profile settings and Log out - replacing the old
 /// standalone logout link + raw-email display. Built on `<details>`/`<summary>`
@@ -1124,7 +1123,7 @@ fn profile_menu(user: &User) -> Markup {
 }
 
 // SPEC-11.26.2: one click at every width
-/// BUNYIP-630: the destinations a signed-in visitor reaches most, promoted out
+/// the destinations a signed-in visitor reaches most, promoted out
 /// of the sidebar into the top bar so each is ONE click from every page rather
 /// than a menu open away. Applications was reached through membership and then
 /// the dashboard; documentation only by typing `/docs` or opening the nav.
@@ -1139,7 +1138,7 @@ const TOPBAR_DESTINATIONS: [(&str, &str, &str); 2] = [
 /// One top-bar destination, shaped like the [`theme_controls`] buttons beside
 /// it: a ghost icon control with an accessible name. It carries NO breakpoint
 /// class, so it survives the below-`md` collapse that hides [`sidebar`] whole
-/// (BUNYIP-547), and it links rather than fetches, so nothing it renders can
+///, and it links rather than fetches, so nothing it renders can
 /// depend on a payload that failed to load.
 fn topbar_link(href: &str, label: &str, glyph: &str) -> Markup {
     html! {
@@ -1155,12 +1154,12 @@ fn topbar_link(href: &str, label: &str, glyph: &str) -> Markup {
 ///
 /// `nav` is the below-`md` navigation disclosure ([`mobile_nav`]), rendered left
 /// of the page title. It is the only nav an authenticated shell has under 768px,
-/// where [`sidebar`] is `hidden` (BUNYIP-547).
+/// where [`sidebar`] is `hidden`.
 ///
-/// BUNYIP-369: the parameter order is `(user, title, nav)` so the enum
+/// the parameter order is `(user, title, nav)` so the enum
 /// variant `TopbarContext::App { user, title, nav }` in `topbar()` can
 /// forward positionally. The stacking-context decision that used to live on the
-/// now-removed inner `<header>` here (BUNYIP-408's `relative z-40`) is now on
+/// now-removed inner `<header>` here (the earlier `relative z-40`) is now on
 /// the merged `<header>` tag in [`topbar`], stated in the decision block there.
 fn app_topbar_contents(user: &User, title: &str, nav: Markup) -> Markup {
     html! {
@@ -1180,7 +1179,7 @@ fn app_topbar_contents(user: &User, title: &str, nav: Markup) -> Markup {
 
 // SPEC-11.25.10, SPEC-11.25.12: only Admin role gets admin entry points
 /// `topbar_title` is the heading rendered in the top bar (NOT the browser
-/// `<title>`). BUNYIP-499: it is the bare page title; the browser tab's
+/// `<title>`). it is the bare page title; the browser tab's
 /// " · {app_name}" suffix is appended separately in `document()`, so the header
 /// and the tab title no longer diverge by a hardcoded brand string.
 pub fn dashboard_shell(user: &User, active: &str, topbar_title: &str, content: Markup) -> Markup {
@@ -1208,7 +1207,7 @@ pub fn dashboard_shell(user: &User, active: &str, topbar_title: &str, content: M
 }
 
 // SPEC-11.25.11, SPEC-11.25.12
-// BUNYIP-919: `feedback_badge` is the admin sidebar's Feedback new-items bubble,
+// `feedback_badge` is the admin sidebar's Feedback new-items bubble,
 // fetched once per render by `admin_response` (via `admin_guard`) and passed in.
 pub fn admin_shell(
     user: &User,
@@ -1231,7 +1230,7 @@ pub fn admin_shell(
                     div class="relative" { (content) }
                 }
             }
-            // BUNYIP-370: same launcher the user dashboard carries, so an admin
+            // same launcher the user dashboard carries, so an admin
             // can report from the panel they are looking at.
             (feedback_launcher())
         }
@@ -1244,7 +1243,7 @@ mod tests {
     use super::*;
     use crate::api::types::{MembershipStatus, MembershipTier};
 
-    /// BUNYIP-1014: a nav entry's glyph is a `NavItem::icon` string, not an
+    /// a nav entry's glyph is a `NavItem::icon` string, not an
     /// `icon("...")` call, so `every_icon_name_used_in_the_views_resolves`
     /// never saw it, and the admin Mokosh entry shipped `"key-round"`, a name
     /// `inner()` does not know, as an empty `<svg>`. Every entry of every
@@ -1305,7 +1304,7 @@ mod tests {
         rest.split_once('>').expect("the tag closes").0
     }
 
-    /// BUNYIP-368: scrolling the sidebar used to scroll the whole document,
+    /// scrolling the sidebar used to scroll the whole document,
     /// because the shell was `min-h-screen` (free to grow past the viewport)
     /// and nothing inside the sidebar was a scroll container. The contract:
     /// wherever the sidebar is rendered (md and up) the shell is viewport-
@@ -1357,7 +1356,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-367: `admin_block_grid` is the shared multi-card container of the
+    /// `admin_block_grid` is the shared multi-card container of the
     /// admin screens, so it is where a dropped `gap-*` would silently push
     /// every block's border against its neighbour's.
     #[test]
@@ -1371,7 +1370,7 @@ mod tests {
         crate::views::ui::assert_cards_are_spaced(&html);
     }
 
-    /// BUNYIP-370: the feedback entry point belongs on EVERY authenticated
+    /// the feedback entry point belongs on EVERY authenticated
     /// surface, not just the user dashboard. This is the guard for the
     /// invariant: adding a new authenticated shell that forgets the launcher
     /// (as `admin_shell` did) fails here.
@@ -1405,7 +1404,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-547: `sidebar()` is `hidden md:flex`, so on a phone it rendered
+    /// `sidebar()` is `hidden md:flex`, so on a phone it rendered
     /// nothing and every nav destination was reachable only by typing the URL.
     /// The invariant: every entry of a shell's nav list is reachable with
     /// the sidebar removed. Mirrors
@@ -1413,7 +1412,7 @@ mod tests {
     /// that ships the sidebar as its only nav fails here.
     #[test]
     fn every_authenticated_shell_navigates_below_the_md_breakpoint() {
-        // BUNYIP-665: the `/organizations` entry is pushed only `if orgs_enabled()`,
+        // the `/organizations` entry is pushed only `if orgs_enabled()`,
         // and that flag cell is process-wide, so this guard has to pin it under
         // FLAG_LOCK exactly as every flag-flipping test does. Without the lock a
         // concurrent flipper flips the flag between the sidebar render and the
@@ -1484,7 +1483,7 @@ mod tests {
         install_orgs_enabled(false);
     }
 
-    /// BUNYIP-493: the organizations and teams entry exists only while the
+    /// the organizations and teams entry exists only while the
     /// switch is on. Both states are asserted from the shell a member actually
     /// renders, because "off means invisible" is the half that a flag added
     /// before its feature gets wrong: the entry must be absent, not disabled.
@@ -1513,7 +1512,7 @@ mod tests {
             on.contains(r#"href="/organizations""#),
             "the flag is on, so the entry must render: {on}"
         );
-        // BUNYIP-547: the sidebar is not rendered below `md`, so the entry has
+        // the sidebar is not rendered below `md`, so the entry has
         // to reach both surfaces the shared nav list feeds.
         assert_eq!(
             on.matches(r#"href="/organizations""#).count(),
@@ -1524,7 +1523,7 @@ mod tests {
         install_orgs_enabled(false);
     }
 
-    /// BUNYIP-506: a role string this build does not recognise decodes to
+    /// a role string this build does not recognise decodes to
     /// `UserRole::Unknown`, which must gate nothing open. The dashboard shell
     /// is the render-level guard: an Unknown role gets the member sidebar, with
     /// no admin entry point.
@@ -1558,7 +1557,7 @@ mod tests {
 
     /// The admin panel's own "review submitted feedback" page is a different
     /// thing from the "send feedback" launcher; the panel carries both and the
-    /// launcher must not be mistaken for the nav entry (BUNYIP-370).
+    /// launcher must not be mistaken for the nav entry.
     #[test]
     fn admin_panel_has_both_the_review_page_and_the_send_launcher() {
         let markup = admin_shell(
@@ -1579,7 +1578,7 @@ mod tests {
         );
     }
 
-    // BUNYIP-919: the badge admin_shell receives reaches the Feedback nav row.
+    // the badge admin_shell receives reaches the Feedback nav row.
     // A positive count renders the bubble with its accessible label.
     #[test]
     fn admin_shell_renders_the_feedback_count_bubble() {
@@ -1622,12 +1621,12 @@ mod tests {
         );
     }
 
-    /// BUNYIP-424 (render-level guard, paired with
+    /// (render-level guard, paired with
     /// `security::tests::no_inline_script_or_event_handlers_in_views`): the
     /// document every SSR page is built from must load scripts only from
     /// `'self'`, or the `script-src 'self'` policy silently breaks the app.
     ///
-    /// BUNYIP-742: htmx and app-reorder.js each serve exactly one admin page
+    /// htmx and app-reorder.js each serve exactly one admin page
     /// (`/admin/users`, `/admin/applications`). Every other page, `/login`,
     /// `/register` and the 404 included, renders through plain `document()`
     /// and must NOT carry either. The mirror assertion that each page DOES
@@ -1665,7 +1664,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-554 F9: `/assets` is served `max-age=31536000, immutable`, so an
+    /// `/assets` is served `max-age=31536000, immutable`, so an
     /// unversioned reference in the head is permanently un-updatable. Every
     /// `/assets/*` URL the shared document emits must carry the build-derived
     /// `?v=`; a reference added without `asset()` fails here.
@@ -1698,7 +1697,7 @@ mod tests {
     /// The same rule for every OTHER page, which the render-level scan above
     /// cannot reach: a `src=` / `href=` whose value is a bare `/assets/`
     /// literal is served `immutable` for a year and can never be updated.
-    /// Route it through [`asset`] (BUNYIP-554 F9).
+    /// Route it through [`asset`].
     #[test]
     fn no_view_writes_a_bare_assets_url_into_markup() {
         // Split so this test's own source does not match the scan. The
@@ -1831,13 +1830,13 @@ mod tests {
         }
         assert!(
             missing.is_empty(),
-            "static assets referenced from source but missing on disk (BUNYIP-808 \
+            "static assets referenced from source but missing on disk \
              regression check):\n{}",
             missing.join("\n")
         );
     }
 
-    /// BUNYIP-554 F6: the avatar picker renders on exactly one page, so its
+    /// the avatar picker renders on exactly one page, so its
     /// stylesheet and controller ship on that page alone. The shell's avatar
     /// slot keeps its one rule everywhere, or every other page loses the
     /// topbar avatar.
@@ -1859,7 +1858,7 @@ mod tests {
         assert!(with_picker.contains(".avatar-slot__img"));
     }
 
-    /// BUNYIP-549/560/568: the browser-chrome colour used to be two hex literals
+    /// the browser-chrome colour used to be two hex literals
     /// in `document()`, then two environment variables, and is now a field of
     /// the admin-managed record and nothing else. An unset field renders
     /// NOTHING - never a compiled-in colour, which is what left a rebranded
@@ -1874,7 +1873,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-560: the icon set comes from the record when a favicon source is
+    /// the icon set comes from the record when a favicon source is
     /// uploaded, and from the committed files when it is not. A derived link
     /// that kept pointing at `/assets` would show the previous product's icon
     /// in every browser tab.
@@ -1935,7 +1934,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-560: an uploaded mark replaces the built-in glyph. The glyph is a
+    /// an uploaded mark replaces the built-in glyph. The glyph is a
     /// shape in `currentColor`, not artwork, so it stays as the unbranded
     /// default rather than being dropped.
     #[test]
@@ -1954,7 +1953,7 @@ mod tests {
             "{uploaded}"
         );
         assert!(!uploaded.contains("<svg"), "{uploaded}");
-        // BUNYIP-702: an uploaded mark is often flat-color ink with no
+        // an uploaded mark is often flat-color ink with no
         // dark-mode treatment of its own, unlike the glyph it replaces
         // (drawn in `currentColor`), so it needs a themed surface behind it.
         assert!(uploaded.contains("bg-card"), "{uploaded}");
@@ -1987,7 +1986,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-487: `/pricing` 404s unless an admin published it, so the nav and
+    /// `/pricing` 404s unless an admin published it, so the nav and
     /// footer links exist on exactly that condition. A link to a 404 and a live
     /// route with no link are both half-finished.
     #[test]
@@ -2013,18 +2012,18 @@ mod tests {
         assert!(hidden.contains(r#"href="/roadmap""#));
     }
 
-    /// BUNYIP-635: documentation is reachable from the top of every chrome.
+    /// documentation is reachable from the top of every chrome.
     /// The public header and footer carry it, and the authenticated entry sits
     /// in `dashboard_items()` - the one list `shell_nav_sections` feeds, which
     /// is what makes it reachable below `md` too (asserted in
     /// `every_authenticated_shell_navigates_below_the_md_breakpoint`). The
-    /// authenticated top bar carries it as well since BUNYIP-630, guarded by
+    /// authenticated top bar carries it as well alongside the public entry, guarded by
     /// `every_authenticated_shell_puts_the_top_bar_destinations_one_click_away`.
     ///
     /// Every one of those links is a PLAIN `/docs` link built from nothing
     /// fetched, which is the AC that the chrome degrades when the documented-
     /// application list cannot be loaded: with the public shell handed no
-    /// pricing, the entry still renders and still works. BUNYIP-683 removed
+    /// pricing, the entry still renders and still works. An earlier change removed
     /// the application list from the shell entirely, so nothing to hand in
     /// there any more either.
     #[test]
@@ -2055,7 +2054,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-630: `TOPBAR_DESTINATIONS` are TOP-BAR entries of every
+    /// `TOPBAR_DESTINATIONS` are TOP-BAR entries of every
     /// authenticated shell, not sidebar rows. Both sat in `dashboard_items()`,
     /// which reaches a phone only through the `data-mobile-nav` disclosure, so
     /// each cost a menu open from every page.
@@ -2149,11 +2148,11 @@ mod tests {
         }
     }
 
-    /// BUNYIP-667 (header) and BUNYIP-682 (footer): the public chrome carries ONE
+    /// the header and footer entries: the public chrome carries ONE
     /// `Applications` link per half, signed-in only, never an entry per app.
     /// the shell is not handed the application list any more, so
     /// there is nothing to render an entry from even if the code tried to.
-    /// BUNYIP-638's one-click launch still lives on the dashboard.
+    /// the earlier one-click launch still lives on the dashboard.
     #[test]
     fn the_public_chrome_carries_one_applications_link_not_one_per_app() {
         let cfg = Config {
@@ -2239,7 +2238,7 @@ mod tests {
     }
 
     /// The admin nav reads "Pricing Tiers" while the route stays put, so
-    /// existing bookmarks keep working (BUNYIP-487, re-cased in BUNYIP-551).
+    /// existing bookmarks keep working (the earlier /pricing page).
     #[test]
     fn admin_nav_renames_tier_settings_without_moving_it() {
         let item = admin_items(None)
@@ -2249,7 +2248,7 @@ mod tests {
         assert_eq!(item.title, "Pricing Tiers");
     }
 
-    /// BUNYIP-551: one casing for every admin section name. The sidebar label is
+    /// one casing for every admin section name. The sidebar label is
     /// also the topbar title and the page h1, so a sentence-case entry here is a
     /// sentence-case heading on the page too.
     #[test]
@@ -2267,7 +2266,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-561: a fully populated record emits the whole sharing set, and
+    /// a fully populated record emits the whole sharing set, and
     /// `og:title` matches `<title>` so the two never disagree.
     #[test]
     fn a_populated_record_emits_the_whole_sharing_set() {
@@ -2370,7 +2369,7 @@ mod tests {
         assert!(head.contains(r#"<meta property="og:image" content="https://acme.test/card.png">"#));
     }
 
-    /// BUNYIP-561: each empty field omits its own markup, and never substitutes
+    /// each empty field omits its own markup, and never substitutes
     /// a literal. That omission is what keeps product copy out of the binary.
     #[test]
     fn each_empty_field_omits_its_own_markup() {
@@ -2402,7 +2401,7 @@ mod tests {
         assert!(!head.contains("og:site_name"));
     }
 
-    /// BUNYIP-561: the whole `document()` head follows the installed record,
+    /// the whole `document()` head follows the installed record,
     /// including `<meta name="description">`, which is omitted rather than
     /// falling back to the sentence that used to be compiled in.
     #[test]
@@ -2415,7 +2414,7 @@ mod tests {
         );
         assert!(unbranded.contains("<title>Test</title>"));
         assert!(!unbranded.contains("og:"));
-        // BUNYIP-560/568: with the record's palette fields empty, the browser
+        // with the record's palette fields empty, the browser
         // chrome and the `:root` ramp are OMITTED, not painted one product's
         // green. The record is the only source, so this also proves nothing is
         // compiled in.
@@ -2444,7 +2443,7 @@ mod tests {
         assert!(
             branded.contains(r#"<meta property="og:image" content="https://acme.test/card.png">"#)
         );
-        // BUNYIP-560: the palette comes from the record, both metas and the
+        // the palette comes from the record, both metas and the
         // `:root` block together.
         assert!(
             branded.contains(
@@ -2468,7 +2467,7 @@ mod tests {
         crate::branding::install(Branding::default());
     }
 
-    /// BUNYIP-561: the admin panel has a Branding entry, and it is Title Case
+    /// the admin panel has a Branding entry, and it is Title Case
     /// like every other section (checked in full by the test above).
     #[test]
     fn the_admin_nav_carries_the_branding_page() {
@@ -2481,7 +2480,7 @@ mod tests {
     }
 
     /// The SSE subscriber takes its origin as passive markup, never as
-    /// interpolated JavaScript (BUNYIP-424).
+    /// interpolated JavaScript.
     #[test]
     fn sse_subscriber_passes_origin_as_a_data_attribute() {
         let markup = sse_subscriber_script().into_string();
@@ -2490,7 +2489,7 @@ mod tests {
         assert!(markup.ends_with("></script>"));
     }
 
-    /// BUNYIP-1015: a toast is readable on its own and never covers the header
+    /// a toast is readable on its own and never covers the header
     /// controls. Every palette entry paints an opaque `bg-*` (no `/<alpha>`, so
     /// the header cannot show through), and the container starts below the
     /// `h-16` header bar (`top-20` is 5rem, the bar is 4rem) rather than over it.
@@ -2521,7 +2520,7 @@ mod tests {
             TOAST_ROOT_CLASS.contains("fixed top-20 "),
             "{TOAST_ROOT_CLASS}"
         );
-        // BUNYIP-369: both top-bar variants now route through `topbar(ctx)`
+        // both top-bar variants now route through `topbar(ctx)`
         // and emit exactly one `<header>` tag. The test exercises the merged
         // entry point for each and asserts one-and-only-one header per render.
         let user = test_user(UserRole::Admin);
@@ -2543,7 +2542,7 @@ mod tests {
         );
         assert!(
             app.contains("relative z-40"),
-            "app top bar keeps the BUNYIP-408 stacking context: {app}"
+            "app top bar keeps the stacking context: {app}"
         );
         let public = topbar(TopbarContext::Public {
             cfg: &cfg,
@@ -2567,7 +2566,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-610: the toast that fills `#bunyip-toast-root` is the last layer a
+    /// the toast that fills `#bunyip-toast-root` is the last layer a
     /// failure crosses, so an auto-dismiss that outruns the reader hides it. The
     /// three parameters are read out of the shipped script and the word-count
     /// boundary is exercised with them, so moving a constant or the threshold
@@ -2647,7 +2646,7 @@ mod tests {
             "the pill is detached in exactly one place"
         );
 
-        // BUNYIP-98's bounded column still governs every kind (BUNYIP-610 4).
+        // the bounded-column rule still governs every kind (4-toast cap).
         assert!(JS.contains("while (root.children.length >= 5) root.removeChild(root.firstChild);"));
 
         // The one site that reloads behind an error toast would wipe the pill

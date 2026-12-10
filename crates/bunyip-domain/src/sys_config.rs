@@ -1,7 +1,7 @@
-//! BUNYIP-579/622/644: the APPLICATION-LEVEL deployment settings and the write
+//! The APPLICATION-LEVEL deployment settings and the write
 //! path the admin System settings page uses.
 //!
-//! BUNYIP-622 draws the configuration boundary this file sits on. See
+//! This file sits on the configuration boundary. See
 //! [`ConfigScope`] for the rule; in short:
 //!
 //! - System-level settings decide who the deployment trusts at the host, tenant
@@ -10,24 +10,24 @@
 //!   ENVIRONMENT ONLY and have no file or API write path, because letting the
 //!   API write one would turn any flaw that reaches the API into host- or
 //!   network-level exposure (adding an origin you do not control, repointing the
-//!   database). BUNYIP-579 originally placed the origins/hostnames here; that was
-//!   the wrong side of the boundary and BUNYIP-622 moved them out.
+//!   database). An earlier design placed the origins/hostnames here; that was
+//!   the wrong side of the boundary and a later change moved them out.
 //! - Application-level settings are everything else, including every integration.
 //!   They are product-managed by the MSP. This file carries the application-level
 //!   deployment toggles (the feature switches and the country allow/deny list,
-//!   BUNYIP-581); integrations and branding live in the database (BUNYIP-561).
+//!   via the country allow/deny list); integrations and branding live in the database.
 //!
 //! The split is enforced by TYPE, not by a permission check: [`SystemSettings`]
 //! has no field for any system-level key, and [`SystemSettings::entries`] is the
 //! ONLY mapping from a field to a file the admin settings API
 //! (`PUT /v1/admin/system-config`) writes, so that endpoint has no code path
 //! that can persist one. A future refactor cannot drop a guard and reopen it,
-//! because there is no guard to drop (BUNYIP-622 AC3).
+//! because there is no guard to drop.
 //!
-//! # One file layer (BUNYIP-644)
+//! # One file layer
 //!
 //! There used to be TWO file-based layers with opposite precedence: this
-//! module's YAML file at `BUNYIP_CONFIG_FILE`, and the BUNYIP-643 file provider,
+//! module's YAML file at `BUNYIP_CONFIG_FILE`, and the per-key file provider,
 //! a directory of one file per key. The directory survived, so an operator
 //! learns one layout and one precedence rule:
 //!
@@ -51,7 +51,7 @@ use serde::Deserialize;
 use crate::config_providers::{file_layer_dir, ConfigProvider, ConfigStack, EnvironmentProvider};
 
 // SPEC-7.1.112: system-level keys are environment only
-/// BUNYIP-622: which side of the configuration boundary a setting is on.
+/// Which side of the configuration boundary a setting is on.
 ///
 /// The rule is security-led (David, 2026-08-24 standup): a setting is
 /// [`ConfigScope::System`] when modifying it grants access to the host, other
@@ -74,7 +74,7 @@ pub enum ConfigScope {
 }
 
 // SPEC-7.1.112: never writable through the file layer or the admin API
-/// BUNYIP-622: the system-level environment variables. They are read from the
+/// The system-level environment variables. They are read from the
 /// environment only and must never become writable through the file layer or the
 /// admin API. `system_level_keys_never_enter_the_file_layer` asserts none of
 /// these is ever a key [`SystemSettings::entries`] writes, nor a declared
@@ -82,7 +82,7 @@ pub enum ConfigScope {
 /// move one back into the file layer would fail the build.
 pub const SYSTEM_LEVEL_ENV_KEYS: &[&str] = &[
     // Origins and domains the deployment trusts (the "add a domain you do not
-    // control" threat David raised). BUNYIP-622 moved these out of the file.
+    // control" threat David raised). A later change moved these out of the file.
     "CORS_ORIGIN",
     "BUNYIP_WEB_ORIGIN",
     "COOKIE_DOMAIN",
@@ -105,9 +105,9 @@ pub const SYSTEM_LEVEL_ENV_KEYS: &[&str] = &[
 ];
 
 // SPEC-7.1.121: legacy YAML file location
-/// The env var naming the LEGACY YAML file (BUNYIP-579/622). It is no longer a
+/// The env var naming the LEGACY YAML file. It is no longer a
 /// configuration layer: it is read once, migrated into the file layer directory
-/// and renamed aside (BUNYIP-644). [`LEGACY_FILE_NAME`] is where it is looked
+/// and renamed aside. [`LEGACY_FILE_NAME`] is where it is looked
 /// for when the variable is unset.
 pub const LEGACY_FILE_ENV: &str = "BUNYIP_CONFIG_FILE";
 
@@ -130,7 +130,7 @@ pub const LEGACY_MIGRATED_SUFFIX: &str = ".migrated";
 /// the only mapping this crate has from a field to a file in the layer, so
 /// there is no code path through which that endpoint could persist a
 /// system-level key. Adding one here would move a system-level setting onto the
-/// API-writable side of the boundary and reopen the exposure BUNYIP-622 closed,
+/// API-writable side of the boundary and reopen the exposure the split closed,
 /// which is why the boundary test pins the written key set.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SystemSettings {
@@ -138,12 +138,12 @@ pub struct SystemSettings {
     pub signup_bot_guard_enabled: bool,
     /// ISO 3166-1 alpha-2 codes allowed to sign in. Empty means allow all.
     pub country_allow: Vec<String>,
-    /// ISO 3166-1 alpha-2 codes denied. Applied after `allow` (BUNYIP-581).
+    /// ISO 3166-1 alpha-2 codes denied. Applied after `allow`.
     pub country_deny: Vec<String>,
 }
 
 // SPEC-7.1.118: serializes admin saves in one process
-/// BUNYIP-831: serializes the read-merge-write span of an admin system-config
+/// Serializes the read-merge-write span of an admin system-config
 /// save. Each individual file write in [`SystemSettings::save`] is already
 /// atomic, but the four-key set as a whole has no lock across the read
 /// ([`SystemSettings::current`]) and the write: two overlapping saves that each
@@ -208,7 +208,7 @@ impl SystemSettings {
     ///
     /// Each file is written atomically (a sibling temp file renamed over the
     /// target), so a failed or partial write never leaves a value half-written
-    /// (BUNYIP-580 AC4). A cleared setting removes its file, which is what
+    /// A cleared setting removes its file, which is what
     /// "absent" means in this layer.
     pub fn save(&self) -> std::io::Result<()> {
         let dir = file_layer_dir();
@@ -261,7 +261,7 @@ impl SysConfig {
     /// is unit-tested without touching the process environment. `env` returns
     /// the value of a setting's `{NAME}` (or `{NAME}_FILE`) variable, or `None`.
     fn resolve(stack: &ConfigStack, env: &dyn Fn(&str) -> Option<String>) -> Self {
-        // BUNYIP-622: the origins and domains are system-level. They resolve
+        // The origins and domains are system-level. They resolve
         // from the environment ONLY (never the file layer, never the provider
         // stack), so no admin-API write can add an origin the deployment does
         // not control.
@@ -293,7 +293,7 @@ pub fn legacy_file_path(dir: &Path) -> PathBuf {
 }
 
 // SPEC-7.1.122: one-time fold of the legacy YAML into the file layer
-/// BUNYIP-644: fold an existing YAML file into the file layer, once.
+/// Fold an existing YAML file into the file layer, once.
 ///
 /// Returns the values that could NOT be written, so the caller can still serve
 /// them from memory for this boot: a directory the application cannot write must
@@ -400,7 +400,7 @@ pub fn is_legacy_file_name(name: &str) -> bool {
 /// The legacy on-disk YAML shape, read by [`migrate_legacy_file`] and by
 /// nothing else. It is deliberately read-only: `no_production_code_writes_the_legacy_yaml_format`
 /// fails the build if anything serializes it again, because a written YAML file
-/// would be a second file-based layer (BUNYIP-644 AC1).
+/// would be a second file-based layer.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 struct LegacySysConfigFile {
@@ -463,7 +463,7 @@ fn write_key_file(path: &Path, value: &str) -> std::io::Result<()> {
 /// A boolean setting: any value but `true` / `1` is false, which is what the
 /// YAML layer's env parser did and what every existing deployment resolves.
 ///
-/// BUNYIP-1044: previously accepted only `true`/`1` for true and silently
+/// Previously accepted only `true`/`1` for true and silently
 /// treated every other value (including `yes`, `on`, `false`, `0`, a typo)
 /// as false. These power security toggles (`LOGIN_APPROVAL_ENABLED`,
 /// `SIGNUP_BOT_GUARD_ENABLED`), so a `yes` would silently disable the guard
@@ -533,7 +533,7 @@ fn str_setting(env: &dyn Fn(&str) -> Option<String>, name: &str) -> Option<Strin
 /// The env layer for one system-level key: the plain `{NAME}` variable, or its
 /// `{NAME}_FILE` indirection (a mounted file path). The `_FILE` form keeps a
 /// secret-bearing value off the process environment and the Infisical path
-/// intact (the BUNYIP-579 `_FILE` acceptance criterion).
+/// intact (the `_FILE` acceptance criterion).
 fn env_layered(name: &str) -> Option<String> {
     if let Ok(v) = std::env::var(name) {
         if !v.is_empty() {
@@ -602,7 +602,7 @@ mod tests {
         assert!(from_file.login_approval_enabled);
         assert_eq!(from_file.country_allow, vec!["US", "GB"]);
 
-        // BUNYIP-644: the file layer outranks the environment, the one
+        // The file layer outranks the environment, the one
         // precedence rule the whole stack follows.
         let stack = ConfigStack::new(vec![
             Arc::new(FileProvider::load(dir.clone())),
@@ -634,7 +634,7 @@ mod tests {
 
     #[test]
     fn origins_resolve_from_the_environment_only() {
-        // BUNYIP-622: a system-level origin can never be set through the file
+        // A system-level origin can never be set through the file
         // layer. A directory that smuggles a CORS_ORIGIN file is ignored: the
         // origin still comes from the env, or the built-in default, never a file.
         let dir = unique_temp_dir("origins");
@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn system_level_keys_never_enter_the_file_layer() {
-        // BUNYIP-622 AC3/AC5, BUNYIP-644 AC2/AC3: the admin settings API writes
+        // The admin settings API writes
         // ONLY the declared application-level keys. The written key set is
         // pinned here, no system-level key is in it, and no system-level key is
         // even a declared configuration key, so the file layer cannot serve one
@@ -718,7 +718,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// BUNYIP-644 AC1: the legacy YAML format is READ once and never written,
+    /// The legacy YAML format is READ once and never written,
     /// so a second file-based layer cannot come back. `serde_yaml::to_string` in
     /// production code would be that second layer being written again.
     #[test]
@@ -756,7 +756,7 @@ mod tests {
         assert!(
             offenders.is_empty(),
             "the YAML system-config file is a migration source, not a configuration layer \
-             (BUNYIP-644): write settings with SystemSettings::save, which writes one file per \
+             (one file layer only): write settings with SystemSettings::save, which writes one file per \
              declared key into the file layer: {offenders:#?}"
         );
     }
@@ -833,7 +833,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// BUNYIP-831 AC2: two overlapping saves that change different fields
+    /// Two overlapping saves that change different fields
     /// (`login_approval_enabled` for A, `country_deny` for B) interleave as
     /// `A reads, B reads, A saves, B saves`. Without a lock spanning
     /// `current()` .. `save()`, B's read is the pre-A snapshot, so B's save
@@ -955,7 +955,7 @@ mod tests {
     fn a_value_the_environment_already_overrode_is_dropped_not_migrated() {
         // The YAML layer ranked BELOW the environment, so this value was inert.
         // Migrating it would make it live and flip the resolved value, which is
-        // the one thing the migration must not do (BUNYIP-644 AC5).
+        // the one thing the migration must not do.
         let _env = crate::test_support::env_lock();
         let dir = unique_temp_dir("migrate-env");
         std::env::remove_var(LEGACY_FILE_ENV);

@@ -1,4 +1,4 @@
-//! Admin panel: IP auto-bans (BUNYIP-320).
+//! Admin panel: IP auto-bans.
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
@@ -52,11 +52,11 @@ const MIN_MANUAL_BAN_SECS: i64 = 60;
 const MAX_MANUAL_BAN_SECS: i64 = 31_536_000;
 
 // SPEC-12.12.4
-/// The "add a ban" card (BUNYIP-413): address, reason and duration. Rendered
+/// The "add a ban" card: address, reason and duration. Rendered
 /// only for the super admin, who is the only account the API will accept it
 /// from.
 /// `prefill_ip` seeds the address field so a "Ban this address" link from
-/// elsewhere (BUNYIP-436: the feedback detail IP) lands here ready to submit.
+/// elsewhere (e.g. the feedback detail IP) lands here ready to submit.
 pub(super) fn ip_ban_add_card(prefill_ip: Option<&str>) -> Markup {
     html! {
         div class="rounded-lg border bg-card text-card-foreground shadow-sm" {
@@ -77,24 +77,24 @@ pub(super) fn ip_ban_add_card(prefill_ip: Option<&str>) -> Markup {
 }
 
 /// Query for the IP bans page. `ip` prefills the add-ban form so a
-/// "Ban this address" link (BUNYIP-436: from the feedback detail IP) arrives
+/// "Ban this address" link (from the feedback detail IP) arrives
 /// ready to submit.
 #[derive(Deserialize, Default)]
 pub struct IpBansQuery {
     pub ip: Option<String>,
-    /// BUNYIP-940: IP prefix filter (max 45 chars - IPv6 max). Matches via
+    /// IP prefix filter (max 45 chars - IPv6 max). Matches via
     /// `starts_with` on the serialized ip string.
     pub search: Option<String>,
-    /// BUNYIP-940: reason substring filter (max 128 chars). ILIKE on the
+    /// Reason substring filter (max 128 chars). ILIKE on the
     /// reason string.
     pub reason: Option<String>,
-    /// BUNYIP-940: sort key. One of `strikes_desc`, `strikes_asc`,
+    /// Sort key. One of `strikes_desc`, `strikes_asc`,
     /// `expires_soonest`, `expires_latest`, `banned_newest` (default),
     /// `banned_oldest`.
     pub sort: Option<String>,
 }
 
-/// BUNYIP-940: the six sort orders the chip offers.
+/// The six sort orders the chip offers.
 const IP_BANS_SORT_OPTIONS: &[(&str, &str)] = &[
     ("banned_newest", "Banned (newest first)"),
     ("banned_oldest", "Banned (oldest first)"),
@@ -117,7 +117,7 @@ fn enrich_field(label: &str, value: Option<&str>) -> Markup {
 }
 
 // SPEC-12.12.5: advisory only; absence must not read as a clean address
-/// Advisory ASN / VPN enrichment panel for the looked-up address (BUNYIP-437).
+/// Advisory ASN / VPN enrichment panel for the looked-up address.
 ///
 /// Rendered only when the page arrives with `?ip=` (an admin looking up or about
 /// to ban a specific address). `enrichment` is `None` when the dataset is not
@@ -171,9 +171,9 @@ fn ip_enrichment_panel(ip: &str, enrichment: &Option<IpEnrichment>) -> Markup {
 }
 
 // SPEC-12.12.1, SPEC-12.12.2, SPEC-12.12.5: the API returns the whole live ban map, so filtering is local
-/// Admin IP auto-ban view (BUNYIP-320): the currently-active IP bans surfaced by
+/// Admin IP auto-ban view: the currently-active IP bans surfaced by
 /// the subtask 7 endpoint, each liftable in place. AdminUser-guarded like the
-/// other admin pages; the add form (BUNYIP-413) is super-admin-only.
+/// other admin pages; the add form is super-admin-only.
 pub async fn ip_bans(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -189,7 +189,7 @@ pub async fn ip_bans(
     let total_before_filter = data.as_ref().map(|v| v.len()).unwrap_or(0);
     let mut bans = data.unwrap_or_default();
 
-    // BUNYIP-940: filter + sort client-side. The API returns the live
+    // Filter + sort client-side. The API returns the live
     // in-memory ban map in one shot (not paginated), so the chip-driven
     // narrowing happens here in the handler instead of as query params on
     // the API.
@@ -221,7 +221,7 @@ pub async fn ip_bans(
     let search_value = q.search.as_deref().unwrap_or("");
     let reason_value = q.reason.as_deref().unwrap_or("");
 
-    // BUNYIP-437: when the page is opened for a specific address (a "look up /
+    // When the page is opened for a specific address (a "look up /
     // ban this address" link), fetch its advisory ASN / VPN enrichment. A failed
     // or empty lookup degrades to None (the panel then says so); it never blocks
     // the page.
@@ -231,7 +231,7 @@ pub async fn ip_bans(
             match admin_api::ip_enrichment(&st.api, c.forward.as_deref(), ip).await {
                 Ok(opt) => opt,
                 Err(e) => {
-                    // BUNYIP-1055: `.ok().flatten()` previously turned a failed
+                    // `.ok().flatten()` previously turned a failed
                     // enrichment lookup into "no enrichment available", which
                     // read identically to an unlisted address with no log.
                     // Warn-log the cause so a dataset outage is visible; page
@@ -250,7 +250,7 @@ pub async fn ip_bans(
     };
 
     let content = html! {
-        // BUNYIP-873: `@container` turns this into the query context the
+        // `@container` turns this into the query context the
         // grid below sizes itself against, so the column count follows the
         // admin main area's actual rendered width (sidebar open or
         // collapsed) rather than the raw viewport.
@@ -270,7 +270,7 @@ pub async fn ip_bans(
                             }
                         }
                     }
-                    // BUNYIP-940: filter + sort chips. One form so a submit
+                    // Filter + sort chips. One form so a submit
                     // on any control carries every value to the server.
                     form method="get" action="/admin/ip-bans" class="mt-4 flex flex-wrap items-center gap-2" {
                         input type="text" name="search" value=(search_value) placeholder="IP prefix (e.g. 45.3.)" maxlength="45" class="h-9 w-48 rounded-md border border-input bg-background px-3 text-sm";
@@ -288,10 +288,10 @@ pub async fn ip_bans(
                     } @else if bans.is_empty() {
                         (empty_state("shield-off", "No active IP bans.", None))
                     } @else {
-                        // BUNYIP-415: flow ban rows into two columns (one
+                        // Flow ban rows into two columns (one
                         // below the content area's width) so the list uses
                         // the width instead of a single narrow stack.
-                        // BUNYIP-873: `@5xl` queries the `@container` above,
+                        // `@5xl` queries the `@container` above,
                         // not the viewport.
                         div class="grid gap-x-8 @5xl:grid-cols-2" { @for b in &bans { (ip_ban_row(b)) } }
                     }
@@ -302,7 +302,7 @@ pub async fn ip_bans(
     admin_response(&c, &user, "/admin/ip-bans", "IP Bans", content)
 }
 
-/// Form body for the add-ban action (BUNYIP-413). `duration_secs` is a string
+/// Form body for the add-ban action. `duration_secs` is a string
 /// so a typo comes back as a toast rather than a 422 from extraction.
 #[derive(Deserialize)]
 pub struct CreateBanForm {
@@ -313,7 +313,7 @@ pub struct CreateBanForm {
 }
 
 // SPEC-12.12.6
-/// Ban an IP by hand (BUNYIP-413), then redirect back to the list with a
+/// Ban an IP by hand, then redirect back to the list with a
 /// success/error toast. Super-admin-only, enforced again by the API, which
 /// validates the address, reason and duration and audits the ban.
 pub async fn ip_ban_create(
@@ -351,7 +351,7 @@ pub async fn ip_ban_create(
     {
         Ok(()) => format!("/admin/ip-bans?toast_ok=Banned%20{}", urlenc(f.ip.trim())),
         Err(e) => {
-            // BUNYIP-1055: log the identifying value (IP); toast unchanged.
+            // Log the identifying value (IP); toast unchanged.
             tracing::warn!(
                 ip = %f.ip.trim(),
                 status = e.status,
@@ -372,7 +372,7 @@ pub struct UnbanForm {
 }
 
 // SPEC-12.12.7
-/// Lift an IP auto-ban (BUNYIP-320), then redirect back to the list with a
+/// Lift an IP auto-ban, then redirect back to the list with a
 /// success/error toast. AdminUser-guarded.
 pub async fn ip_unban(
     State(st): State<AppState>,
@@ -389,7 +389,7 @@ pub async fn ip_unban(
             urlenc(&f.ip)
         ),
         Err(e) => {
-            // BUNYIP-1055: log the cause so the toast ties to a log line.
+            // Log the cause so the toast ties to a log line.
             tracing::warn!(error = ?e, ip = %f.ip, "unban_ip failed");
             "/admin/ip-bans?toast_err=Could%20not%20lift%20ban".to_string()
         }
@@ -425,7 +425,7 @@ mod enrichment_panel_tests {
     fn panel_shows_fields_and_advisory_note_for_a_vpn() {
         let html = ip_enrichment_panel("203.0.113.7", &Some(sample(true))).into_string();
         assert!(html.contains("Address intel"));
-        // The advisory framing is present and explicit (BUNYIP-437: never a verdict).
+        // The advisory framing is present and explicit (never a verdict).
         assert!(html.contains("Never an automatic spam verdict"));
         assert!(html.contains("Google LLC"));
         assert!(html.contains("Network: hosting"));

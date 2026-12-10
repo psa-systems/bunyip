@@ -1,4 +1,4 @@
-//! URL health worker (BUNYIP-1089): a background tokio task that periodically
+//! URL health worker: a background tokio task that periodically
 //! probes every hosted application's `health_check_url`, writes one row per
 //! probe to `application_url_checks`, and evicts rows older than the retention
 //! window at the end of each pass.
@@ -7,7 +7,7 @@
 //! [`crate::services::outbound::screen_url`] resolves the host up front and
 //! refuses when any resolved IP falls in those ranges.
 //!
-//! Gated on the `url_health_enabled` feature toggle (BUNYIP-493 registry).
+//! Gated on the `url_health_enabled` feature toggle.
 //! Flag off keeps the worker a no-op and writes no rows; the migration and
 //! the admin Last-check column are present either way.
 

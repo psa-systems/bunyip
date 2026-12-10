@@ -1,4 +1,4 @@
-//! BUNYIP-79 one-time migration-checksum reconciliation.
+//! One-time migration-checksum reconciliation for 9c082eb's in-place edits.
 //!
 //! Commit `9c082eb` ("fix(migrations): close data-integrity gaps and gate
 //! version collisions") edited 11 already-applied migration files in place
@@ -12,7 +12,7 @@
 //!
 //! This heals ONLY the affected rows, surgically: for each known
 //! `(version, pre-edit checksum)` pair, if the recorded checksum still equals
-//! the BUNYIP-79 original it is rewritten to the current embedded checksum so
+//! the pre-edit original it is rewritten to the current embedded checksum so
 //! the immutability check passes. The `AND checksum = <original>` guard makes
 //! the update idempotent and population-safe:
 //!
@@ -27,7 +27,7 @@
 //! row marked applied is never re-run. Delivering those guards to already-
 //! migrated data requires forward-only migrations and is tracked separately.
 //!
-//! BUNYIP-457: one of those un-retro-applied guards
+//! One of those un-retro-applied guards
 //! (`application_entitlements_source_check`, added in place to
 //! `20260605000010`) IS delivered here, by `backfill_entitlement_source_check`
 //! below, because the usual forward-only path is blocked: the migration that
@@ -40,7 +40,7 @@ use tracing::{info, warn};
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 // SPEC-9.4.3
-/// `(version, BUNYIP-79 pre-edit SHA-384 hex)`. Only rows whose recorded
+/// `(version, pre-edit SHA-384 hex)`. Only rows whose recorded
 /// checksum still equals this original are reconciled. The replacement value is
 /// taken from the embedded migrator, not hardcoded, so it stays correct if a
 /// listed file is ever touched again.
@@ -59,7 +59,7 @@ const LEGACY_CHECKSUMS: &[(i64, &str)] = &[
 ];
 
 // SPEC-9.4.2, SPEC-9.4.3, SPEC-9.4.4, SPEC-9.4.7: must run before the migrator
-/// Reconcile the BUNYIP-79 in-place-edited migration checksums. Safe to run on
+/// Reconcile the in-place-edited migration checksums. Safe to run on
 /// every startup: it is a no-op once healed and on freshly-migrated databases.
 /// Must run BEFORE `Migrator::run`, which is where the mismatch would abort.
 pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), sqlx::Error> {
@@ -79,7 +79,7 @@ pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), s
         let Some(current) = MIGRATOR.iter().find(|m| m.version == *version) else {
             warn!(
                 version,
-                "BUNYIP-79 reconcile: version absent from embedded migrator; skipping"
+                "legacy-checksum reconcile: version absent from embedded migrator; skipping"
             );
             continue;
         };
@@ -100,7 +100,7 @@ pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), s
             healed += result.rows_affected();
             info!(
                 version,
-                "BUNYIP-79 reconcile: rewrote stale migration checksum"
+                "legacy-checksum reconcile: rewrote stale migration checksum"
             );
         }
     }
@@ -108,7 +108,7 @@ pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), s
     if healed > 0 {
         warn!(
             count = healed,
-            "BUNYIP-79: reconciled {healed} legacy migration checksum(s) edited in place by 9c082eb; \
+            "Reconciled {healed} legacy migration checksum(s) edited in place by 9c082eb; \
              startup can proceed. Note: this does not retro-apply those migrations' DDL guards to an \
              already-migrated database. See bunyip-api/migrations/README.md."
         );
@@ -117,7 +117,7 @@ pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), s
 }
 
 // SPEC-9.4.5, SPEC-9.4.6, SPEC-9.4.7: must run before the migrator
-/// BUNYIP-457: backfill the `application_entitlements_source_check` constraint
+/// Backfill the `application_entitlements_source_check` constraint
 /// that migration `20260605000010` added by an in-place edit but that
 /// `reconcile_legacy_migration_checksums` never retro-applies (see the module
 /// note). Migration `20260802000010` widens that constraint to allow the
@@ -132,7 +132,7 @@ pub async fn reconcile_legacy_migration_checksums(pool: &PgPool) -> Result<(), s
 /// database stuck BEFORE `20260802000010`:
 ///
 /// - no ledger -> return (virgin database; the migrator creates the schema in
-///   order, and reading the ledger here would abort startup, BUNYIP-563).
+///   order, and reading the ledger here would abort startup).
 /// - `20260802000010` already applied -> return (never fight a future migration
 ///   that legitimately alters this constraint).
 /// - `application_entitlements` absent -> return (fresh database; the migrator
@@ -202,7 +202,7 @@ pub async fn backfill_entitlement_source_check(pool: &PgPool) -> Result<(), sqlx
     .await?;
 
     warn!(
-        "BUNYIP-457: backfilled the missing application_entitlements_source_check constraint before \
+        "Backfilled the missing application_entitlements_source_check constraint before \
          20260802000010 (20260605000010's in-place guard was never retro-applied on this database). \
          See bunyip-api/migrations/README.md."
     );
@@ -251,7 +251,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-563: both reconcilers run BEFORE the migrator, so on a virgin
+    /// Both reconcilers run BEFORE the migrator, so on a virgin
     /// database every relation they touch (the `_sqlx_migrations` ledger
     /// included) is absent and an unguarded read aborts startup. The first
     /// mention of a relation in either body must be the one inside its own
@@ -294,7 +294,7 @@ mod tests {
                     Some(guard_at + CALL.len()),
                     "{signature} touches {relation} before its {guard} guard; a pre-migration \
                      reconciler must prove a relation exists before reading it, or a virgin \
-                     database cannot boot (BUNYIP-563)"
+                     database cannot boot"
                 );
             }
         }

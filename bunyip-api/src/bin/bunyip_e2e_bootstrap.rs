@@ -2,7 +2,7 @@
 //! `seed/e2e.json` template through the file-driven seed loader (PSA-56;
 //! formerly a hardcoded upsert in this bin).
 //!
-//! Standalone binary the Playwright suite (BUNYIP-52) relies on. It seeds the
+//! Standalone binary the Playwright suite relies on. It seeds the
 //! two accounts the suite logs in as:
 //!   - `e2e-user@a8n.run`  (subscriber)
 //!   - `e2e-admin@a8n.run` (admin)
@@ -74,7 +74,7 @@ fn parse_args() -> anyhow::Result<Options> {
 
 fn print_help() {
     println!(
-        "bunyip-e2e-bootstrap - seed the BUNYIP-52 E2E test accounts from seed/e2e.json\n\n\
+        "bunyip-e2e-bootstrap - seed the E2E test accounts from seed/e2e.json\n\n\
          USAGE:\n\
          \x20   bunyip-e2e-bootstrap [--cleanup] [--dry-run] [--enable-2fa] [--help]\n\n\
          FLAGS:\n\
@@ -159,7 +159,7 @@ async fn main() -> anyhow::Result<()> {
 // SPEC-9.19.5
 /// Enroll a PRESET base32 TOTP secret (from `BUNYIP_E2E_TOTP_SECRET`) on every
 /// seeded E2E account and enable 2FA, so a re-seed keeps a STABLE TOTP secret
-/// that the shared Forgejo `E2E_*_TOTP_SECRET` already matches (BUNYIP-359) - no
+/// that the shared Forgejo `E2E_*_TOTP_SECRET` already matches - no
 /// interactive enrollment and no per-wipe secret rotation. Reuses the app's
 /// `TotpService`, so the secret is encrypted under the SAME `APP_ENCRYPTION_KEY`
 /// the API decrypts with; run this in the API container so that env is present.
@@ -220,7 +220,7 @@ fn enforce_guards(config: &Config) -> anyhow::Result<()> {
 
     let env_name = config.environment.trim();
     // `ENVIRONMENT` has exactly one production spelling, `production`
-    // (BUNYIP-600); there is no `prod` variant to recognize.
+    // There is no `prod` variant to recognize.
     let prod_like = env_name.is_empty() || env_name.eq_ignore_ascii_case("production");
     if prod_like {
         bail!(

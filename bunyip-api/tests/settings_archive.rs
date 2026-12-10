@@ -1,4 +1,4 @@
-//! Settings archive, against a real database (BUNYIP-714).
+//! Settings archive, against a real database.
 //!
 //! Two properties the unit tests cannot reach, because both are about the
 //! schema rather than the code: that a round trip actually restores what was
@@ -282,7 +282,7 @@ async fn a_round_trip_restores_deletions_and_removes_additions() {
 /// A dry run (`plan`) against a `SecretsProvider::Environment` deployment
 /// reports the refusal `apply` would hit, rather than a plain `Set`/`Cleared`
 /// outcome the operator has no reason to distrust before running the real
-/// import (BUNYIP-851).
+/// import.
 #[tokio::test]
 async fn dry_run_surfaces_the_environment_provider_refusal_for_a_changed_secret() {
     let Some(pool) = test_pool("the settings-archive dry-run secrets-provider gate test").await
@@ -376,7 +376,7 @@ async fn seed_fixture(pool: &PgPool) {
     .await
     .expect("seed a feature toggle");
 
-    // BUNYIP-997: the Mirzam settings, switched off so the archive needs no
+    // The Mirzam settings, switched off so the archive needs no
     // token to be a legal configuration.
     sqlx::query(
         "UPDATE mirzam_config SET enabled = FALSE, base_url = 'https://news.example.test', \

@@ -20,33 +20,33 @@ use crate::views::layout::{document, public_shell};
 use crate::views::password::{guard_message, password_field, PwField, PwRole};
 
 // SPEC-12.40.4: failed fetch hides the Pricing link
-/// BUNYIP-487: whether the header and footer should carry a Pricing link. The
+/// Whether the header and footer should carry a Pricing link. The
 /// auth cards render the public shell directly (they need to attach their own
 /// cookies), so they resolve the flag themselves rather than through
 /// `public_ctx`. A failed fetch hides the link, never offers a dead one.
 ///
-/// BUNYIP-555: through the shared TTL cache, like `public_ctx`. These pages are
-/// public renders too, so an uncached fetch here reopened the amplification
-/// BUNYIP-518 closed, and it swallowed the error into "unpublished" with nothing
+/// Resolved through the shared TTL cache, like `public_ctx`. These pages are
+/// public renders too, so an uncached fetch here reopened the per-render amplification
+/// the cache closed, and it swallowed the error into "unpublished" with nothing
 /// logged; the cache logs the failure and serves the last good payload.
 async fn pricing_published(st: &AppState) -> bool {
     st.pricing().await.published()
 }
 
 // SPEC-12.47.7: stays under the challenge token exp
-/// BUNYIP-255: 2FA challenge-token TTL aligned with the JWT exp set in
+/// 2FA challenge-token TTL aligned with the JWT exp set in
 /// `crates/bunyip-domain/src/services/jwt.rs::create_2fa_challenge_token`.
 /// Stays under that exp so the cookie never outlives the token it carries.
 const BUNYIP_2FA_COOKIE_MAX_AGE_SECS: u64 = 600;
 
 // SPEC-12.47.7: one helper keeps attributes consistent
-/// BUNYIP-255: emit the `bunyip_2fa` cookie via a single helper so the
+/// Emit the `bunyip_2fa` cookie via a single helper so the
 /// `Secure` / `HttpOnly` / `SameSite` / `Max-Age` attributes can be set
 /// consistently. The previous raw-string emit (`bunyip_2fa=...; Path=/;
 /// HttpOnly; SameSite=Lax`) missed `Secure` (HTTPS-only on production)
 /// and `Max-Age` (the cookie outlived the challenge token).
 ///
-/// BUNYIP-759: `secure` is the caller's `Config::cookies_secure(peer, headers)`
+/// `secure` is the caller's `Config::cookies_secure(peer, headers)`
 /// result, computed once per request from the transport rather than
 /// re-derived here from config state.
 fn bunyip_2fa_cookie_set(secure: bool, challenge_token: &str) -> String {
@@ -58,7 +58,7 @@ fn bunyip_2fa_cookie_set(secure: bool, challenge_token: &str) -> String {
 }
 
 // SPEC-12.47.7: clear must match the set attributes
-/// BUNYIP-255: matching clear for the `bunyip_2fa` cookie. The clear
+/// Matching clear for the `bunyip_2fa` cookie. The clear
 /// MUST share the original cookie's `HttpOnly` / `Secure` / `SameSite`
 /// attributes or browsers may decide the clear is for a different
 /// cookie and leave the live one in the jar.
@@ -68,7 +68,7 @@ fn bunyip_2fa_cookie_clear(secure: bool) -> String {
 }
 
 // SPEC-12.47.7: same lifetime as the 2FA challenge
-/// BUNYIP-944: same TTL/shape as `bunyip_2fa` for the login-approval challenge
+/// Same TTL/shape as `bunyip_2fa` for the login-approval challenge
 /// token, carried between `/login` (or `/magic-link`) and `/login/approval`.
 const BUNYIP_APPROVAL_COOKIE_MAX_AGE_SECS: u64 = 600;
 
@@ -88,7 +88,7 @@ fn bunyip_approval_cookie_clear(secure: bool) -> String {
 }
 
 // SPEC-12.47.9: logout clears cookies even when the API fails
-/// BUNYIP-323: defense-in-depth clearing cookies emitted by bunyip-web's
+/// Defense-in-depth clearing cookies emitted by bunyip-web's
 /// own `/logout` handler, independent of whatever bunyip-api returns.
 /// bunyip-api is meant to emit these too (POST /v1/auth/logout was widened
 /// in the same ticket so it clears cookies even when the access_token is
@@ -133,7 +133,7 @@ fn bunyip_auth_cookie_clears(cfg: &Config, secure: bool) -> Vec<String> {
 use crate::views::ui::{back_link, button_class, error_box, icon, toggle_switch_field};
 use crate::web::{html, html_cookies, redirect, redirect_cookies, AppState};
 
-/// BUNYIP-486: `field_with_value` for the FIRST editable field of a single-purpose auth
+/// `field_with_value` for the FIRST editable field of a single-purpose auth
 /// card, which takes keyboard focus on load so the user can type without
 /// tabbing past the site nav. Native `autofocus`, so it works with JS off.
 /// Only ever one per rendered page.
@@ -147,7 +147,7 @@ fn field_autofocus(
     field_with_value(id, label, ty, placeholder, autocomplete, "", true)
 }
 
-/// BUNYIP-240: like `field`, but preserves a pre-filled `value` across
+/// Like `field`, but preserves a pre-filled `value` across
 /// server re-renders so an error-rejected password / email doesn't blank
 /// out. For password fields the browser's autocomplete also recovers the
 /// value, but only if the user is not typing into a fresh field; the
@@ -173,7 +173,7 @@ fn submit_btn(label: &str) -> Markup {
     html! { button type="submit" class=(button_class("default", "default", "w-full")) { (label) } }
 }
 
-/// BUNYIP-554: the three indicator states of a `pw_reqs()` row, pre-rendered.
+/// The three indicator states of a `pw_reqs()` row, pre-rendered.
 /// `input.css` reveals the one matching the row's `pw-pending` / `pw-pass` /
 /// `pw-fail` class, so the script flips a class instead of writing markup.
 fn pw_state_glyphs() -> Markup {
@@ -186,7 +186,7 @@ fn pw_state_glyphs() -> Markup {
     }
 }
 
-/// BUNYIP-240: per-requirement password indicators. Each `<li>` carries a
+/// Per-requirement password indicators. Each `<li>` carries a
 /// stable id so `assets/js/password.js` can
 /// flip its leading indicator between three states: `pw-pending` (neutral
 /// circle while the user has not satisfied this rule yet), `pw-pass` (green
@@ -195,7 +195,7 @@ fn pw_state_glyphs() -> Markup {
 /// of the SHA-1 hash ever leave the browser, so the actual password never
 /// crosses any wire to HIBP or to bunyip.
 ///
-/// BUNYIP-250: the breach row uses a `.pw-label` span (rather than a bare
+/// The breach row uses a `.pw-label` span (rather than a bare
 /// text node) so the script can swap the wording on fail to
 /// "Found in a known data breach. Pick a different password." - the
 /// previous static "Not found ..." label paired with a ✗ glyph read as
@@ -235,10 +235,10 @@ fn pw_reqs() -> Markup {
     }
 }
 
-/// BUNYIP-240: the live password-validation script (per-rule indicators and the
-/// HaveIBeenPwned breach check). BUNYIP-424: the code lives in
+/// The live password-validation script (per-rule indicators and the
+/// HaveIBeenPwned breach check). The code lives in
 /// `assets/js/password.js` and is loaded from `'self'`, so bunyip-web's CSP no
-/// longer needs `script-src 'unsafe-inline'`. BUNYIP-575: the show/hide toggle
+/// longer needs `script-src 'unsafe-inline'`. The show/hide toggle
 /// and the no-wipe guard ship separately, in `views::password::script()`, so a
 /// form can take them without the breach-gated submit button.
 fn password_script() -> Markup {
@@ -302,18 +302,18 @@ pub struct RedirectQuery {
 fn login_content(error: Option<&str>, redirect: &str) -> Markup {
     // Login's header is title + subtitle only (no icon bubble), so it routes
     // through `auth_card_plain` instead of re-implementing the card shell
-    // (BUNYIP-467 F14).
+    // through `auth_card_plain` instead of re-implementing the card shell.
     let body = html! {
         form method="post" action="/login" class="space-y-4" {
             input type="hidden" name="redirect" value=(redirect);
             @if let Some(e) = error { (error_box(e)) }
             div class="space-y-2" {
                 label for="email" class="text-sm font-medium leading-none" { "Email" }
-                // BUNYIP-486: first editable field of the card takes focus on load.
+                // First editable field of the card takes focus on load.
                 input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email"
                     autofocus class=(dashboard_input());
             }
-            // BUNYIP-597: the shared field, with the "Forgot password?" link
+            // The shared field, with the "Forgot password?" link
             // kept on the label row via `label_suffix`.
             (password_field("password", "password", "Password", PwRole::Current, PwField {
                 label_suffix: Some(html! {
@@ -334,12 +334,12 @@ fn login_content(error: Option<&str>, redirect: &str) -> Markup {
                     span class="bg-background px-2 text-muted-foreground" { "Or continue with" }
                 }
             }
-            // BUNYIP-947 F10: carry the same ?redirect= target the password
+            // Carry the same ?redirect= target the password
             // form preserves, so choosing magic-link doesn't drop the OIDC
             // return-URL.
             a href=(format!("/magic-link?redirect={}", urlencoding::encode(redirect)))
                 class=(button_class("outline", "default", "mt-4 w-full")) { "Sign in with Magic Link" }
-            // BUNYIP-574: the two methods differ in email verification, so say so.
+            // The two methods differ in email verification, so say so.
             p class="mt-3 text-center text-xs text-muted-foreground" {
                 "A magic link verifies your email as you sign in. Signing up with a password verifies it in a separate step."
             }
@@ -374,7 +374,7 @@ pub async fn login_get(
             &c.set_cookies,
         );
     }
-    // BUNYIP-555: pricing comes from the shared TTL cache.
+    // Pricing comes from the shared TTL cache.
     // no longer joins `public_applications()` beside it -
     // the public chrome does not render the list any more.
     let pricing = pricing_published(&st).await;
@@ -456,14 +456,14 @@ pub async fn logout(
 ) -> Response {
     let cookie = cookie_of(&headers);
     let secure = st.cfg.cookies_secure(Some(peer.ip()), &headers);
-    // BUNYIP-323: use the bunyip-api response's clearing cookies when it
+    // Use the bunyip-api response's clearing cookies when it
     // returns them (the common case, and the one that lets the API also
     // revoke the refresh token + fan out OIDC back-channel logouts). But
     // do NOT depend on it: an unreachable / errored API used to leave the
     // browser signed in because bunyip-web emitted no clears of its own.
     // Merge in a local defensive clear set unconditionally so `Set-Cookie`
     // headers reach the browser even when the API call failed entirely.
-    // BUNYIP-1057: previously `.unwrap_or_default()` silently dropped an
+    // Previously `.unwrap_or_default()` silently dropped an
     // API logout failure, so an unreachable upstream left no trace. The
     // local defensive clear set still runs below regardless of outcome.
     let mut cleared = match auth_api::logout(&st.api, cookie.as_deref()).await {
@@ -489,7 +489,7 @@ pub async fn logout(
     // and bunyip routes them to /login with that path as the next
     // destination.
     //
-    // BUNYIP-1057: URL-encode the redirect value so `&` in it does not
+    // URL-encode the redirect value so `&` in it does not
     // inject extra query parameters into /login.
     let target = match q.redirect {
         Some(r) if r.starts_with('/') && !r.starts_with("//") => {
@@ -509,15 +509,15 @@ pub struct RegisterForm {
     pub email: String,
     pub password: String,
     pub confirm: String,
-    /// BUNYIP-377: honeypot - a hidden field a human leaves empty.
+    /// Honeypot - a hidden field a human leaves empty.
     #[serde(default)]
     pub contact_channel: String,
-    /// BUNYIP-377: the signup timing-challenge token the form was rendered with.
+    /// The signup timing-challenge token the form was rendered with.
     #[serde(default)]
     pub signup_token: String,
 }
 
-/// BUNYIP-271: per-field registration errors. On a rejected submit the server
+/// Per-field registration errors. On a rejected submit the server
 /// re-renders the form with each failing rule attached to the specific input
 /// it governs (email / password / confirm) instead of collapsing everything
 /// into one generic banner. `general` carries an error that is not attributable
@@ -542,7 +542,7 @@ impl RegisterErrors {
     }
 }
 
-/// BUNYIP-271: an inline, field-level error rendered directly beneath the
+/// An inline, field-level error rendered directly beneath the
 /// offending input so the user sees which specific rule failed, rather than a
 /// single generic banner at the top of the form.
 fn field_error_msg(msg: &str) -> Markup {
@@ -551,7 +551,7 @@ fn field_error_msg(msg: &str) -> Markup {
     }
 }
 
-/// BUNYIP-271: passwords are never echoed back into the HTML (see the note in
+/// Passwords are never echoed back into the HTML (see the note in
 /// `register_card`), so on a rejected submit both password fields come back
 /// blank. Tell the user why they are empty and that a re-entry is needed.
 fn password_reentry_hint() -> Markup {
@@ -563,11 +563,11 @@ fn password_reentry_hint() -> Markup {
 }
 
 // SPEC-12.48.3, SPEC-12.48.5, SPEC-12.48.7: honeypot, token, never echo passwords
-/// BUNYIP-590: `entry_price` is the cheapest published monthly price
+/// `entry_price` is the cheapest published monthly price
 /// (`util::entry_price`), not a compile-time figure. The subtitle used to quote
 /// a hardcoded `$3/month` that no configuration backed; with nothing published
 /// it now states the offer without a number rather than a wrong one.
-/// BUNYIP-828: the price already carries its period, so none is appended here.
+/// The price already carries its period, so none is appended here.
 fn register_card(
     errors: &RegisterErrors,
     email: &str,
@@ -584,24 +584,24 @@ fn register_card(
         "Create your account",
         &subtitle,
         html! {
-            // BUNYIP-575: `data-pw-guard` refuses the submit while the typed
+            // `data-pw-guard` refuses the submit while the typed
             // pair breaks a rule the browser can check, so a rejected attempt
             // never round-trips and never comes back with the fields cleared.
             form method="post" action="/register" class="space-y-4" data-pw-guard {
-                // BUNYIP-271: the top banner is reserved for a non-field error
+                // The top banner is reserved for a non-field error
                 // (e.g. an API failure). Rule-specific messages render next to
                 // their input below via `field_error_msg`.
                 @if let Some(e) = errors.general.as_deref() { (error_box(e)) }
-                // BUNYIP-377: honeypot - off-screen, aria-hidden, not tabbable,
+                // Honeypot - off-screen, aria-hidden, not tabbable,
                 // autocomplete off, so it is invisible to humans; a bot that
                 // fills every field trips the server-side guard. Inline style is
                 // permitted by bunyip-web's CSP (style-src 'unsafe-inline').
                 input type="text" name="contact_channel" value="" tabindex="-1"
                     autocomplete="off" aria-hidden="true"
                     style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;";
-                // BUNYIP-377: signed submit-timing token issued at form render.
+                // Signed submit-timing token issued at form render.
                 input type="hidden" name="signup_token" value=(signup_token);
-                // BUNYIP-240: preserve the typed email on server-side rejection
+                // Preserve the typed email on server-side rejection
                 // so the user does not have to retype it. The password fields
                 // intentionally stay blank for re-entry (no value= for type=password
                 // - browsers refuse to render persisted password values for
@@ -609,23 +609,23 @@ fn register_card(
                 // would round-trip plaintext through HTML history).
                 div {
                     (field_with_value("email", "Email", "email", "you@example.com", "email", email, true))
-                    // BUNYIP-271: surface an invalid-email rule next to the input.
+                    // Surface an invalid-email rule next to the input.
                     @if let Some(e) = errors.email.as_deref() { (field_error_msg(e)) }
                 }
-                // BUNYIP-282 / BUNYIP-575: every form where a user types a
+                // Every form where a user types a
                 // password uses the shared `password_field`, so each input
                 // carries an inline eye toggle.
                 div {
                     (password_field("password", "password", "Password", PwRole::New, PwField::default()))
                     @if let Some(e) = errors.password.as_deref() { (field_error_msg(e)) }
-                    // BUNYIP-271: on any rejected submit the cleared password
+                    // On any rejected submit the cleared password
                     // fields need re-entry; say so explicitly.
                     @if errors.any() { (password_reentry_hint()) }
                 }
                 (pw_reqs())
                 div {
                     (password_field("confirm", "confirm", "Confirm Password", PwRole::Confirm, PwField::default()))
-                    // BUNYIP-271: surface a passwords-don't-match rule inline.
+                    // Surface a passwords-don't-match rule inline.
                     @if let Some(e) = errors.confirm.as_deref() { (field_error_msg(e)) }
                 }
                 (guard_message())
@@ -633,7 +633,7 @@ fn register_card(
             }
             div class="mt-6" {
                 a href="/magic-link" class=(button_class("outline", "default", "w-full")) { "Sign up with Magic Link" }
-                // BUNYIP-574: the two methods differ in email verification, so say so.
+                // The two methods differ in email verification, so say so.
                 p class="mt-3 text-center text-xs text-muted-foreground" {
                     "A magic link verifies your email as you sign up. Creating a password account verifies it in a separate step."
                 }
@@ -646,8 +646,8 @@ fn register_card(
                 a href="/terms" class="underline hover:text-foreground" { "Terms of Service" } " and "
                 a href="/privacy" class="underline hover:text-foreground" { "Privacy Policy" } "."
             }
-            // BUNYIP-240 live per-rule feedback + HIBP breach check, and the
-            // BUNYIP-282 eye toggle / BUNYIP-575 no-wipe guard on the fields
+            // Live per-rule feedback + HIBP breach check, and the
+            // eye toggle / no-wipe guard on the fields
             // rendered by `password_field` above.
             (password_script())
             (crate::views::password::script())
@@ -662,12 +662,12 @@ pub async fn register_get(State(st): State<AppState>, headers: HeaderMap) -> Res
         // Relay any refreshed session cookie on the already-signed-in bounce.
         return redirect_cookies("/dashboard", &c.set_cookies);
     }
-    // BUNYIP-377: mint a fresh submit-timing token to embed in the form.
-    // BUNYIP-590: the price the card quotes comes from the cached pricing
+    // Mint a fresh submit-timing token to embed in the form.
+    // The price the card quotes comes from the cached pricing
     // payload; the two fetches are independent, so they run concurrently.
     let (signup_token, pricing) = tokio::join!(auth_api::register_challenge(&st.api), st.pricing());
-    // BUNYIP-1057: register_challenge already logs its own fetch / parse
-    // failures at warn (BUNYIP-1053), so the caller just folds the None
+    // `register_challenge` already logs its own fetch / parse
+    // failures at warn, so the caller just folds the None
     // back into the empty-token fallback without a duplicate log. The
     // form embeds an empty token; when the bot guard is on, the user
     // just reloads for a fresh one.
@@ -692,7 +692,7 @@ pub async fn register_post(
     headers: HeaderMap,
     Form(f): Form<RegisterForm>,
 ) -> Response {
-    // BUNYIP-271: attribute each failing rule to the field it governs so the
+    // Attribute each failing rule to the field it governs so the
     // re-rendered form shows the message next to the offending input. All
     // failing rules surface at once (not just the first), and the typed email
     // is preserved; the password fields intentionally stay blank for re-entry.
@@ -731,12 +731,12 @@ pub async fn register_post(
     )
     .await
     {
-        // BUNYIP-206: a new user lands on /onboarding (name + email verification)
+        // A new user lands on /onboarding (name + email verification)
         // before any app surface. The `guard()` gate enforces this for every
         // other entry path; sending them straight here avoids the extra hop.
         Ok((_, cookies)) => redirect_cookies("/onboarding", &cookies),
         Err(e) => {
-            // BUNYIP-271: an API-side rejection is not reliably attributable to
+            // An API-side rejection is not reliably attributable to
             // a single field (already-registered, rate limit, transient 5xx),
             // so it renders as the top banner while the email stays preserved.
             let errs = RegisterErrors {
@@ -767,7 +767,7 @@ pub async fn register_post(
 #[derive(Deserialize)]
 pub struct TokenQuery {
     pub token: Option<String>,
-    /// BUNYIP-947 F10: carries the original `?redirect=` through magic-link
+    /// Carries the original `?redirect=` through magic-link
     /// sign-in, matching what the password form already preserves.
     pub redirect: Option<String>,
 }
@@ -818,7 +818,7 @@ pub async fn magic_link_get(
     Query(q): Query<TokenQuery>,
 ) -> Response {
     if let Some(token) = q.token {
-        // BUNYIP-947 F10: preserve the same ?redirect= target the password
+        // Preserve the same ?redirect= target the password
         // path carries, instead of hardcoding "/dashboard".
         let target = safe_redirect(q.redirect.as_deref(), &st.cfg.oidc_issuer);
         return match auth_api::verify_magic_link(&st.api, &token).await {
@@ -942,7 +942,7 @@ fn reset_confirm_card(token: &str, error: Option<&str>) -> Markup {
         "Set new password",
         "Choose a strong password for your account.",
         html! {
-            // BUNYIP-575: the reveal toggle and the no-wipe guard, same as the
+            // The reveal toggle and the no-wipe guard, same as the
             // signup card - a rejected reset re-renders this card with both
             // fields empty, so the guard is what keeps the typed characters.
             form method="post" action="/password-reset/confirm" class="space-y-4" data-pw-guard {
@@ -954,7 +954,7 @@ fn reset_confirm_card(token: &str, error: Option<&str>) -> Markup {
                 (guard_message())
                 (submit_btn("Reset Password"))
             }
-            // BUNYIP-240: same live-feedback script as /register. The
+            // Same live-feedback script as /register. The
             // pw_reqs() rows + the script's id-based binding are identical
             // across the two forms, so the script is reusable as-is.
             (password_script())
@@ -1079,14 +1079,14 @@ fn twofa_card(error: Option<&str>, redirect: Option<&str>, recovery_mode: bool) 
                 div class="space-y-2" {
                     @if recovery_mode {
                         label for="code" class="text-sm font-medium leading-none" { "Recovery Code" }
-                        // 19-character XXXX-XXXX-XXXX-XXXX (BUNYIP-202). No
+                        // 19-character XXXX-XXXX-XXXX-XXXX. No
                         // pattern because the server accepts the format
                         // check (dashes and length); no autosubmit, since a
                         // recovery code is typed, not scanned.
                         input id="code" name="code" type="text" inputmode="text" maxlength="19" required placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autofocus class={ (dashboard_input()) " text-center font-mono tracking-widest" };
                     } @else {
                         label for="code" class="text-sm font-medium leading-none" { "Authentication Code" }
-                        // BUNYIP-117 / BUNYIP-331 / BUNYIP-486: maxlength +
+                        // Maxlength +
                         // pattern + autosubmit on the six-digit variant;
                         // authoritative validation still happens in the
                         // domain's `verify_code`.
@@ -1171,7 +1171,7 @@ pub async fn twofa_verify_post(
 }
 
 // ===========================================================================
-// Login approval (BUNYIP-944: suspicious-login approval gate, BUNYIP-373)
+// Login approval (suspicious-login approval gate)
 // ===========================================================================
 
 #[derive(Deserialize)]
@@ -1283,7 +1283,7 @@ fn invite_password_card(token: &str, email: &str, error: Option<&str>) -> Markup
         "Create your account",
         &format!("Set a password for {email} to complete your account setup."),
         html! {
-            // BUNYIP-575: the reveal toggle and the no-wipe guard. A rejected
+            // The reveal toggle and the no-wipe guard. A rejected
             // invite re-renders this card with both fields empty, which is the
             // same wipe the change-password form had.
             form method="post" action="/invite/accept" class="space-y-4" data-pw-guard {
@@ -1295,7 +1295,7 @@ fn invite_password_card(token: &str, email: &str, error: Option<&str>) -> Markup
                 (guard_message())
                 (submit_btn("Sign up"))
             }
-            // BUNYIP-596: the per-rule indicators need their controller, or
+            // The per-rule indicators need their controller, or
             // they sit frozen in `pw-pending` and read as a live check that
             // already passed.
             (password_script())
@@ -1400,7 +1400,7 @@ pub async fn invite_accept_post(
     }
 }
 
-// BUNYIP-290: the first-run setup wizard (`SetupForm`, `setup_card`,
+// The first-run setup wizard (`SetupForm`, `setup_card`,
 // `setup_get`, `setup_post`) is gone. The first admin is now bootstrapped from
 // the BOOTSTRAP_ADMIN_EMAIL env var when that user signs up or signs in; there
 // is no `/setup` page.
@@ -1455,9 +1455,9 @@ pub async fn verify_email(
     headers: HeaderMap,
     Query(q): Query<TokenQuery>,
 ) -> Response {
-    // BUNYIP-226: when the verify succeeds AND the user is signed in (which
+    // When the verify succeeds AND the user is signed in (which
     // is the common case - the verify link is clicked in the same session),
-    // rotate the access token before rendering. BUNYIP-221's
+    // rotate the access token before rendering. `maybe_grant_initial_tier`'s
     // `maybe_grant_initial_tier` may have just flipped `trial_ends_at` on
     // the DB row, and the cookie's pre-grant JWT carries stale claims that
     // make `has_member_access()` return false. A rotation here ensures the
@@ -1491,7 +1491,7 @@ pub async fn verify_email(
                     "Email Verified!",
                     msg,
                     html! {
-                        // BUNYIP-206: forward onward instead of dumping the user on
+                        // Forward onward instead of dumping the user on
                         // settings. The `guard()` gate routes a still-onboarding user
                         // (name not yet saved) to /onboarding, everyone else to the
                         // dashboard.
@@ -1506,7 +1506,7 @@ pub async fn verify_email(
                 // until the next refresh trigger.
                 let mut cookies = Vec::new();
                 if let Some(cookie) = session_cookie.as_deref() {
-                    // BUNYIP-1057: a refresh failure here is non-fatal (the
+                    // A refresh failure here is non-fatal (the
                     // verify already succeeded), but it used to vanish
                     // silently so a chronic refresh outage left no trace.
                     // Log it at warn; the user keeps the stale JWT until
@@ -1545,7 +1545,7 @@ pub async fn verify_email(
         // the rotated `Set-Cookie` headers; `auth_page`'s shell doesn't
         // accept extra cookies, so render through the lower-level path
         // directly here. Pricing comes from the same shared TTL cache
-        // `public_ctx` reads (BUNYIP-555).
+        // `public_ctx` reads.
         // `public_applications()` dropped, per its removal
         // from the public chrome.
         let pricing = pricing_published(&st).await;
@@ -1607,7 +1607,7 @@ mod safe_redirect_tests {
     }
 }
 
-/// BUNYIP-947 F10: `magic_link_get` against a recording stand-in for
+/// `magic_link_get` against a recording stand-in for
 /// bunyip-api, proving the `?redirect=` query param survives through
 /// `safe_redirect` to the final redirect, matching the password path.
 #[cfg(test)]
@@ -1735,7 +1735,7 @@ mod magic_link_redirect_tests {
         assert_eq!(location, "/dashboard");
     }
 
-    /// BUNYIP-996: the `ApprovalRequired` arm must carry `?redirect=`
+    /// The `ApprovalRequired` arm must carry `?redirect=`
     /// forward the same way the sibling `TwoFactorRequired` arm does.
     #[tokio::test]
     async fn approval_required_carries_redirect_target() {
@@ -1758,7 +1758,7 @@ mod magic_link_redirect_tests {
 
 #[cfg(test)]
 mod logout_clear_tests {
-    //! BUNYIP-323: bunyip-web must clear cookies UNCONDITIONALLY on logout,
+    //! bunyip-web must clear cookies UNCONDITIONALLY on logout,
     //! not just when bunyip-api responds with clearing Set-Cookies. These
     //! tests pin the shape of the defensive clears so a future refactor can
     //! not silently drop them.
@@ -1857,7 +1857,7 @@ mod logout_clear_tests {
 
 #[cfg(test)]
 mod register_card_tests {
-    //! BUNYIP-271: a rejected registration submit must re-render with the
+    //! A rejected registration submit must re-render with the
     //! user's non-secret inputs preserved and the failing rule shown next to
     //! the offending field - never a wiped form with a lone generic banner.
     //! It must also never echo a password back into the HTML.
@@ -1959,7 +1959,7 @@ mod register_card_tests {
         // The success/first-load path (register_get) renders with default
         // errors: no inline alerts, no banner, no re-entry hint.
         let html = register_card(&RegisterErrors::default(), "", "", None).into_string();
-        // BUNYIP-575: the guard's message region is an empty, hidden live
+        // The guard's message region is an empty, hidden live
         // region on every render (the controller fills it in place), so the
         // rule is that no alert SAYS anything, not that none exists.
         for piece in html.split(r#"role="alert""#).skip(1) {
@@ -1975,7 +1975,7 @@ mod register_card_tests {
         );
     }
 
-    /// BUNYIP-590: the signup card quotes the configured entry price, and with
+    /// The signup card quotes the configured entry price, and with
     /// nothing published it states the offer without a number. The old subtitle
     /// hardcoded `$3/month`, a figure no configuration backed.
     #[test]
@@ -2005,7 +2005,7 @@ mod register_card_tests {
 
 #[cfg(test)]
 mod autofocus_tests {
-    //! BUNYIP-486: every single-purpose auth card focuses its first editable
+    //! Every single-purpose auth card focuses its first editable
     //! field on load, exactly once. Cards whose only control is a link keep the
     //! default document focus.
 
@@ -2149,7 +2149,7 @@ mod autofocus_tests {
         );
     }
 
-    /// BUNYIP-575: wherever a user CHOOSES a password, they can reveal what
+    /// Wherever a user CHOOSES a password, they can reveal what
     /// they typed, and a rule the browser can check itself never costs them the
     /// typed characters - a rejected submit re-renders the card with every
     /// `type=password` input empty, so the guard refuses that round trip and
@@ -2187,7 +2187,7 @@ mod autofocus_tests {
         }
     }
 
-    /// BUNYIP-596: `pw_reqs()` rows are inert markup without
+    /// `pw_reqs()` rows are inert markup without
     /// `assets/js/password.js` - they stay in `pw-pending` for the whole
     /// session, and the breach row claims "Not found in a known data breach"
     /// with no lookup ever having run. A card renders both or neither.
@@ -2229,7 +2229,7 @@ mod autofocus_tests {
         );
     }
 
-    /// BUNYIP-597: the sign-in password is an identity confirmation, so it gets
+    /// The sign-in password is an identity confirmation, so it gets
     /// the reveal toggle too, and it must keep the "Forgot password?" link the
     /// shared helper knows nothing about - the link lives on the label row via
     /// `PwField::label_suffix`. The controller has to ship with the card or the
@@ -2251,7 +2251,7 @@ mod autofocus_tests {
 
     #[test]
     fn twofa_error_box_never_shows_serde_internals() {
-        // BUNYIP-506: the outage rendered a raw serde string ("missing field
+        // The outage rendered a raw serde string ("missing field
         // `subscription_tier`") in this box while the user was typing a TOTP
         // code. A decode failure now renders one fixed line, nothing else.
         let e = crate::api::decode_error::<crate::api::types::AuthResponse>(
@@ -2288,7 +2288,7 @@ mod autofocus_tests {
 
 #[cfg(test)]
 mod toggle_switch_field_label_tests {
-    // BUNYIP-882: the "Remember me" toggle paired toggle_switch_field with a
+    // The "Remember me" toggle paired toggle_switch_field with a
     // bare span, so clicking the word did nothing. Source-scan (rather than
     // the rendered HTML, since login_content needs a mocked request) so a
     // regression back to a non-label wrapper fails the build.

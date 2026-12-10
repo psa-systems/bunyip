@@ -1,4 +1,4 @@
-//! Trusted device repository (BUNYIP-138).
+//! Trusted device repository.
 //!
 //! Backs the "remember this device, skip TOTP" feature. Rows store only the
 //! SHA-256 hash of the opaque cookie secret, mirroring `refresh_tokens`.
@@ -76,11 +76,11 @@ impl TrustedDeviceRepository {
         Ok(devices)
     }
 
-    /// A page of a user's active trusted devices, newest first (BUNYIP-177).
+    /// A page of a user's active trusted devices, newest first.
     ///
     /// Takes any `PgExecutor` (not just `&PgPool`) so a self-service handler can
     /// run it inside a `begin_with_user` transaction and have the per-user RLS
-    /// GUC apply (BUNYIP-344). A `&PgPool` still satisfies the bound, so existing
+    /// GUC apply. A `&PgPool` still satisfies the bound, so existing
     /// callers are unaffected.
     // SPEC-7.3.233
     pub async fn find_user_devices_paginated(
@@ -106,10 +106,10 @@ impl TrustedDeviceRepository {
         Ok(devices)
     }
 
-    /// Count of a user's active trusted devices, for pagination totals (BUNYIP-177).
+    /// Count of a user's active trusted devices, for pagination totals.
     ///
     /// Takes any `PgExecutor` so it can share a `begin_with_user` transaction
-    /// with [`Self::find_user_devices_paginated`] under per-user RLS (BUNYIP-344).
+    /// with [`Self::find_user_devices_paginated`] under per-user RLS.
     // SPEC-7.3.233
     pub async fn count_user_devices(
         executor: impl sqlx::PgExecutor<'_>,
@@ -133,7 +133,7 @@ impl TrustedDeviceRepository {
     ///
     /// Takes any `PgExecutor` so the self-service revoke handler can run it (and
     /// the follow-up [`Self::revoke`]) inside one `begin_with_user` transaction
-    /// under per-user RLS (BUNYIP-344): a device belonging to another user is
+    /// under per-user RLS: a device belonging to another user is
     /// then invisible (returns `None`) rather than merely failing the in-Rust
     /// ownership check. A `&PgPool` still satisfies the bound.
     // SPEC-7.3.234
@@ -171,7 +171,7 @@ impl TrustedDeviceRepository {
     /// Revoke a single trusted device.
     ///
     /// Takes any `PgExecutor` so it can share the revoke handler's
-    /// `begin_with_user` transaction under per-user RLS (BUNYIP-344). A `&PgPool`
+    /// `begin_with_user` transaction under per-user RLS. A `&PgPool`
     /// still satisfies the bound.
     // SPEC-7.3.236
     pub async fn revoke(executor: impl sqlx::PgExecutor<'_>, id: Uuid) -> Result<(), AppError> {

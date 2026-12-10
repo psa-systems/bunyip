@@ -1,4 +1,4 @@
-//! BUNYIP-941 regression test.
+//! Billing-webhook regression test.
 //!
 //! A `customer.subscription.updated` webhook whose status does not grant
 //! access (e.g. `canceled`) must never set `lifetime_member = true`, even
@@ -144,7 +144,7 @@ fn subscription_updated_event(event_id: &str, customer_id: &str, status: &str) -
 
 /// A canceled `subscription.updated` on a subscription mapped to the lifetime
 /// product must leave `lifetime_member = false` and must not raise
-/// `membership_tier`, matching the acceptance criteria in BUNYIP-941.
+/// `membership_tier`, matching the billing-webhook acceptance criteria.
 #[actix_rt::test]
 async fn canceled_update_on_lifetime_product_does_not_grant_lifetime() {
     let Some(pool) = maybe_pool().await else {

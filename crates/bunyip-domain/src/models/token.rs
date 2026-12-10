@@ -20,7 +20,7 @@ pub struct RefreshToken {
     pub created_at: DateTime<Utc>,
     pub last_used_at: Option<DateTime<Utc>>,
     pub revoked_at: Option<DateTime<Utc>>,
-    /// BUNYIP-636 PR 3b: the OP session that authorised this hub refresh
+    /// The OP session that authorised this hub refresh
     /// token. `Some` for tokens minted after PR 3b when an op-session
     /// provider is configured; `None` on pre-PR-3b rows and on mints
     /// where no op-session exists. The hub refresh path reads this to
@@ -165,7 +165,7 @@ pub struct CreatePasswordResetToken {
 }
 
 // SPEC-7.2.136, SPEC-7.2.139, SPEC-7.2.143: bound to a challenge by jti.
-/// BUNYIP-373: a pending suspicious-login approval challenge. One row per
+/// A pending suspicious-login approval challenge. One row per
 /// flagged login attempt (new country and/or new device). The login mints no
 /// tokens; instead a 6-digit code is emailed and this row records only its
 /// SHA-256 hash, bound to the pending login by a short-lived challenge JWT. The
@@ -177,7 +177,7 @@ pub struct LoginApprovalCode {
     pub user_id: Uuid,
     #[serde(skip_serializing)]
     pub code_hash: String,
-    /// BUNYIP-375: the `jti` of the challenge JWT this row was minted for, so
+    /// The `jti` of the challenge JWT this row was minted for, so
     /// completion resolves this exact row from the presented challenge token.
     pub challenge_jti: Option<String>,
     pub country: Option<String>,
@@ -208,12 +208,12 @@ impl LoginApprovalCode {
 }
 
 // SPEC-7.2.143: challenge_jti is required on create.
-/// Data for creating a new login approval challenge (BUNYIP-373).
+/// Data for creating a new login approval challenge.
 #[derive(Debug, Clone)]
 pub struct CreateLoginApprovalCode {
     pub user_id: Uuid,
     pub code_hash: String,
-    /// BUNYIP-375: jti of the challenge JWT bound to this pending login.
+    /// jti of the challenge JWT bound to this pending login.
     pub challenge_jti: String,
     pub country: Option<String>,
     pub ip_address: Option<IpNetwork>,
@@ -223,7 +223,7 @@ pub struct CreateLoginApprovalCode {
 }
 
 // SPEC-7.2.136, SPEC-7.2.144: only the device-id hash is stored.
-/// BUNYIP-373: a known login device for a user. Identified by the SHA-256 hash
+/// A known login device for a user. Identified by the SHA-256 hash
 /// of a client-supplied stable device id; the raw id is never stored. A login
 /// from a `device_hash` absent here is the "new device" signal, but only once
 /// the user already has at least one device on record (the first device is a
@@ -377,7 +377,7 @@ pub struct CreateAdminInvite {
 }
 
 // SPEC-7.2.136, SPEC-7.2.142: only the cookie-secret hash is stored.
-/// Trusted device database model (BUNYIP-138). One row per device a
+/// Trusted device database model. One row per device a
 /// subscriber has marked trusted at 2FA time. `token_hash` is the SHA-256 hash
 /// of the opaque cookie secret; the secret itself is never stored.
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]

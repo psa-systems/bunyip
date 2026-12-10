@@ -1,4 +1,4 @@
-//! BUNYIP-934: composite spam classifier for feedback intake.
+//! Composite spam classifier for feedback intake.
 //!
 //! Four signals, each a weak contributor; the composite flags when any
 //! one fires. Each firing contributes a short human-readable fragment to
@@ -7,7 +7,7 @@
 //! itself holds no state and no DB round-trip.
 //!
 //! The four signals, in the order `classify_feedback_spam` runs them
-//! (originally BUNYIP-932/934 added the first, third and fourth; BUNYIP-925
+//! (an earlier pass added the first, third and fourth; the MX-check pass
 //! inserted the second):
 //!
 //! 1. **Sender-domain mimicry.** The sender's email domain contains the
@@ -72,7 +72,7 @@ pub struct SpamClassifierInput<'a> {
     /// Canonical tag list after `normalize_tags`.
     pub tags: &'a [String],
     /// IP2Proxy-resolved ASN name for the submitter's IP (if the dataset
-    /// is loaded; `None` for a deployment without BUNYIP-474). The
+    /// is loaded; `None` for a deployment without the HIBP opt-in). The
     /// hosting-range signal cannot fire without this.
     pub ip_asn_name: Option<&'a str>,
     /// The registrable word of the deployment's own apex domain (`psa`
@@ -111,7 +111,7 @@ pub fn classify_feedback_spam(input: &SpamClassifierInput<'_>) -> Option<String>
     None
 }
 
-/// BUNYIP-925 (signal 4): the sender's email domain is NXDOMAIN or holds no
+/// Signal 4: the sender's email domain is NXDOMAIN or holds no
 /// MX records. An A/AAAA-only domain still counts as no-MX because real
 /// inbound mail servers reject it; the classifier uses the same rule so a
 /// marketing flood from a bare-A domain never reaches the Active queue.
@@ -437,7 +437,7 @@ mod tests {
         assert!(got.is_none());
     }
 
-    /// BUNYIP-925: a sender whose domain has no MX records flags on signal 4.
+    /// A sender whose domain has no MX records flags on signal 4.
     #[test]
     fn no_mx_sender_domain_flags_on_mx_signal() {
         let tags = vec!["Bug".to_string()];
@@ -453,7 +453,7 @@ mod tests {
         assert!(reason.contains("no MX records"), "mx reason: {reason}");
     }
 
-    /// BUNYIP-925: a resolver error / timeout (`Unknown`) must not flag by
+    /// A resolver error / timeout (`Unknown`) must not flag by
     /// itself; the other signals get their chance.
     #[test]
     fn resolver_error_does_not_flag_by_itself() {
@@ -469,7 +469,7 @@ mod tests {
         assert!(got.is_none(), "unknown mx leaves the row clean: {got:?}");
     }
 
-    /// BUNYIP-925: a sender whose domain has MX records passes this signal.
+    /// A sender whose domain has MX records passes this signal.
     #[test]
     fn mx_present_sender_passes_cleanly() {
         let tags = vec!["Bug".to_string()];
@@ -484,7 +484,7 @@ mod tests {
         assert!(got.is_none(), "has_mx leaves the row clean: {got:?}");
     }
 
-    /// BUNYIP-925: an anonymous submission (no sender email) does not trip
+    /// An anonymous submission (no sender email) does not trip
     /// signal 4, regardless of the carried outcome.
     #[test]
     fn anonymous_submission_is_not_flagged_by_mx_signal() {

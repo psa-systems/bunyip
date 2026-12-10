@@ -35,9 +35,9 @@ export default defineConfig({
     // password + 2FA + sessions + trusted-device forms) with "Target page,
     // context or browser has been closed" and NO page-level crash event, while
     // the lighter /membership survives. The full chromium (installed by
-    // `playwright install chromium`) handles the same page. BUNYIP-148.
+    // `playwright install chromium`) handles the same page..
     channel: 'chromium',
-    // Chromium hardening for the CI runner. BUNYIP-148.
+    // Chromium hardening for the CI runner..
     //
     // The page-diagnostics dump in profile.spec / sessions.spec
     // (commit 6f7ba14) proved the failure mode: `goto /settings` with
@@ -50,9 +50,9 @@ export default defineConfig({
     // CSS shards (free.min, free-v4-shims, free-v5-font-face,
     // free-v4-font-face). All "downloaded a font/icon CSS, didn't
     // make it to first paint". The lighter /membership page survives
-    // because it uses fewer icons + fewer forms. (BUNYIP-424 later
+    // because it uses fewer icons + fewer forms. (later
     // self-hosted htmx + Font Awesome, so the trail became same-origin
-    // /assets requests; BUNYIP-554 then deleted the icon webfont and the
+    // /assets requests; then deleted the icon webfont and the
     // Google Fonts hop entirely - every glyph is inline SVG now. The
     // flags below are still needed: they defend against renderer crashes
     // on a form-heavy page, not against the icon CSS specifically.)
@@ -159,7 +159,7 @@ export default defineConfig({
     // Trade-off: total wall-clock is the sum of the two projects' runtimes
     // instead of an interleaved overlap. Since workers:1 already serialises
     // execution there is no real cost; the interleaving was wall-clock-neutral
-    // but introduced the relaunch fault. (BUNYIP-148.)
+    // but introduced the relaunch fault. (.)
     {
       name: 'api',
       testMatch: /tests\/oidc\/.*\.spec\.ts$/,

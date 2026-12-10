@@ -1,4 +1,4 @@
-//! BUNYIP-643: the configuration half of the status contract.
+//! The configuration half of the status contract.
 //!
 //! `bunyip-api config-status` is to configuration what `bunyip-api
 //! secrets-status` (`crate::secrets`) is to the governed secrets: the
@@ -7,11 +7,11 @@
 //! ignored today and becomes live if the higher one is cleared.
 //!
 //! [`survey`] is the only IO here: it reads the three admin-managed singleton
-//! rows plus the `rate_limit_configs` table (BUNYIP-645) and folds them into ONE
+//! rows plus the `rate_limit_configs` table and folds them into ONE
 //! database provider, so the report covers every declared key in one stack.
 //! Everything below it - the classification, the
 //! report and its rendering - is pure and lives in
-//! [`bunyip_domain::config_providers`], which is what BUNYIP-634 serves to the
+//! [`bunyip_domain::config_providers`], which is what the provider-status survey serves to the
 //! rest of the suite alongside the secrets survey.
 //!
 //! No configuration VALUE enters the report, for the same reason no secret value
@@ -55,7 +55,7 @@ pub async fn survey(pool: &PgPool) -> Result<ConfigStack, AppError> {
             error!(error = %e, "auto_ban_config could not be read; it contributes nothing to config-status")
         }
     }
-    // BUNYIP-645: the same provider the enforcement path resolves a cap
+    // The same provider the enforcement path resolves a cap
     // through, built from the same rows, rather than a second reading of them.
     match RateLimitConfigRepository::list(pool).await {
         Ok(rows) => database.merge(rate_limit_config::database_provider(&rows)),

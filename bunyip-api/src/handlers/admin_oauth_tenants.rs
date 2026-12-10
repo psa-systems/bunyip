@@ -1,9 +1,9 @@
-//! Admin API for per-RP user-tenant assignments (BUNYIP-61).
+//! Admin API for per-RP user-tenant assignments.
 //!
 //! Each row in `oauth_client_user_tenants` answers "does USER X have
 //! TENANT Y on RP Z?". These endpoints let an admin (or a one-off
 //! seed script via the admin API) wire up those rows. The OIDC
-//! `/authorize` handler (BUNYIP-62) is the consumer; without these
+//! `/authorize` handler is the consumer; without these
 //! rows existing first, gating /authorize on the table would deny
 //! every user on every gated client.
 //!
@@ -80,7 +80,7 @@ pub async fn assign_user_tenant(
     )
     .await?;
 
-    // BUNYIP-200: a tenant (re)assignment may change which tenant the user
+    // A tenant (re)assignment may change which tenant the user
     // should carry, so revoke any outstanding refresh-token families for this
     // (user, client). Existing tokens carry the tenant selected at /authorize;
     // killing the families forces a fresh /authorize that re-runs the picker
@@ -124,7 +124,7 @@ pub async fn unassign_user_tenant(
     )
     .await?;
 
-    // BUNYIP-200: when an assignment is actually removed, revoke the affected
+    // When an assignment is actually removed, revoke the affected
     // user's refresh-token families for this client so existing tokens cannot
     // keep minting the now-stale tenant claim on the next rotation. A no-op
     // delete (row already gone) skips this. Use the unassigned row's

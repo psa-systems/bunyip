@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Scrollbar contract gate (BUNYIP-848, superseding BUNYIP-509's always-visible rule): thumb-only
+# Scrollbar contract gate (superseding the earlier always-visible rule): thumb-only
 # webkit bars in a 14px zone, `scrollbar-*` in the Firefox block only, and the app.js idle hold.
 #
 # Usage:
@@ -24,7 +24,7 @@ const BACKDROP_PART = '::-webkit-scrollbar(?:-track(?:-piece)?|-corner)?(?![a-z-
 const FORBIDDEN = [
     {pattern: 'scrollbar-width\s*:\s*none', why: "hides the Firefox bar"}
     {pattern: '::-webkit-scrollbar[a-z-]*[^{]*\{[^}]*display\s*:\s*none', why: "hides the WebKit / Chromium bar"}
-    {pattern: 'scrollbar-gutter\s*:\s*stable', why: "reserves an empty 14px strip on containers that never scroll (BUNYIP-857)"}
+    {pattern: 'scrollbar-gutter\s*:\s*stable', why: "reserves an empty 14px strip on containers that never scroll"}
 ]
 
 # CSS comments are prose: a comment naming a removed rule is not that rule.
@@ -110,7 +110,7 @@ def check-js [path: string]: nothing -> list<string> {
     }
     let ms = ($decls | first | str replace --all "_" "" | into int)
     if $ms < $IDLE_MS_MIN or $ms > $IDLE_MS_MAX {
-        return [$"($path): `SCROLLBAR_IDLE_MS = ($ms)` is outside the agreed ($IDLE_MS_MIN)-($IDLE_MS_MAX)ms hold \(BUNYIP-848\)."]
+        return [$"($path): `SCROLLBAR_IDLE_MS = ($ms)` is outside the agreed ($IDLE_MS_MIN)-($IDLE_MS_MAX)ms hold."]
     }
     []
 }
@@ -189,7 +189,7 @@ def self-test []: nothing -> nothing {
         [no-firefox (css-of ($PARTS | reject firefox)) true "no Firefox `@supports` block"]
         [firefox-auto (css-of ($PARTS | update firefox {|p| $p.firefox | str replace "thin" "auto" })) true "a Firefox block without `thin`"]
         [firefox-static (css-of ($PARTS | update firefox {|p| $p.firefox | str replace " / var(--sb-alpha)" "" })) true "a Firefox thumb color without `var\(--sb-alpha\)`"]
-        [gutter-stable ($compliant + "html {\n  scrollbar-gutter: stable;\n}\n") true "a re-added `scrollbar-gutter: stable` (BUNYIP-857)"]
+        [gutter-stable ($compliant + "html {\n  scrollbar-gutter: stable;\n}\n") true "a re-added `scrollbar-gutter: stable`"]
         [unstyled "body {\n  color: red;\n}\n" true "a stylesheet with the scrollbar styling stripped out"]
         [commented-styling ("/* " + $compliant + " */\nbody {\n  color: red;\n}\n") true "the styling present only inside a comment"]
     ]
@@ -250,7 +250,7 @@ def main [
         for p in $problems { print --stderr $"error: ($p)" }
         print --stderr ""
         print --stderr "Scrollbars are a 5px thumb with no painted track in a 14px grab zone, hidden at rest only"
-        print --stderr "once app.js tags <html>, and shown for SCROLLBAR_IDLE_MS (5-7s) after use (BUNYIP-848)."
+        print --stderr "once app.js tags <html>, and shown for SCROLLBAR_IDLE_MS (5-7s) after use."
         print --stderr "`scrollbar-width` / `scrollbar-color` belong in the Firefox @supports block alone. Edit"
         print --stderr "bunyip-web/input.css, rebuild with `bun run build:css` in bunyip-web/, and commit both."
         exit 1

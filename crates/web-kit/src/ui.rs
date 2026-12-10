@@ -46,19 +46,19 @@ fn inner(name: &str) -> &'static str {
         "upload" => {
             r#"<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>"#
         }
-        // BUNYIP-408: caret for the profile-menu disclosure.
+        // Caret for the profile-menu disclosure.
         "chevron-down" => r#"<path d="m6 9 6 6 6-6"/>"#,
-        // BUNYIP-547: summary glyph of the below-md navigation disclosure.
+        // Summary glyph of the below-md navigation disclosure.
         "menu" => {
             r#"<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>"#
         }
-        // BUNYIP-405: disclosure chevron for clickable list rows.
+        // Disclosure chevron for clickable list rows.
         "chevron-right" => r#"<path d="m9 18 6-6-6-6"/>"#,
-        // BUNYIP-404: reorder-up affordance (pairs with chevron-down).
+        // Reorder-up affordance (pairs with chevron-down).
         "chevron-up" => r#"<path d="m18 15-6-6-6 6"/>"#,
-        // BUNYIP-472 F17: dimmed sortable cue for inactive admin table headers.
+        // Dimmed sortable cue for inactive admin table headers.
         "chevrons-up-down" => r#"<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>"#,
-        // BUNYIP-473: drag handle for the drag-and-drop application reorder.
+        // Drag handle for the drag-and-drop application reorder.
         "grip-vertical" => {
             r#"<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>"#
         }
@@ -138,7 +138,7 @@ fn inner(name: &str) -> &'static str {
         "package" => {
             r#"<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>"#
         }
-        // BUNYIP-715: the admin sidebar's Settings Archive entry.
+        // The admin sidebar's Settings Archive entry.
         "archive" => {
             r#"<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>"#
         }
@@ -152,14 +152,14 @@ fn inner(name: &str) -> &'static str {
         "globe" => {
             r#"<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>"#
         }
-        // BUNYIP-1014: the admin sidebar's Mokosh entry (the PSA/MSP app).
+        // The admin sidebar's Mokosh entry (the PSA/MSP app).
         "briefcase" => {
             r#"<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>"#
         }
         "help-circle" => {
             r#"<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>"#
         }
-        // BUNYIP-554: the last glyphs that still came from the Font Awesome
+        // The last glyphs that still came from the Font Awesome
         // webfont. Adding them here retired 240 KB of CSS + woff2 from every
         // page; the rest of the set already had an inline equivalent.
         "circle" => r#"<circle cx="12" cy="12" r="10"/>"#,
@@ -181,7 +181,7 @@ fn inner(name: &str) -> &'static str {
 /// Whether `name` resolves to real SVG. `inner()` answers an empty string for
 /// an unknown name, which renders an invisible `<svg>` instead of failing, so
 /// the guards that keep a typo (or a retired Font Awesome name) from shipping
-/// blank need to ask (BUNYIP-554). Public so bunyip-web's icon-scan guard test,
+/// blank need to ask. Public so bunyip-web's icon-scan guard test,
 /// which lives in the consuming crate, can call it across the crate boundary.
 pub fn icon_is_known(name: &str) -> bool {
     !inner(name).is_empty()
@@ -190,7 +190,7 @@ pub fn icon_is_known(name: &str) -> bool {
 // SPEC-13.13.1, SPEC-13.13.4: unknown name renders an invisible svg; callers must not pass one
 pub fn icon(name: &str, class: &str) -> Markup {
     let path = inner(name);
-    // BUNYIP-1042: an unknown name used to produce an empty invisible svg
+    // An unknown name used to produce an empty invisible svg
     // with no trace, so a typo'd icon rendered as a blank placeholder and
     // only a consumer-crate test (bunyip-web's icon-scan guard) caught it.
     // Log at warn so an untested call site surfaces at render time; the
@@ -214,14 +214,14 @@ fn variant_classes(variant: &str) -> &'static str {
         }
         "secondary" => "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         "ghost" => "hover:bg-accent hover:text-accent-foreground",
-        // The brand fill, from the SKINNABLE scale (BUNYIP-656). `bg-primary`
+        // The brand fill, from the SKINNABLE scale. `bg-primary`
         // is a static hex in `@theme inline`, so it holds the default green
         // through a rebrand; `bg-brand-primary-700` follows `--skin-primary-*`.
         // The two share a default value, which is why the hero CTA passing the
         // brand fill as an `extra` and losing to `bg-primary` looked right.
         "brand" => "bg-brand-primary-700 text-white hover:bg-brand-primary-800",
         // A button sitting ON the brand gradient: the fill is the light
-        // surface and the label the brand's darkest step (BUNYIP-656). It is a
+        // surface and the label the brand's darkest step. It is a
         // variant rather than an `extra` on `default`, because `extra` cannot
         // override a colour the variant already names: two utilities for one
         // property resolve by stylesheet order, not class-attribute order, and
@@ -237,7 +237,7 @@ fn variant_classes(variant: &str) -> &'static str {
 fn size_classes(size: &str) -> &'static str {
     match size {
         // Sits inside a table row, where `sm` is a line taller than the row's
-        // own rhythm; pairs with `text-xs` (BUNYIP-656).
+        // own rhythm; pairs with `text-xs`.
         "xs" => "h-8 rounded-md px-2",
         "sm" => "h-9 rounded-md px-3",
         "lg" => "h-11 rounded-md px-8",
@@ -259,7 +259,7 @@ pub fn button_class(variant: &str, size: &str, extra: &str) -> String {
 
 // SPEC-13.14.5: reason is the visible label because disabled buttons get no tooltip
 /// A disabled/unlaunchable action, its reason stated in the visible label
-/// rather than a `title` attribute or an empty slot (BUNYIP-815). `BTN_BASE`'s
+/// rather than a `title` attribute or an empty slot. `BTN_BASE`'s
 /// `disabled:pointer-events-none` takes a disabled button out of hit-testing
 /// and keyboard focus, so a `title` tooltip on it never fires; putting the
 /// reason in the label is the shape every other disabled action in the app
@@ -271,7 +271,7 @@ pub fn disabled_button(variant: &str, size: &str, extra: &str, reason: &str) -> 
 }
 
 // SPEC-13.15.1: navigation, not an action
-/// The one "return to the parent surface" affordance (BUNYIP-550 F6). Every
+/// The one "return to the parent surface" affordance. Every
 /// surface with a parent renders this, so back navigation is one treatment
 /// instead of the four it had grown (muted text link with a literal arrow,
 /// bare underline link, outline button, filled button). It is navigation, not
@@ -289,7 +289,8 @@ pub fn back_link(href: &str, label: &str) -> Markup {
 
 // SPEC-13.15.2, SPEC-13.15.3, SPEC-13.15.4: plain links; param name keeps two pagers independent
 /// Prev/Next pager shared by the admin tables and the two `/settings` lists
-/// (BUNYIP-467 F15). `base` is the path (optionally already carrying query
+/// (shared by admin tables and the settings lists). `base` is the path
+/// (optionally already carrying query
 /// params) and `param` is the page query key: `page` for the admin tables, and
 /// `session_page` / `device_page` for the two independent `/settings` lists, so
 /// two pagers can coexist on one page without their page numbers colliding.
@@ -318,7 +319,7 @@ pub fn badge(variant: &str, text: &str) -> Markup {
         _ => "border-transparent bg-primary text-primary-foreground",
     };
     html! {
-        // BUNYIP-1079: `data-badge` lets input.css give the `success` tint a
+        // `data-badge` lets input.css give the `success` tint a
         // Safari-15.6 fallback (teal-500 resolves through a var chain to a hex,
         // so no static alpha is possible and the color-mix fallback paints it
         // solid; input.css renders it as an outline there instead).
@@ -327,7 +328,7 @@ pub fn badge(variant: &str, text: &str) -> Markup {
 }
 
 // SPEC-13.16.1: self-submitting switch button
-/// A form-submit toggle switch (BUNYIP-420). The control itself is the submit
+/// A form-submit toggle switch. The control itself is the submit
 /// button, so a single click posts the flipped value through the enclosing
 /// form. `on` colors the track (primary) and slides the knob right; off is a
 /// muted track with the knob left. `label` names it for assistive tech
@@ -340,7 +341,7 @@ pub fn toggle_switch(on: bool, label: &str) -> Markup {
         "bg-muted-foreground/40"
     };
     html! {
-        // BUNYIP-1079: `data-switch` + `data-switch-knob` are the hooks the knob
+        // `data-switch` + `data-switch-knob` are the hooks the knob
         // position hangs off in input.css. The knob is positioned by an explicit,
         // @property-free transform there, NOT Tailwind v4's `translate-x` utility
         // (which is backed by an `@property` registration Safari < 16.4 ignores,
@@ -357,7 +358,7 @@ pub fn toggle_switch(on: bool, label: &str) -> Markup {
 
 // SPEC-13.16.2: checkbox-backed; unchecked is absent from the POST
 /// A checkbox-backed toggle switch for a boolean field inside a larger,
-/// explicitly-submitted form (BUNYIP-819 F15). Same visual language and
+/// explicitly-submitted form. Same visual language and
 /// `role="switch"` / `aria-label` semantics as [`toggle_switch`], but is a
 /// real `<input type="checkbox">` (visually hidden via `peer sr-only`) so it
 /// submits alongside the form's other fields instead of self-submitting:
@@ -371,7 +372,7 @@ pub fn toggle_switch_field(id: &str, name: &str, checked: bool, label: &str) -> 
                 role="switch" aria-label=(label) class="peer sr-only";
             label for=(id) data-switch-track
                 class="absolute inset-0 cursor-pointer rounded-full bg-muted-foreground/40 transition-colors peer-checked:bg-primary peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2" {}
-            // BUNYIP-1079: knob position comes from input.css (`.peer:checked ~
+            // Knob position comes from input.css (`.peer:checked ~
             // [data-switch-knob]`), not Tailwind's @property-backed translate-x,
             // so it moves in Safari < 16.4. Off keeps `left-0.5`; transition stays.
             span aria-hidden="true" data-switch-knob
@@ -387,7 +388,7 @@ pub fn toggle_switch_field(id: &str, name: &str, checked: bool, label: &str) -> 
 /// up the page. ~256 bytes is ample for the short status strings these banners
 /// legitimately carry. Truncation lands on a char boundary. Applied inside
 /// [`error_box`] and [`success_box`] so every banner caller is bounded without
-/// each having to remember to clamp (BUNYIP-324).
+/// each having to remember to clamp.
 fn clamp_msg(s: &str) -> String {
     const MAX: usize = 256;
     if s.len() <= MAX {
@@ -412,7 +413,7 @@ pub fn error_box(msg: &str) -> Markup {
 }
 
 // SPEC-13.17.3, SPEC-13.17.4: each line is clamped on its own
-/// BUNYIP-516: an [`error_box`] whose parts are rendered as separate lines: a
+/// An [`error_box`] whose parts are rendered as separate lines: a
 /// headline saying what bunyip could not do, an optional cause, and an optional
 /// bunyip-api request id to quote. Each line is clamped on its own, so a
 /// two-sentence explanation plus a reference is not cut off at 256 characters
@@ -438,7 +439,7 @@ pub fn error_box_detailed(headline: &str, cause: Option<&str>, reference: Option
 /// Success / confirmation banner, the teal-check counterpart to [`error_box`].
 /// Matches the inline `?ok=` banner the settings page renders, so the
 /// onboarding page can show the same "verification email sent" feedback for a
-/// resend that originated there (BUNYIP-324).
+/// resend that originated there.
 pub fn success_box(msg: &str) -> Markup {
     html! {
         div class="rounded-lg border p-3 text-sm flex items-center gap-2" {
@@ -453,7 +454,7 @@ pub fn success_box(msg: &str) -> Markup {
 /// they are about to decide. The amber counterpart to [`error_box`], which says
 /// something already went wrong.
 ///
-/// The amber pair is the one BUNYIP-548 measured for the `warning` badge: step
+/// The amber pair is the one measured for the `warning` badge: step
 /// 800 on light, 300 on dark, over the same 15 percent amber-500 wash. So this
 /// adds a surface rather than a colour, and the steps are named here without
 /// their utility spelling, because the contrast scan reads one source line as
@@ -469,7 +470,7 @@ pub fn warning_box(msg: &str) -> Markup {
 }
 
 // SPEC-13.17.5: CTA wrapper only when a CTA is given
-/// BUNYIP-468: the one shared list empty-state - centered column, large muted
+/// The one shared list empty-state - centered column, large muted
 /// icon, muted message, optional CTA below. Every `is_empty()` list branch routes here.
 pub fn empty_state(icon_name: &str, message: &str, cta: Option<Markup>) -> Markup {
     html! {
@@ -489,14 +490,14 @@ mod tests {
         clamp_msg, empty_state, error_box, icon, success_box, toggle_switch, toggle_switch_field,
     };
 
-    /// BUNYIP-420: the toggle switch reflects state via color + knob position
+    /// The toggle switch reflects state via color + knob position
     /// and carries the right ARIA, so it reads as an on/off control (not text).
     #[test]
     fn toggle_switch_reflects_on_and_off_state() {
         let on = toggle_switch(true, "Toggle active").into_string();
         assert!(on.contains(r#"aria-checked="true""#));
         assert!(on.contains("bg-primary"), "on state colors the track");
-        // BUNYIP-1079: the knob is positioned from input.css off these hooks, not
+        // The knob is positioned from input.css off these hooks, not
         // Tailwind's @property-backed translate-x utility, so assert the hooks.
         assert!(
             on.contains("data-switch"),
@@ -528,7 +529,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-819 F15: the in-form variant is a real checkbox (submits with
+    /// The in-form variant is a real checkbox (submits with
     /// the rest of the form) rather than a self-submitting button, but keeps
     /// the same switch semantics and visual language.
     #[test]
@@ -546,7 +547,7 @@ mod tests {
         assert!(on.contains(r#"name="orgs_enabled""#));
         assert!(on.contains("checked"));
         assert!(on.contains("peer-checked:bg-primary"));
-        // BUNYIP-1079: knob position is CSS-driven (`.peer:checked ~
+        // Knob position is CSS-driven (`.peer:checked ~
         // [data-switch-knob]`), not Tailwind's @property-backed translate-x.
         assert!(on.contains("data-switch-knob"));
         assert!(
@@ -571,7 +572,7 @@ mod tests {
         assert!(!input.contains("checked"), "unchecked when off: {input}");
     }
 
-    // BUNYIP-1079: the Safari-15.6 success-badge fallback in input.css hangs off
+    // The Safari-15.6 success-badge fallback in input.css hangs off
     // this variant hook, so the badge must emit it.
     #[test]
     fn badge_carries_its_variant_hook() {
@@ -583,7 +584,7 @@ mod tests {
             .contains(r#"data-badge="warning""#));
     }
 
-    /// BUNYIP-404: the reorder arrows must resolve to a real glyph, not the
+    /// The reorder arrows must resolve to a real glyph, not the
     /// empty-`inner` fallback (which would render a blank button). Guards both
     /// directions used by the application-reorder controls.
     #[test]
@@ -597,7 +598,7 @@ mod tests {
         }
     }
 
-    /// BUNYIP-468: the shared empty-state renders the centered py-12 block with
+    /// The shared empty-state renders the centered py-12 block with
     /// the named icon and message, and only wraps a CTA when one is passed.
     #[test]
     fn empty_state_renders_icon_message_and_optional_cta() {
@@ -663,7 +664,7 @@ mod tests {
     }
 
     /// The one back-link treatment: navigation colour, not a button, and the
-    /// lucide glyph rather than a hardcoded character (BUNYIP-550 F6).
+    /// lucide glyph rather than a hardcoded character.
     #[test]
     fn back_link_is_a_navigation_link_carrying_the_arrow_glyph() {
         let markup = super::back_link("/admin/users", "Back to users").into_string();

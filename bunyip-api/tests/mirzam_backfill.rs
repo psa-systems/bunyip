@@ -1,4 +1,4 @@
-//! BUNYIP-999: `bunyip-api mirzam-backfill` puts existing accounts on Mirzam's
+//! `bunyip-api mirzam-backfill` puts existing accounts on Mirzam's
 //! two lists once.
 //!
 //! Needs a migrated PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or

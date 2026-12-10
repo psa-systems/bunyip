@@ -29,17 +29,18 @@ pub struct Api {
 /// relay to the browser.
 pub struct Resp {
     /// The `/v1`-relative path the request went to, carried so a decode failure
-    /// can name the endpoint in the operator log (BUNYIP-506).
+    /// can name the endpoint in the operator log.
     pub path: String,
     pub status: u16,
     pub body: Value,
     pub set_cookies: Vec<String>,
     /// The `Retry-After` header value (whole seconds), captured for 429
     /// responses so `error_from` can surface an accurate wait time
-    /// (BUNYIP-314). `None` when the header is absent or non-numeric.
+    /// so a 429's `error_from` surfaces an accurate wait time. `None` when the
+    /// header is absent or non-numeric.
     pub retry_after_header: Option<u64>,
     /// The `X-Request-Id` bunyip-api echoed, which is also what its own log
-    /// lines carry as `request_id` (BUNYIP-516). Read from the header, NOT from
+    /// lines carry as `request_id`. Read from the header, NOT from
     /// `meta.request_id`: dunite-core mints a fresh id when rendering an error
     /// body, so the value in a failed response's envelope matches no log line.
     pub request_id: Option<String>,
@@ -59,15 +60,15 @@ pub struct ApiError {
     pub code: String,
     pub message: String,
     /// Seconds the caller should wait before retrying, for a 429 response
-    /// (BUNYIP-314). Read from the `Retry-After` header, falling back to the
+    /// Read from the `Retry-After` header, falling back to the
     /// `error.details.retry_after` body field. `None` for non-throttle errors.
     pub retry_after: Option<u64>,
-    /// bunyip-api's `X-Request-Id` for the failed call (BUNYIP-516), so an error
+    /// bunyip-api's `X-Request-Id` for the failed call, so an error
     /// surface can quote the one token that ties what the admin saw to the api
     /// log line. `None` for a transport failure, which never reached the api.
     pub request_id: Option<String>,
     /// The rate-limit bucket that tripped, for a `RATE_LIMITED` 429 from the
-    /// per-IP/per-action floor (BUNYIP-865). Read from `error.details.bucket`,
+    /// per-IP/per-action floor. Read from `error.details.bucket`,
     /// so an admin can tell which bucket fired without reading bunyip-api's
     /// logs. `None` for every other error.
     pub bucket: Option<String>,
@@ -75,7 +76,7 @@ pub struct ApiError {
 
 // SPEC-11.14.6
 /// Standard human phrasing for a `Retry-After` duration in seconds
-/// (BUNYIP-314): under a minute rounds up to "a minute", an hour or more
+/// Under a minute rounds up to "a minute", an hour or more
 /// collapses to "an hour", and anything in between rounds the minutes up.
 pub fn humanize_retry_after(secs: u64) -> String {
     if secs >= 3600 {
@@ -83,7 +84,7 @@ pub fn humanize_retry_after(secs: u64) -> String {
     } else if secs < 60 {
         "in about a minute".to_string()
     } else {
-        // BUNYIP-1053: 60..119 seconds used to render "in about 1 minutes".
+        // 60..119 seconds used to render "in about 1 minutes".
         // Singularize the one-minute bucket; everything else stays plural.
         let minutes = secs.div_ceil(60);
         if minutes == 1 {
@@ -109,7 +110,7 @@ impl ApiError {
 
     // SPEC-11.14.5: never leak transport or 5xx text to the browser.
     pub fn user_message(&self) -> String {
-        // BUNYIP-506: a decode failure gets its own fixed line. The serde
+        // A decode failure gets its own fixed line. The serde
         // message names internal fields and types and never reaches the page.
         if self.code == DECODE_ERROR_CODE {
             return DECODE_ERROR_MESSAGE.to_string();
@@ -128,7 +129,7 @@ impl ApiError {
                 );
             }
         }
-        // BUNYIP-477: never surface backend/transport internals to the browser.
+        // Never surface backend/transport internals to the browser.
         // status 0 is a transport or JSON-decode failure whose raw text carries
         // the internal API URL or serde detail; a 5xx body can carry a raw
         // backend string. Both collapse to a generic line (the unauthenticated
@@ -143,7 +144,7 @@ impl ApiError {
     }
 
     // SPEC-11.14.7
-    /// BUNYIP-516: [`user_message`](Self::user_message) with bunyip-api's request
+    /// [`user_message`](Self::user_message) with bunyip-api's request
     /// id appended, for surfaces where the admin is the one who has to quote it
     /// to an operator. Unchanged when the call never reached the api, so a
     /// transport failure does not advertise a reference nobody can look up.
@@ -156,7 +157,7 @@ impl ApiError {
 
     // SPEC-11.14.8
     /// Verification-email-specific copy for a throttled (429) resend
-    /// (BUNYIP-314). Falls back to the generic `user_message()` for any other
+    /// resend. Falls back to the generic `user_message()` for any other
     /// error so non-429 handling is unchanged.
     pub fn verification_message(&self) -> String {
         if self.status == 429 {
@@ -203,15 +204,15 @@ impl Api {
             rb = rb.json(&b);
         }
         let resp = rb.send().await.map_err(|e| {
-            // BUNYIP-243: a transport failure means bunyip-api is unreachable.
-            // BUNYIP-477: user_message() shows the browser a generic line, so
-            // log the real transport detail here for operators.
+            // A transport failure means bunyip-api is unreachable;
+            // user_message() shows the browser a generic line, so log the real
+            // transport detail here for operators.
             tracing::warn!(error = %e, %url, "bunyip-api request failed (transport)");
             crate::server_status::note_transport_error();
             ApiError::network(e.to_string())
         })?;
         let status = resp.status().as_u16();
-        // BUNYIP-243: any response clears the down state; a 5xx sets it.
+        // Any response clears the down state; a 5xx sets it.
         crate::server_status::note_status(status);
         let set_cookies = resp
             .headers()
@@ -221,8 +222,8 @@ impl Api {
             .collect();
         let retry_after_header = retry_after_from_headers(resp.headers());
         let request_id = request_id_from_headers(resp.headers());
-        // BUNYIP-1053: body-read and body-parse failures used to collapse to
-        // Value::Null with no log, so a non-JSON 5xx surfaced to the user as
+        // Body-read and body-parse failures used to collapse to Value::Null
+        // with no log, so a non-JSON 5xx surfaced to the user as
         // REQUEST_FAILED with no operator trace. Log both now.
         let text = resp.text().await.unwrap_or_else(|e| {
             tracing::warn!(error = %e, %url, status, "bunyip-api body read failed");
@@ -269,8 +270,8 @@ impl Api {
             .send()
             .await
             .map_err(|e| {
-                // BUNYIP-1053: get_root used to bypass server-status
-                // classification, so /version left no trace on an outage.
+                // get_root used to bypass server-status classification, so
+                // /version left no trace on an outage.
                 tracing::warn!(error = %e, %url, "bunyip-api root request failed (transport)");
                 crate::server_status::note_transport_error();
                 ApiError {
@@ -283,7 +284,7 @@ impl Api {
                 }
             })?;
         let status = resp.status().as_u16();
-        // BUNYIP-1053: mirror send(): any response clears the down state.
+        // Mirror send(): any response clears the down state.
         crate::server_status::note_status(status);
         let retry_after_header = retry_after_from_headers(resp.headers());
         let request_id = request_id_from_headers(resp.headers());
@@ -352,12 +353,12 @@ impl Api {
         rb = forward_client_ip(rb);
         match rb.send().await {
             Ok(resp) => {
-                // BUNYIP-243: classify the streaming-proxy response too.
+                // Classify the streaming-proxy response too.
                 crate::server_status::note_status(resp.status().as_u16());
                 Ok(resp)
             }
             Err(e) => {
-                // BUNYIP-477: generic to the user, detailed in the operator log.
+                // Generic to the user, detailed in the operator log.
                 tracing::warn!(error = %e, %url, "bunyip-api stream request failed (transport)");
                 crate::server_status::note_transport_error();
                 Err(ApiError::network(e.to_string()))
@@ -367,7 +368,7 @@ impl Api {
 
     // SPEC-11.13.9, SPEC-11.13.3, SPEC-11.13.4, SPEC-11.13.7
     /// POST returning the raw `reqwest::Response` for streaming a binary body
-    /// back (BUNYIP-715: the settings-archive export). Cookie is forwarded
+    /// back (the settings-archive export). Cookie is forwarded
     /// verbatim; body is a JSON `Value` serialised inline, which keeps the
     /// payload path identical to `post` while skipping the json-decode step
     /// that would buffer a large response.
@@ -419,14 +420,14 @@ impl Api {
         }
         rb = forward_client_ip(rb);
         let resp = rb.send().await.map_err(|e| {
-            // BUNYIP-243: a transport failure means bunyip-api is unreachable.
-            // BUNYIP-477: generic to the user, detailed in the operator log.
+            // A transport failure means bunyip-api is unreachable; generic
+            // to the user, detailed in the operator log.
             tracing::warn!(error = %e, %url, "bunyip-api form request failed (transport)");
             crate::server_status::note_transport_error();
             ApiError::network(e.to_string())
         })?;
         let status = resp.status().as_u16();
-        // BUNYIP-243: any response clears the down state; a 5xx sets it.
+        // Any response clears the down state; a 5xx sets it.
         crate::server_status::note_status(status);
         let set_cookies = resp
             .headers()
@@ -456,7 +457,7 @@ impl Api {
 }
 
 // SPEC-11.13.7, SPEC-2.3.3: no resolved address means no header, never an invented one.
-/// BUNYIP-311: attach the end-user's client IP as `X-Forwarded-For` on an
+/// Attach the end-user's client IP as `X-Forwarded-For` on an
 /// outbound API request when the per-request middleware resolved one (i.e. the
 /// browser reached the BFF through a trusted proxy). When there is no resolved
 /// IP - dev, an untrusted direct peer, or a non-request context like the
@@ -469,7 +470,7 @@ fn forward_client_ip(rb: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         Some(ip) => rb.header("X-Forwarded-For", ip.to_string()),
         None => rb,
     };
-    // BUNYIP-409: forward the browser's User-Agent so bunyip-api's session rows
+    // Forward the browser's User-Agent so bunyip-api's session rows
     // record a real device instead of the BFF's HTTP-client UA. Overriding the
     // outbound UA is safe: bunyip-api only uses it for device labelling / access
     // logs, both of which are more correct attributed to the real client.
@@ -480,7 +481,7 @@ fn forward_client_ip(rb: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
 }
 
 // SPEC-11.13.5
-/// BUNYIP-516: bunyip-api's `X-Request-Id` for this response. The dunite
+/// bunyip-api's `X-Request-Id` for this response. The dunite
 /// request-id middleware sets it from the same `RequestId` the api's own log
 /// lines record, so quoting this value locates the failure in the api log. The
 /// error envelope's `meta.request_id` is NOT usable for that: dunite-core mints
@@ -495,7 +496,7 @@ fn request_id_from_headers(headers: &reqwest::header::HeaderMap) -> Option<Strin
 }
 
 // SPEC-11.13.5
-/// Parse the `Retry-After` header as whole seconds (BUNYIP-314). bunyip-api
+/// Parse the `Retry-After` header as whole seconds. bunyip-api
 /// emits it as an integer count of seconds (dunite-core `AppError::RateLimited`);
 /// the HTTP-date form is not produced by the API, so only the delta-seconds
 /// form is honoured here.
@@ -521,15 +522,15 @@ pub fn error_from(resp: &Resp) -> ApiError {
         .filter(|m| !m.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| format!("Request failed ({})", resp.status));
-    // BUNYIP-314: prefer the `Retry-After` header, fall back to the
+    // Prefer the `Retry-After` header, fall back to the
     // `error.details.retry_after` field in the JSON envelope.
     let retry_after = resp.retry_after_header.or_else(|| {
         err.and_then(|e| e.get("details"))
             .and_then(|d| d.get("retry_after"))
             .and_then(Value::as_u64)
     });
-    // BUNYIP-865: the rate-limit floor's bucket name, so a 429 can say which
-    // bucket tripped without reading bunyip-api's logs.
+    // The rate-limit floor's bucket name, so a 429 can say which bucket
+    // tripped without reading bunyip-api's logs.
     let bucket = err
         .and_then(|e| e.get("details"))
         .and_then(|d| d.get("bucket"))
@@ -540,7 +541,7 @@ pub fn error_from(resp: &Resp) -> ApiError {
         code,
         message,
         retry_after,
-        // BUNYIP-516: from the header, so the admin can quote an id that is
+        // From the header, so the admin can quote an id that is
         // actually in the api log.
         request_id: resp.request_id.clone(),
         bucket,
@@ -561,14 +562,14 @@ pub fn ok_data(resp: &Resp) -> Result<&Value, ApiError> {
 /// The `code` every decode failure carries; the views branch on it.
 pub const DECODE_ERROR_CODE: &str = "DECODE_ERROR";
 
-/// BUNYIP-506: the one user-facing line for a decode failure. The serde message
+/// The one user-facing line for a decode failure. The serde message
 /// names internal fields and types, so it stays in the operator log.
 pub const DECODE_ERROR_MESSAGE: &str =
     "We could not read the response from the server. Please try again.";
 
 // SPEC-11.14.4: a 2xx that will not decode is a deployment defect, logged at error.
 /// Build the `DECODE_ERROR` for a 2xx body that did not match `T`, logging the
-/// endpoint, the target type and the serde message first (BUNYIP-506). A 2xx the
+/// endpoint, the target type and the serde message first. A 2xx the
 /// client cannot read is a deployment defect (a bunyip-web / bunyip-api version
 /// skew), not a routine event, so it logs at `error`.
 pub fn decode_error<T>(path: &str, e: &serde_json::Error) -> ApiError {
@@ -607,7 +608,7 @@ pub fn parse<T: DeserializeOwned>(resp: Resp) -> Result<T, ApiError> {
 // SPEC-11.14.3
 /// Deserialize the WHOLE 2xx body into `T` (or the error envelope).
 ///
-/// BUNYIP-515: `GET /v1/pricing` answers with a bare payload rather than the
+/// `GET /v1/pricing` answers with a bare payload rather than the
 /// `{success, data, meta}` envelope every other endpoint uses, so [`parse`]
 /// looked up an absent `data` key and every response failed to decode - which
 /// `unwrap_or_default` in the caller then turned into "pricing is unpublished".
@@ -629,7 +630,7 @@ mod tests {
     use serde_json::json;
 
     // SPEC-11.13.1
-    /// BUNYIP-559 F12: the BFF hop is only compressed while reqwest carries the
+    /// The BFF hop is only compressed while reqwest carries the
     /// `gzip` feature, which is what makes `Client::new()` advertise
     /// `Accept-Encoding: gzip` and decode the reply. Nothing in this crate's
     /// code references it, so dropping the feature would silently un-compress
@@ -647,11 +648,11 @@ mod tests {
         assert!(
             line.contains("\"gzip\""),
             "reqwest lost its gzip feature, so the BFF stopped asking bunyip-api \
-             to compress /v1 responses (BUNYIP-559 F12): {line}"
+             to compress /v1 responses: {line}"
         );
     }
 
-    // BUNYIP-314: humanizer boundaries (minute / minutes / hour).
+    // Humanizer boundaries (minute / minutes / hour).
     #[test]
     fn humanize_under_a_minute_says_a_minute() {
         assert_eq!(humanize_retry_after(1), "in about a minute");
@@ -660,7 +661,7 @@ mod tests {
 
     #[test]
     fn humanize_sixty_seconds_crosses_into_minutes() {
-        // BUNYIP-1053: 60s bucket renders as singular "a minute", not the
+        // 60s bucket renders as singular "a minute", not the
         // ungrammatical "1 minutes" the previous `format!("in about {n} minutes")`
         // produced. ceil(60/60) = 1, so the one-minute branch fires.
         assert_eq!(humanize_retry_after(60), "in about a minute");
@@ -709,7 +710,7 @@ mod tests {
 
     #[test]
     fn error_from_decodes_floor_limiter_429_body() {
-        // The exact shape `rate_limit_floor.rs` emits (BUNYIP-865): the bare
+        // The exact shape `rate_limit_floor.rs` emits: the bare
         // `"error": "rate limit exceeded"` string it used to send parsed to
         // `code == "REQUEST_FAILED"` because `Value::get` on a JSON string
         // always returns `None`.
@@ -775,7 +776,7 @@ mod tests {
 
     #[test]
     fn server_and_transport_errors_never_echo_internals() {
-        // BUNYIP-477: a 5xx body must collapse to a generic line, never echoing
+        // A 5xx body must collapse to a generic line, never echoing
         // a raw backend string (schema names, SQL, migration detail) to the
         // browser. The unauthenticated login page renders user_message() directly.
         let resp = err_resp(
@@ -818,7 +819,7 @@ mod tests {
         );
     }
 
-    /// BUNYIP-515: `/v1/pricing` answers unenveloped. `parse` cannot read it
+    /// `/v1/pricing` answers unenveloped. `parse` cannot read it
     /// (there is no `data` key), and the caller's fallback turned that decode
     /// failure into a permanently unpublished pricing page.
     #[test]

@@ -1,4 +1,4 @@
-//! Branding repository (singleton, id = 1) - BUNYIP-561.
+//! Branding repository (singleton, id = 1).
 //!
 //! Runtime `sqlx::query_as`, like every other repository in this crate; only
 //! `bunyip-oidc` uses the compile-time macros, so `.sqlx/` needs no
@@ -71,7 +71,7 @@ impl BrandingRepository {
         Ok(row)
     }
 
-    /// BUNYIP-560: the stored bytes for one asset key, or `None` when the slot
+    /// The stored bytes for one asset key, or `None` when the slot
     /// is unset. The only read that transfers a BYTEA.
     // SPEC-7.3.19
     pub async fn get_asset(
@@ -86,7 +86,7 @@ impl BrandingRepository {
         Ok(row)
     }
 
-    /// BUNYIP-560: replace every key a slot owns and stamp its version marker,
+    /// Replace every key a slot owns and stamp its version marker,
     /// in ONE transaction.
     ///
     /// `files` is the complete new content of the slot: the favicon slot writes
@@ -139,7 +139,7 @@ impl BrandingRepository {
         Ok(row)
     }
 
-    /// BUNYIP-560: clear every key a slot owns and null its version marker, in
+    /// Clear every key a slot owns and null its version marker, in
     /// one transaction. Idempotent.
     // SPEC-7.3.21
     pub async fn clear_asset(

@@ -1,4 +1,4 @@
-//! BUNYIP-997: the Mirzam integration settings at the HTTP layer.
+//! The Mirzam integration settings at the HTTP layer.
 //!
 //! Needs a migrated PostgreSQL named by `BUNYIP_TEST_DATABASE_URL` (or
 //! `RLS_TEST_DATABASE_URL`) and skips without one. Mirzam itself is a wiremock

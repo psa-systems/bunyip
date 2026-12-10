@@ -13,8 +13,8 @@
 #   docker build -f bunyip-web/oci-build/Dockerfile -t bunyip-web:latest .
 
 # ---- Stage 1: build (cargo-chef) --------------------------------------------
-# Dependency caching via cargo-chef (BUNYIP-558), the same three-stage shape
-# bunyip-api uses (BUNYIP-389): `chef` carries the toolchain + cargo-chef;
+# Dependency caching via cargo-chef, the same three-stage shape
+# bunyip-api uses: `chef` carries the toolchain + cargo-chef;
 # `planner` distils the dependency recipe from the manifests; `build` cooks the
 # dependencies (a layer cached unless the recipe changes) then compiles the real
 # workspace. Without it a one-line source edit recompiled axum, tower-http,
@@ -23,14 +23,14 @@
 #
 # bun + cargo ship in the builder image; only cargo-chef is installed.
 # Base images carry both the human-readable tag and the immutable digest
-# (BUNYIP-426 F10), so two builds of the same commit cannot pick up different
+# (F10), so two builds of the same commit cannot pick up different
 # layers and a bump is a deliberate, reviewable edit. Re-resolve a digest with
 # `docker buildx imagetools inspect <ref> --raw | sha256sum` when bumping a tag.
 # SPEC-14.34.1, SPEC-14.2.2: tag and digest pinned; tag tracks the toolchain pin
 FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie@sha256:38bd435e934a1a82939bc473f5226f892a8841df9f5a26bca9b3cb1d57ab4110 AS chef
 WORKDIR /app
 # The cargo cache mounts here and below carry a per-image `id` and
-# `sharing=locked` (BUNYIP-534): an unnamed, shared mount is keyed by target path
+# `sharing=locked`: an unnamed, shared mount is keyed by target path
 # alone, so concurrent builds (a release fires both a main push and a tag push
 # onto one buildkit) unpack crates into the same directory and die with
 # `.cargo-ok: File exists`. Cargo's own `.package-cache` lock lives outside the
@@ -54,7 +54,7 @@ ARG CARGO_BUILD_JOBS=default
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 
 # Cache JS deps (tailwindcss). The lockfile is copied with the manifest and the
-# install is frozen (BUNYIP-566): without it bun re-resolved `^4.0.0` against the
+# install is frozen: without it bun re-resolved `^4.0.0` against the
 # registry on every build, so two builds of the same commit could ship CSS from
 # different Tailwind patch releases with no diff anywhere in the repo.
 # SPEC-14.8.2: lockfile travels with the manifest
@@ -72,14 +72,14 @@ RUN --mount=type=cache,id=bunyip-web-cargo-registry,target=/usr/local/cargo/regi
     --mount=type=cache,id=bunyip-web-cargo-git,target=/usr/local/cargo/git,sharing=locked \
     cargo chef cook --release --recipe-path recipe.json --bin bunyip-web
 
-# BUNYIP-554: build.rs turns these into the `?v=` every /assets reference
+# build.rs turns these into the `?v=` every /assets reference
 # carries, which is what invalidates the immutable one-year Cache-Control on
 # that directory. .dockerignore excludes .git, so the build stage cannot derive
 # them itself and they MUST be passed in or every deploy reuses one version.
 # They stay in this stage (cargo build below consumes them) but BELOW the cook
 # and the bun install: a RUN's cache key includes its exec env and CI passes a
 # fresh BUILD_DATE every build, so an ENV above them made both layers
-# uncacheable (BUNYIP-519). scripts/check-build-cache-keys.nu gates the ordering.
+# uncacheable. scripts/check-build-cache-keys.nu gates the ordering.
 # SPEC-14.34.2: must stay below the cook and the install
 ARG GIT_COMMIT=unknown
 ARG GIT_TAG=unknown
@@ -105,7 +105,7 @@ ARG GIT_TAG=unknown
 ARG BUILD_DATE=unknown
 
 # ca-certificates so reqwest (rustls) can validate the API's TLS cert. gosu
-# drops root to appuser in the entrypoint (BUNYIP-957); usermod/groupmod
+# drops root to appuser in the entrypoint; usermod/groupmod
 # (needed for the PUID/PGID remap) ship in debian already.
 RUN apt-get update && apt-get install --yes --no-install-recommends ca-certificates gosu \
     && rm -rf /var/lib/apt/lists/*
@@ -114,13 +114,13 @@ RUN apt-get update && apt-get install --yes --no-install-recommends ca-certifica
 RUN groupadd --gid 1001 appuser \
  && useradd --uid 1001 --gid 1001 --no-create-home appuser
 
-# BUNYIP-981: read_only mounts an empty tmpfs over /etc, so the entrypoint's
+# read_only mounts an empty tmpfs over /etc, so the entrypoint's
 # root-phase usermod/groupmod rewrite needs a pristine copy to restore from.
 # Must come after every RUN above that touches /etc (package installs, the
 # appuser group/user creation) and before the ENTRYPOINT runs.
 RUN cp -a /etc /etc.dist
 
-# Shared, byte-identical entrypoint (BUNYIP-957): never edit it here, edit the
+# Shared, byte-identical entrypoint: never edit it here, edit the
 # copy in the issue/CONTAINER_UID_GID.md and resync both images.
 COPY bunyip-web/oci-build/gosu-entrypoint.sh /usr/local/bin/gosu-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/gosu-entrypoint.sh
