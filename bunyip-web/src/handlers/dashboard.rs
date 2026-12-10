@@ -167,9 +167,7 @@ fn dashboard_apps_grid(
                         }
                         div class="p-6 pt-0 mt-auto" {
                             @if app.coming_soon {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    "Coming Soon"
-                                }
+                                (disabled_button("default", "default", "w-full", "Coming Soon"))
                             } @else if app.is_accessible {
                                 // no declared host, nothing to launch.
                                 // also absent for the Community app
