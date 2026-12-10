@@ -163,14 +163,15 @@ A new convention adds one index line here and its full text in [`docs/invariants
 
 ### Configuration, secrets and feature flags
 
-- [Feature flags](docs/invariants/config.md#feature-flags): New switches are `Feature` registry rows, off by default.
-- [At-rest encryption](docs/invariants/config.md#at-rest-encryption): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
-- [Startup config validation](docs/invariants/config.md#startup-config-validation): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
-- [Configuration providers](docs/invariants/config.md#configuration-providers): Resolve `database` > `file` > `environment` via `ConfigStack`.
-- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
-- [Host secrets and config](docs/invariants/config.md#host-secrets): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
-- [Hostname literals](docs/invariants/config.md#hostname-literals): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
-- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file; import replaces, never merges.
+- [Feature flags](docs/invariants/config.md#feature-flags-bunyip-493-bunyip-487) (BUNYIP-493, BUNYIP-487, BUNYIP-840): New switches are `Feature` registry rows, off by default.
+- [At-rest encryption](docs/invariants/config.md#at-rest-encryption-bunyip-483-bunyip-491) (BUNYIP-483, BUNYIP-491): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
+- [Startup config validation](docs/invariants/config.md#startup-config-validation-bunyip-537) (BUNYIP-537): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
+- [Configuration providers](docs/invariants/config.md#configuration-providers-bunyip-643-bunyip-537-bunyip-644) (BUNYIP-643/537/644/645): Resolve `database` > `file` > `environment` via `ConfigStack`.
+- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers-bunyip-38-bunyip-542-bunyip-642) (BUNYIP-38/542/642): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
+- [Break-glass password reset](docs/invariants/config.md#break-glass-password-reset): `break-glass-password-reset --i-understand` mints an out-of-band reset URL for the SMTP-outage case, audited as `break_glass_password_reset`.
+- [Host secrets and config](docs/invariants/config.md#host-secrets-bunyip-983) (BUNYIP-983, BUNYIP-1011): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
+- [Hostname literals](docs/invariants/config.md#hostname-literals-bunyip-861) (BUNYIP-861): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
+- [Settings archive](docs/invariants/config.md#settings-archive-bunyip-714) (BUNYIP-714): Settings move as one passphrase-encrypted file; import replaces, never merges.
 
 ### Branding and email
 
