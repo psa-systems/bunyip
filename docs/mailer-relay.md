@@ -1,7 +1,7 @@
 # Mailer relay (`POST /v1/mailer/send`)
 
 The send-only API other apps in the PSA suite call instead of holding their own SMTP credentials. Bunyip owns one
-verified sending domain (DKIM/SPF/DMARC published for the address in the Email settings' *From*), so every calling app
+verified sending domain (DKIM/SPF/DMARC published for the address in the Email settings' _From_), so every calling app
 inherits that deliverability. Added in.
 
 ## Request
@@ -32,13 +32,13 @@ and [Admin: viewing and lifting suppressions](#admin-viewing-and-lifting-suppres
 
 ## Responses
 
-| Status | When                                                                                          |
-|--------|-----------------------------------------------------------------------------------------------|
-| 200    | relayed, or skipped as suppressed; `data.status` is `sent` or `suppressed`                     |
+| Status | When                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| 200    | relayed, or skipped as suppressed; `data.status` is `sent` or `suppressed`                      |
 | 400    | the message failed validation (missing field, oversized, header injection, unparseable address) |
 | 401    | no HTTP Basic credential, an unknown/disabled `client_id`, or a wrong secret                    |
 | 403    | an authentic client whose registration does not list the `client_credentials` grant             |
-| 429    | the per-app send cap, or the per-IP failed-authentication cap, was exceeded; see `Retry-After`   |
+| 429    | the per-app send cap, or the per-IP failed-authentication cap, was exceeded; see `Retry-After`  |
 | 502    | this deployment has no SMTP transport configured, so nothing was sent                           |
 
 A 200 with `"status": "suppressed"` means the message was deliberately NOT delivered: the recipient is on the shared
@@ -147,10 +147,10 @@ There is no admin UI page over this list yet; both endpoints are API-only.
 Both are ordinary `rate_limit_configs` actions, so they appear on the admin Rate Limits page and can be overridden per
 deployment there or with the `RATE_LIMIT_{ACTION}_*` env seeds.
 
-| Action                  | Default    | Keyed by            | Purpose                                                     |
-|-------------------------|------------|---------------------|--------------------------------------------------------------|
-| `mailer_send`           | 60 / 60 s  | calling `client_id` | throughput per calling app                                   |
-| `mailer_auth_failures`  | 10 / 60 s  | source IP           | brake on failed authentication, ahead of the Argon2 verify   |
+| Action                 | Default   | Keyed by            | Purpose                                                    |
+| ---------------------- | --------- | ------------------- | ---------------------------------------------------------- |
+| `mailer_send`          | 60 / 60 s | calling `client_id` | throughput per calling app                                 |
+| `mailer_auth_failures` | 10 / 60 s | source IP           | brake on failed authentication, ahead of the Argon2 verify |
 
 `/v1/mailer/send` is in `rate_limit_floor::EXEMPT_PATHS`: the suite's apps share egress, so the default per-IP floor
 would let one app's mail volume throttle another's. The two limits above replace it. The failure cap counts failures
@@ -183,12 +183,12 @@ The secret is shown once and is not stored; copy it into the calling app's secre
 Only the Argon2id hash is stored. The plaintext is never written to the database, a log line, or a file, so a secret
 that is not captured from that output is gone and the credential has to be rotated.
 
-| Command | What it does |
-|---------|--------------|
+| Command                                                      | What it does                                                                                                                                                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `machine-client register --name <name> [--grant <grant>]...` | registers a confidential `client_secret_basic` client listing `client_credentials`, and prints its credential once. `--grant` is repeatable and adds grants alongside `client_credentials`, which is always listed. |
-| `machine-client rotate --client-id <uuid>` | replaces `client_secret_hash` and prints the new secret once. The old secret stops working immediately. |
-| `machine-client disable --client-id <uuid>` | sets `disabled_at`. The relay's lookup filters on it, so the credential answers 401 exactly like an unregistered one. |
-| `machine-client list` | prints the client_id, name, grants and state of every confidential registration, so it is auditable which apps hold a machine credential. |
+| `machine-client rotate --client-id <uuid>`                   | replaces `client_secret_hash` and prints the new secret once. The old secret stops working immediately.                                                                                                             |
+| `machine-client disable --client-id <uuid>`                  | sets `disabled_at`. The relay's lookup filters on it, so the credential answers 401 exactly like an unregistered one.                                                                                               |
+| `machine-client list`                                        | prints the client_id, name, grants and state of every confidential registration, so it is auditable which apps hold a machine credential.                                                                           |
 
 Revocation is terminal: `rotate` refuses a disabled registration rather than printing a secret that would still answer
 401. Provision a new machine client instead.
@@ -203,7 +203,7 @@ deployment.
 
 - SMTP must be configured for this deployment (admin Email page, or the `SMTP_*` env seeds) and enabled. Until it is,
   the endpoint answers 502 and logs at `error` rather than accepting the message and dropping it.
-- DKIM, SPF and DMARC must be published for the sending domain in the *From* address. The endpoint works without them;
+- DKIM, SPF and DMARC must be published for the sending domain in the _From_ address. The endpoint works without them;
   the mail just will not be trusted by receivers.
 - `MAILER_WEBHOOK_SECRET` must be set to the value configured on the SMTP provider's bounce/complaint webhook, or the
   feedback webhook above fails closed and the shared suppression list is never fed. See

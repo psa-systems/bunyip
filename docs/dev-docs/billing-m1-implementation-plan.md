@@ -56,7 +56,7 @@ phase 2:
 
 **RESOLVED sub-decision:** `lifetime_member` is **kept as a decoupled admin comp
 flag** ("comp this MSP / free-forever for a partner"). Decouple it from the deleted
-`Lifetime` *tier*, but keep the boolean, the `is_access_allowed()` branch, and the
+`Lifetime` _tier_, but keep the boolean, the `is_access_allowed()` branch, and the
 `grant_lifetime_membership` admin endpoint (`bunyip-api/src/routes/admin.rs:42`,
 `crates/bunyip-domain/src/repositories/user.rs:586`). Phase 2c therefore reduces
 `is_access_allowed()` to: `admin OR lifetime_member OR trial-not-expired OR

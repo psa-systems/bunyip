@@ -24,14 +24,14 @@ dependencies and not described here beyond how Bunyip uses them).
 
 ### 2.1 Workspace layout
 
-| Member | Kind | Role |
-|---|---|---|
-| `bunyip-web` | binary (Axum 0.7, Maud 0.26, htmx) | Browser-facing server-rendered front-end; a backend-for-frontend (BFF) over `/v1` |
-| `bunyip-api` | binary (actix-web 4) | Backend, OIDC issuer, wiring, `main.rs`, migrations |
-| `crates/bunyip-domain` | library | Models, repositories, services, app `Config`, email templates |
-| `crates/bunyip-oidc` | library | OIDC / OAuth 2.1 vertical |
-| `crates/bunyip-oci` | library | OCI registry vertical |
-| `crates/web-kit` | library | Branding-free SSR building blocks (Maud, htmx), CSRF and client-IP middleware |
+| Member                 | Kind                               | Role                                                                              |
+| ---------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| `bunyip-web`           | binary (Axum 0.7, Maud 0.26, htmx) | Browser-facing server-rendered front-end; a backend-for-frontend (BFF) over `/v1` |
+| `bunyip-api`           | binary (actix-web 4)               | Backend, OIDC issuer, wiring, `main.rs`, migrations                               |
+| `crates/bunyip-domain` | library                            | Models, repositories, services, app `Config`, email templates                     |
+| `crates/bunyip-oidc`   | library                            | OIDC / OAuth 2.1 vertical                                                         |
+| `crates/bunyip-oci`    | library                            | OCI registry vertical                                                             |
+| `crates/web-kit`       | library                            | Branding-free SSR building blocks (Maud, htmx), CSRF and client-IP middleware     |
 
 Dependency direction is strictly downward: `bunyip-api -> bunyip-oci / bunyip-oidc -> bunyip-domain -> dunite-core`.
 `bunyip-web` is standalone and talks to `bunyip-api` over HTTP.
@@ -53,10 +53,10 @@ Dependency direction is strictly downward: `bunyip-api -> bunyip-oci / bunyip-oi
 
 ### 2.4 Ports
 
-| Service | Port |
-|---|---|
-| `bunyip-web` | 4400 |
-| `bunyip-api` | 4401 |
+| Service                                    | Port                               |
+| ------------------------------------------ | ---------------------------------- |
+| `bunyip-web`                               | 4400                               |
+| `bunyip-api`                               | 4401                               |
 | OCI registry listener (separate actix app) | `OCI_REGISTRY_PORT`, default 18081 |
 
 ## 3. Cross-cutting behavior
@@ -95,26 +95,27 @@ immutable `Cache-Control`; references are versioned by `asset()` as `path?v=<ver
   `/v1/mailer/send`, `/v1/mailer/webhooks/feedback`. `OPTIONS` is exempt.
 - **Per-action limits** (`crates/bunyip-domain/src/models/rate_limit.rs`):
 
-| Action | Limit |
-|---|---|
-| `LOGIN` | 10 / 60 s (per IP, per IP+email, per email) |
-| `MAGIC_LINK` | 3 / 600 s |
-| `PASSWORD_RESET` | 3 / 3600 s |
-| `REGISTRATION` | 10 / 3600 s |
+| Action                       | Limit                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| `LOGIN`                      | 10 / 60 s (per IP, per IP+email, per email)            |
+| `MAGIC_LINK`                 | 3 / 600 s                                              |
+| `PASSWORD_RESET`             | 3 / 3600 s                                             |
+| `REGISTRATION`               | 10 / 3600 s                                            |
 | `TWO_FACTOR_VERIFY_FAILURES` | 5 / 900 s, per user; locks verification for the window |
-| `FEEDBACK_SUBMIT` | 20 / 3600 s |
-| `SMTP_TEST` | 6 / 300 s |
-| `MAILER_SEND` | 60 / 60 s, per client id |
-| `MAILER_AUTH_FAILURES` | 10 / 60 s, per IP |
-| `HOST_SECRET_READ` | 30 / 60 s |
-| `HOST_SECRET_AUTH_FAILURES` | 10 / 60 s, per IP |
-| `HOST_CONFIG_READ` | 30 / 60 s |
-| `HOST_CONFIG_AUTH_FAILURES` | 10 / 60 s, per IP |
-| `ADMIN_DIAGNOSTICS` | 60 / 60 s |
+| `FEEDBACK_SUBMIT`            | 20 / 3600 s                                            |
+| `SMTP_TEST`                  | 6 / 300 s                                              |
+| `MAILER_SEND`                | 60 / 60 s, per client id                               |
+| `MAILER_AUTH_FAILURES`       | 10 / 60 s, per IP                                      |
+| `HOST_SECRET_READ`           | 30 / 60 s                                              |
+| `HOST_SECRET_AUTH_FAILURES`  | 10 / 60 s, per IP                                      |
+| `HOST_CONFIG_READ`           | 30 / 60 s                                              |
+| `HOST_CONFIG_AUTH_FAILURES`  | 10 / 60 s, per IP                                      |
+| `ADMIN_DIAGNOSTICS`          | 60 / 60 s                                              |
 
-  OAuth (`OAUTH_TOKEN` 60, `OAUTH_AUTHORIZE` 120, `OAUTH_USERINFO` 240, `OAUTH_REVOKE` 60, `OAUTH_DISCOVERY` 120)
-  and OCI (`OCI_TOKEN_FAILURES` 5, `OCI_TOKEN_THROUGHPUT` 60, `OCI_TOKEN_IP_FAILURES` 20) limits exist; their window
-  lengths were not captured (Section 16).
+OAuth (`OAUTH_TOKEN` 60, `OAUTH_AUTHORIZE` 120, `OAUTH_USERINFO` 240, `OAUTH_REVOKE` 60, `OAUTH_DISCOVERY` 120)
+and OCI (`OCI_TOKEN_FAILURES` 5, `OCI_TOKEN_THROUGHPUT` 60, `OCI_TOKEN_IP_FAILURES` 20) limits exist; their window
+lengths were not captured (Section 16).
+
 - **Overrides:** a `rate_limit_configs` row per action (`max_requests > 0`, `window_seconds > 0`) or the
   `RATE_LIMIT_{ACTION}_MAX_REQUESTS` / `_WINDOW_SECONDS` environment variables. Config and whitelist caches have a
   30 s TTL. A whitelist table exempts addresses.
@@ -124,17 +125,17 @@ immutable `Cache-Control`; references are versioned by `asset()` as `path?v=<ver
 
 ### 3.4 Authentication primitives
 
-| Item | Value |
-|---|---|
-| Access token | HS256 JWT, 30 minutes, cookie `access_token` (Authorization header also accepted; cookie first) |
-| Refresh token | JWT 30 days; effective lifetime is the DB row and cookie: 30 days with remember-me, 1 day without |
-| Opaque token storage | SHA-256 hex hash |
-| Cookie attributes | HttpOnly, SameSite=Lax, Path=/, Secure and Domain configurable (`Config::cookies_secure`) |
-| Trusted-device cookie | `bunyip_trusted_device`, 30 days |
-| OP session cookie | `bunyip_op_session`, 7 days |
-| 2FA challenge token | 5 minutes |
-| Login-approval challenge | 15 minutes |
-| Signup challenge | stateless signed token, 30 minutes |
+| Item                     | Value                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------- |
+| Access token             | HS256 JWT, 30 minutes, cookie `access_token` (Authorization header also accepted; cookie first)   |
+| Refresh token            | JWT 30 days; effective lifetime is the DB row and cookie: 30 days with remember-me, 1 day without |
+| Opaque token storage     | SHA-256 hex hash                                                                                  |
+| Cookie attributes        | HttpOnly, SameSite=Lax, Path=/, Secure and Domain configurable (`Config::cookies_secure`)         |
+| Trusted-device cookie    | `bunyip_trusted_device`, 30 days                                                                  |
+| OP session cookie        | `bunyip_op_session`, 7 days                                                                       |
+| 2FA challenge token      | 5 minutes                                                                                         |
+| Login-approval challenge | 15 minutes                                                                                        |
+| Signup challenge         | stateless signed token, 30 minutes                                                                |
 
 Extractors (`crates/bunyip-domain/src/middleware/auth.rs`): `AuthenticatedUser`, `OptionalUser`, `AdminUser`,
 `VerifiedAdminUser` (admin with verified 2FA), `SuperAdminUser` (admin and `users.is_super_admin`, read from the
@@ -164,29 +165,29 @@ One key set (`APP_ENCRYPTION_KEY`, previous keys in `APP_ENCRYPTION_KEY_PREV`, v
 every encrypted column. Decryption tries the current key, then each previous key. Encrypted columns store ciphertext,
 a nonce and a `key_version`:
 
-| Table | Encrypted data |
-|---|---|
-| `user_totp` | TOTP secret and the pending secret during rekey |
-| `stripe_config` | Stripe secret key and webhook secret |
-| `email_config` | SMTP and IMAP passwords |
-| mailing-list integration config table | API token |
-| `host_secrets` | Google client secret |
+| Table                                 | Encrypted data                                  |
+| ------------------------------------- | ----------------------------------------------- |
+| `user_totp`                           | TOTP secret and the pending secret during rekey |
+| `stripe_config`                       | Stripe secret key and webhook secret            |
+| `email_config`                        | SMTP and IMAP passwords                         |
+| mailing-list integration config table | API token                                       |
+| `host_secrets`                        | Google client secret                            |
 
 ### 4.2 Table families (from migrations)
 
-| Family | Tables |
-|---|---|
-| Accounts and sessions | `users`, `user_avatars`, `refresh_tokens`, `refresh_token_families`, `refresh_tokens_v2`, `access_token_blocklist`, `op_sessions` |
-| One-time tokens | `magic_link_tokens`, `password_reset_tokens`, `email_verification_tokens`, `email_change_requests`, `admin_invites` |
-| 2FA and devices | `user_totp`, `recovery_codes`, `trusted_devices`, `login_approval_codes`, `login_devices` |
-| Protection | `ip_bans`, `auto_ban_config`, `rate_limits`, `rate_limit_history`, `rate_limit_traffic`, `rate_limit_whitelist`, `rate_limit_configs`, `audit_logs` |
-| Feedback and support | `feedback`, `feedback_archive`, `feedback_attachments`, `feedback_spam_reasons`, `support_tickets`, `support_messages` |
-| Mail | `mailer_suppressions`, `email_config` |
-| Billing | `stripe_config`, `tier_config`, `stripe_webhook_events`, `stripe_price_entitlements` |
-| Catalog | `applications`, `application_groups`, `application_versions`, `application_docs`, `application_entitlements`, `download_cache`, `download_daily_counts` |
-| OIDC | `oauth_clients`, `oauth_authorization_codes`, `user_application_access`, `oauth_client_user_tenants`, `lifecycle_event_outbox`, `lifecycle_event_delivery` |
-| OCI | `oci_blob_cache`, `oci_pull_daily_counts` |
-| Config and branding | `feature_toggles`, `branding` (single row), the mailing-list integration config, `host_secrets` |
+| Family                | Tables                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts and sessions | `users`, `user_avatars`, `refresh_tokens`, `refresh_token_families`, `refresh_tokens_v2`, `access_token_blocklist`, `op_sessions`                          |
+| One-time tokens       | `magic_link_tokens`, `password_reset_tokens`, `email_verification_tokens`, `email_change_requests`, `admin_invites`                                        |
+| 2FA and devices       | `user_totp`, `recovery_codes`, `trusted_devices`, `login_approval_codes`, `login_devices`                                                                  |
+| Protection            | `ip_bans`, `auto_ban_config`, `rate_limits`, `rate_limit_history`, `rate_limit_traffic`, `rate_limit_whitelist`, `rate_limit_configs`, `audit_logs`        |
+| Feedback and support  | `feedback`, `feedback_archive`, `feedback_attachments`, `feedback_spam_reasons`, `support_tickets`, `support_messages`                                     |
+| Mail                  | `mailer_suppressions`, `email_config`                                                                                                                      |
+| Billing               | `stripe_config`, `tier_config`, `stripe_webhook_events`, `stripe_price_entitlements`                                                                       |
+| Catalog               | `applications`, `application_groups`, `application_versions`, `application_docs`, `application_entitlements`, `download_cache`, `download_daily_counts`    |
+| OIDC                  | `oauth_clients`, `oauth_authorization_codes`, `user_application_access`, `oauth_client_user_tenants`, `lifecycle_event_outbox`, `lifecycle_event_delivery` |
+| OCI                   | `oci_blob_cache`, `oci_pull_daily_counts`                                                                                                                  |
+| Config and branding   | `feature_toggles`, `branding` (single row), the mailing-list integration config, `host_secrets`                                                            |
 
 Stripe `payment_history`, `invoices` and `subscriptions` tables were created and later dropped; invoice data is read
 live from Stripe.
@@ -214,21 +215,21 @@ live from Stripe.
 
 ### 6.1 `/v1/auth/*` routes
 
-| Method and path | Auth |
-|---|---|
-| POST `/register`; GET `/register-challenge` | none |
-| POST `/login` | none |
-| POST `/logout`; GET `/logout` | optional |
-| POST `/logout-all` | authenticated |
-| POST `/refresh` | refresh cookie |
-| POST `/magic-link`; POST `/magic-link/verify` | none |
-| POST `/login-approval/verify` | challenge token |
-| POST `/password-reset`; GET `/password-reset/verify`; POST `/password-reset/confirm` | none |
-| POST `/2fa/setup`, `/2fa/setup/resume`, `/2fa/confirm`, `/2fa/disable`, `/2fa/recovery-codes`, `/2fa/rekey`, `/2fa/rekey/confirm`; GET `/2fa/status` | authenticated |
-| POST `/2fa/verify` | 2FA challenge token |
-| POST `/invite/accept` | invite token |
-| GET `/redirect` | optional |
-| GET `/setup/status` | none (feature-flag probe) |
+| Method and path                                                                                                                                      | Auth                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| POST `/register`; GET `/register-challenge`                                                                                                          | none                      |
+| POST `/login`                                                                                                                                        | none                      |
+| POST `/logout`; GET `/logout`                                                                                                                        | optional                  |
+| POST `/logout-all`                                                                                                                                   | authenticated             |
+| POST `/refresh`                                                                                                                                      | refresh cookie            |
+| POST `/magic-link`; POST `/magic-link/verify`                                                                                                        | none                      |
+| POST `/login-approval/verify`                                                                                                                        | challenge token           |
+| POST `/password-reset`; GET `/password-reset/verify`; POST `/password-reset/confirm`                                                                 | none                      |
+| POST `/2fa/setup`, `/2fa/setup/resume`, `/2fa/confirm`, `/2fa/disable`, `/2fa/recovery-codes`, `/2fa/rekey`, `/2fa/rekey/confirm`; GET `/2fa/status` | authenticated             |
+| POST `/2fa/verify`                                                                                                                                   | 2FA challenge token       |
+| POST `/invite/accept`                                                                                                                                | invite token              |
+| GET `/redirect`                                                                                                                                      | optional                  |
+| GET `/setup/status`                                                                                                                                  | none (feature-flag probe) |
 
 ### 6.2 Login behavior
 
@@ -242,15 +243,15 @@ live from Stripe.
 
 ### 6.3 One-time token lifetimes
 
-| Token | Lifetime |
-|---|---|
-| Magic link | 15 minutes |
-| Password reset | 1 hour |
-| Email change | 1 hour |
-| Email verification | 1 hour |
-| Admin invite | 7 days |
+| Token               | Lifetime                                  |
+| ------------------- | ----------------------------------------- |
+| Magic link          | 15 minutes                                |
+| Password reset      | 1 hour                                    |
+| Email change        | 1 hour                                    |
+| Email verification  | 1 hour                                    |
+| Admin invite        | 7 days                                    |
 | Login-approval code | 15 minutes, max 5 attempts, stored hashed |
-| TOTP setup token | 15 minutes, stored hashed |
+| TOTP setup token    | 15 minutes, stored hashed                 |
 
 Single-use tokens are consumed with a guarded `UPDATE ... used_at IS NULL` and the result is branched on.
 
@@ -295,15 +296,15 @@ while `grace_period_end` is in the future; otherwise only `active` has access.
 
 ### 7.2 Checkout and portal (`/v1/memberships/*`, authenticated)
 
-| Route | Behavior |
-|---|---|
-| GET `/me` | membership summary |
-| POST `/checkout` | locks the user row; 409 when already active; 400 without a configured price; creates the Stripe customer if needed; returns `{checkout_url, session_id}` |
-| POST `/cancel` | sets cancel-at-period-end (or cancels directly when there is no Stripe customer) and re-mints the access cookie |
-| POST `/cancel-now` | 409 when already canceled or none; cancels immediately |
-| POST `/reactivate` | 404 without a subscription; 409 when not scheduled for cancellation |
-| POST `/billing-portal` | `{url}`; 404 without a customer |
-| GET `/payments` | live Stripe invoices, `per_page` clamped 1..100 |
+| Route                  | Behavior                                                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/me`              | membership summary                                                                                                                                       |
+| POST `/checkout`       | locks the user row; 409 when already active; 400 without a configured price; creates the Stripe customer if needed; returns `{checkout_url, session_id}` |
+| POST `/cancel`         | sets cancel-at-period-end (or cancels directly when there is no Stripe customer) and re-mints the access cookie                                          |
+| POST `/cancel-now`     | 409 when already canceled or none; cancels immediately                                                                                                   |
+| POST `/reactivate`     | 404 without a subscription; 409 when not scheduled for cancellation                                                                                      |
+| POST `/billing-portal` | `{url}`; 404 without a customer                                                                                                                          |
+| GET `/payments`        | live Stripe invoices, `per_page` clamped 1..100                                                                                                          |
 
 Also: `GET /v1/billing/invoices`, `GET /v1/billing/invoices/{invoice_id}/download` (ownership checked),
 `POST /v1/billing/setup-intent` (unauthenticated, registration-rate-limited, requires a valid signup token), and the
@@ -319,13 +320,13 @@ rejected. Idempotency uses `stripe_webhook_events(event_id PK, event_type, recei
 - Handler success finalizes the row `done`; handler failure deletes the `processing` row and returns the error so
   Stripe retries.
 
-| Event | Effect |
-|---|---|
-| `checkout.session.completed` | status `active`, welcome email, `MembershipCreated` audit (skipped with no `metadata.user_id`) |
-| `customer.subscription.created` / `.updated` | map Stripe status, upgrade tier by product, sync entitlements, audit |
-| `customer.subscription.deleted` | `canceled`, reset tier, clear grace, revoke Stripe entitlements, email, audit (skips lifetime members and users with another active subscription) |
-| `invoice.payment_succeeded` | clears an open grace period, sets `active`, audit, email |
-| `invoice.payment_failed` | opens a 30-day grace period (`grace_period`), audit, email |
+| Event                                        | Effect                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout.session.completed`                 | status `active`, welcome email, `MembershipCreated` audit (skipped with no `metadata.user_id`)                                                    |
+| `customer.subscription.created` / `.updated` | map Stripe status, upgrade tier by product, sync entitlements, audit                                                                              |
+| `customer.subscription.deleted`              | `canceled`, reset tier, clear grace, revoke Stripe entitlements, email, audit (skips lifetime members and users with another active subscription) |
+| `invoice.payment_succeeded`                  | clears an open grace period, sets `active`, audit, email                                                                                          |
+| `invoice.payment_failed`                     | opens a 30-day grace period (`grace_period`), audit, email                                                                                        |
 
 Status mapping: `active`/`trialing` -> `active`; `past_due` -> `past_due`; `canceled`, `unpaid`, `incomplete`,
 `incomplete_expired`, `paused` -> `canceled`; any other value -> `canceled`, logged as an error.
@@ -370,15 +371,15 @@ placeholder when the flag is on and the branded 404 when off. There are no organ
 
 Routes (served by `bunyip-api`; the provider is absent when OIDC is not enabled in config):
 
-| Endpoint | Method |
-|---|---|
-| `/.well-known/openid-configuration` | GET |
-| `/.well-known/jwks.json` | GET |
-| `/oauth2/authorize` | GET |
-| `/oauth2/token` | POST |
-| `/oauth2/userinfo` | GET |
-| `/oauth2/revoke` | POST |
-| `/oauth2/logout` (RP-initiated) | GET |
+| Endpoint                            | Method |
+| ----------------------------------- | ------ |
+| `/.well-known/openid-configuration` | GET    |
+| `/.well-known/jwks.json`            | GET    |
+| `/oauth2/authorize`                 | GET    |
+| `/oauth2/token`                     | POST   |
+| `/oauth2/userinfo`                  | GET    |
+| `/oauth2/revoke`                    | POST   |
+| `/oauth2/logout` (RP-initiated)     | GET    |
 
 There is no introspection endpoint and no dynamic client registration; clients are rows in `oauth_clients`, created by
 SQL migrations, startup upserts, or the `machine-client` CLI.
@@ -392,23 +393,23 @@ supported, `request` and `request_uri` parameters unsupported. Served with `Cach
 
 ### 9.2 Behavior
 
-| Item | Behavior |
-|---|---|
-| Grants | Only `authorization_code` and `refresh_token`; per-client `allowed_grant_types` enforced at `/token` |
-| PKCE | `S256` only; `oauth_clients.require_pkce` defaults true |
-| Client auth | `none` (public client) or `client_secret_basic` (confidential, Argon2 verify); `private_key_jwt` is refused |
-| `redirect_uri` | Byte-exact; a bare loopback registration allows any port and path (RFC 8252), parsed to block userinfo and subdomain bypasses |
-| Authorization code | TTL `OIDC_CODE_TTL_SECONDS` (default 60, max 120); consumed under `FOR UPDATE`; replay revokes the token family |
-| Consent | `openid`, `email`, `offline_access` need no consent screen; other scopes need a stored grant; first-party clients skip consent; consent UI is served by `bunyip-web`, the grant is written by `POST /v1/users/me/consents` |
-| Access token | RFC 9068 JWT (`typ: at+jwt`, EdDSA); TTL per client, 60 to 900 s (default 600) |
-| ID token | EdDSA JWT |
-| Refresh token | Hashed in `refresh_tokens_v2`; rotation in a SERIALIZABLE transaction; reuse revokes the family (`reuse_detected`) and writes an audit row; absolute TTL per client (default 30 days) and idle TTL (default 14 days) |
-| Carried on rotation | tenant, `auth_time`, `acr`/`amr`, OP session id (`sid`); a tenant must still be assigned at each rotation |
-| OP session | Idle deadline slides on every rotation within an absolute cap; ordinary sign-in idle 8 h and absolute 1 day; remember-me idle 14 days and absolute 30 days |
-| Signing keys | Ed25519 from `OIDC_JWT_PRIVATE_KEY_PATH`, `OIDC_JWT_ACTIVE_KID`, and a directory of older public keys kept in the JWKS; a `dev-` key id fails the production config check |
-| Back-channel logout | `logout+jwt`; lifecycle events use `lifecycle-event+jwt` via an outbox |
-| Tenant claim | Per client `tenant_claim_name`; zero assignments errors, one auto-selects, several render a picker |
-| Other config | `OIDC_ISSUER`, `OIDC_LIFECYCLE_EVENT_KEY`, `OIDC_RS_AUDIENCE` |
+| Item                | Behavior                                                                                                                                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grants              | Only `authorization_code` and `refresh_token`; per-client `allowed_grant_types` enforced at `/token`                                                                                                                       |
+| PKCE                | `S256` only; `oauth_clients.require_pkce` defaults true                                                                                                                                                                    |
+| Client auth         | `none` (public client) or `client_secret_basic` (confidential, Argon2 verify); `private_key_jwt` is refused                                                                                                                |
+| `redirect_uri`      | Byte-exact; a bare loopback registration allows any port and path (RFC 8252), parsed to block userinfo and subdomain bypasses                                                                                              |
+| Authorization code  | TTL `OIDC_CODE_TTL_SECONDS` (default 60, max 120); consumed under `FOR UPDATE`; replay revokes the token family                                                                                                            |
+| Consent             | `openid`, `email`, `offline_access` need no consent screen; other scopes need a stored grant; first-party clients skip consent; consent UI is served by `bunyip-web`, the grant is written by `POST /v1/users/me/consents` |
+| Access token        | RFC 9068 JWT (`typ: at+jwt`, EdDSA); TTL per client, 60 to 900 s (default 600)                                                                                                                                             |
+| ID token            | EdDSA JWT                                                                                                                                                                                                                  |
+| Refresh token       | Hashed in `refresh_tokens_v2`; rotation in a SERIALIZABLE transaction; reuse revokes the family (`reuse_detected`) and writes an audit row; absolute TTL per client (default 30 days) and idle TTL (default 14 days)       |
+| Carried on rotation | tenant, `auth_time`, `acr`/`amr`, OP session id (`sid`); a tenant must still be assigned at each rotation                                                                                                                  |
+| OP session          | Idle deadline slides on every rotation within an absolute cap; ordinary sign-in idle 8 h and absolute 1 day; remember-me idle 14 days and absolute 30 days                                                                 |
+| Signing keys        | Ed25519 from `OIDC_JWT_PRIVATE_KEY_PATH`, `OIDC_JWT_ACTIVE_KID`, and a directory of older public keys kept in the JWKS; a `dev-` key id fails the production config check                                                  |
+| Back-channel logout | `logout+jwt`; lifecycle events use `lifecycle-event+jwt` via an outbox                                                                                                                                                     |
+| Tenant claim        | Per client `tenant_claim_name`; zero assignments errors, one auto-selects, several render a picker                                                                                                                         |
+| Other config        | `OIDC_ISSUER`, `OIDC_LIFECYCLE_EVENT_KEY`, `OIDC_RS_AUDIENCE`                                                                                                                                                              |
 
 ### 9.3 Machine clients
 
@@ -423,13 +424,13 @@ printed once and never logged.
 
 A separate listener (enabled by `OCI_REGISTRY_ENABLED` plus a configured Forgejo client). It is read-only.
 
-| Route | Behavior |
-|---|---|
-| GET `/auth/token` | HTTP Basic email and password; issues a bearer JWT (TTL `OCI_TOKEN_TTL_SECS`, default 900) signed with the app JWT secret; single `repository:<slug>:pull` scope only |
-| GET `/v2`, `/v2/` | Version probe; 401 with `WWW-Authenticate` when no bearer |
-| GET, HEAD `/v2/{slug}/manifests/{reference}` | Manifest from the upstream Forgejo registry |
-| GET, HEAD `/v2/{slug}/blobs/{digest}` | Blob, through a disk cache |
-| POST, PUT, PATCH, DELETE `/v2/...` | Rejected (`Unsupported`, 405) |
+| Route                                        | Behavior                                                                                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/auth/token`                            | HTTP Basic email and password; issues a bearer JWT (TTL `OCI_TOKEN_TTL_SECS`, default 900) signed with the app JWT secret; single `repository:<slug>:pull` scope only |
+| GET `/v2`, `/v2/`                            | Version probe; 401 with `WWW-Authenticate` when no bearer                                                                                                             |
+| GET, HEAD `/v2/{slug}/manifests/{reference}` | Manifest from the upstream Forgejo registry                                                                                                                           |
+| GET, HEAD `/v2/{slug}/blobs/{digest}`        | Blob, through a disk cache                                                                                                                                            |
+| POST, PUT, PATCH, DELETE `/v2/...`           | Rejected (`Unsupported`, 405)                                                                                                                                         |
 
 - Token exchange needs an active membership and a per-product entitlement; failures are audited and denial maps to
   `NameUnknown`. A pre-hashed Argon2 string is verified for unknown users (anti-enumeration).
@@ -487,14 +488,14 @@ with unfinished onboarding to `/onboarding`. `admin_guard` adds a redirect of no
 
 ### 13.3 Pages
 
-| Area | Routes |
-|---|---|
-| Public | `/`, `/healthz`, `/pricing`, `/our-story`, `/roadmap`, `/terms`, `/privacy`, `/docs`, `/docs/:slug`, `/apps/:slug/docs[/:doc_slug]`, `/feedback` |
-| Auth | `/login`, `/login/2fa`, `/login/approval`, `POST /logout`, `/register`, `/magic-link`, `/password-reset[/confirm]`, `/invite/accept`, `/settings/confirm-email`, `/settings/verify-email` |
-| Account | `/onboarding`, `/oauth2/consent`, `/settings` and its profile, avatar, email, password, sessions, trusted-device, 2FA setup, recovery-codes, rekey and account-delete actions |
-| Member | `/dashboard`, `/applications`, `/downloads[/:slug/:asset]`, `/billing`, `/checkout/success`, `/membership-required`, `/membership[/subscribe|cancel|cancel-now|reactivate|billing-portal]`, `/community`, `/organizations` (flag-gated) |
-| Admin | `/admin` and sections for status, providers, audit logs, logs, seed, invites, IP bans, rate limits, users, memberships, feedback, applications, groups, entitlements, tier settings, features, branding, email, mailer suppressions, system config, mail-provider and product integrations, auto-ban settings, and Stripe (products, prices, webhooks) |
-| Backup | `/integrations/backup`, `/integrations/backup/download`, `POST /integrations/backup/restore` |
+| Area    | Routes                                                                                                                                                                                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Public  | `/`, `/healthz`, `/pricing`, `/our-story`, `/roadmap`, `/terms`, `/privacy`, `/docs`, `/docs/:slug`, `/apps/:slug/docs[/:doc_slug]`, `/feedback`                                                                                                                                                                                                       |
+| Auth    | `/login`, `/login/2fa`, `/login/approval`, `POST /logout`, `/register`, `/magic-link`, `/password-reset[/confirm]`, `/invite/accept`, `/settings/confirm-email`, `/settings/verify-email`                                                                                                                                                              |
+| Account | `/onboarding`, `/oauth2/consent`, `/settings` and its profile, avatar, email, password, sessions, trusted-device, 2FA setup, recovery-codes, rekey and account-delete actions                                                                                                                                                                          |
+| Member  | ``/dashboard``, ``/applications``, ``/downloads[/:slug/:asset]``, ``/billing``, ``/checkout/success``, ``/membership-required``, `/membership[/subscribe                                                                                                                                                                                               | cancel | cancel-now | reactivate | billing-portal]``, ``/community``, ``/organizations` (flag-gated) |
+| Admin   | `/admin` and sections for status, providers, audit logs, logs, seed, invites, IP bans, rate limits, users, memberships, feedback, applications, groups, entitlements, tier settings, features, branding, email, mailer suppressions, system config, mail-provider and product integrations, auto-ban settings, and Stripe (products, prices, webhooks) |
+| Backup  | `/integrations/backup`, `/integrations/backup/download`, `POST /integrations/backup/restore`                                                                                                                                                                                                                                                           |
 
 Mutations are plain form posts. htmx is vendored (2.0.3) and loaded only on the admin users page, where a request with
 `HX-Request` returns just the `#users-panel` fragment. The CSP allows only same-origin scripts.
@@ -510,11 +511,11 @@ as literals. Authenticated navigation comes from `shell_nav_sections()`. The ful
 
 ### 14.1 Topology (`compose.yml`)
 
-| Service | Image | Notes |
-|---|---|---|
-| `postgres` | `postgres:18.2-alpine3.23` | healthcheck via `pg_isready`; named data volume |
-| `api` | `${BUNYIP_API_IMAGE}` (required, pinned) | ports 4401 and the OCI port; mounts the OIDC key directory read-only, a config-layer volume, and OCI and download cache volumes |
-| `web` | `${BUNYIP_WEB_IMAGE}` (required, pinned) | port 4400; holds no secrets |
+| Service    | Image                                    | Notes                                                                                                                           |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `postgres` | `postgres:18.2-alpine3.23`               | healthcheck via `pg_isready`; named data volume                                                                                 |
+| `api`      | `${BUNYIP_API_IMAGE}` (required, pinned) | ports 4401 and the OCI port; mounts the OIDC key directory read-only, a config-layer volume, and OCI and download cache volumes |
+| `web`      | `${BUNYIP_WEB_IMAGE}` (required, pinned) | port 4400; holds no secrets                                                                                                     |
 
 Ports bind to loopback by default. All services share one private bridge network. Cache volumes are named volumes,
 never bind mounts. Secrets are file-based compose secrets. `compose.dev.yml` builds from the Dockerfiles with per-user

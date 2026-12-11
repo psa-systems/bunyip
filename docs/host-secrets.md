@@ -27,12 +27,12 @@ HTTP Basic, not a bearer, because that is the machine credential this deployment
 
 ### What it answers
 
-| Answer | When |
-| --- | --- |
-| `200` | the credential is good and the key is in this registration's `allowed_secret_keys` |
-| `401` | no Basic header, an unknown or disabled registration, or a wrong secret |
-| `403` | authentic, and the key is not in this registration's allow-list |
-| `404` | allow-listed, and either not a key this build serves or nothing is set for it |
+| Answer | When                                                                               |
+| ------ | ---------------------------------------------------------------------------------- |
+| `200`  | the credential is good and the key is in this registration's `allowed_secret_keys` |
+| `401`  | no Basic header, an unknown or disabled registration, or a wrong secret            |
+| `403`  | authentic, and the key is not in this registration's allow-list                    |
+| `404`  | allow-listed, and either not a key this build serves or nothing is set for it      |
 
 The entitlement is checked before the key is looked up, so the route cannot be walked to learn which secrets the host
 holds. A disabled registration answers `401`, indistinguishable from an unregistered one, which is what revoking access

@@ -7,10 +7,10 @@ repo ships until an operator adds both (see [`configuration.md`](configuration.m
 
 bunyip reads two offline IP datasets, each an IP2Location LITE `.BIN`:
 
-| Purpose | Env var | Installed file |
-| --- | --- | --- |
+| Purpose                                     | Env var               | Installed file              |
+| ------------------------------------------- | --------------------- | --------------------------- |
 | Login-country geoip (login-location alerts) | `IP2LOCATION_DB_PATH` | `IP2LOCATION-LITE-DB11.BIN` |
-| ASN / VPN enrichment (abuse signal) | `IP2PROXY_DB_PATH` | `IP2PROXY-LITE-PX11.BIN` |
+| ASN / VPN enrichment (abuse signal)         | `IP2PROXY_DB_PATH`    | `IP2PROXY-LITE-PX11.BIN`    |
 
 The `ip2location` library never fetches these files; the deployment owns keeping them fresh. IP2Location LITE rebuilds **monthly**, so refresh on a monthly schedule. The library keeps the file's build date private, so freshness is judged from the file's mtime: the admin dashboard **Datasets** card shows each file's age and flags one older than 40 days as `Stale`, so a missed refresh is visible without reading logs.
 

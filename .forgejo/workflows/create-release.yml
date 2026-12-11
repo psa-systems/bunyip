@@ -49,16 +49,15 @@ jobs:
   # The `if:` gate is the one every pull_request consumer uses: release only a MERGED PR whose head branch
   # is `release/v*`, so a closed-without-merge PR, or a merged non-release PR,
   # releases nothing. Under `pull_request_target` the gate is evaluated from
-  # `main`'s copy, so a PR cannot edit it. psa-systems/common is the org's own
-  # shared workflow repo; `@main` is how a shared-workflow fix reaches this
-  # caller, and a SHA pin is tracked separately.
+  # `main`'s copy, so a PR cannot edit it. The reusable workflow is pinned to the
+  # `common` submodule's commit (common PSTD-1.6.1); Renovate bumps both together.
   # SPEC-3.7.2, SPEC-3.7.3
   create-release:
     if: >-
       github.event.pull_request.merged == true
       && startsWith(github.event.pull_request.head.ref, 'release/v')
     # SPEC-3.7.4
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@main  # secret-scope-ok: same-org shared workflow repo, tracked separately for SHA pinning
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
     # MEDIUM: git and API calls, nothing compiles (see governance CI.md "Runner labels").
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
-    secrets: inherit  # secret-scope-ok: reusable workflow needs FORGEJO_PAT (write:repository) to call the releases endpoint; this caller job runs no step and reads no secret itself
+    secrets: inherit # secret-scope-ok: reusable workflow needs FORGEJO_PAT (write:repository) to call the releases endpoint; this caller job runs no step and reads no secret itself

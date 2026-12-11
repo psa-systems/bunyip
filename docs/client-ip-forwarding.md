@@ -34,10 +34,10 @@ cannot spoof its IP.
 
 ## Required CIDR entries per service
 
-| Service    | Env var                 | Must contain                                                                 |
-|------------|-------------------------|------------------------------------------------------------------------------|
-| bunyip-web | `WEB_TRUSTED_PROXY_CIDR`| the edge proxy (Traefik) address                                             |
-| bunyip-api | `TRUSTED_PROXY_CIDR`    | bunyip-web's internal address AND the edge proxy address (for direct-to-API paths: SSE, OIDC, external RPs) |
+| Service    | Env var                  | Must contain                                                                                                |
+| ---------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| bunyip-web | `WEB_TRUSTED_PROXY_CIDR` | the edge proxy (Traefik) address                                                                            |
+| bunyip-api | `TRUSTED_PROXY_CIDR`     | bunyip-web's internal address AND the edge proxy address (for direct-to-API paths: SSE, OIDC, external RPs) |
 
 In `compose.yml` both map to the in-container `TRUSTED_PROXY_CIDR`; the `web`
 service reads the host-level `WEB_TRUSTED_PROXY_CIDR` and the `api` service the

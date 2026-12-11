@@ -142,7 +142,10 @@ services:
       # deployed template.
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}"]
+      test: [
+        "CMD-SHELL",
+        "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}",
+      ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -507,7 +510,6 @@ services:
       - api
     networks:
       - private
-
 
 # SPEC-14.28.4: fixed volume names
 volumes:

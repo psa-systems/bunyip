@@ -15,10 +15,8 @@
 # it does NOT run the suite. Post-merge validation is `e2e.yml` on push to
 # main; a PR-time full suite is a maintainer-triggered `workflow_dispatch` on
 # that workflow, taken after reading the diff.
-# Workflow name is `E2E` (not `E2E PR gate`) so the published check is
-# `<workflow> / <job>` = `E2E / PR gate`, matching the `E2E /*` pattern beside
-# e2e.yml's `E2E / deployment`. Two workflow files share the `E2E`
-# display name; their file paths and job names keep them distinct.
+# The workflow is named `Check` (common PSTD-1.3.13), so the published check is
+# `Check / E2E deployment health (pull_request)`.
 #
 # All three steps of the `PR gate` job (the npm install, the Playwright
 # browser download and the staging reachability probe) can be skipped
@@ -32,9 +30,8 @@
 # gate` check never reports for the PRs it was meant to cost nothing; a
 # job-level `if:` still reports the job (skipped), which satisfies branch
 # protection.
-# SPEC-3.9.1
-# SPEC-3.40.9: PRs against develop and main both reach this gate
-name: E2E
+# SPEC-3.9.1, SPEC-3.40.9: PRs against develop and main both reach this workflow
+name: Check
 
 on:
   pull_request:
@@ -54,6 +51,8 @@ jobs:
   # SPEC-3.9.3
   classify-diff:
     name: Classify diff
+    # PSTD-1.1.9: a PR from `specification` runs only its four light jobs.
+    if: ${{ github.head_ref != 'specification' }}
     # MEDIUM: the composite action runs one nu-script over `git diff`; it
     # compiles nothing and launches no browser.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
@@ -77,19 +76,16 @@ jobs:
         # The action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
 
   # SPEC-3.9.4
   e2e-pr:
-    # renders as `E2E / PR gate` (workflow `E2E` / job `PR gate`).
-    # The credential-free PR gate that branch protection requires on pull
-    # requests; counterpart is `E2E / deployment` in e2e.yml.
-    name: PR gate
+    # The credential-free PR gate; counterpart is `E2E / deployment` in e2e.yml.
+    name: E2E deployment health
     needs: classify-diff
-    # Skipped (reported, not dropped) unless the diff contains code
-    # ): see the header comment for why this is a job-level `if:`
-    # on the classifier output rather than a trigger-level path filter.
-    if: ${{ needs.classify-diff.outputs.result == 'code' }}
+    # SPEC-3.9.4: skipped (reported, not dropped) for a PR into develop or a
+    # diff without code; the header comment says why this is not a path filter.
+    if: ${{ needs.classify-diff.outputs.result == 'code' && github.base_ref == 'main' }}
     # MEDIUM: npm ci, a browser download and an HTTP probe; it compiles nothing and
     # never launches a browser, so it needs no dev-image library.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}

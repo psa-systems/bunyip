@@ -10,12 +10,10 @@
 # plain `E2E_*` names, so env.ts and the gate scripts never need to know which
 # environment they target.
 #
-# Environments: the automatic trigger (push to develop) resolves to staging;
+# Environments: the automatic trigger (push to main) resolves to staging;
 # production runs only on a manual dispatch that selects it (the suite is
 # write-heavy and shares one rate-limited account, so it must not churn live
-# prod unattended). Push to `main` does NOT trigger the suite: those commits
-# have already run against staging on their `develop` push, so re-running on
-# the promotion to `main` is wasted runner time.
+# prod unattended). A push to `develop` triggers nothing (common PSTD-2.2.4).
 #
 # NO `pull_request` TRIGGER. This job resolves ten deployment
 # secrets - Stripe key, account password, TOTP seed, mail-sink credentials -
@@ -28,7 +26,7 @@
 # `workflow_dispatch` after reading the diff.
 #
 # Triggers:
-#   - push to develop: post-merge validation against staging. Runs the deploy-sync
+#   - push to main: post-merge validation against staging. Runs the deploy-sync
 #     gate (`wait-for-deploy.mjs`) so it asserts the deployment is actually
 #     serving the pushed commit before the suite runs.
 #   - workflow_dispatch: manual ad-hoc runs. `environment=staging` (default)
@@ -43,13 +41,13 @@
 # progress, so post-merge runs always complete. Slow throughput is the
 # trade-off; for an auth-rate-limited gate, correctness beats throughput.
 # SPEC-3.10.1: no pull_request trigger: this job holds credentials
-# SPEC-3.40.9: push to develop triggers the staging suite; production is only reached by a manual dispatch. Push to main is retired (develop's push already ran it).
+# SPEC-3.40.9: push to main triggers the staging suite; production is only reached by a manual dispatch.
 name: E2E
 
 on:
   push:
     branches:
-      - develop
+      - main
   workflow_dispatch:
     inputs:
       environment:
@@ -116,7 +114,7 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
 
       # No Node setup step: the dev image extends the opensuse base stage, which
       # ships nodejs24, so the runtime is already on disk. The bare
@@ -209,4 +207,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main

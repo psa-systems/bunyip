@@ -30,12 +30,12 @@ Keep the archive and its passphrase apart. Losing the passphrase makes the file 
 docker compose exec api /app/bunyip-api settings-export --passphrase-file <path|-> --output <path> [--include-catalog] [--include-oauth-clients]
 ```
 
-| Flag | Meaning |
-|------|---------|
-| `--passphrase-file <path\|->` | Where the passphrase is read from. `-` means stdin. Required. |
-| `--output <path>` | Where the archive is written. Required. Never `-`: stdout carries the log lines too. |
-| `--include-catalog` | Also archive the application groups, applications, per-application documentation pages and Stripe price entitlements. |
-| `--include-oauth-clients` | Also archive the `oauth_clients` registrations, hashed client secrets included. |
+| Flag                          | Meaning                                                                                                               |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `--passphrase-file <path\|->` | Where the passphrase is read from. `-` means stdin. Required.                                                         |
+| `--output <path>`             | Where the archive is written. Required. Never `-`: stdout carries the log lines too.                                  |
+| `--include-catalog`           | Also archive the application groups, applications, per-application documentation pages and Stripe price entitlements. |
+| `--include-oauth-clients`     | Also archive the `oauth_clients` registrations, hashed client secrets included.                                       |
 
 `--output` refuses a path that already exists, and there is no `--force`. Overwriting one archive with another is the mistake that cannot be undone, and the two files are indistinguishable from outside. Choose another path, or move the existing file aside. The file is created with mode `0600` as it is created, so there is no window in which it is world readable.
 
@@ -47,11 +47,11 @@ The suggested filename is `bunyip-settings-YYYYMMDD.json`.
 docker compose exec api /app/bunyip-api settings-import --passphrase-file <path|-> --input <path> [--dry-run]
 ```
 
-| Flag | Meaning |
-|------|---------|
+| Flag                          | Meaning                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
 | `--passphrase-file <path\|->` | Where the passphrase is read from. `-` means stdin. Required. |
-| `--input <path>` | The archive to read. Required. Never `-`. |
-| `--dry-run` | Print the plan and exit 0 without writing anything. |
+| `--input <path>`              | The archive to read. Required. Never `-`.                     |
+| `--dry-run`                   | Print the plan and exit 0 without writing anything.           |
 
 Run `--dry-run` first, every time. It opens the archive, checks both version guards, validates every row and prints exactly what a real run would change, section by section. Nothing is written.
 
@@ -118,34 +118,34 @@ The users are NOT restored by this procedure: they were never in the archive. A 
 
 Always, with no flag:
 
-| Section | Source |
-|---------|--------|
-| `branding` | The singleton `branding` row: name, tagline, meta description, Open Graph image, the theme CSS and the two theme colours, and the three asset timestamps. |
-| `branding_assets` | Every row of `branding_assets`, bytes included: the mark, the uploaded favicon source AND every size derived from it, and the mascot. |
-| `tier_config` | The singleton `tier_config` row: the slot counts, the trial lengths, the Stripe price and product ids, and the `pricing_enabled` / `orgs_enabled` / per-tier visibility flags. |
-| `auto_ban_config` | The singleton `auto_ban_config` row. |
-| `email_config` | The singleton `email_config` row, minus the encrypted password columns (their plaintext is archived under `governed_secrets`). |
-| `stripe_config` | The singleton `stripe_config` row, minus the encrypted secret columns (same). |
-| `mirzam_config` | The singleton `mirzam_config` row: the switch, the Mirzam address and the two list slugs, minus the encrypted API token columns (same) and the last sync failure (`last_error`, `last_error_at`), which is runtime state. |
-| `mokosh_config` | The Mokosh Google OAuth client id (public: it travels in every sign-in redirect). Its secret half travels under `governed_secrets` as `MOKOSH_GOOGLE_CLIENT_SECRET`, so the pair survives a rebuilt volume together. |
-| `rate_limit_configs` | Every per-action cap override. |
-| `feature_toggles` | Every stored feature toggle, key and state. |
-| `system_settings` | The four settings the file configuration layer at `BUNYIP_CONFIG_DIR` holds: login approval, the signup bot guard, and the two country lists. |
-| `governed_secrets` | The plaintext of `SMTP_PASSWORD`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPPORT_IMAP_PASSWORD`, `MIRZAM_API_TOKEN` and `MOKOSH_GOOGLE_CLIENT_SECRET`, resolved through whichever provider `SECRETS_STORAGE` declares. |
+| Section              | Source                                                                                                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `branding`           | The singleton `branding` row: name, tagline, meta description, Open Graph image, the theme CSS and the two theme colours, and the three asset timestamps.                                                                      |
+| `branding_assets`    | Every row of `branding_assets`, bytes included: the mark, the uploaded favicon source AND every size derived from it, and the mascot.                                                                                          |
+| `tier_config`        | The singleton `tier_config` row: the slot counts, the trial lengths, the Stripe price and product ids, and the `pricing_enabled` / `orgs_enabled` / per-tier visibility flags.                                                 |
+| `auto_ban_config`    | The singleton `auto_ban_config` row.                                                                                                                                                                                           |
+| `email_config`       | The singleton `email_config` row, minus the encrypted password columns (their plaintext is archived under `governed_secrets`).                                                                                                 |
+| `stripe_config`      | The singleton `stripe_config` row, minus the encrypted secret columns (same).                                                                                                                                                  |
+| `mirzam_config`      | The singleton `mirzam_config` row: the switch, the Mirzam address and the two list slugs, minus the encrypted API token columns (same) and the last sync failure (`last_error`, `last_error_at`), which is runtime state.      |
+| `mokosh_config`      | The Mokosh Google OAuth client id (public: it travels in every sign-in redirect). Its secret half travels under `governed_secrets` as `MOKOSH_GOOGLE_CLIENT_SECRET`, so the pair survives a rebuilt volume together.           |
+| `rate_limit_configs` | Every per-action cap override.                                                                                                                                                                                                 |
+| `feature_toggles`    | Every stored feature toggle, key and state.                                                                                                                                                                                    |
+| `system_settings`    | The four settings the file configuration layer at `BUNYIP_CONFIG_DIR` holds: login approval, the signup bot guard, and the two country lists.                                                                                  |
+| `governed_secrets`   | The plaintext of `SMTP_PASSWORD`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPPORT_IMAP_PASSWORD`, `MIRZAM_API_TOKEN` and `MOKOSH_GOOGLE_CLIENT_SECRET`, resolved through whichever provider `SECRETS_STORAGE` declares. |
 
 Behind `--include-catalog`:
 
-| Section | Notes |
-|---------|-------|
-| `application_groups` | Keyed by `slug`. |
-| `applications` | Keyed by `slug`. The `group_id` foreign key is carried as the referenced group's SLUG, because a uuid generated in the old database names nothing in the new one. |
-| `application_docs` | Keyed by (application slug, doc slug). |
-| `stripe_price_entitlements` | Carried as (Stripe price id, application slug) pairs. |
+| Section                     | Notes                                                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `application_groups`        | Keyed by `slug`.                                                                                                                                                  |
+| `applications`              | Keyed by `slug`. The `group_id` foreign key is carried as the referenced group's SLUG, because a uuid generated in the old database names nothing in the new one. |
+| `application_docs`          | Keyed by (application slug, doc slug).                                                                                                                            |
+| `stripe_price_entitlements` | Carried as (Stripe price id, application slug) pairs.                                                                                                             |
 
 Behind `--include-oauth-clients`:
 
-| Section | Notes |
-|---------|-------|
+| Section         | Notes                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `oauth_clients` | Keyed by `client_id`. `client_secret_hash` IS archived, so a restore keeps every calling app's existing credential working. The plaintext secret is not in the archive, because it is not in the database either. `allowed_secret_keys` and `allowed_config_keys` are archived too: a restored deployment whose calling apps could read no host secret or host fact would need every allow-list set again by hand. |
 
 ## What is NOT archived
