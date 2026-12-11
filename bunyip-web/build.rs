@@ -46,7 +46,7 @@ fn main() {
 // hardcoded `../.git/HEAD` resolved from a plain clone but named an absent path in
 // a linked worktree or a submodule (where `.git` is a file) and in any context
 // that excludes `.git` (the repo `.dockerignore` does), and cargo treats a
-// `rerun-if-changed` pointing at a missing file as permanently stale, reruning
+// `rerun-if-changed` pointing at a missing file as permanently stale, rerunning
 // this script on every build. Ask git for the real paths instead, and emit a
 // directive only for the ones that exist. `--git-path` returns the per-worktree
 // HEAD and resolves refs to the common directory, so a linked worktree and a
