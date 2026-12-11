@@ -13,7 +13,7 @@ resolver = "2"
 
 # SPEC-14.1.2: one version and metadata for every member
 [workspace.package]
-version = "0.21.0"
+version = "0.22.0"
 edition = "2021"
 authors = ["PSA Systems"]
 license = "MIT"
