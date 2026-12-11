@@ -2,13 +2,13 @@
 
 A Stripe price is immutable, so changing what a plan costs is a REPLACE
 : create a new price, repoint bunyip's references, then archive the
-old price. The archive is deliberately last, because a stranded reference breaks
-checkout while a duplicate does not. If that final archive fails, the product is
-left with two active prices sharing the same currency and interval: the new
-price (which the tier columns and entitlements now point at) and the old price
-(still active, no longer pointed at).
+  old price. The archive is deliberately last, because a stranded reference breaks
+  checkout while a duplicate does not. If that final archive fails, the product is
+  left with two active prices sharing the same currency and interval: the new
+  price (which the tier columns and entitlements now point at) and the old price
+  (still active, no longer pointed at).
 
- refuses CREATING that state and warns about it on `/admin/stripe`,
+refuses CREATING that state and warns about it on `/admin/stripe`,
 but it cannot clean a duplicate that already exists. `reconcile-duplicate-prices`
 does.
 

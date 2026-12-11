@@ -60,12 +60,12 @@ Until a secret key is present the dashboard renders the disabled "Payment is not
 configured" button (`bunyip-web/src/handlers/dashboard.rs`).
 
 : if you use a **restricted** key (`rk_test_...`) instead of the
-unrestricted secret key above, it needs **Write** on Products, Prices,
-Customers, Subscriptions, Checkout Sessions and **Webhook Endpoints**, plus
-**Read** on Invoices. Webhook Endpoints is what the admin page's "Create
-endpoint" button uses; without it Stripe answers 403 and bunyip can neither
-create an endpoint nor list the existing ones. The admin Stripe page states the
-same list and reports a missing permission by name.
+  unrestricted secret key above, it needs **Write** on Products, Prices,
+  Customers, Subscriptions, Checkout Sessions and **Webhook Endpoints**, plus
+  **Read** on Invoices. Webhook Endpoints is what the admin page's "Create
+  endpoint" button uses; without it Stripe answers 403 and bunyip can neither
+  create an endpoint nor list the existing ones. The admin Stripe page states the
+  same list and reports a missing permission by name.
 
 ## Step 2 - forward webhooks with the Stripe CLI
 
@@ -103,7 +103,7 @@ correct.
 - **Created in the Stripe dashboard**: Stripe never hands the secret to bunyip, so copy it from the dashboard into **Webhook secret** on `/admin/stripe` and Save.
 
 Until a real signing secret is stored, `stripe_webhook` rejects every delivery
- and the admin page says so on the Webhook endpoints block.
+and the admin page says so on the Webhook endpoints block.
 
 ## Step 3 - create a membership product + price (REQUIRED for checkout)
 
@@ -183,12 +183,12 @@ historical snapshot and was never implemented against this code path.
 Any future expiry, any CVC, any postal code. Full list:
 <https://docs.stripe.com/testing>.
 
-| Card number          | Behaviour                                   |
-| -------------------- | ------------------------------------------- |
-| 4242 4242 4242 4242  | Visa, succeeds (happy-path subscribe)       |
-| 4000 0000 0000 9995  | Declined: insufficient funds                |
-| 4000 0000 0000 0341  | Attaches, then the charge fails             |
-| 4000 0000 0000 0002  | Declined: generic card decline              |
+| Card number         | Behaviour                             |
+| ------------------- | ------------------------------------- |
+| 4242 4242 4242 4242 | Visa, succeeds (happy-path subscribe) |
+| 4000 0000 0000 9995 | Declined: insufficient funds          |
+| 4000 0000 0000 0341 | Attaches, then the charge fails       |
+| 4000 0000 0000 0002 | Declined: generic card decline        |
 
 There is no "all 9s" success card; the 9s appear in the decline cards above.
 

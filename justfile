@@ -298,10 +298,9 @@ check-publish-triggers:
     ./scripts/check-publish-triggers.nu
 
 # SPEC-3.40.11, SPEC-14.14.2: self-test runs before the real gate
-# Gate the develop branch model shape: PR vs push split in check.yml, the
-# image publishers' mode table, and the develop+main trigger lists across
-# the e2e and publish-docs workflows. Fails a silent revert to a main-only
-# or feature-* trigger scheme.
+# Gate the develop branch flow shape: PR vs push split and job conditions in
+# check.yml, workflow names, the image publishers' mode table and the
+# main-only push triggers of the e2e and publish-docs workflows.
 [group: 'checks']
 check-develop-model:
     ./scripts/check-develop-model.nu --self-test

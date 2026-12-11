@@ -5,10 +5,10 @@ Bunyip encrypts three kinds of secret in Postgres with ONE key,
 
 | table           | columns                                                    |
 | --------------- | ---------------------------------------------------------- |
-| `user_totp`     | `encrypted_secret` + the `pending_*` staged re-key columns  |
-| `stripe_config` | `secret_key`, `webhook_secret`                              |
-| `email_config`  | `smtp_password`, `imap_password`                            |
-| `mirzam_config` | `api_token`                                                 |
+| `user_totp`     | `encrypted_secret` + the `pending_*` staged re-key columns |
+| `stripe_config` | `secret_key`, `webhook_secret`                             |
+| `email_config`  | `smtp_password`, `imap_password`                           |
+| `mirzam_config` | `api_token`                                                |
 
 The `stripe_config`, `email_config` and `mirzam_config` columns are the
 `database` form of the five governed integration secrets. `SECRETS_STORAGE` decides whether bunyip

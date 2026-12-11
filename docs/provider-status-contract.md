@@ -26,34 +26,34 @@ older or newer contract never reads as silently broken.
 
 ## Report
 
-| Field                     | Type                          | Notes                                                              |
-|---------------------------|--------------------------------|---------------------------------------------------------------------|
-| `hosting_profile`         | string                          | A static per-application identifier (Mokosh: `self-hosted`/`saas`; Drillmark and Bunyip: one fixed string each). |
-| `deviations`               | array                          | Optional; only meaningful for an application with a real hosting-profile concept (Mokosh today). |
-| `configuration_generation` | object or absent                | `{number, resolved_at, actor}`; optional. |
-| `kinds`                    | array of [kind](#kind)          | One entry per provider kind the application has. A kind it does not have is simply absent. |
-| `collected_at`             | timestamp or absent             | When this collection ran. |
+| Field                      | Type                   | Notes                                                                                                            |
+| -------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `hosting_profile`          | string                 | A static per-application identifier (Mokosh: `self-hosted`/`saas`; Drillmark and Bunyip: one fixed string each). |
+| `deviations`               | array                  | Optional; only meaningful for an application with a real hosting-profile concept (Mokosh today).                 |
+| `configuration_generation` | object or absent       | `{number, resolved_at, actor}`; optional.                                                                        |
+| `kinds`                    | array of [kind](#kind) | One entry per provider kind the application has. A kind it does not have is simply absent.                       |
+| `collected_at`             | timestamp or absent    | When this collection ran.                                                                                        |
 
 ## Kind
 
-| Field         | Type                     | Notes |
-|---------------|--------------------------|-------|
-| `kind`        | string                   | e.g. `configuration`, `secrets_application`. |
+| Field         | Type                                                       | Notes                                                                  |
+| ------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `kind`        | string                                                     | e.g. `configuration`, `secrets_application`.                           |
 | `enabled`     | array of `{name, priority, reachable, unreachable_reason}` | Every provider enabled for this kind, in priority order (0 = highest). |
-| `serving`     | string or `null`          | The provider actually serving this kind, if any. |
-| `keys`        | array of [key](#key)      | Per-key provenance. Empty for a kind with no per-key concept. |
-| `enumeration` | `{"Supported": [...]}` \| `"Unsupported"` \| absent | Whether the kind's providers can list their keys. |
+| `serving`     | string or `null`                                           | The provider actually serving this kind, if any.                       |
+| `keys`        | array of [key](#key)                                       | Per-key provenance. Empty for a kind with no per-key concept.          |
+| `enumeration` | `{"Supported": [...]}` \| `"Unsupported"` \| absent        | Whether the kind's providers can list their keys.                      |
 
 ## Key
 
-| Field                  | Type            | Notes |
-|------------------------|-----------------|-------|
-| `key`                  | string          | The declared key name. |
-| `feature`              | string or absent | What stops working when nobody holds this key. |
-| `recorded_served_by`   | string or `null` | The provider that resolved this key at the last generation/read. |
-| `live_holds`           | bool            | Live presence at collection time. |
-| `state`                | string          | `unchanged` / `appeared` / `disappeared` / `changed_provider` when tracked, else empty. |
-| `providers`            | array of string, default `[]` | **Bunyip extension**: every provider observed to hold this key, when the reporting application tracks full per-key membership. Mokosh and Drillmark report only `recorded_served_by`/`live_holds` (a single provider) today and may leave this empty; the aggregator degrades its "present in more than one provider" detection to a coarser, kind-level signal (more than one entry in `enabled`) when it is. |
+| Field                | Type                          | Notes                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`                | string                        | The declared key name.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `feature`            | string or absent              | What stops working when nobody holds this key.                                                                                                                                                                                                                                                                                                                                                                 |
+| `recorded_served_by` | string or `null`              | The provider that resolved this key at the last generation/read.                                                                                                                                                                                                                                                                                                                                               |
+| `live_holds`         | bool                          | Live presence at collection time.                                                                                                                                                                                                                                                                                                                                                                              |
+| `state`              | string                        | `unchanged` / `appeared` / `disappeared` / `changed_provider` when tracked, else empty.                                                                                                                                                                                                                                                                                                                        |
+| `providers`          | array of string, default `[]` | **Bunyip extension**: every provider observed to hold this key, when the reporting application tracks full per-key membership. Mokosh and Drillmark report only `recorded_served_by`/`live_holds` (a single provider) today and may leave this empty; the aggregator degrades its "present in more than one provider" detection to a coarser, kind-level signal (more than one entry in `enabled`) when it is. |
 
 Every field beyond `kind` / `hosting_profile` / `schema_version` carries a
 tolerant default on the Bunyip side (`#[serde(default)]`), so an application
