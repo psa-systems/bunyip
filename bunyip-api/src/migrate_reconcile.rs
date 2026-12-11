@@ -53,7 +53,7 @@ static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 /// taken from the embedded migrator, not hardcoded, so it stays correct if a
 /// listed file is ever touched again.
 const LEGACY_CHECKSUMS: &[(i64, &str)] = &[
-    // BUNYIP-79: in-place edits by commit `9c082eb` (fix(migrations): close
+    // In-place edits by commit `9c082eb` (fix(migrations): close
     // data-integrity gaps and gate version collisions).
     (20241230000014, "fad39fb3656fd2cc6f1e2fb5fcd8d4ac008d970dd16d356252a3744790fd954ed3b3146f4cdbdea4add856a724c05cd9"),
     (20241230000017, "31faddfdffa04e5a2b318078dc3760a65101ca01e059f99031ab25f62e83d269fcca12af524066e39d843a122668b5fc"),
@@ -68,7 +68,7 @@ const LEGACY_CHECKSUMS: &[(i64, &str)] = &[
     (20260605000010, "14fddc4a09df80aef5d7269d72f607f4fa5d829d374b72cfe62347b66765413c593dedee3a91e33a18cfd3a51a92bb04"),
     // Tracker-reference scrub (commit `9ad26651`, 2026-12-10). The comment and
     // seed-value edits changed the sqlx file checksum on 78 already-applied
-    // migrations. A database healed to the post-BUNYIP-79 state records the
+    // migrations. A database healed by the batch above records the
     // `before` value listed here; the reconciler rewrites it to the current
     // embedded checksum. Four versions appear in both batches; both UPDATEs run
     // and only the one whose `before` matches actually heals, so the ordering
