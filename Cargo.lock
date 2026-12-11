@@ -739,7 +739,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "bunyip-api"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "actix-cors",
  "actix-multipart",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "bunyip-domain"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "actix-cors",
  "actix-multipart",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "bunyip-oci"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "actix-rt",
  "actix-web",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "bunyip-oidc"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "actix-rt",
  "actix-web",
@@ -919,7 +919,7 @@ dependencies = [
 
 [[package]]
 name = "bunyip-web"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "axum",
  "base64 0.21.7",
@@ -6094,7 +6094,7 @@ dependencies = [
 
 [[package]]
 name = "web-kit"
-version = "0.21.0"
+version = "0.22.1"
 dependencies = [
  "axum",
  "ipnetwork",
