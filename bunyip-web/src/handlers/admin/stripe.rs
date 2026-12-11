@@ -1417,7 +1417,7 @@ pub(super) fn webhook_created_page(w: &crate::api::types::StripeWebhookEndpoint)
 }
 
 // SPEC-12.32.8: delete webhook endpoint
-/// POST /admin/stripe/webhooks/{id}/delete (DEV-518).
+/// POST /admin/stripe/webhooks/{id}/delete.
 pub async fn stripe_webhook_delete(
     State(st): State<AppState>,
     headers: HeaderMap,

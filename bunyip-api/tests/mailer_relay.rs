@@ -59,9 +59,9 @@ fn relay_email_config() -> EmailConfig {
         smtp_username: "relay".to_string(),
         smtp_password: "pw".to_string(),
         smtp_ehlo_name: None,
-        from_email: "noreply@mail.a8n.systems".to_string(),
+        from_email: "noreply@mail.prod.example.com".to_string(),
         from_name: "PSA Systems".to_string(),
-        base_url: "https://a8n.systems".to_string(),
+        base_url: "https://prod.example.com".to_string(),
         enabled: true,
         log_tokens: false,
         app_name: "PSA Systems".to_string(),
@@ -270,7 +270,7 @@ async fn the_relay_authenticates_throttles_and_sends() {
         .expect("a delivered message reports its Message-ID")
         .to_string();
     assert!(
-        message_id.ends_with("@mail.a8n.systems"),
+        message_id.ends_with("@mail.prod.example.com"),
         "the Message-ID aligns with the sending domain: {message_id}"
     );
 
@@ -280,7 +280,7 @@ async fn the_relay_authenticates_throttles_and_sends() {
     assert_eq!(envelope.to()[0].to_string(), "member@customer.test");
     assert_eq!(
         envelope.from().map(|a| a.to_string()).as_deref(),
-        Some("noreply@mail.a8n.systems"),
+        Some("noreply@mail.prod.example.com"),
         "the relay sends from Bunyip's verified sending domain, not the caller's"
     );
     assert!(raw.contains("Ticket 42 moved to In Progress."));

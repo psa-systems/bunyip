@@ -83,7 +83,7 @@ test runs.
 | `E2E_OIDC_REDIRECT_URI` | yes | redirect_uri registered for that client (must match EXACTLY, or `invalid_redirect_uri`). Only the `code` is captured; the URL is never loaded |
 | `E2E_TOTP_SECRET` | yes | base32 TOTP secret for the account; the second factor is computed at runtime |
 | `E2E_STRIPE_SECRET_KEY` | no | Stripe test-mode key (`sk_test_...`). Used by teardown to cancel test-mode subscriptions AND as the gate for the billing specs - when set (the operator provisions it as `E2E_STAGING_STRIPE_SECRET_KEY` alongside staging Stripe test mode, per), `subscribe`/`billing-portal` run; unset, they skip |
-| `E2E_MAIL_SINK_URL` | no | Staging mail-sink JMAP base URL with the **dedicated** E2E mailbox credentials embedded (e.g. `https://e2e%40a8n.run:APP_PASSWORD@mail.a8n.run`, the Stalwart server). The email-driven specs read token links from this mailbox, per; unset (e.g. production) makes them skip. See [Mail-sink secret format](#mail-sink-secret-format-bunyip-272) for the exact shape. Do NOT use a personal mailbox |
+| `E2E_MAIL_SINK_URL` | no | Staging mail-sink JMAP base URL with the **dedicated** E2E mailbox credentials embedded (e.g. `https://e2e%40dev.example.net:APP_PASSWORD@mail.dev.example.net`, the Stalwart server). The email-driven specs read token links from this mailbox, per; unset (e.g. production) makes them skip. See [Mail-sink secret format](#mail-sink-secret-format) for the exact shape. Do NOT use a personal mailbox |
 
 ## Forgejo Actions secrets and variables
 
@@ -116,7 +116,7 @@ Consumed by the image-build and release workflows, not the suite.
 | `PSA_SYSTEMS_PRIVATE_PACKAGE_PAT` | secret | `build-api`, `build-web` | Forgejo PAT. Registry push password for the published images (`REGISTRY_PASSWORD`). Needs package-write (image push) scope. |
 | `FORGEJO_PAT` | secret | `create-release` | Forgejo PAT for the releases-API call. Read by the reusable `psa-systems/common` release workflow, which `create-release.yml` calls with `secrets: inherit`; it lives at the org level so every consumer of `common` resolves the same name. Needs `write:repository` scope. |
 | `PSA_SYSTEMS_PRIVATE_PACKAGE_OWNER` | variable | `build-api`, `build-web` | Registry owner/org path segment for the published images (`REGISTRY_OWNER`). |
-| `RUNS_ON_OPENSUSE_MEDIUM` | variable | `create-release`, `e2e-pr` | Site-level runner label (base image, medium runners) for jobs that compile nothing and launch no browser (`e2e-pr` only downloads Chromium) (`runs-on`, DEV-769). |
+| `RUNS_ON_OPENSUSE_MEDIUM` | variable | `create-release`, `e2e-pr` | Site-level runner label (base image, medium runners) for jobs that compile nothing and launch no browser (`e2e-pr` only downloads Chromium) (`runs-on`). |
 | `RUNS_ON_OPENSUSE_HEAVY` | variable | `check`, `build-api`, `build-web`, `e2e` | Site-level runner label (dev image, large runners) for jobs that compile, run `docker buildx build`, or launch Playwright: only the dev image carries the C toolchain and OpenSSL headers (`check`) and the browser system libraries plus the pre-baked browsers (`e2e`) (`runs-on`). |
 
 ### E2E (consumed by `e2e.yml`)
@@ -146,7 +146,7 @@ The email-driven specs (`password-reset`, `magic-link`, `change-email`) read
 token links over JMAP from a Stalwart mailbox. That mailbox must be a
 **dedicated** e2e account, not a personal one: a personal account ties CI to one
 person's password rotation and account lifecycle (;
-originally pointed it at `nate@a8n.run`).
+originally pointed it at `e2e-sink@dev.example.net`).
 
 The reader takes a single URL secret with the credentials embedded:
 
@@ -155,14 +155,14 @@ https://<url-encoded-email>:<application-password>@<jmap-host>
 ```
 
 - `<url-encoded-email>` - the dedicated mailbox address, URL-encoded so the `@`
- becomes `%40` (e.g. `e2e@a8n.run` -> `e2e%40a8n.run`). Without the encoding the
+ becomes `%40` (e.g. `e2e@dev.example.net` -> `e2e%40dev.example.net`). Without the encoding the
  URL parser reads the local part as the userinfo and the domain as the host.
 - `<application-password>` - an **application password** scoped to that mailbox
  (not the account's primary password). Generated in Stalwart per-account.
-- `<jmap-host>` - the Stalwart server host, `mail.a8n.run`. The reader appends
+- `<jmap-host>` - the Stalwart server host, `mail.dev.example.net`. The reader appends
  the JMAP session path itself; give only the base host.
 
-Example (staging): `https://e2e%40a8n.run:xxxxxxxxxxxx@mail.a8n.run`.
+Example (staging): `https://e2e%40dev.example.net:xxxxxxxxxxxx@mail.dev.example.net`.
 
 Set it as the plain `E2E_MAIL_SINK_URL` locally (in `e2e/.env`) or as the
 `E2E_STAGING_MAIL_SINK_URL` Forgejo Actions secret in CI. There is deliberately
@@ -171,7 +171,7 @@ no production equivalent (production has no mail sink, so the specs skip there).
 Provisioning steps (the account + secret are operator-side; only this doc and
 the env plumbing live in the repo):
 
-1. Create the dedicated mailbox on `mail.a8n.run` (e.g. `e2e@a8n.run`). Account
+1. Create the dedicated mailbox on `mail.dev.example.net` (e.g. `e2e@dev.example.net`). Account
  creation needs a Stalwart admin.
 2. Generate an application password scoped to that mailbox.
 3. Compose the URL above and set `E2E_STAGING_MAIL_SINK_URL` (CI) /

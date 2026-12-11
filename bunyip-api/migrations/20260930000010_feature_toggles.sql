@@ -1,4 +1,4 @@
--- BUNYIP-840: admin feature toggles, keyed by the `Feature` variants in crates/bunyip-domain/src/feature_toggles.rs.
+-- Admin feature toggles, keyed by the `Feature` variants in crates/bunyip-domain/src/feature_toggles.rs.
 -- A missing row reads as OFF and an unknown key is ignored; `tier_config` is untouched.
 CREATE TABLE feature_toggles (
     key        TEXT        PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_]*$'),

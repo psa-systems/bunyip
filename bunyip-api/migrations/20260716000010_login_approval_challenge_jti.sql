@@ -1,6 +1,6 @@
--- BUNYIP-375: bind each login-approval challenge to its own code row.
+-- Bind each login-approval challenge to its own code row.
 --
--- BUNYIP-373 completed a withheld login by matching the emailed code against
+-- The login-approval gate originally completed a withheld login by matching the emailed code against
 -- the user's LATEST valid login_approval_codes row, ignoring which challenge
 -- token was presented. With two concurrent gated logins for one user, only the
 -- newest emitted code worked; the earlier login could not complete even with

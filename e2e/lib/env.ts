@@ -73,8 +73,9 @@ const apiBaseURL = stripTrailingSlash(optional('E2E_API_BASE_URL') ?? opBaseURL)
 // production so a manual prod dispatch never creates a live subscription.
 // SPEC-3.36.4
 function isProductionApex(hubUrl: string): boolean {
+  const productionHost = required('E2E_PRODUCTION_HOST');
   try {
-    return new URL(hubUrl).hostname === 'psa.systems';
+    return new URL(hubUrl).hostname === productionHost;
   } catch (err) {
     // an unparsable E2E_BASE_URL silently became `not production`
     // and billing write specs would then run. Warn with the offending value
@@ -126,7 +127,7 @@ export const env = {
   stripeSecretKey: optional('E2E_STRIPE_SECRET_KEY'),
   // Optional: the staging mail-sink JMAP base URL with the E2E mailbox's
   // credentials embedded as basicAuth userinfo, e.g.
-  // `https://nate%40a8n.run:password@mail.a8n.run` (Stalwart). The email-driven
+  // `https://e2e-sink%40dev.example.net:password@mail.dev.example.net` (Stalwart). The email-driven
   // specs read token-links from this mailbox over JMAP and address unique
   // plus-subaddresses of it. STAGING ONLY - production has no sink, so the
   // password-reset / magic-link / change-email specs skip when this is unset

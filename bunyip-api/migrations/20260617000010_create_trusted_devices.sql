@@ -1,5 +1,5 @@
--- Trusted devices for the "remember this device, skip TOTP" feature
--- (BUNYIP-138). A row represents one device a SUBSCRIBER has marked trusted at
+-- Trusted devices for the "remember this device, skip TOTP" feature.
+-- A row represents one device a SUBSCRIBER has marked trusted at
 -- 2FA time. The opaque cookie secret is never stored; only its SHA-256 hash is
 -- kept (same scheme as refresh_tokens.token_hash), so possession of the secret
 -- is the proof and the row stays revocable. Admins never get rows here.

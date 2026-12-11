@@ -21,7 +21,7 @@
 #      fetched at runtime. The Group-2 integration secrets (SMTP password, the
 #      two Stripe secrets) come from the ONE store SECRETS_STORAGE declares, and
 # only from that store.
-#   3. docker login dev.a8n.run   (the images live in the private registry).
+#   3. docker login git.example.com   (the images live in the private registry).
 #   4. docker compose up --detach
 #
 # Upgrading an EXISTING deployment that used .env-based secrets (the earlier .env-based convention):
@@ -157,7 +157,7 @@ services:
   api:
     # SPEC-14.26.1: no default so a floating tag is impossible
     # BUNYIP_API_IMAGE must be set explicitly to a pinned tag
-    # (e.g. `dev.a8n.run/psa-systems-private/bunyip-api:v0.4.1`). The
+    # (e.g. `git.example.com/example-org-private/bunyip-api:v0.4.1`). The
     # previous default of `:latest` plus `pull_policy: always` resolves the
     # tag at restart time, so two restarts seconds apart can pull two
     # different digests and the LB serves mixed builds. Fail loud at
@@ -427,7 +427,7 @@ services:
   web:
     # SPEC-14.26.1: no default so a floating tag is impossible
     # BUNYIP_WEB_IMAGE must be set explicitly to a pinned tag
-    # (e.g. `dev.a8n.run/psa-systems-private/bunyip-web:v0.4.1`). See the
+    # (e.g. `git.example.com/example-org-private/bunyip-web:v0.4.1`). See the
     # comment on the `api` service above for the rationale - same failure
     # mode (`:latest` + `pull_policy: always` resolving at restart time).
     image: ${BUNYIP_WEB_IMAGE:?BUNYIP_WEB_IMAGE must be a pinned image tag e.g. dev.a8n.run/psa-systems-private/bunyip-web:v0.4.1 - see compose.yml comment on api service}

@@ -1,4 +1,4 @@
--- BUNYIP-386: version history for distributed applications (OCI images AND binaries).
+-- Version history for distributed applications (OCI images AND binaries).
 --
 -- Bunyip's proxies previously served only the single current pin: `pinned_image_tag`
 -- for the OCI registry and `pinned_release_tag` for the Forgejo release/package download

@@ -123,7 +123,7 @@ web_modules/
 .yarn-integrity
 
 # SPEC-14.38.1: real env files ignored; the examples stay tracked
-# dotenv environment variable files: ignore local env files by pattern, keep the tracked examples (governance GOV-56)
+# dotenv environment variable files: ignore local env files by pattern, keep the tracked examples
 .env*
 !.env.example
 

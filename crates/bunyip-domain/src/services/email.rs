@@ -184,7 +184,7 @@ pub struct SmtpTestError {
 /// reserved-TLD set".
 ///
 /// Called before every transport handoff in this crate so seed and E2E
-/// addresses (`ada.lovelace@demo.psa-systems.test`, `x@example.invalid`,
+/// addresses (`ada.lovelace@demo.example.test`, `x@example.invalid`,
 /// `@example.*`) never reach SMTP: the reserved-TLD RFCs guarantee no DNS
 /// resolver returns MX records for them, so handing one to a relay produces
 /// a bounce every time.
@@ -1038,7 +1038,10 @@ impl EmailService {
             .rsplit('@')
             .next()
             .filter(|d| !d.is_empty())
-            .unwrap_or("a8n.run");
+            .unwrap_or_else(|| {
+                tracing::warn!(from_email = %config.from_email, "from_email has no domain; Message-ID uses localhost.invalid");
+                "localhost.invalid"
+            });
         let bare = format!("{}@{}", uuid::Uuid::new_v4(), domain);
         let header = format!("<{}>", bare);
         (bare, header)
@@ -1975,7 +1978,7 @@ mod tests {
     #[test]
     fn is_reserved_recipient_matches_the_rfc_2606_and_6761_set() {
         for (addr, expected, why) in [
-            ("ada.lovelace@demo.psa-systems.test", true, "RFC 6761 .test"),
+            ("ada.lovelace@demo.example.test", true, "RFC 6761 .test"),
             ("x@example.invalid", true, "RFC 6761 .invalid"),
             ("a@sub.example", true, "RFC 2606 .example"),
             ("root@localhost", true, "RFC 6761 .localhost"),
@@ -2001,8 +2004,12 @@ mod tests {
                 "real domain containing 'example'",
             ),
             ("a@test.io", false, "real domain, .io is public"),
-            ("staff@a8n.systems", false, "the real deployment domain"),
-            ("yousif@niceguyit.biz", false, "a real address"),
+            (
+                "staff@prod.example.com",
+                false,
+                "the real deployment domain",
+            ),
+            ("person@mail.example.com", false, "a real address"),
         ] {
             assert_eq!(is_reserved_recipient(addr), expected, "{addr}: {why}");
         }
@@ -2109,7 +2116,7 @@ mod tests {
         let result = service
             .send_email(
                 &service.config(),
-                "user@a8n.run",
+                "user@dev.example.net",
                 "Your magic link",
                 "<p>link</p>".to_string(),
                 "link".to_string(),
@@ -2142,7 +2149,7 @@ mod tests {
         let err = service
             .send_email(
                 &service.config(),
-                "user@a8n.run",
+                "user@dev.example.net",
                 "Your magic link",
                 "<p>link</p>".to_string(),
                 "link".to_string(),
@@ -2169,7 +2176,7 @@ mod tests {
         let result = service
             .send_email(
                 &service.config(),
-                "user@a8n.run",
+                "user@dev.example.net",
                 "Hello",
                 "<p>Hi</p>".to_string(),
                 "Hi".to_string(),
@@ -2221,7 +2228,7 @@ mod tests {
         let result = service
             .send_email(
                 &service.config(),
-                "ada.lovelace@demo.psa-systems.test",
+                "ada.lovelace@demo.example.test",
                 "Welcome",
                 "<p>body</p>".to_string(),
                 "body".to_string(),
@@ -2300,7 +2307,7 @@ mod tests {
             smtp_username: String::new(),
             smtp_password: String::new(),
             smtp_ehlo_name: None,
-            from_email: "noreply@a8n.run".to_string(),
+            from_email: "noreply@dev.example.net".to_string(),
             from_name: "PSA Staging".to_string(),
             base_url: "http://localhost:5173".to_string(),
             enabled: false,
@@ -2540,7 +2547,7 @@ mod tests {
     fn subjects_follow_the_branding_record() {
         use crate::models::branding::{BrandingCache, BrandingRow};
 
-        let service = service_with_from("noreply@a8n.run");
+        let service = service_with_from("noreply@dev.example.net");
         assert_eq!(
             service.config().app_name,
             "PSA Staging",
@@ -2602,7 +2609,7 @@ mod tests {
     /// `Message-ID` header whose domain matches `config.from_email`.
     #[test]
     fn build_message_sets_single_message_id_with_from_domain() {
-        let service = service_with_from("dmarc-reporter-staging@a8n.run");
+        let service = service_with_from("dmarc-reporter-staging@dev.example.net");
         let config = service.config();
         let (email, _id) = service
             .build_message(
@@ -2636,7 +2643,10 @@ mod tests {
         let inner = &value[1..value.len() - 1];
         let (local, domain) = inner.split_once('@').expect("msg-id has an '@'");
         assert!(!local.is_empty(), "local part is non-empty: {value}");
-        assert_eq!(domain, "a8n.run", "domain aligns with from_email: {value}");
+        assert_eq!(
+            domain, "dev.example.net",
+            "domain aligns with from_email: {value}"
+        );
         // UUID-based local part is globally unique.
         uuid::Uuid::parse_str(local).expect("local part is a UUID");
     }
@@ -2644,7 +2654,7 @@ mod tests {
     /// Two sends produce distinct Message-IDs (globally unique per send).
     #[test]
     fn build_message_generates_unique_message_ids() {
-        let service = service_with_from("noreply@a8n.run");
+        let service = service_with_from("noreply@dev.example.net");
         let config = service.config();
         let first = message_id_lines(
             &service
@@ -2683,7 +2693,7 @@ mod tests {
     /// inbox set the header is absent (unchanged behaviour).
     #[test]
     fn build_message_sets_reply_to_from_support_inbox() {
-        let service = service_with_from("noreply@a8n.run");
+        let service = service_with_from("noreply@dev.example.net");
 
         let mut config = service.config();
         config.support_inbox_email = None;
@@ -2705,7 +2715,7 @@ mod tests {
         );
 
         let mut config = service.config();
-        config.support_inbox_email = Some("support@a8n.run".to_string());
+        config.support_inbox_email = Some("support@dev.example.net".to_string());
         let (email, _id) = service
             .build_message(
                 &config,
@@ -2728,7 +2738,7 @@ mod tests {
             "exactly one Reply-To header, got {reply_to:?}"
         );
         assert!(
-            reply_to[0].contains("support@a8n.run"),
+            reply_to[0].contains("support@dev.example.net"),
             "Reply-To carries the support inbox: {:?}",
             reply_to[0]
         );
@@ -2739,7 +2749,7 @@ mod tests {
     /// returns the bare Message-ID for storage on the outbound support message.
     #[test]
     fn build_message_threads_a_reply() {
-        let service = service_with_from("noreply@a8n.run");
+        let service = service_with_from("noreply@dev.example.net");
         let config = service.config();
         let (email, message_id) = service
             .build_message(
@@ -2748,17 +2758,17 @@ mod tests {
                 "Re: Help",
                 "<p>done</p>".into(),
                 "done".into(),
-                Some("<welcome-1@psa.systems>"),
-                Some("<welcome-1@psa.systems> <ack-0@psa.systems>"),
+                Some("<welcome-1@psa.example>"),
+                Some("<welcome-1@psa.example> <ack-0@psa.example>"),
             )
             .expect("message builds");
         let wire = String::from_utf8(email.formatted()).expect("message is valid UTF-8");
         assert!(
-            wire.contains("In-Reply-To: <welcome-1@psa.systems>"),
+            wire.contains("In-Reply-To: <welcome-1@psa.example>"),
             "threaded reply carries In-Reply-To: {wire}"
         );
         assert!(
-            wire.contains("References:") && wire.contains("<ack-0@psa.systems>"),
+            wire.contains("References:") && wire.contains("<ack-0@psa.example>"),
             "threaded reply carries the References chain: {wire}"
         );
         assert!(
@@ -2780,7 +2790,7 @@ mod tests {
             smtp_username: String::new(),
             smtp_password: String::new(),
             smtp_ehlo_name: None,
-            from_email: "reset@a8n.run".to_string(),
+            from_email: "reset@dev.example.net".to_string(),
             from_name: "PSA Staging".to_string(),
             base_url: "http://localhost:5173".to_string(),
             enabled: false,
@@ -2838,7 +2848,7 @@ mod tests {
             smtp_username: "user@example.com".to_string(),
             smtp_password: "pw".to_string(),
             smtp_ehlo_name: None,
-            from_email: "noreply@a8n.run".to_string(),
+            from_email: "noreply@dev.example.net".to_string(),
             from_name: "PSA".to_string(),
             base_url: "http://localhost".to_string(),
             enabled: true,
@@ -3060,12 +3070,12 @@ mod tests {
 
         // Pick a non-reserved recipient so this test exercises
         // the transport-failure path, not the pre-transport reserved-skip
-        // one. `.io` is a public TLD and `a8n.systems` is this project's
+        // one. `.io` is a public TLD and `prod.example.com` is this project's
         // real deployment domain.
         let from_send_email = service
             .send_email(
                 &config,
-                "user@a8n.systems",
+                "user@prod.example.com",
                 "Your magic link",
                 "<p>link</p>".to_string(),
                 "link".to_string(),
@@ -3073,7 +3083,7 @@ mod tests {
             .await
             .expect_err("the stub transport rejects every send");
         let from_support_reply = service
-            .send_support_reply("user@a8n.systems", "Re: ticket", "body", None, None)
+            .send_support_reply("user@prod.example.com", "Re: ticket", "body", None, None)
             .await
             .expect_err("the stub transport rejects every send");
 

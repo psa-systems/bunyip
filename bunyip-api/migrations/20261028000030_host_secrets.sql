@@ -1,9 +1,9 @@
--- BUNYIP-983: serve one host secret to a registered calling app, and keep the
+-- Serve one host secret to a registered calling app, and keep the
 -- Mokosh Google OAuth client pair that is the first of them.
 --
 -- A hosted Mokosh needs the suite's Google OAuth client to sync contacts, and
--- until now an operator pasted the pair into Mokosh's own secret store by hand
--- (PMS-1430). Bunyip already holds the suite's shared facts, so the pair is set
+-- until now an operator pasted the pair into Mokosh's own secret store by hand.
+-- Bunyip already holds the suite's shared facts, so the pair is set
 -- here once and read over `GET /v1/host/secrets/{KEY}`.
 --
 -- `allowed_secret_keys` is the per-client allow-list that route reads. Default
@@ -22,10 +22,10 @@ ALTER TABLE oauth_clients
     ADD COLUMN allowed_secret_keys TEXT[] NOT NULL DEFAULT '{}';
 
 COMMENT ON COLUMN oauth_clients.allowed_secret_keys IS
-    'BUNYIP-983: host-secret keys this registration may read at GET /v1/host/secrets/{KEY}. Empty means none, which is every registration that does not name one.';
+    'Host-secret keys this registration may read at GET /v1/host/secrets/{KEY}. Empty means none, which is every registration that does not name one.';
 
 -- The Mokosh host settings bunyip holds on the suite's behalf. Singleton, the
--- `mirzam_config` shape (BUNYIP-997): one row, admin-managed, with the secret
+-- `mirzam_config` shape: one row, admin-managed, with the secret
 -- half in ciphertext columns that are the `database` provider of a governed
 -- secret.
 --

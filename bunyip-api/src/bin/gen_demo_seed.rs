@@ -1,6 +1,6 @@
-//! `gen-demo-seed` - deterministically generate the `demo-msp` seed template (PSA-51).
+//! `gen-demo-seed` - deterministically generate the `demo-msp` seed template.
 //!
-//! Emits a canonical seed JSON (schema per PSA-50) sized to populate every admin
+//! Emits a canonical seed JSON sized to populate every admin
 //! and member surface in the demo video: ~42 users across roles/statuses/tiers,
 //! a small app catalog with groups + entitlements, and a support inbox. The
 //! output is a pure function of fixed input data (no RNG, no clock), so it is
@@ -48,7 +48,7 @@ const APPS: [(&str, &str, &str, bool); 8] = [
 
 fn email(i: usize) -> String {
     format!(
-        "{}.{}@demo.psa-systems.test",
+        "{}.{}@demo.example.test",
         FIRSTS[i].to_ascii_lowercase(),
         LASTS[i].to_ascii_lowercase()
     )
@@ -161,7 +161,7 @@ fn generate() -> String {
     let doc = json!({
         "version": 1,
         "default_password": DEFAULT_PASSWORD,
-        "owns": { "domains": ["demo.psa-systems.test"] },
+        "owns": { "domains": ["demo.example.test"] },
         "application_groups": groups,
         "applications": applications,
         "users": users,

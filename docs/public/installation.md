@@ -15,10 +15,10 @@ Client IP travels Traefik to `bunyip-web` to `bunyip-api` and is honoured only f
 
 ## Deploy
 
-The images live in the private `dev.a8n.run/psa-systems-private` registry. Authenticate the host once:
+The images live in the private `git.example.com/example-org-private` registry. Authenticate the host once:
 
 ```
-docker login dev.a8n.run
+docker login git.example.com
 ```
 
 Copy `.env.production.example` to `.env` and pin the image tags plus the browser-facing origin:
@@ -26,13 +26,13 @@ Copy `.env.production.example` to `.env` and pin the image tags plus the browser
 ```
 cp .env.production.example .env
 # Set BUNYIP_API_IMAGE, BUNYIP_WEB_IMAGE to the same release tag, e.g.
-#   dev.a8n.run/psa-systems-private/bunyip-api:v0.4.1
+#   git.example.com/example-org-private/bunyip-api:v0.4.1
 # Set BUNYIP_API_PUBLIC_ORIGIN=https://api.${BUNYIP_HOST}
 # Set TRUSTED_PROXY_CIDR and WEB_TRUSTED_PROXY_CIDR to match your edge.
 # Set OIDC_JWT_PRIVATE_KEY_PATH and OIDC_JWT_ACTIVE_KID per secrets.md.
 ```
 
-Place Group-1 secrets under `./secrets/`. For a bootstrap, `just init-secrets` generates throwaway values. A real deployment supplies them from a SOPS-encrypted `compose-secrets.yml` kept per host; see the [docker repo](https://dev.a8n.run/NiceGuyIT/docker) convention.
+Place Group-1 secrets under `./secrets/`. For a bootstrap, `just init-secrets` generates throwaway values. A real deployment supplies them from a SOPS-encrypted `compose-secrets.yml` kept per host; see the [docker repo](https://git.example.com/example-org/infra) convention.
 
 Start it:
 

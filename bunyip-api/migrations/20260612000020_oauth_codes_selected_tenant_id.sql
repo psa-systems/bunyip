@@ -1,9 +1,9 @@
--- BUNYIP-62: persist the user's selected tenant on the auth-code row.
+-- Persist the user's selected tenant on the auth-code row.
 --
 -- The /authorize handler (this PR) gates on `oauth_client_user_tenants`
 -- when the client's `tenant_claim_name` is non-null. When the user has
 -- exactly one assignment we auto-select; when they have more than one
--- we render a picker and persist the choice here. /token (BUNYIP-63)
+-- we render a picker and persist the choice here. /token
 -- reads this column when minting at+jwt and id_token so the tenant
 -- claim emitted matches the user's pick.
 --

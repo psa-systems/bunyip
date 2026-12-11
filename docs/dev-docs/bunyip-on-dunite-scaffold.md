@@ -73,7 +73,7 @@ still builds and runs as before.
 1. Decide the consumption boundary (above). Flip on the `dunite` feature or
  commit to wholesale ownership.
 2. Fill `bunyip-domain` (config/models/repositories/services), then `bunyip-oci`
- and `bunyip-oidc` verticals, porting from menkent and stripping a8n.tools
+ and `bunyip-oidc` verticals, porting from menkent and stripping tools.example.com
  branding.
 3. Convert `bunyip-api` from the axum mock to a thin actix binary: `lib.rs`
  re-exports, `main.rs` app assembly (dual HttpServer: primary + OCI port),
@@ -106,4 +106,4 @@ The "Unresolved contradiction (decide before filling)" above is **resolved**, an
 - **Consumption boundary: consume dunite** (not own-wholesale). `crates/bunyip-domain/Cargo.toml` depends on `dunite-core` (git, branch `main`) and `crates/bunyip-domain/src/lib.rs:12` re-exports `dunite_core::{errors, responses, validation}`. menkent's "own wholesale / drop dunite" trajectory was **not** followed for bunyip.
 - **Fill steps 2-7 are done:** `bunyip-domain`/`bunyip-oci`/`bunyip-oidc` are filled; `bunyip-api` is a real actix binary on Postgres and the OIDC issuer; migrations are present (48 total); the dev OIDC Ed25519 keypair is now generated automatically by `just ensure-oidc-keys` (the manual openssl step in step 5 is automated).
 - **Step 8 (reversed OIDC wiring), as it stood at the snapshot:** `bunyip-web` was still configured as a **client of mokosh-server** (`BUNYIP_OIDC_ISSUER` + the `register-bunyip-client` flow) even though bunyip-api was already its own issuer. This has since been reconciled: bunyip-api is the sole OP, `bunyip-web` and the mokosh SPA are its clients, and `register-bunyip-client` is retired. See `docs/dev-sso-three-repo-runbook.md` (sec 3.8) for the current wiring.
-- **Billing:** a full Stripe vertical exists (ported from menkent). The M1 acceptance-criteria audit, including the a8n.tools-consumer-vs-PSA-SaaS-plan reshape and two correctness bugs, is in `docs/dev-docs/billing-m1-gap-matrix.md`.
+- **Billing:** a full Stripe vertical exists (ported from menkent). The M1 acceptance-criteria audit, including the tools.example.com-consumer-vs-PSA-SaaS-plan reshape and two correctness bugs, is in `docs/dev-docs/billing-m1-gap-matrix.md`.

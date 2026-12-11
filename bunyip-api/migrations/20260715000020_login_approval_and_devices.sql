@@ -1,4 +1,4 @@
--- BUNYIP-373: suspicious-login notify-and-approve gate.
+-- Suspicious-login notify-and-approve gate.
 --
 -- login_approval_codes: the pending "approve this sign-in" challenge. A login
 -- flagged as suspicious (new country and/or new device) does NOT mint tokens;

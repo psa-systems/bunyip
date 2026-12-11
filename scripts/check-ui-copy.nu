@@ -62,7 +62,7 @@ const FORBIDDEN = [
         why: "ASCII emoticon in user-facing copy; the empty states and banners are terse noun phrases"
     }
     {
-        pattern: '\b(BUNYIP|PMS|MAPPS|LC|SF|SFT|DEV|GOV|AUDIT|PSA|A8N|ROCI|CLAUDE)-[0-9]+\b'
+        pattern: '\b(?!(?:UTF|SHA|RFC|ISO|AES|CVE|RUSTSEC)-)[A-Z][A-Z0-9]+-[0-9]+\b'
         why: "internal issue key in user-facing copy; keep the sentence and move the reference into a comment"
         # Operator and developer output. A log line without its issue key is a
         # log nobody can trace back, so the rule stops at what a user reads.
@@ -146,7 +146,7 @@ def self-test []: nothing -> nothing {
         }
         {
             name: "commented.rs"
-            body: '// the old copy read "Reconnecting..." and "yet :(" before BUNYIP-551'
+            body: '// the old copy read "Reconnecting..." and "yet :(" before PROJ-551'
             expect_problems: false
             why: "a comment quoting the forbidden shapes to explain them"
         }
@@ -176,37 +176,37 @@ def self-test []: nothing -> nothing {
         }
         {
             name: "issue-key-help-text.rs"
-            body: 'admin_block("Country access", Some("Country allow/deny for sign-in (BUNYIP-581). Restart required."), html! {})'
+            body: 'admin_block("Country access", Some("Country allow/deny for sign-in (PROJ-581). Restart required."), html! {})'
             expect_problems: true
             why: "an issue key in admin help text"
         }
         {
             name: "issue-key-message.rs"
-            body: 'p { "Login withheld pending email approval (BUNYIP-373)" }'
+            body: 'p { "Login withheld pending email approval (PROJ-373)" }'
             expect_problems: true
             why: "an issue key in a message shown to the user"
         }
         {
             name: "issue-key-multiline-log.rs"
-            body: "tracing::info!(\n    target: \"consent_post\",\n    \"BUNYIP-234: consent saved, redirecting to authorize\"\n);"
+            body: "tracing::info!(\n    target: \"consent_post\",\n    \"PROJ-234: consent saved, redirecting to authorize\"\n);"
             expect_problems: false
             why: "an issue key in a log message on its own line inside a multi-line macro"
         }
         {
             name: "issue-key-log.rs"
-            body: 'tracing::warn!("BUNYIP-79 reconcile: rewrote stale migration checksum");'
+            body: 'tracing::warn!("PROJ-79 reconcile: rewrote stale migration checksum");'
             expect_problems: false
             why: "an issue key in a log line, where it is what makes the log traceable"
         }
         {
             name: "issue-key-in-test-module.rs"
-            body: "#[cfg(test)]\nmod tests {\n    assert!(off.contains(\"x\"), \"matches what stripe_webhook does (BUNYIP-203)\");\n}"
+            body: "#[cfg(test)]\nmod tests {\n    assert!(off.contains(\"x\"), \"matches what stripe_webhook does (PROJ-203)\");\n}"
             expect_problems: false
             why: "an issue key inside a test module"
         }
         {
             name: "issue-key-assert.rs"
-            body: 'assert!(offenders.is_empty(), "BUNYIP-487 removed these; they must not come back");'
+            body: 'assert!(offenders.is_empty(), "PROJ-487 removed these; they must not come back");'
             expect_problems: false
             why: "an issue key in an assertion message"
         }
@@ -239,13 +239,13 @@ def self-test []: nothing -> nothing {
         }
         {
             name: "issue-key.js"
-            body: 'console.log("BUNYIP-816: retrying");'
+            body: 'console.log("PROJ-816: retrying");'
             expect_problems: true
             why: "an issue key in a double-quoted JS string"
         }
         {
             name: "commented.js"
-            body: "// old copy read 'Sending...' before BUNYIP-816"
+            body: "// old copy read 'Sending...' before PROJ-816"
             expect_problems: false
             why: "a JS comment quoting the forbidden shape to explain it"
         }

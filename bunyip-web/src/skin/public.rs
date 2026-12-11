@@ -182,7 +182,7 @@ fn wired_apps_section(apps: &[Application], domain: &str) -> Markup {
 }
 
 // SPEC-11.29.16
-/// MIRZAM-217: the newsletter blurb names the brand when there is one, like
+/// The newsletter blurb names the brand when there is one, like
 /// every other marketing sentence on the page.
 fn newsletter_blurb(brand_name: &str) -> String {
     if brand_name.is_empty() {
@@ -193,7 +193,7 @@ fn newsletter_blurb(brand_name: &str) -> String {
 }
 
 // SPEC-11.29.15: plain form, no script; honeypot kept out of tab order
-/// MIRZAM-217: the newsletter signup, absent while the branding record's
+/// The newsletter signup, absent while the branding record's
 /// `newsletter_url` (Admin, Branding, Newsletter) is blank. A plain form posting straight to the Mirzam list's subscribe
 /// endpoint, the shape of the list's own embed snippet: no script and no
 /// cookie, and Mirzam answers with its confirmation email and its thank-you
@@ -800,7 +800,7 @@ mod unknown_host_tests {
     fn app(app_domain: &str) -> Router {
         let cfg = Config {
             app_domain: app_domain.into(),
-            api_public_origin: "https://api.a8n.systems".into(),
+            api_public_origin: "https://api.prod.example.com".into(),
             ..Config::from_env()
         };
         Router::new()
@@ -835,12 +835,15 @@ mod unknown_host_tests {
     #[tokio::test]
     async fn an_unknown_host_gets_the_404_that_sends_it_to_the_main_domain() {
         for path in ["/", "/login", "/pricing"] {
-            let (status, body) = get_body(app("a8n.systems"), path, true).await;
+            let (status, body) = get_body(app("prod.example.com"), path, true).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
             assert!(body.contains("Page not found"), "{path}");
-            assert!(body.contains(r#"href="https://a8n.systems""#), "{path}");
             assert!(
-                body.contains(r#"data-redirect-to="https://a8n.systems""#)
+                body.contains(r#"href="https://prod.example.com""#),
+                "{path}"
+            );
+            assert!(
+                body.contains(r#"data-redirect-to="https://prod.example.com""#)
                     && body.contains(r#"data-redirect-after="10000""#),
                 "{path}"
             );
@@ -860,7 +863,7 @@ mod unknown_host_tests {
             ("/brand/mark", "the mark"),
             ("/favicon.ico", "the icon"),
         ] {
-            let (status, body) = get_body(app("a8n.systems"), path, true).await;
+            let (status, body) = get_body(app("prod.example.com"), path, true).await;
             assert_eq!((status, body.as_str()), (StatusCode::OK, expected));
         }
     }
@@ -868,7 +871,7 @@ mod unknown_host_tests {
     /// Without the proxy's header nothing changes.
     #[tokio::test]
     async fn a_known_host_is_untouched() {
-        let (status, body) = get_body(app("a8n.systems"), "/", false).await;
+        let (status, body) = get_body(app("prod.example.com"), "/", false).await;
         assert_eq!((status, body.as_str()), (StatusCode::OK, "the site"));
     }
 
@@ -929,18 +932,18 @@ mod wired_apps_tests {
     }
 
     /// "Learn more" renders only for a declared subdomain. The live
-    /// catalog's slug-guessed hosts (e.g. `backup.a8n.systems`) all answer 404.
+    /// catalog's slug-guessed hosts (e.g. `backup.prod.example.com`) all answer 404.
     #[test]
     fn learn_more_links_only_a_declared_subdomain() {
         let apps = [
             app("lets-chat", Some("chat"), "Let's Chat"),
             app("backup", None, "Backup"),
         ];
-        let html = wired_apps_section(&apps, "a8n.systems").into_string();
+        let html = wired_apps_section(&apps, "prod.example.com").into_string();
         assert!(html.contains("Chat") && html.contains("Backup"));
         assert_eq!(html.matches("Learn more").count(), 1);
-        assert!(html.contains(r#"href="https://chat.a8n.systems""#));
-        assert!(!html.contains("backup.a8n.systems"));
+        assert!(html.contains(r#"href="https://chat.prod.example.com""#));
+        assert!(!html.contains("backup.prod.example.com"));
         assert!(!html.contains(r##"href="#""##));
 
         let no_domain = wired_apps_section(&apps, "").into_string();

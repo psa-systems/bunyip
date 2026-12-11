@@ -334,22 +334,22 @@ mod tests {
     fn app_link_needs_a_declared_subdomain_and_domain() {
         let with = app("lets-chat", Some("chat"));
         assert_eq!(
-            app_link(&with, "a8n.systems").as_deref(),
-            Some("https://chat.a8n.systems")
+            app_link(&with, "prod.example.com").as_deref(),
+            Some("https://chat.prod.example.com")
         );
         assert_eq!(
-            app_link(&with, "psa.systems").as_deref(),
-            Some("https://chat.psa.systems")
+            app_link(&with, "psa.example").as_deref(),
+            Some("https://chat.psa.example")
         );
         assert_eq!(
-            app_host(&with, "a8n.systems").as_deref(),
-            Some("chat.a8n.systems")
+            app_host(&with, "prod.example.com").as_deref(),
+            Some("chat.prod.example.com")
         );
 
         for sub in [None, Some(""), Some("   ")] {
             let without = app("lets-chat", sub);
-            assert_eq!(app_link(&without, "a8n.systems"), None, "{sub:?}");
-            assert_eq!(app_host(&without, "a8n.systems"), None, "{sub:?}");
+            assert_eq!(app_link(&without, "prod.example.com"), None, "{sub:?}");
+            assert_eq!(app_host(&without, "prod.example.com"), None, "{sub:?}");
         }
         assert_eq!(app_link(&with, ""), None, "no app domain, no link");
     }
@@ -361,11 +361,11 @@ mod tests {
     fn app_launch_link_deep_links_into_the_child_app() {
         let with = app("lets-chat", Some("chat"));
         assert_eq!(
-            app_launch_link(&with, "a8n.systems").as_deref(),
-            Some("https://chat.a8n.systems/dashboard")
+            app_launch_link(&with, "prod.example.com").as_deref(),
+            Some("https://chat.prod.example.com/dashboard")
         );
         assert_eq!(
-            app_launch_link(&app("lets-chat", None), "a8n.systems"),
+            app_launch_link(&app("lets-chat", None), "prod.example.com"),
             None
         );
         assert_eq!(app_launch_link(&with, ""), None);

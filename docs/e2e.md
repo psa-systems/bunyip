@@ -101,7 +101,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   the api-container env, and run `just e2e-bootstrap --enable-2fa`; the bootstrap
   enrolls that PRESET secret and enables 2FA on the seeded accounts, so the
   matching `E2E_TOTP_SECRET` stays STABLE: the account's stored secret is a fixed
-  preset (not a per-enrollment random), and the c-01 Postgres is a persistent
+  preset (not a per-enrollment random), and the staging-host Postgres is a persistent
   external volume that no deploy or reseed wipes, so one correct enrollment
   holds. The alternative is manual UI enrollment (below), which mints a fresh
   secret you must then re-capture. Note that bunyip consumes a TOTP code the
@@ -137,25 +137,25 @@ PR gate is a separate workflow that declares only the two base URLs (see
   bounces the E2E session to `/login` (no code), the OP-session cookie scoping
   is wrong (COOKIE_DOMAIN vs the OP host); see.
 - **Mail sink (staging only):** staging bunyip-api keeps sending
-  through the existing Stalwart relay (`mail.a8n.run`); a mailbox there
-  (currently `nate@a8n.run`; a dedicated `e2e@a8n.run` once it can be created;
+  through the existing Stalwart relay (`mail.dev.example.net`); a mailbox there
+  (currently `e2e-sink@dev.example.net`; a dedicated `e2e@dev.example.net` once it can be created;
   tracked in) receives the E2E mail, and the email-driven specs
   (`password-reset`, `magic-link`, `change-email`) read the token-links from
-  it over Stalwart's JMAP API (`https://mail.a8n.run`). Each spec
+  it over Stalwart's JMAP API (`https://mail.dev.example.net`). Each spec
   self-registers a throwaway bunyip
   account at a unique plus-subaddress of that mailbox (`<mailbox>+<run-tag>`),
   which Stalwart delivers into the mailbox; the suite reads by recipient,
   extracts the link, and destroys the message. The mailbox address is taken
-  from the secret's userinfo, so switching from `nate@` to `e2e@` later is a
+  from the secret's userinfo, so switching from `e2e-sink@` to `e2e@` later is a
   secret change only - no code change. Because the mailbox may be a personal
   one, the reader only ever matches/destroys mail whose `To` is the EXACT
   subaddress, never the base mailbox. Prerequisites: plus-subaddressing enabled
   on the mailbox (or a catch-all). Record the JMAP URL with the mailbox
   credentials embedded as the staging secret `E2E_STAGING_MAIL_SINK_URL` (e.g.
-  `https://nate%40a8n.run:password@mail.a8n.run`). Production has no sink, so
+  `https://e2e-sink%40dev.example.net:password@mail.dev.example.net`). Production has no sink, so
   `E2E_MAIL_SINK_URL` resolves empty there and those specs skip. Registration
   needs no email confirmation and each disposable account self-deletes, so no
-  shared state is touched. (This replaced an earlier Mailpit-on-c-01 design and
+  shared state is touched. (This replaced an earlier Mailpit-on-staging-host design and
   the plaintext SMTP app change; both were dropped in favour of reusing
   Stalwart.)
 - **Disposable-account hard delete + reaper (staging only):** the
@@ -197,7 +197,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   image is deployed, so a PR's own pre-merge e2e run can still 429 against a
   not-yet-redeployed staging; it goes green on the post-merge run.
 - **JMAP apiUrl origin:** Stalwart advertises its session `apiUrl`
-  as the internal `http://mail.a8n.run:8080/jmap/`, which the CI runner cannot
+  as the internal `http://mail.dev.example.net:8080/jmap/`, which the CI runner cannot
   reach. `lib/mail-sink.ts:jmapSession` keeps only the apiUrl PATH and forces the
   origin back to the public sink base (the `.well-known/jmap` GET already proved
   443 reachability).
@@ -216,7 +216,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
      (`sk_test_...`), the webhook signing secret (`whsec_...`), and the price id
      on the admin UI (`/admin/stripe`, stored encrypted in the DB).:
      that page is the only source; there is no env fallback. Point a Stripe
-     test-mode webhook endpoint at `https://api.a8n.systems/v1/webhook` (or
+     test-mode webhook endpoint at `https://api.prod.example.com/v1/webhook` (or
      wherever the webhook route is) using that `whsec_`.
   3. Record the same `sk_test_...` as the Forgejo Actions secret
      `E2E_STAGING_STRIPE_SECRET_KEY`. The suite exposes it as `E2E_STRIPE_SECRET_KEY`,
@@ -247,16 +247,16 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
 1. **Merge the suite.** Lands `e2e/`, the `just e2e` recipe, and
    `.forgejo/workflows/e2e.yml` + `.forgejo/workflows/e2e-pr.yml`.
 
-2. **Seed the staging E2E account + tenant.** On the c-01 host, from the docker
+2. **Seed the staging E2E account + tenant.** On the staging-host host, from the docker
    repo, run the bootstrap recipe. It runs the `bunyip-e2e-bootstrap`
    binary shipped in the deployed image as a one-off container, and
-   creates `e2e-user@a8n.run` + `e2e-admin@a8n.run` (idempotent):
+   creates `e2e-user@dev.example.net` + `e2e-admin@dev.example.net` (idempotent):
 
    ```nu
    # The shared account password. Provide it as BUNYIP_E2E_TEST_USER_PASSWORD.
    # If the infisical CLI is set up on the host and logged into your instance:
    $env.BUNYIP_E2E_TEST_USER_PASSWORD = (infisical secrets get test_user_password --path=/bunyip/e2e --env=staging --plain)
-   cd server/c-01/bunyip-api
+   cd server/staging-host/bunyip-api
    just e2e-bootstrap              # seed (also: just e2e-bootstrap --dry-run / --cleanup)
    ```
 
@@ -285,7 +285,7 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
      shell history / argv; the `$(... --plain)` / signal-via-env forms keep it
      out.
    - The bunyip-repo `just e2e-bootstrap` is DEV-ONLY (it `cargo run`s the seeder
-     in a source-mounted container); c-01 runs the deployed image, so use the
+     in a source-mounted container); staging-host runs the deployed image, so use the
      docker-repo recipe above.
 
    Record the **tenant UUID**, the **email**, and the **password**.
@@ -317,7 +317,7 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
 
    ```
    E2E_STAGING_OIDC_CLIENT_ID    = b0000000-0000-4000-8000-000000000002
-   E2E_STAGING_OIDC_REDIRECT_URI = https://msp.a8n.systems/auth/callback
+   E2E_STAGING_OIDC_REDIRECT_URI = https://msp.prod.example.com/auth/callback
    ```
 
    The redirect_uri must match a registered value EXACTLY or `/oauth2/authorize`
@@ -345,10 +345,10 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    Sanity-check the row is on the target DB:
    `docker compose ... exec postgres psql -c "select client_id, name, allowed_scopes from oauth_clients where name = 'mokosh-apps';"`
 
-   Production is separate: the seed migration hardcodes `msp.a8n.systems`, so for
+   Production is separate: the seed migration hardcodes `msp.prod.example.com`, so for
    a prod run reuse the prod-seeded client values or register a dedicated client
    via a migration. If you ever want isolation on staging too (own redirect on
-   `a8n.systems`, bunyip audience, decoupled from mokosh-apps), register a
+   `prod.example.com`, bunyip audience, decoupled from mokosh-apps), register a
    dedicated E2E client via a migration - cleaner long-term, not needed to go
    green now.
 
@@ -356,9 +356,9 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    / `OIDC_ISSUER_PRODUCTION` set when provisioning prod):
 
    ```
-   E2E_STAGING_BASE_URL          = https://a8n.systems
-   OIDC_ISSUER_STAGING           = https://api.a8n.systems
-   E2E_STAGING_EMAIL             = e2e-user@a8n.run
+   E2E_STAGING_BASE_URL          = https://prod.example.com
+   OIDC_ISSUER_STAGING           = https://api.prod.example.com
+   E2E_STAGING_EMAIL             = e2e-user@dev.example.net
    E2E_STAGING_PASSWORD          = <step 2>
    E2E_STAGING_TENANT_ID         = <tenant UUID, step 2>
    E2E_STAGING_OIDC_CLIENT_ID    = <step 4>
@@ -419,7 +419,7 @@ trigger runs a pre-flight gate before the Playwright suite.
   the reachability/deploy gate, probes `GET <api>/e2e-bootstrapped` (15s) and
   writes `bootstrapped=<bool>` to `$GITHUB_OUTPUT`. The bunyip-api endpoint
   returns `{ "bootstrapped": <bool> }` - true iff both seeded accounts
-  (`e2e-user@a8n.run` / `e2e-admin@a8n.run`) exist with `deleted_at IS NULL`
+  (`e2e-user@dev.example.net` / `e2e-admin@dev.example.net`) exist with `deleted_at IS NULL`
   (one indexed count, unauthenticated, always `false` on a production
   `ENVIRONMENT`). e2e.yml gates the "Run E2E suite" step on this output: when
   staging is NOT bootstrapped the suite is skipped and **the job still
@@ -510,3 +510,8 @@ gate's worst case (up to 10 min) plus the serial spec run.
    `test.skip(env.isProductionApex, ...)`.
 5. **Register the route** in `lib/api.ts` if it is a new `/v1` or OP path, rather
    than hardcoding the string in the spec.
+
+## Required settings
+
+- `BUNYIP_E2E_ACCOUNT_DOMAIN` (bunyip-api): email domain of the accounts `e2e-user@` and `e2e-admin@`. The bootstrap tool refuses to run without it, and `/e2e-bootstrapped` answers 500.
+- `E2E_PRODUCTION_HOST` (Playwright; a Forgejo Actions variable in CI): hostname of the production hub. The suite aborts without it.

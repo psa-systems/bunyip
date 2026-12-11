@@ -24,7 +24,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   // No top-level baseURL: the hub web and the OP/API live on different hosts
-  // (a8n.systems vs api.a8n.systems). Each project picks the right one.
+  // (prod.example.com vs api.prod.example.com). Each project picks the right one.
   use: {
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',

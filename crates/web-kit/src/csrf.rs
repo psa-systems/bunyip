@@ -205,7 +205,10 @@ mod tests {
 
     #[test]
     fn host_of_extracts_host_and_port() {
-        assert_eq!(host_of("https://a8n.systems/"), Some("a8n.systems".into()));
+        assert_eq!(
+            host_of("https://prod.example.com/"),
+            Some("prod.example.com".into())
+        );
         assert_eq!(
             host_of("http://localhost:4400/login"),
             Some("localhost:4400".into())

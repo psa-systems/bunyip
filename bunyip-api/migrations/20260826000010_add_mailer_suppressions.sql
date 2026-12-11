@@ -1,4 +1,4 @@
--- BUNYIP-603: shared suppression list for the mailer relay (BUNYIP-602).
+-- Shared suppression list for the mailer relay.
 --
 -- One row per recipient address that hard-bounced or filed a spam complaint,
 -- learned from the SMTP provider's bounce/complaint feedback webhook. The list

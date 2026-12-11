@@ -153,7 +153,7 @@ def self-test []: nothing -> nothing {
     let dir = (mktemp --directory --tmpdir)
 
     # Case 1: allowlisted migration carrying a hostname passes.
-    let allowlisted = (write-fixture $dir "20260618032217_register_lets_chat_oidc_client.sql" "INSERT INTO foo VALUES ('https://chat.a8n.systems');\n")
+    let allowlisted = (write-fixture $dir "20260618032217_register_lets_chat_oidc_client.sql" "INSERT INTO foo VALUES ('https://chat.prod.example.com');\n")
     let r1 = (check-migration $allowlisted)
     if ($r1 | is-empty) {
         print "self-test ok: allowlisted migration carrying a hostname passes"
@@ -163,7 +163,7 @@ def self-test []: nothing -> nothing {
     }
 
     # Case 2: non-allowlisted migration with a hostname fails.
-    let hostname_mig = (write-fixture $dir "20260101000010_hostname_seed.sql" "INSERT INTO foo VALUES ('https://api.a8n.run/callback');\n")
+    let hostname_mig = (write-fixture $dir "20260101000010_hostname_seed.sql" "INSERT INTO foo VALUES ('https://api.real-company.com/callback');\n")
     let r2 = (check-migration $hostname_mig)
     if ($r2 | is-empty) {
         print --stderr "self-test FAILED: non-allowlisted hostname seed slipped past the gate"
@@ -183,7 +183,7 @@ def self-test []: nothing -> nothing {
     }
 
     # Case 4: inline exemption marker passes when it carries a reason.
-    let exempted = (write-fixture $dir "20260101000030_exempted.sql" "INSERT INTO foo VALUES ('https://api.a8n.run/x'); -- domain-literal-ok: integration test fixture host\n")
+    let exempted = (write-fixture $dir "20260101000030_exempted.sql" "INSERT INTO foo VALUES ('https://api.real-company.com/x'); -- domain-literal-ok: integration test fixture host\n")
     let r4 = (check-migration $exempted)
     if ($r4 | is-empty) {
         print "self-test ok: a hostname with an inline reasoned marker passes"
@@ -193,7 +193,7 @@ def self-test []: nothing -> nothing {
     }
 
     # Case 5: inline exemption marker with a blank reason still fails.
-    let blank_reason = (write-fixture $dir "20260101000040_blank_reason.sql" "INSERT INTO foo VALUES ('https://api.a8n.run/x'); -- domain-literal-ok:\n")
+    let blank_reason = (write-fixture $dir "20260101000040_blank_reason.sql" "INSERT INTO foo VALUES ('https://api.real-company.com/x'); -- domain-literal-ok:\n")
     let r5 = (check-migration $blank_reason)
     if ($r5 | is-empty) {
         print --stderr "self-test FAILED: blank exemption reason slipped past the gate"

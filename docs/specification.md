@@ -934,7 +934,7 @@ component the browser talks to directly.
 
 ### 3.40 Develop branch model
 
-Bunyip adopts the develop branch model (mirrors storefront SF-1046 and common SPEC-9.14): every change merges into
+Bunyip adopts the develop branch model (mirrors storefront and common SPEC-9.14): every change merges into
 `develop` by pull request, a person merges `develop` into `main` on their own cadence, and CI gates the heavy work on
 the PR target so merging into `develop` stays fast while merging into `main` runs the full suite. A PR into `develop`
 runs the fast gate: `check` (fmt + clippy), `guards`, `secrets` and `dependency-scan`. A PR into `main`
@@ -996,7 +996,7 @@ implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id
   of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
   target, and `main`'s route to production is unchanged.
 - `SPEC-3.40.10` The publish-docs workflow must trigger on `push` to `develop` and `main`. A push to either publishes
-  to the single `docs.a8n.systems/docs/bunyip` target the workflow carries today; routing `develop` to a separate
+  to the single `docs.prod.example.com/docs/bunyip` target the workflow carries today; routing `develop` to a separate
   staging docs target is deliberately out of scope here (same follow-up as SPEC-3.40.9). Publish-docs is a lightweight
   nu copy step; running it on both branches is not a CI bottleneck. The release-on-merge workflow (SPEC-3.7) is
   unchanged: releases are cut from `main`.

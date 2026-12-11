@@ -1,4 +1,4 @@
--- BUNYIP-342: mark first-party OAuth clients (Mokosh and other apps under the
+-- Mark first-party OAuth clients (Mokosh and other apps under the
 -- Bunyip platform) so /oauth2/authorize can skip the consent screen for them,
 -- the way Google Workspace does not re-prompt for its own core apps. Genuinely
 -- third-party integrations still get a named consent screen.
