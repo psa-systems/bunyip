@@ -60,6 +60,9 @@ migration_version_width := "14"
 # `version.workspace = true`; release_manifest stays the root default.
 release_layout := "virtual-workspace"
 
+# The cspell version `check-spelling` runs.
+cspell_version := "10.5.2"
+
 import 'common/common.just'
 
 # SPEC-14.13.3: must stay the first recipe
