@@ -115,12 +115,12 @@ configuration key the file layer could serve.
 
 **System-level (environment only, never API-writable):**
 
-| Key(s)                                                                                                                                    | Why it is system-level                    |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `CORS_ORIGIN`, `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`                                                                                       | origins and domains the deployment trusts |
-| `DATABASE_URL`, `APP_DATABASE_URL`, `BUNYIP_APP_PASSWORD`                                                                                 | database connection                       |
-| `SECRETS_STORAGE`, `INFISICAL_ADDRESS`, `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_PROJECT_ID`, `INFISICAL_ENVIRONMENT` | secrets backend location and credentials  |
-| `JWT_SECRET`, `APP_ENCRYPTION_KEY`, `APP_ENCRYPTION_KEY_PREV`, `APP_KEY_VERSION`                                                          | signing and at-rest key material          |
+| Key(s)                                                                                             | Why it is system-level          |
+|----------------------------------------------------------------------------------------------------|---------------------------------|
+| `CORS_ORIGIN`, `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`                                                 | origins and domains the deployment trusts |
+| `DATABASE_URL`, `APP_DATABASE_URL`, `BUNYIP_APP_PASSWORD`                                           | database connection             |
+| `SECRETS_STORAGE`, `INFISICAL_ADDRESS`, `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_PROJECT_ID`, `INFISICAL_ENVIRONMENT` | secrets backend location and credentials |
+| `JWT_SECRET`, `APP_ENCRYPTION_KEY`, `APP_ENCRYPTION_KEY_PREV`, `APP_KEY_VERSION`                   | signing and at-rest key material |
 
 **Application-level (product-managed):** everything else. This includes every integration (SMTP, Stripe, IMAP, the OCI
 registry, GeoIP), which is managed in the database through the admin pages (see [settings that are not environment
@@ -138,7 +138,7 @@ but none is API-writable, so none can be used to cross a trust boundary.
 ## The reporting contract
 
 | Classification            | At startup                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------ |
+|---------------------------|--------------------------------------------------------------------------------|
 | Required                  | one `ERROR` naming the variable, the reason and the remedy, then exit 1        |
 | Required in production    | the same, but only when `ENVIRONMENT=production`; other environments fall back |
 | Feature-gating (optional) | one `WARN` naming the variable and the functionality that is off               |
@@ -148,22 +148,22 @@ All required failures are collected in ONE pass, so a deployment missing four va
 boot instead of one per restart. Nothing in this path panics: a configuration mistake reads as a configuration error,
 not as a crash with exit code 101.
 
-Some entries are _gated_: they are only demanded (or warned about) once the variable that switches their feature on is
+Some entries are *gated*: they are only demanded (or warned about) once the variable that switches their feature on is
 itself set. `OIDC_JWT_ACTIVE_KID` is required only when `OIDC_ISSUER` is set; `INFISICAL_ADDRESS` warns only when
 `INFISICAL_ENABLED` is on. That keeps an unused integration to one line rather than one per variable in its group.
 
 ## Required
 
 | Variable                        | Gate          | Why the api will not start without it                                                                         |
-| ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+|---------------------------------|---------------|---------------------------------------------------------------------------------------------------------------|
 | `DATABASE_URL`                  | -             | the api cannot connect to postgres (required in every environment)                                            |
 | `SECRETS_STORAGE`               | -             | the deployment has not declared where its integration secrets live (required in every environment, see below) |
 | `JWT_SECRET`                    | -             | no signing key for session access/refresh tokens                                                              |
-| `APP_ENCRYPTION_KEY`            | -             | no at-rest key for the TOTP, Stripe and SMTP secrets                                                          |
-| `BUNYIP_WEBHOOK_SIGNING_SECRET` | -             | no HMAC key for outbound webhook dispatches                                                                   |
+| `APP_ENCRYPTION_KEY`            | -             | no at-rest key for the TOTP, Stripe and SMTP secrets                                             |
+| `BUNYIP_WEBHOOK_SIGNING_SECRET` | -             | no HMAC key for outbound webhook dispatches                                                      |
 | `OIDC_JWT_PRIVATE_KEY_PATH`     | `OIDC_ISSUER` | the OIDC provider would sign with the development key path                                                    |
-| `OIDC_JWT_ACTIVE_KID`           | `OIDC_ISSUER` | a `dev-` kid in production is consumed by RPs as legitimate; also value-checked                               |
-| `SMTP_HOST` / `EMAIL_ENABLED`   | -             | email disabled in production would log single-use login/reset tokens instead of sending them                  |
+| `OIDC_JWT_ACTIVE_KID`           | `OIDC_ISSUER` | a `dev-` kid in production is consumed by RPs as legitimate; also value-checked                  |
+| `SMTP_HOST` / `EMAIL_ENABLED`   | -             | email disabled in production would log single-use login/reset tokens instead of sending them     |
 
 Every one except `DATABASE_URL` and `SECRETS_STORAGE` is required only on `ENVIRONMENT=production`; development and
 staging fall back to documented placeholder values.
@@ -182,13 +182,13 @@ reason.
 
 The governed set is exactly the secrets with more than one possible provider:
 
-| Secret                        | `database`                           | `environment`                      | `infisical`                          |
-| ----------------------------- | ------------------------------------ | ---------------------------------- | ------------------------------------ |
-| `SMTP_PASSWORD`               | `email_config.smtp_password`         | `SMTP_PASSWORD_FILE`               | `<path>/SMTP_PASSWORD`               |
-| `STRIPE_SECRET_KEY`           | `stripe_config.secret_key`           | `STRIPE_SECRET_KEY_FILE`           | `<path>/STRIPE_SECRET_KEY`           |
-| `STRIPE_WEBHOOK_SECRET`       | `stripe_config.webhook_secret`       | `STRIPE_WEBHOOK_SECRET_FILE`       | `<path>/STRIPE_WEBHOOK_SECRET`       |
-| `SUPPORT_IMAP_PASSWORD`       | `email_config.imap_password`         | `SUPPORT_IMAP_PASSWORD_FILE`       | `<path>/SUPPORT_IMAP_PASSWORD`       |
-| `MIRZAM_API_TOKEN`            | `mirzam_config.api_token`            | `MIRZAM_API_TOKEN_FILE`            | `<path>/MIRZAM_API_TOKEN`            |
+| Secret                  | `database`                     | `environment`                | `infisical`                    |
+|-------------------------|--------------------------------|------------------------------|--------------------------------|
+| `SMTP_PASSWORD`         | `email_config.smtp_password`   | `SMTP_PASSWORD_FILE`         | `<path>/SMTP_PASSWORD`         |
+| `STRIPE_SECRET_KEY`     | `stripe_config.secret_key`     | `STRIPE_SECRET_KEY_FILE`     | `<path>/STRIPE_SECRET_KEY`     |
+| `STRIPE_WEBHOOK_SECRET` | `stripe_config.webhook_secret` | `STRIPE_WEBHOOK_SECRET_FILE` | `<path>/STRIPE_WEBHOOK_SECRET` |
+| `SUPPORT_IMAP_PASSWORD` | `email_config.imap_password`   | `SUPPORT_IMAP_PASSWORD_FILE` | `<path>/SUPPORT_IMAP_PASSWORD` |
+| `MIRZAM_API_TOKEN`      | `mirzam_config.api_token`      | `MIRZAM_API_TOKEN_FILE`      | `<path>/MIRZAM_API_TOKEN`      |
 | `MOKOSH_GOOGLE_CLIENT_SECRET` | `mokosh_config.google_client_secret` | `MOKOSH_GOOGLE_CLIENT_SECRET_FILE` | `<path>/MOKOSH_GOOGLE_CLIENT_SECRET` |
 
 The declared provider is the ONLY one consulted. There is no fallback and no precedence chain: in `database` mode the
@@ -203,7 +203,7 @@ consulted.
 ### Startup enforcement, per governed secret
 
 | Situation                                             | Behaviour                                                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+|-------------------------------------------------------|---------------------------------------------------------------------------------------------|
 | present in the declared provider                      | use it                                                                                      |
 | absent everywhere                                     | feature off, one `WARN` naming the secret and the feature it gates                          |
 | absent from the declared provider, present in another | **fatal**: one `ERROR` naming the secret, both providers and `secrets-migrate`, then exit 1 |
@@ -219,11 +219,11 @@ boot path for them.
 
 ### Writing from the admin pages
 
-| Mode          | Admin Stripe / Email secret fields                                                                                                                                         |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `database`    | editable; encrypted under `APP_ENCRYPTION_KEY`, written to the row, service hot-reloaded                                                                                   |
+| Mode          | Admin Stripe / Email secret fields                                                                                                                                      |
+|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `database`    | editable; encrypted under `APP_ENCRYPTION_KEY`, written to the row, service hot-reloaded                                                                                |
 | `infisical`   | editable; written to `INFISICAL_SECRET_PATH` through the API (no DB write), service hot-reloaded, and an audit entry records the admin, the secret and the target provider |
-| `environment` | read-only, labelled with the owning provider and the file to edit; the API answers 409                                                                                     |
+| `environment` | read-only, labelled with the owning provider and the file to edit; the API answers 409                                                                                    |
 
 A failed Infisical write surfaces on the form and in the log with the underlying cause, performs no reload and reports
 no success. The machine identity needs **write** access to `INFISICAL_SECRET_PATH`; read access alone fails the save.
@@ -254,7 +254,7 @@ ciphertext plus nonce under `APP_ENCRYPTION_KEY`.
 ### What each provider costs
 
 | Provider        | Set from                         | Applies without a restart                     | Cons                                                                                                                                                                        |
-| --------------- | -------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|-----------------|----------------------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **database**    | admin Stripe / Email pages       | yes                                           | recoverable only with `APP_ENCRYPTION_KEY`; a restore under a rotated key needs `APP_ENCRYPTION_KEY_PREV` and a re-encrypt pass. The secrets share a backup with user data. |
 | **environment** | secret file, edited on the host  | no: restart to pick up a new value            | **the admin UI cannot write it**, so those fields are read-only and every rotation is a host edit plus a restart.                                                           |
 | **infisical**   | admin pages, or Infisical itself | only for changes made through the admin pages | a remote dependency in the save path, and a boot dependency when declared. The machine identity needs write access, not just read.                                          |
@@ -268,7 +268,7 @@ while the page reports success.
 
 Never by editing `SECRETS_STORAGE` and hoping. The pre-flight runs while the current deployment is healthy: `bunyip-api
 secrets-status`, then `secrets-migrate --to <target>`, then `secrets-status` again, then set `SECRETS_STORAGE`, restart,
-soak, and finally `secrets-purge --confirm`. The full runbook is in [`secrets-infisical.md`](secrets-infisical.md).
+soak, and finally `secrets-purge --confirm`. The full runbook is in [ `secrets-infisical.md`](secrets-infisical.md).
 
 Changing the Infisical **instance** (rather than the provider) needs the database as a staging hop, because bunyip-api
 holds one set of `INFISICAL_*` values and can never see both instances at once. That procedure.
@@ -280,18 +280,18 @@ and belongs in the same runbook.
 several providers at once, in a **declared priority order**, and which one served a given value is reportable rather
 than something you have to read the code to work out.
 
-| Priority | Provider      | Where it is                                                                                    | Applies without a restart |
-| -------- | ------------- | ---------------------------------------------------------------------------------------------- | ------------------------- |
+| Priority | Provider      | Where it is                                                          | Applies without a restart |
+|----------|---------------|-----------------------------------------------------------------------|---------------------------|
 | 1        | `database`    | the admin-managed rows: `email_config`, `auto_ban_config`, `tier_config`, `rate_limit_configs` | yes, the save hot-reloads |
-| 2        | `file`        | `BUNYIP_CONFIG_DIR` (default `/app/config`), one file per key                                  | no, restart to apply      |
-| 3        | `environment` | the variables in the tables above                                                              | no, restart to apply      |
+| 2        | `file`        | `BUNYIP_CONFIG_DIR` (default `/app/config`), one file per key           | no, restart to apply      |
+| 3        | `environment` | the variables in the tables above                                      | no, restart to apply      |
 
 The highest-priority provider that holds a key serves it; when none does, the built-in default stands. The database is
 first because that is where it already was: before the `email_config` / `auto_ban_config` / `tier_config`
 rows were applied on top of the environment per field, so an existing deployment resolves exactly the values it
 resolved before. The file layer sits above the environment because a file that could not override a value baked
 into compose would not be editable without a redeploy, which is the reason it exists. It is the ONE file-based layer:
-folded the YAML file that used to sit below the environment into it, and there is no second on-disk shape
+ folded the YAML file that used to sit below the environment into it, and there is no second on-disk shape
 and no second precedence rule.
 
 The registry is the settings with **more than one** possible provider, the same rule the governed secrets follow: a
@@ -360,12 +360,12 @@ name, then the built-in default. They have no database provider.
   are on the screen you are editing. `GET /v1/admin/system-config` carries them per setting as the provider serving it,
   its `use` / `default` / `overridden` / `shadowed` condition and the providers holding it: the same facts
   `config-status` reports, and, like it, **no configuration value**. The four lines an operator sees:
-  - the file layer serves it, and this form writes that layer;
-  - the environment variable of the same name serves it, and saving here writes the file layer, which overrides that
-    variable from the next restart;
-  - the file layer serves it and the environment variable also sets it, so that copy is ignored today and becomes
-    live again if the file value is cleared;
-  - no provider sets it, so the built-in default applies.
+    - the file layer serves it, and this form writes that layer;
+    - the environment variable of the same name serves it, and saving here writes the file layer, which overrides that
+      variable from the next restart;
+    - the file layer serves it and the environment variable also sets it, so that copy is ignored today and becomes
+      live again if the file value is cleared;
+    - no provider sets it, so the built-in default applies.
 - **Boundary**: the form and the request body have no field for a system-level origin, and neither does the type the
   handler writes, so the API has no path to persist one. `SYSTEM_LEVEL_ENV_KEYS` in
   `crates/bunyip-domain/src/sys_config.rs` is the machine-checked list and
@@ -401,12 +401,12 @@ Per key it prints the providers holding a value, the one serving it, and one of 
 is ever printed, exactly as `secrets-status` never prints a secret. The four conditions mirror the secrets enforcement
 table:
 
-| Condition    | Meaning                                                                                                                                    | Secrets equivalent |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `use`        | only the highest-priority provider holds it                                                                                                | used               |
-| `default`    | no provider holds it, so the built-in default configures the setting                                                                       | feature off        |
-| `overridden` | the highest-priority provider holds it and so does a lower one, whose value is ignored today and becomes live if the higher one is cleared | duplicate          |
-| `shadowed`   | the highest-priority provider does not hold it, so a lower one serves                                                                      | misplaced          |
+| Condition     | Meaning                                                                | Secrets equivalent |
+|---------------|------------------------------------------------------------------------|--------------------|
+| `use`         | only the highest-priority provider holds it                            | used               |
+| `default`     | no provider holds it, so the built-in default configures the setting   | feature off        |
+| `overridden`  | the highest-priority provider holds it and so does a lower one, whose value is ignored today and becomes live if the higher one is cleared | duplicate |
+| `shadowed`    | the highest-priority provider does not hold it, so a lower one serves  | misplaced          |
 
 The severity differs in one place, deliberately. For a secret, "absent from the declared provider but present in
 another" is FATAL, because the deployment declared ONE provider. For configuration it is `shadowed`, and it is normal: the
@@ -415,48 +415,48 @@ logged at boot, one `WARN` per ignored provider, which is the stale-copy case wo
 
 ## Feature-gating (one `WARN`, boot continues)
 
-| Variable                                | Gate                        | What is off without it                                                                                                                                                 |
-| --------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_DATABASE_URL`                      | -                           | per-user RLS: reads fall back to the RLS-bypassing pool                                                                                                                |
-| `BUNYIP_APP_PASSWORD`                   | -                           | the unprivileged `bunyip_app` RLS role is not provisioned                                                                                                              |
-| `SETUP_DEFAULT_ADMIN`                   | -                           | no bootstrap admin is seeded                                                                                                                                           |
-| `BOOTSTRAP_ADMIN_EMAIL`                 | -                           | no account is auto-promoted to first admin / super admin                                                                                                               |
-| `TRUSTED_PROXY_CIDR`                    | -                           | forwarded client IPs are dropped (audit / rate limit see the proxy)                                                                                                    |
-| `OIDC_ISSUER`                           | -                           | the whole OIDC provider: no RP can log in through bunyip                                                                                                               |
-| `FORGEJO_BASE_URL`                      | -                           | the distribution proxy has no upstream                                                                                                                                 |
-| `FORGEJO_API_TOKEN`                     | -                           | downloads cannot authenticate to Forgejo                                                                                                                               |
-| `MOKOSH_PROVIDER_STATUS_URL`            | -                           | the suite provider-status aggregate cannot reach Mokosh: its admin-page row reads as unreachable rather than being fetched                                             |
-| `DRILLMARK_PROVIDER_STATUS_URL`         | -                           | the suite provider-status aggregate cannot reach Drillmark: its admin-page row reads as unreachable rather than being fetched                                          |
-| `PROVIDER_STATUS_CLIENT_ID`             | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable                             |
-| `PROVIDER_STATUS_CLIENT_SECRET`         | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable                             |
-| `OCI_REGISTRY_ENABLED`                  | -                           | the OCI registry endpoint                                                                                                                                              |
-| `OCI_REGISTRY_SERVICE`                  | `OCI_REGISTRY_ENABLED`      | the registry token realm cannot be derived                                                                                                                             |
-| `SMTP_HOST`                             | -                           | transactional email (outside production, where it is required)                                                                                                         |
-| `MAILER_WEBHOOK_SECRET`                 | -                           | the mailer bounce/complaint feedback webhook: the shared suppression list is never fed                                                                                 |
-| `ADMIN_NOTIFICATION_EMAILS`             | `SMTP_HOST`                 | admin notifications have no recipient                                                                                                                                  |
-| `IP2LOCATION_DB_PATH`                   | -                           | GeoIP enrichment on login-location alerts                                                                                                                              |
-| `IP2PROXY_DB_PATH`                      | -                           | ASN / VPN enrichment on login alerts                                                                                                                                   |
-| `BUNYIP_UPDATE_CHECK_URL`               | -                           | the operator update checker                                                                                                                                            |
-| `BUNYIP_UPDATE_CHECK_TOKEN`             | `BUNYIP_UPDATE_CHECK_URL`   | authenticated access to a private release feed                                                                                                                         |
-| `INFISICAL_ENABLED`                     | -                           | inspecting the Infisical provider (`secrets-status` readiness)                                                                                                         |
-| `INFISICAL_ADDRESS`                     | `INFISICAL_ENABLED`         | the Infisical server address                                                                                                                                           |
-| `INFISICAL_PROJECT_ID`                  | `INFISICAL_ENABLED`         | the Infisical project                                                                                                                                                  |
-| `INFISICAL_CLIENT_ID`                   | `INFISICAL_ENABLED`         | the Universal Auth machine identity                                                                                                                                    |
-| `INFISICAL_CLIENT_SECRET`               | `INFISICAL_ENABLED`         | the Universal Auth machine-identity secret                                                                                                                             |
-| `MOKOSH_APPS_REDIRECT_URIS`             | -                           | the mokosh-apps OIDC client keeps the migration-seeded URIs                                                                                                            |
-| `MOKOSH_APPS_AUDIENCE`                  | -                           | the mokosh-apps OIDC client is not reconciled                                                                                                                          |
-| `MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS` | `MOKOSH_APPS_REDIRECT_URIS` | its post-logout redirect list is reconciled empty                                                                                                                      |
+| Variable                                | Gate                        | What is off without it                                              |
+|-----------------------------------------|-----------------------------|---------------------------------------------------------------------|
+| `APP_DATABASE_URL`                      | -                           | per-user RLS: reads fall back to the RLS-bypassing pool             |
+| `BUNYIP_APP_PASSWORD`                   | -                           | the unprivileged `bunyip_app` RLS role is not provisioned           |
+| `SETUP_DEFAULT_ADMIN`                   | -                           | no bootstrap admin is seeded                                        |
+| `BOOTSTRAP_ADMIN_EMAIL`                 | -                           | no account is auto-promoted to first admin / super admin            |
+| `TRUSTED_PROXY_CIDR`                    | -                           | forwarded client IPs are dropped (audit / rate limit see the proxy) |
+| `OIDC_ISSUER`                           | -                           | the whole OIDC provider: no RP can log in through bunyip            |
+| `FORGEJO_BASE_URL`                      | -                           | the distribution proxy has no upstream                              |
+| `FORGEJO_API_TOKEN`                     | -                           | downloads cannot authenticate to Forgejo                            |
+| `MOKOSH_PROVIDER_STATUS_URL`            | -                           | the suite provider-status aggregate cannot reach Mokosh: its admin-page row reads as unreachable rather than being fetched |
+| `DRILLMARK_PROVIDER_STATUS_URL`         | -                           | the suite provider-status aggregate cannot reach Drillmark: its admin-page row reads as unreachable rather than being fetched |
+| `PROVIDER_STATUS_CLIENT_ID`             | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
+| `PROVIDER_STATUS_CLIENT_SECRET`         | -                           | the suite provider-status aggregate has no machine credential to present to Mokosh or Drillmark, so every remote fetch answers unreachable |
+| `OCI_REGISTRY_ENABLED`                  | -                           | the OCI registry endpoint                                           |
+| `OCI_REGISTRY_SERVICE`                  | `OCI_REGISTRY_ENABLED`      | the registry token realm cannot be derived                          |
+| `SMTP_HOST`                             | -                           | transactional email (outside production, where it is required)      |
+| `MAILER_WEBHOOK_SECRET`                 | -                           | the mailer bounce/complaint feedback webhook: the shared suppression list is never fed |
+| `ADMIN_NOTIFICATION_EMAILS`             | `SMTP_HOST`                 | admin notifications have no recipient                               |
+| `IP2LOCATION_DB_PATH`                   | -                           | GeoIP enrichment on login-location alerts                           |
+| `IP2PROXY_DB_PATH`                      | -                           | ASN / VPN enrichment on login alerts                                |
+| `BUNYIP_UPDATE_CHECK_URL`               | -                           | the operator update checker                                         |
+| `BUNYIP_UPDATE_CHECK_TOKEN`             | `BUNYIP_UPDATE_CHECK_URL`   | authenticated access to a private release feed                      |
+| `INFISICAL_ENABLED`                     | -                           | inspecting the Infisical provider (`secrets-status` readiness)      |
+| `INFISICAL_ADDRESS`                     | `INFISICAL_ENABLED`         | the Infisical server address                                        |
+| `INFISICAL_PROJECT_ID`                  | `INFISICAL_ENABLED`         | the Infisical project                                               |
+| `INFISICAL_CLIENT_ID`                   | `INFISICAL_ENABLED`         | the Universal Auth machine identity                                 |
+| `INFISICAL_CLIENT_SECRET`               | `INFISICAL_ENABLED`         | the Universal Auth machine-identity secret                          |
+| `MOKOSH_APPS_REDIRECT_URIS`             | -                           | the mokosh-apps OIDC client keeps the migration-seeded URIs         |
+| `MOKOSH_APPS_AUDIENCE`                  | -                           | the mokosh-apps OIDC client is not reconciled                       |
+| `MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS` | `MOKOSH_APPS_REDIRECT_URIS` | its post-logout redirect list is reconciled empty                   |
 | `MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI`    | `MOKOSH_APPS_REDIRECT_URIS` | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out and the mokosh session outlives the bunyip session for up to the access-token TTL |
-| `DRILLMARK_REDIRECT_URIS`               | -                           | the drillmark OIDC client keeps the migration-seeded URIs                                                                                                              |
-| `DRILLMARK_AUDIENCE`                    | -                           | the drillmark OIDC client is not reconciled                                                                                                                            |
-| `DRILLMARK_POST_LOGOUT_REDIRECT_URIS`   | `DRILLMARK_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                                                                                                                      |
-| `DRILLMARK_BACKCHANNEL_LOGOUT_URI`      | `DRILLMARK_REDIRECT_URIS`   | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out                                                                                   |
-| `LETS_CHAT_REDIRECT_URIS`               | -                           | the lets-chat OIDC client keeps the migration-seeded URIs                                                                                                              |
-| `LETS_CHAT_AUDIENCE`                    | -                           | the lets-chat OIDC client is not reconciled                                                                                                                            |
-| `LETS_CHAT_POST_LOGOUT_REDIRECT_URIS`   | `LETS_CHAT_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                                                                                                                      |
-| `LETS_CHAT_CLIENT_SECRET_HASH`          | `LETS_CHAT_REDIRECT_URIS`   | the client keeps the migration's shared secret hash                                                                                                                    |
-| `MOKOSH_WEBHOOK_URL`                    | -                           | `account_deleted` events are never dispatched to mokosh                                                                                                                |
-| `MOKOSH_BACKUP_API_URL`                 | -                           | account backup/restore falls back to the pending stub                                                                                                                  |
+| `DRILLMARK_REDIRECT_URIS`               | -                           | the drillmark OIDC client keeps the migration-seeded URIs           |
+| `DRILLMARK_AUDIENCE`                    | -                           | the drillmark OIDC client is not reconciled                         |
+| `DRILLMARK_POST_LOGOUT_REDIRECT_URIS`   | `DRILLMARK_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                   |
+| `DRILLMARK_BACKCHANNEL_LOGOUT_URI`      | `DRILLMARK_REDIRECT_URIS`   | its back-channel logout URI stays empty, so bunyip sends no logout token on sign-out |
+| `LETS_CHAT_REDIRECT_URIS`               | -                           | the lets-chat OIDC client keeps the migration-seeded URIs           |
+| `LETS_CHAT_AUDIENCE`                    | -                           | the lets-chat OIDC client is not reconciled                         |
+| `LETS_CHAT_POST_LOGOUT_REDIRECT_URIS`   | `LETS_CHAT_REDIRECT_URIS`   | its post-logout redirect list is reconciled empty                   |
+| `LETS_CHAT_CLIENT_SECRET_HASH`          | `LETS_CHAT_REDIRECT_URIS`   | the client keeps the migration's shared secret hash                 |
+| `MOKOSH_WEBHOOK_URL`                    | -                           | `account_deleted` events are never dispatched to mokosh             |
+| `MOKOSH_BACKUP_API_URL`                 | -                           | account backup/restore falls back to the pending stub               |
 
 ## Defaulted (no boot-time log)
 
@@ -470,7 +470,8 @@ Every variable below has a working default; set it only to tune the deployment.
 - **Identity and transport**: `ENVIRONMENT` (unset means `production`), `APP_NAME` (the BOOTSTRAP product name only:
   see [Branding](#branding-branding-admin-page-branding)), `APP_URL`, `HOST_IP`, `APP_PORT`, `RUST_LOG`, `CORS_ORIGIN`,
   `BUNYIP_WEB_ORIGIN`, `COOKIE_DOMAIN`, `BUNYIP_COOKIE_SHARED_DOMAIN`.
-- **At-rest keys**: `APP_ENCRYPTION_KEY_PREV`, `APP_KEY_VERSION` (see [`encryption-key-rotation.md`](encryption-key-rotation.md)).
+- **At-rest keys**: `APP_ENCRYPTION_KEY_PREV`, `APP_KEY_VERSION` (see [
+  `encryption-key-rotation.md`](encryption-key-rotation.md)).
 - **SMTP fallback transport**: `SMTP_FALLBACK_HOST`, `SMTP_FALLBACK_PORT`, `SMTP_FALLBACK_TLS`,
   `SMTP_FALLBACK_USERNAME`, `SMTP_FALLBACK_PASSWORD` (or `SMTP_FALLBACK_PASSWORD_FILE` for a secret-mount deployment),
   `SMTP_FALLBACK_EHLO_NAME`. An operator-only secondary SMTP relay the email service tries when the primary fails to
@@ -572,17 +573,17 @@ Each is inert until added to the api service's `environment:` block. A deploymen
 hosts use the docker repo's per-host template) may already pass some of these; this table describes `compose.yml` in
 this repository.
 
-| Variable                                                                                                                                  | Consequence of the gap                                                                       |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Variable                                                                               | Consequence of the gap                                                                       |
+|----------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
 | `SMTP_PASSWORD`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SUPPORT_IMAP_PASSWORD`, `MIRZAM_API_TOKEN`, `MOKOSH_GOOGLE_CLIENT_SECRET` | deliberate: governed secrets, read only as `{NAME}_FILE` under `SECRETS_STORAGE=environment` |
-| `BUNYIP_COOKIE_SHARED_DOMAIN`                                                                                                             | the cross-subdomain OP session cookie cannot be enabled                                      |
-| `MOKOSH_APPS_*`, `DRILLMARK_*`, `LETS_CHAT_*`                                                                                             | those OIDC clients keep whatever the migrations seeded; no reconciliation runs               |
-| `MOKOSH_WEBHOOK_URL`, `MOKOSH_BACKUP_API_URL`                                                                                             | the `applications.webhook_url` upsert never runs; Backup stays a stub                        |
-| `IP2LOCATION_DB_PATH`, `IP2PROXY_DB_PATH`                                                                                                 | GeoIP and ASN / VPN enrichment stay off                                                      |
-| `OCI_REGISTRY_REALM`                                                                                                                      | the realm is always derived from `OCI_REGISTRY_SERVICE` (correct for production)             |
-| `OIDC_LIFECYCLE_EVENT_KEY`                                                                                                                | the lifecycle event key is fixed at its default                                              |
-| `BUNYIP_BILLING_TRIAL_PERIOD_DAYS`, `TIER_EARLY_ADOPTER_TRIAL_DAYS`                                                                       | those bootstrap seeds cannot be set; the admin pages are the only path                       |
-| `EMAIL_LOG_TOKENS`, `BUNYIP_E2E_BOOTSTRAP_ALLOW`                                                                                          | dev-only; correctly absent from a production deployment                                      |
+| `BUNYIP_COOKIE_SHARED_DOMAIN`                                                          | the cross-subdomain OP session cookie cannot be enabled                                      |
+| `MOKOSH_APPS_*`, `DRILLMARK_*`, `LETS_CHAT_*`                                          | those OIDC clients keep whatever the migrations seeded; no reconciliation runs               |
+| `MOKOSH_WEBHOOK_URL`, `MOKOSH_BACKUP_API_URL`                                          | the `applications.webhook_url` upsert never runs; Backup stays a stub                        |
+| `IP2LOCATION_DB_PATH`, `IP2PROXY_DB_PATH`                                              | GeoIP and ASN / VPN enrichment stay off                                                      |
+| `OCI_REGISTRY_REALM`                                                                   | the realm is always derived from `OCI_REGISTRY_SERVICE` (correct for production)             |
+| `OIDC_LIFECYCLE_EVENT_KEY`                                                             | the lifecycle event key is fixed at its default                                              |
+| `BUNYIP_BILLING_TRIAL_PERIOD_DAYS`, `TIER_EARLY_ADOPTER_TRIAL_DAYS`                    | those bootstrap seeds cannot be set; the admin pages are the only path                       |
+| `EMAIL_LOG_TOKENS`, `BUNYIP_E2E_BOOTSTRAP_ALLOW`                                       | dev-only; correctly absent from a production deployment                                      |
 
 The bootstrap-default families are in the same position: `AUTO_BAN_*`, `RATE_LIMIT_{ACTION}_*` and the remaining
 `TIER_*` variables seed a fresh database and are not passed either, so on a deployed instance the admin pages are the
@@ -603,14 +604,14 @@ Because they live in the database, a wiped postgres volume loses every one of th
 
 Singleton row (`id = 1`).
 
-| Column                                    | Meaning                                                                    |
-| ----------------------------------------- | -------------------------------------------------------------------------- |
-| `secret_key` + `secret_key_nonce`         | governed secret; ciphertext plus nonce when `SECRETS_STORAGE=database`     |
-| `webhook_secret` + `webhook_secret_nonce` | governed secret; same encoding                                             |
-| `key_version`                             | which key in the set the row was written under                             |
-| `app_tag`                                 | Stripe app tag                                                             |
-| `success_url`, `cancel_url`               | checkout redirect targets. Unset defaults to the first `CORS_ORIGIN` entry |
-| `trial_period_days`                       | signup free trial, 0-365. Env seed: `BUNYIP_BILLING_TRIAL_PERIOD_DAYS`     |
+| Column                                    | Meaning                                                                                  |
+|-------------------------------------------|------------------------------------------------------------------------------------------|
+| `secret_key` + `secret_key_nonce`         | governed secret; ciphertext plus nonce when `SECRETS_STORAGE=database`                   |
+| `webhook_secret` + `webhook_secret_nonce` | governed secret; same encoding                                                           |
+| `key_version`                             | which key in the set the row was written under                                           |
+| `app_tag`                                 | Stripe app tag                                                                           |
+| `success_url`, `cancel_url`               | checkout redirect targets. Unset defaults to the first `CORS_ORIGIN` entry               |
+| `trial_period_days`                       | signup free trial, 0-365. Env seed: `BUNYIP_BILLING_TRIAL_PERIOD_DAYS`                   |
 
 Unconfigured means payment is simply disabled. Test-mode walkthrough:
 [`stripe-test-mode.md`](stripe-test-mode.md).
@@ -623,15 +624,15 @@ identifiers, the two feature switches and the per-tier visibility flags have **n
 page is their only source, which is exactly why they are not declared keys, so no file or environment value can ever
 turn a feature on.
 
-| Column                                                                   | Meaning                                                                   |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `pricing_enabled`                                                        | when false the public `/pricing` page 404s and every link to it is hidden |
-| `orgs_enabled`                                                           | when false `/organizations` 404s and its nav entry is not rendered        |
-| `free_price_id`, `early_adopter_price_id`, `standard_price_id`           | Stripe price ids per tier                                                 |
-| `lifetime_product_id`, `early_adopter_product_id`, `standard_product_id` | Stripe product ids per tier                                               |
-| `lifetime_visible`, `early_adopter_visible`, `standard_visible`          | per-tier visibility on `/pricing`. A visible tier must have a price id    |
-| `lifetime_slots`, `early_adopter_slots`                                  | capacity per tier. Env seeds exist                                        |
-| `early_adopter_trial_days`, `standard_trial_days`                        | trial length per tier. Env seeds exist                                    |
+| Column                                                                              | Meaning                                                                   |
+|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| `pricing_enabled`                                                                   | when false the public `/pricing` page 404s and every link to it is hidden |
+| `orgs_enabled`                                                                      | when false `/organizations` 404s and its nav entry is not rendered        |
+| `free_price_id`, `early_adopter_price_id`, `standard_price_id`                      | Stripe price ids per tier                                                 |
+| `lifetime_product_id`, `early_adopter_product_id`, `standard_product_id`            | Stripe product ids per tier                                               |
+| `lifetime_visible`, `early_adopter_visible`, `standard_visible`                     | per-tier visibility on `/pricing`. A visible tier must have a price id    |
+| `lifetime_slots`, `early_adopter_slots`                                             | capacity per tier. Env seeds exist                                        |
+| `early_adopter_trial_days`, `standard_trial_days`                                   | trial length per tier. Env seeds exist                                    |
 
 `PUT /v1/admin/tier-config` refuses a save that would leave a tier it touches visible with no price id,
 naming every such tier in one message: the public payload is built from the price ids, so a visible tier with no price
@@ -654,7 +655,7 @@ Singleton row (`id = 1`), the source of truth for every occurrence of the produc
 committed code.
 
 | Column                                                       | Meaning                                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+|--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `brand_name`                                                 | the nav mark, the browser-title suffix, `og:site_name`, every email subject, and the TOTP issuer for NEW enrolments |
 | `tagline`                                                    | the hero caption, the footer line and the bunyip-web startup banner                                                 |
 | `meta_description`                                           | `<meta name="description">` and `og:description`                                                                    |
@@ -743,12 +744,12 @@ values are kept.
 **Keeping account holders on the lists** (`bunyip_domain::services::mirzam_sync`). While the integration is
 on and complete (address, both slugs, token), bunyip mirrors three account events onto the two lists:
 
-| Event in bunyip                                                                                                                                 | Calls to Mirzam                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Email verified (the verify link, a magic-link sign-in, an accepted admin invite, an admin force-verify; only the unverified-to-verified change) | `POST /api/v1/subscribers` for each list, with `consent: "recorded"`, `consent_note: "Account holder"` and the account's first and last name. The product-updates add sends `keep_unsubscribed: true`; the notices add leaves it out (see below). `201` and `409` are success.                                                                                                                                 |
-| Account reactivated (an admin reactivates a deactivated or deleted account whose address is verified)                                           | The same two adds as on verification.                                                                                                                                                                                                                                                                                                                                                                          |
-| Email changed (a confirmed change, or an admin correction, of a verified address)                                                               | `PATCH /api/v1/subscribers/{old}` with `{"email": new}`. On `409` (Mirzam has the new address already) the new address is added to both lists and the old one unsubscribed from both; on `404` (Mirzam never had the old one) the new one is added. An admin correction that leaves the account unverified unsubscribes the old address instead, and one that verifies an unverified account adds the new one. |
-| Account deleted (self-delete, admin delete, admin deactivate, the non-production e2e purge and reaper)                                          | `POST /api/v1/subscribers/{address}/unsubscribe` for each list. `200`, `409` and `404` are success. Nothing is erased.                                                                                                                                                                                                                                                                                         |
+| Event in bunyip | Calls to Mirzam |
+|---|---|
+| Email verified (the verify link, a magic-link sign-in, an accepted admin invite, an admin force-verify; only the unverified-to-verified change) | `POST /api/v1/subscribers` for each list, with `consent: "recorded"`, `consent_note: "Account holder"` and the account's first and last name. The product-updates add sends `keep_unsubscribed: true`; the notices add leaves it out (see below). `201` and `409` are success. |
+| Account reactivated (an admin reactivates a deactivated or deleted account whose address is verified) | The same two adds as on verification. |
+| Email changed (a confirmed change, or an admin correction, of a verified address) | `PATCH /api/v1/subscribers/{old}` with `{"email": new}`. On `409` (Mirzam has the new address already) the new address is added to both lists and the old one unsubscribed from both; on `404` (Mirzam never had the old one) the new one is added. An admin correction that leaves the account unverified unsubscribes the old address instead, and one that verifies an unverified account adds the new one. |
+| Account deleted (self-delete, admin delete, admin deactivate, the non-production e2e purge and reaper) | `POST /api/v1/subscribers/{address}/unsubscribe` for each list. `200`, `409` and `404` are success. Nothing is erased. |
 
 Deactivation removes the account from both lists; reactivation rejoins the notices list, and rejoins product updates only
 if the person had not left it themselves. The two lists differ on purpose. Nobody leaves the notices list by their own
@@ -842,10 +843,10 @@ the `tier_config` column above, not a toggle. The registry and how to add a togg
 
 ### Applications and OAuth clients
 
-| Table                                                                | Set from                                                                                       | Notes                                                                               |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `applications.forgejo_owner`, `.forgejo_repo`, `.pinned_release_tag` | admin Applications page                                                                        | an app is downloadable only when all three are set                                  |
-| `applications.webhook_url`                                           | admin Applications page                                                                        | also upserted at boot for the `mokosh` row from `MOKOSH_WEBHOOK_URL`                |
+| Table                                                                | Set from                                                          | Notes                                                                               |
+|----------------------------------------------------------------------|-------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| `applications.forgejo_owner`, `.forgejo_repo`, `.pinned_release_tag` | admin Applications page                                           | an app is downloadable only when all three are set                                  |
+| `applications.webhook_url`                                           | admin Applications page                                           | also upserted at boot for the `mokosh` row from `MOKOSH_WEBHOOK_URL`                |
 | `oauth_clients`                                                      | migrations, boot-time reconciliation, `just register-dev-clients`, `bunyip-api machine-client` | the `MOKOSH_APPS_*`, `DRILLMARK_*` and `LETS_CHAT_*` variables reconcile these rows |
 
 `oauth_clients` is also the suite's machine-identity registry: a registration that is confidential, authenticates with
@@ -888,154 +889,154 @@ omitted rather than painted one product's green. Set the palette on the admin Br
 
 Every variable, with the release it first shipped in, rendered by `just config-docs` from `crates/bunyip-domain/src/config.rs` and `crates/bunyip-domain/config/variables.toml` (edit those, not this section). The reason the api reads it, and how its absence is reported, is in [The reporting contract] and the classification tables above.
 
-| Variable                                                                                      | Required | Added in | Classification         |
-| --------------------------------------------------------------------------------------------- | -------- | -------- | ---------------------- |
-| <a id="var-admin-notification-emails"></a>`ADMIN_NOTIFICATION_EMAILS`                         | no       | v0.2.1   | Feature-gating         |
-| <a id="var-app-database-url"></a>`APP_DATABASE_URL`                                           | no       | v0.8.0   | Feature-gating         |
-| <a id="var-app-encryption-key"></a>`APP_ENCRYPTION_KEY`                                       | yes      | v0.12.0  | Required in production |
-| <a id="var-app-encryption-key-prev"></a>`APP_ENCRYPTION_KEY_PREV`                             | no       | v0.12.0  | Defaulted              |
-| <a id="var-app-key-version"></a>`APP_KEY_VERSION`                                             | no       | v0.12.0  | Defaulted              |
-| <a id="var-app-name"></a>`APP_NAME`                                                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-app-port"></a>`APP_PORT`                                                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-app-url"></a>`APP_URL`                                                             | no       | v0.2.1   | Defaulted              |
-| <a id="var-auto-ban-duration-secs"></a>`AUTO_BAN_DURATION_SECS`                               | no       | v0.2.1   | Defaulted              |
-| <a id="var-auto-ban-enabled"></a>`AUTO_BAN_ENABLED`                                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-auto-ban-threshold"></a>`AUTO_BAN_THRESHOLD`                                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-auto-ban-window-secs"></a>`AUTO_BAN_WINDOW_SECS`                                   | no       | v0.2.1   | Defaulted              |
-| <a id="var-bootstrap-admin-email"></a>`BOOTSTRAP_ADMIN_EMAIL`                                 | no       | v0.8.0   | Feature-gating         |
-| <a id="var-bunyip-api-public-origin"></a>`BUNYIP_API_PUBLIC_ORIGIN`                           | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-api-url"></a>`BUNYIP_API_URL`                                               | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-app-domain"></a>`BUNYIP_APP_DOMAIN`                                         | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-app-password"></a>`BUNYIP_APP_PASSWORD`                                     | no       | v0.8.0   | Feature-gating         |
-| <a id="var-bunyip-billing-trial-period-days"></a>`BUNYIP_BILLING_TRIAL_PERIOD_DAYS`           | no       | v0.15.0  | Defaulted              |
-| <a id="var-bunyip-bind-addr"></a>`BUNYIP_BIND_ADDR`                                           | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-blog-url"></a>`BUNYIP_BLOG_URL`                                             | no       | v0.22.0  | Defaulted              |
-| <a id="var-bunyip-community-url"></a>`BUNYIP_COMMUNITY_URL`                                   | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-config-dir"></a>`BUNYIP_CONFIG_DIR`                                         | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-config-file"></a>`BUNYIP_CONFIG_FILE`                                       | no       | v0.15.0  | Defaulted              |
-| <a id="var-bunyip-cookie-shared-domain"></a>`BUNYIP_COOKIE_SHARED_DOMAIN`                     | no       | v0.5.0   | Defaulted              |
-| <a id="var-bunyip-docs-url"></a>`BUNYIP_DOCS_URL`                                             | no       | v0.22.0  | Defaulted              |
-| <a id="var-bunyip-e2e-account-domain"></a>`BUNYIP_E2E_ACCOUNT_DOMAIN`                         | no       | v0.22.0  | Defaulted              |
-| <a id="var-bunyip-e2e-bootstrap-allow"></a>`BUNYIP_E2E_BOOTSTRAP_ALLOW`                       | no       | v0.5.0   | Defaulted              |
-| <a id="var-bunyip-e2e-totp-secret"></a>`BUNYIP_E2E_TOTP_SECRET`                               | no       | v0.15.0  | Defaulted              |
-| <a id="var-bunyip-oidc-issuer"></a>`BUNYIP_OIDC_ISSUER`                                       | no       | v0.17.0  | Defaulted              |
-| <a id="var-bunyip-seed-allow"></a>`BUNYIP_SEED_ALLOW`                                         | no       | v0.15.0  | Defaulted              |
-| <a id="var-bunyip-update-check-token"></a>`BUNYIP_UPDATE_CHECK_TOKEN`                         | no       | v0.15.0  | Feature-gating         |
-| <a id="var-bunyip-update-check-url"></a>`BUNYIP_UPDATE_CHECK_URL`                             | no       | v0.15.0  | Feature-gating         |
-| <a id="var-bunyip-webhook-signing-secret"></a>`BUNYIP_WEBHOOK_SIGNING_SECRET`                 | yes      | v0.15.0  | Required in production |
-| <a id="var-bunyip-web-origin"></a>`BUNYIP_WEB_ORIGIN`                                         | no       | v0.2.1   | Defaulted              |
-| <a id="var-cookie-domain"></a>`COOKIE_DOMAIN`                                                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-cors-origin"></a>`CORS_ORIGIN`                                                     | no       | v0.2.1   | Defaulted              |
-| <a id="var-country-allow"></a>`COUNTRY_ALLOW`                                                 | no       | v0.17.0  | Defaulted              |
-| <a id="var-country-deny"></a>`COUNTRY_DENY`                                                   | no       | v0.17.0  | Defaulted              |
-| <a id="var-csp-connect-src"></a>`CSP_CONNECT_SRC`                                             | no       | v0.17.0  | Defaulted              |
-| <a id="var-csp-form-action"></a>`CSP_FORM_ACTION`                                             | no       | v0.17.0  | Defaulted              |
-| <a id="var-database-url"></a>`DATABASE_URL`                                                   | yes      | v0.2.1   | Required               |
-| <a id="var-db-pool-metrics-interval-secs"></a>`DB_POOL_METRICS_INTERVAL_SECS`                 | no       | v0.15.0  | Defaulted              |
-| <a id="var-download-cache-dir"></a>`DOWNLOAD_CACHE_DIR`                                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-download-cache-max-bytes"></a>`DOWNLOAD_CACHE_MAX_BYTES`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-download-concurrency-per-user"></a>`DOWNLOAD_CONCURRENCY_PER_USER`                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-download-daily-limit-per-user"></a>`DOWNLOAD_DAILY_LIMIT_PER_USER`                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-drillmark-audience"></a>`DRILLMARK_AUDIENCE`                                       | no       | v0.15.0  | Feature-gating         |
-| <a id="var-drillmark-backchannel-logout-uri"></a>`DRILLMARK_BACKCHANNEL_LOGOUT_URI`           | no       | v0.22.0  | Feature-gating         |
-| <a id="var-drillmark-post-logout-redirect-uris"></a>`DRILLMARK_POST_LOGOUT_REDIRECT_URIS`     | no       | v0.15.0  | Feature-gating         |
-| <a id="var-drillmark-provider-status-url"></a>`DRILLMARK_PROVIDER_STATUS_URL`                 | no       | v0.17.0  | Feature-gating         |
-| <a id="var-drillmark-redirect-uris"></a>`DRILLMARK_REDIRECT_URIS`                             | no       | v0.15.0  | Feature-gating         |
-| <a id="var-drillmark-release-notes-url"></a>`DRILLMARK_RELEASE_NOTES_URL`                     | no       | v0.22.0  | Defaulted              |
-| <a id="var-drillmark-subdomain"></a>`DRILLMARK_SUBDOMAIN`                                     | no       | v0.22.0  | Defaulted              |
-| <a id="var-dunite-argon2-max-concurrent"></a>`DUNITE_ARGON2_MAX_CONCURRENT`                   | no       | v0.19.0  | Defaulted              |
-| <a id="var-dunite-argon2-permit-timeout-secs"></a>`DUNITE_ARGON2_PERMIT_TIMEOUT_SECS`         | no       | v0.19.0  | Defaulted              |
-| <a id="var-email-enabled"></a>`EMAIL_ENABLED`                                                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-email-log-tokens"></a>`EMAIL_LOG_TOKENS`                                           | no       | v0.5.0   | Defaulted              |
-| <a id="var-environment"></a>`ENVIRONMENT`                                                     | no       | v0.2.1   | Defaulted              |
-| <a id="var-forgejo-api-token"></a>`FORGEJO_API_TOKEN`                                         | no       | v0.2.1   | Feature-gating         |
-| <a id="var-forgejo-base-url"></a>`FORGEJO_BASE_URL`                                           | no       | v0.2.1   | Feature-gating         |
-| <a id="var-forgejo-release-cache-ttl-secs"></a>`FORGEJO_RELEASE_CACHE_TTL_SECS`               | no       | v0.2.1   | Defaulted              |
-| <a id="var-host-ip"></a>`HOST_IP`                                                             | no       | v0.2.1   | Defaulted              |
-| <a id="var-infisical-address"></a>`INFISICAL_ADDRESS`                                         | no       | v0.14.0  | Feature-gating         |
-| <a id="var-infisical-client-id"></a>`INFISICAL_CLIENT_ID`                                     | no       | v0.14.0  | Feature-gating         |
-| <a id="var-infisical-client-secret"></a>`INFISICAL_CLIENT_SECRET`                             | no       | v0.14.0  | Feature-gating         |
-| <a id="var-infisical-enabled"></a>`INFISICAL_ENABLED`                                         | no       | v0.14.0  | Feature-gating         |
-| <a id="var-infisical-environment"></a>`INFISICAL_ENVIRONMENT`                                 | no       | v0.15.0  | Defaulted              |
-| <a id="var-infisical-project-id"></a>`INFISICAL_PROJECT_ID`                                   | no       | v0.14.0  | Feature-gating         |
-| <a id="var-infisical-secret-path"></a>`INFISICAL_SECRET_PATH`                                 | no       | v0.14.0  | Defaulted              |
-| <a id="var-ip2location-db-path"></a>`IP2LOCATION_DB_PATH`                                     | no       | v0.8.0   | Feature-gating         |
-| <a id="var-ip2proxy-db-path"></a>`IP2PROXY_DB_PATH`                                           | no       | v0.12.0  | Feature-gating         |
-| <a id="var-jwt-secret"></a>`JWT_SECRET`                                                       | yes      | v0.15.0  | Required in production |
-| <a id="var-lets-chat-audience"></a>`LETS_CHAT_AUDIENCE`                                       | no       | v0.15.0  | Feature-gating         |
-| <a id="var-lets-chat-client-secret-hash"></a>`LETS_CHAT_CLIENT_SECRET_HASH`                   | no       | v0.15.0  | Feature-gating         |
-| <a id="var-lets-chat-post-logout-redirect-uris"></a>`LETS_CHAT_POST_LOGOUT_REDIRECT_URIS`     | no       | v0.15.0  | Feature-gating         |
-| <a id="var-lets-chat-redirect-uris"></a>`LETS_CHAT_REDIRECT_URIS`                             | no       | v0.15.0  | Feature-gating         |
-| <a id="var-login-approval-enabled"></a>`LOGIN_APPROVAL_ENABLED`                               | no       | v0.8.0   | Defaulted              |
-| <a id="var-mailer-webhook-secret"></a>`MAILER_WEBHOOK_SECRET`                                 | no       | v0.17.0  | Feature-gating         |
-| <a id="var-mirzam-api-token"></a>`MIRZAM_API_TOKEN`                                           | no       | v0.21.0  | Defaulted              |
-| <a id="var-mokosh-apps-audience"></a>`MOKOSH_APPS_AUDIENCE`                                   | no       | v0.15.0  | Feature-gating         |
-| <a id="var-mokosh-apps-backchannel-logout-uri"></a>`MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI`       | no       | v0.22.0  | Feature-gating         |
-| <a id="var-mokosh-apps-post-logout-redirect-uris"></a>`MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS` | no       | v0.15.0  | Feature-gating         |
-| <a id="var-mokosh-apps-redirect-uris"></a>`MOKOSH_APPS_REDIRECT_URIS`                         | no       | v0.15.0  | Feature-gating         |
-| <a id="var-mokosh-backup-api-url"></a>`MOKOSH_BACKUP_API_URL`                                 | no       | v0.15.0  | Feature-gating         |
-| <a id="var-mokosh-google-client-secret"></a>`MOKOSH_GOOGLE_CLIENT_SECRET`                     | no       | v0.21.0  | Defaulted              |
-| <a id="var-mokosh-provider-status-url"></a>`MOKOSH_PROVIDER_STATUS_URL`                       | no       | v0.17.0  | Feature-gating         |
-| <a id="var-mokosh-release-notes-url"></a>`MOKOSH_RELEASE_NOTES_URL`                           | no       | v0.22.0  | Defaulted              |
-| <a id="var-mokosh-subdomain"></a>`MOKOSH_SUBDOMAIN`                                           | no       | v0.22.0  | Defaulted              |
-| <a id="var-mokosh-webhook-url"></a>`MOKOSH_WEBHOOK_URL`                                       | no       | v0.15.0  | Feature-gating         |
-| <a id="var-oci-blob-cache-dir"></a>`OCI_BLOB_CACHE_DIR`                                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-blob-cache-max-bytes"></a>`OCI_BLOB_CACHE_MAX_BYTES`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-concurrent-manifests-per-user"></a>`OCI_CONCURRENT_MANIFESTS_PER_USER`         | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-manifest-cache-ttl-secs"></a>`OCI_MANIFEST_CACHE_TTL_SECS`                     | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-pulls-per-user-per-day"></a>`OCI_PULLS_PER_USER_PER_DAY`                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-registry-enabled"></a>`OCI_REGISTRY_ENABLED`                                   | no       | v0.2.1   | Feature-gating         |
-| <a id="var-oci-registry-port"></a>`OCI_REGISTRY_PORT`                                         | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-registry-realm"></a>`OCI_REGISTRY_REALM`                                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-oci-registry-service"></a>`OCI_REGISTRY_SERVICE`                                   | no       | v0.2.1   | Feature-gating         |
-| <a id="var-oci-token-ttl-secs"></a>`OCI_TOKEN_TTL_SECS`                                       | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-access-token-ttl-seconds"></a>`OIDC_ACCESS_TOKEN_TTL_SECONDS`                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-code-ttl-seconds"></a>`OIDC_CODE_TTL_SECONDS`                                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-issuer"></a>`OIDC_ISSUER`                                                     | no       | v0.2.1   | Feature-gating         |
-| <a id="var-oidc-jwt-active-kid"></a>`OIDC_JWT_ACTIVE_KID`                                     | yes      | v0.2.1   | Required in production |
-| <a id="var-oidc-jwt-private-key-path"></a>`OIDC_JWT_PRIVATE_KEY_PATH`                         | yes      | v0.2.1   | Required in production |
-| <a id="var-oidc-jwt-public-keys-dir"></a>`OIDC_JWT_PUBLIC_KEYS_DIR`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-lifecycle-event-key"></a>`OIDC_LIFECYCLE_EVENT_KEY`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-refresh-idle-ttl-seconds"></a>`OIDC_REFRESH_IDLE_TTL_SECONDS`                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-refresh-token-ttl-seconds"></a>`OIDC_REFRESH_TOKEN_TTL_SECONDS`               | no       | v0.2.1   | Defaulted              |
-| <a id="var-oidc-rs-audience"></a>`OIDC_RS_AUDIENCE`                                           | no       | v0.5.0   | Defaulted              |
-| <a id="var-provider-status-client-id"></a>`PROVIDER_STATUS_CLIENT_ID`                         | no       | v0.17.0  | Feature-gating         |
-| <a id="var-provider-status-client-secret"></a>`PROVIDER_STATUS_CLIENT_SECRET`                 | no       | v0.17.0  | Feature-gating         |
-| <a id="var-rust-log"></a>`RUST_LOG`                                                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-secrets-storage"></a>`SECRETS_STORAGE`                                             | yes      | v0.15.0  | Required               |
-| <a id="var-session-idle-ttl-remember-seconds"></a>`SESSION_IDLE_TTL_REMEMBER_SECONDS`         | no       | v0.17.0  | Defaulted              |
-| <a id="var-session-idle-ttl-seconds"></a>`SESSION_IDLE_TTL_SECONDS`                           | no       | v0.17.0  | Defaulted              |
-| <a id="var-setup-default-admin"></a>`SETUP_DEFAULT_ADMIN`                                     | no       | v0.15.0  | Feature-gating         |
-| <a id="var-signup-bot-guard-enabled"></a>`SIGNUP_BOT_GUARD_ENABLED`                           | no       | v0.8.0   | Defaulted              |
-| <a id="var-smtp-ehlo-name"></a>`SMTP_EHLO_NAME`                                               | no       | v0.14.0  | Defaulted              |
-| <a id="var-smtp-fallback-ehlo-name"></a>`SMTP_FALLBACK_EHLO_NAME`                             | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-host"></a>`SMTP_FALLBACK_HOST`                                       | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-password"></a>`SMTP_FALLBACK_PASSWORD`                               | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-password-file"></a>`SMTP_FALLBACK_PASSWORD_FILE`                     | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-port"></a>`SMTP_FALLBACK_PORT`                                       | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-tls"></a>`SMTP_FALLBACK_TLS`                                         | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-fallback-username"></a>`SMTP_FALLBACK_USERNAME`                               | no       | v0.22.0  | Defaulted              |
-| <a id="var-smtp-from"></a>`SMTP_FROM`                                                         | no       | v0.2.1   | Defaulted              |
-| <a id="var-smtp-host"></a>`SMTP_HOST`                                                         | no       | v0.2.1   | Feature-gating         |
-| <a id="var-smtp-password"></a>`SMTP_PASSWORD`                                                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-smtp-port"></a>`SMTP_PORT`                                                         | no       | v0.2.1   | Defaulted              |
-| <a id="var-smtp-tls"></a>`SMTP_TLS`                                                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-smtp-username"></a>`SMTP_USERNAME`                                                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-stripe-secret-key"></a>`STRIPE_SECRET_KEY`                                         | no       | v0.15.0  | Defaulted              |
-| <a id="var-stripe-webhook-secret"></a>`STRIPE_WEBHOOK_SECRET`                                 | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-enabled"></a>`SUPPORT_IMAP_ENABLED`                                   | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-host"></a>`SUPPORT_IMAP_HOST`                                         | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-mailbox"></a>`SUPPORT_IMAP_MAILBOX`                                   | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-password"></a>`SUPPORT_IMAP_PASSWORD`                                 | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-poll-secs"></a>`SUPPORT_IMAP_POLL_SECS`                               | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-port"></a>`SUPPORT_IMAP_PORT`                                         | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-imap-username"></a>`SUPPORT_IMAP_USERNAME`                                 | no       | v0.15.0  | Defaulted              |
-| <a id="var-support-inbox-email"></a>`SUPPORT_INBOX_EMAIL`                                     | no       | v0.15.0  | Defaulted              |
-| <a id="var-tier-early-adopter-slots"></a>`TIER_EARLY_ADOPTER_SLOTS`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-tier-early-adopter-trial-days"></a>`TIER_EARLY_ADOPTER_TRIAL_DAYS`                 | no       | v0.2.1   | Defaulted              |
-| <a id="var-tier-lifetime-slots"></a>`TIER_LIFETIME_SLOTS`                                     | no       | v0.2.1   | Defaulted              |
-| <a id="var-tier-standard-trial-days"></a>`TIER_STANDARD_TRIAL_DAYS`                           | no       | v0.2.1   | Defaulted              |
-| <a id="var-trusted-proxy-cidr"></a>`TRUSTED_PROXY_CIDR`                                       | no       | v0.3.0   | Feature-gating         |
-| <a id="var-url-health-check-interval-secs"></a>`URL_HEALTH_CHECK_INTERVAL_SECS`               | no       | v0.22.0  | Defaulted              |
+| Variable | Required | Added in | Classification |
+| --- | --- | --- | --- |
+| <a id="var-admin-notification-emails"></a>`ADMIN_NOTIFICATION_EMAILS` | no | v0.2.1 | Feature-gating |
+| <a id="var-app-database-url"></a>`APP_DATABASE_URL` | no | v0.8.0 | Feature-gating |
+| <a id="var-app-encryption-key"></a>`APP_ENCRYPTION_KEY` | yes | v0.12.0 | Required in production |
+| <a id="var-app-encryption-key-prev"></a>`APP_ENCRYPTION_KEY_PREV` | no | v0.12.0 | Defaulted |
+| <a id="var-app-key-version"></a>`APP_KEY_VERSION` | no | v0.12.0 | Defaulted |
+| <a id="var-app-name"></a>`APP_NAME` | no | v0.2.1 | Defaulted |
+| <a id="var-app-port"></a>`APP_PORT` | no | v0.2.1 | Defaulted |
+| <a id="var-app-url"></a>`APP_URL` | no | v0.2.1 | Defaulted |
+| <a id="var-auto-ban-duration-secs"></a>`AUTO_BAN_DURATION_SECS` | no | v0.2.1 | Defaulted |
+| <a id="var-auto-ban-enabled"></a>`AUTO_BAN_ENABLED` | no | v0.2.1 | Defaulted |
+| <a id="var-auto-ban-threshold"></a>`AUTO_BAN_THRESHOLD` | no | v0.2.1 | Defaulted |
+| <a id="var-auto-ban-window-secs"></a>`AUTO_BAN_WINDOW_SECS` | no | v0.2.1 | Defaulted |
+| <a id="var-bootstrap-admin-email"></a>`BOOTSTRAP_ADMIN_EMAIL` | no | v0.8.0 | Feature-gating |
+| <a id="var-bunyip-api-public-origin"></a>`BUNYIP_API_PUBLIC_ORIGIN` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-api-url"></a>`BUNYIP_API_URL` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-app-domain"></a>`BUNYIP_APP_DOMAIN` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-app-password"></a>`BUNYIP_APP_PASSWORD` | no | v0.8.0 | Feature-gating |
+| <a id="var-bunyip-billing-trial-period-days"></a>`BUNYIP_BILLING_TRIAL_PERIOD_DAYS` | no | v0.15.0 | Defaulted |
+| <a id="var-bunyip-bind-addr"></a>`BUNYIP_BIND_ADDR` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-blog-url"></a>`BUNYIP_BLOG_URL` | no | v0.22.0 | Defaulted |
+| <a id="var-bunyip-community-url"></a>`BUNYIP_COMMUNITY_URL` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-config-dir"></a>`BUNYIP_CONFIG_DIR` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-config-file"></a>`BUNYIP_CONFIG_FILE` | no | v0.15.0 | Defaulted |
+| <a id="var-bunyip-cookie-shared-domain"></a>`BUNYIP_COOKIE_SHARED_DOMAIN` | no | v0.5.0 | Defaulted |
+| <a id="var-bunyip-docs-url"></a>`BUNYIP_DOCS_URL` | no | v0.22.0 | Defaulted |
+| <a id="var-bunyip-e2e-account-domain"></a>`BUNYIP_E2E_ACCOUNT_DOMAIN` | no | v0.22.0 | Defaulted |
+| <a id="var-bunyip-e2e-bootstrap-allow"></a>`BUNYIP_E2E_BOOTSTRAP_ALLOW` | no | v0.5.0 | Defaulted |
+| <a id="var-bunyip-e2e-totp-secret"></a>`BUNYIP_E2E_TOTP_SECRET` | no | v0.15.0 | Defaulted |
+| <a id="var-bunyip-oidc-issuer"></a>`BUNYIP_OIDC_ISSUER` | no | v0.17.0 | Defaulted |
+| <a id="var-bunyip-seed-allow"></a>`BUNYIP_SEED_ALLOW` | no | v0.15.0 | Defaulted |
+| <a id="var-bunyip-update-check-token"></a>`BUNYIP_UPDATE_CHECK_TOKEN` | no | v0.15.0 | Feature-gating |
+| <a id="var-bunyip-update-check-url"></a>`BUNYIP_UPDATE_CHECK_URL` | no | v0.15.0 | Feature-gating |
+| <a id="var-bunyip-webhook-signing-secret"></a>`BUNYIP_WEBHOOK_SIGNING_SECRET` | yes | v0.15.0 | Required in production |
+| <a id="var-bunyip-web-origin"></a>`BUNYIP_WEB_ORIGIN` | no | v0.2.1 | Defaulted |
+| <a id="var-cookie-domain"></a>`COOKIE_DOMAIN` | no | v0.2.1 | Defaulted |
+| <a id="var-cors-origin"></a>`CORS_ORIGIN` | no | v0.2.1 | Defaulted |
+| <a id="var-country-allow"></a>`COUNTRY_ALLOW` | no | v0.17.0 | Defaulted |
+| <a id="var-country-deny"></a>`COUNTRY_DENY` | no | v0.17.0 | Defaulted |
+| <a id="var-csp-connect-src"></a>`CSP_CONNECT_SRC` | no | v0.17.0 | Defaulted |
+| <a id="var-csp-form-action"></a>`CSP_FORM_ACTION` | no | v0.17.0 | Defaulted |
+| <a id="var-database-url"></a>`DATABASE_URL` | yes | v0.2.1 | Required |
+| <a id="var-db-pool-metrics-interval-secs"></a>`DB_POOL_METRICS_INTERVAL_SECS` | no | v0.15.0 | Defaulted |
+| <a id="var-download-cache-dir"></a>`DOWNLOAD_CACHE_DIR` | no | v0.2.1 | Defaulted |
+| <a id="var-download-cache-max-bytes"></a>`DOWNLOAD_CACHE_MAX_BYTES` | no | v0.2.1 | Defaulted |
+| <a id="var-download-concurrency-per-user"></a>`DOWNLOAD_CONCURRENCY_PER_USER` | no | v0.2.1 | Defaulted |
+| <a id="var-download-daily-limit-per-user"></a>`DOWNLOAD_DAILY_LIMIT_PER_USER` | no | v0.2.1 | Defaulted |
+| <a id="var-drillmark-audience"></a>`DRILLMARK_AUDIENCE` | no | v0.15.0 | Feature-gating |
+| <a id="var-drillmark-backchannel-logout-uri"></a>`DRILLMARK_BACKCHANNEL_LOGOUT_URI` | no | v0.22.0 | Feature-gating |
+| <a id="var-drillmark-post-logout-redirect-uris"></a>`DRILLMARK_POST_LOGOUT_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-drillmark-provider-status-url"></a>`DRILLMARK_PROVIDER_STATUS_URL` | no | v0.17.0 | Feature-gating |
+| <a id="var-drillmark-redirect-uris"></a>`DRILLMARK_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-drillmark-release-notes-url"></a>`DRILLMARK_RELEASE_NOTES_URL` | no | v0.22.0 | Defaulted |
+| <a id="var-drillmark-subdomain"></a>`DRILLMARK_SUBDOMAIN` | no | v0.22.0 | Defaulted |
+| <a id="var-dunite-argon2-max-concurrent"></a>`DUNITE_ARGON2_MAX_CONCURRENT` | no | v0.19.0 | Defaulted |
+| <a id="var-dunite-argon2-permit-timeout-secs"></a>`DUNITE_ARGON2_PERMIT_TIMEOUT_SECS` | no | v0.19.0 | Defaulted |
+| <a id="var-email-enabled"></a>`EMAIL_ENABLED` | no | v0.2.1 | Defaulted |
+| <a id="var-email-log-tokens"></a>`EMAIL_LOG_TOKENS` | no | v0.5.0 | Defaulted |
+| <a id="var-environment"></a>`ENVIRONMENT` | no | v0.2.1 | Defaulted |
+| <a id="var-forgejo-api-token"></a>`FORGEJO_API_TOKEN` | no | v0.2.1 | Feature-gating |
+| <a id="var-forgejo-base-url"></a>`FORGEJO_BASE_URL` | no | v0.2.1 | Feature-gating |
+| <a id="var-forgejo-release-cache-ttl-secs"></a>`FORGEJO_RELEASE_CACHE_TTL_SECS` | no | v0.2.1 | Defaulted |
+| <a id="var-host-ip"></a>`HOST_IP` | no | v0.2.1 | Defaulted |
+| <a id="var-infisical-address"></a>`INFISICAL_ADDRESS` | no | v0.14.0 | Feature-gating |
+| <a id="var-infisical-client-id"></a>`INFISICAL_CLIENT_ID` | no | v0.14.0 | Feature-gating |
+| <a id="var-infisical-client-secret"></a>`INFISICAL_CLIENT_SECRET` | no | v0.14.0 | Feature-gating |
+| <a id="var-infisical-enabled"></a>`INFISICAL_ENABLED` | no | v0.14.0 | Feature-gating |
+| <a id="var-infisical-environment"></a>`INFISICAL_ENVIRONMENT` | no | v0.15.0 | Defaulted |
+| <a id="var-infisical-project-id"></a>`INFISICAL_PROJECT_ID` | no | v0.14.0 | Feature-gating |
+| <a id="var-infisical-secret-path"></a>`INFISICAL_SECRET_PATH` | no | v0.14.0 | Defaulted |
+| <a id="var-ip2location-db-path"></a>`IP2LOCATION_DB_PATH` | no | v0.8.0 | Feature-gating |
+| <a id="var-ip2proxy-db-path"></a>`IP2PROXY_DB_PATH` | no | v0.12.0 | Feature-gating |
+| <a id="var-jwt-secret"></a>`JWT_SECRET` | yes | v0.15.0 | Required in production |
+| <a id="var-lets-chat-audience"></a>`LETS_CHAT_AUDIENCE` | no | v0.15.0 | Feature-gating |
+| <a id="var-lets-chat-client-secret-hash"></a>`LETS_CHAT_CLIENT_SECRET_HASH` | no | v0.15.0 | Feature-gating |
+| <a id="var-lets-chat-post-logout-redirect-uris"></a>`LETS_CHAT_POST_LOGOUT_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-lets-chat-redirect-uris"></a>`LETS_CHAT_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-login-approval-enabled"></a>`LOGIN_APPROVAL_ENABLED` | no | v0.8.0 | Defaulted |
+| <a id="var-mailer-webhook-secret"></a>`MAILER_WEBHOOK_SECRET` | no | v0.17.0 | Feature-gating |
+| <a id="var-mirzam-api-token"></a>`MIRZAM_API_TOKEN` | no | v0.21.0 | Defaulted |
+| <a id="var-mokosh-apps-audience"></a>`MOKOSH_APPS_AUDIENCE` | no | v0.15.0 | Feature-gating |
+| <a id="var-mokosh-apps-backchannel-logout-uri"></a>`MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI` | no | v0.22.0 | Feature-gating |
+| <a id="var-mokosh-apps-post-logout-redirect-uris"></a>`MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-mokosh-apps-redirect-uris"></a>`MOKOSH_APPS_REDIRECT_URIS` | no | v0.15.0 | Feature-gating |
+| <a id="var-mokosh-backup-api-url"></a>`MOKOSH_BACKUP_API_URL` | no | v0.15.0 | Feature-gating |
+| <a id="var-mokosh-google-client-secret"></a>`MOKOSH_GOOGLE_CLIENT_SECRET` | no | v0.21.0 | Defaulted |
+| <a id="var-mokosh-provider-status-url"></a>`MOKOSH_PROVIDER_STATUS_URL` | no | v0.17.0 | Feature-gating |
+| <a id="var-mokosh-release-notes-url"></a>`MOKOSH_RELEASE_NOTES_URL` | no | v0.22.0 | Defaulted |
+| <a id="var-mokosh-subdomain"></a>`MOKOSH_SUBDOMAIN` | no | v0.22.0 | Defaulted |
+| <a id="var-mokosh-webhook-url"></a>`MOKOSH_WEBHOOK_URL` | no | v0.15.0 | Feature-gating |
+| <a id="var-oci-blob-cache-dir"></a>`OCI_BLOB_CACHE_DIR` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-blob-cache-max-bytes"></a>`OCI_BLOB_CACHE_MAX_BYTES` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-concurrent-manifests-per-user"></a>`OCI_CONCURRENT_MANIFESTS_PER_USER` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-manifest-cache-ttl-secs"></a>`OCI_MANIFEST_CACHE_TTL_SECS` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-pulls-per-user-per-day"></a>`OCI_PULLS_PER_USER_PER_DAY` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-registry-enabled"></a>`OCI_REGISTRY_ENABLED` | no | v0.2.1 | Feature-gating |
+| <a id="var-oci-registry-port"></a>`OCI_REGISTRY_PORT` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-registry-realm"></a>`OCI_REGISTRY_REALM` | no | v0.2.1 | Defaulted |
+| <a id="var-oci-registry-service"></a>`OCI_REGISTRY_SERVICE` | no | v0.2.1 | Feature-gating |
+| <a id="var-oci-token-ttl-secs"></a>`OCI_TOKEN_TTL_SECS` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-access-token-ttl-seconds"></a>`OIDC_ACCESS_TOKEN_TTL_SECONDS` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-code-ttl-seconds"></a>`OIDC_CODE_TTL_SECONDS` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-issuer"></a>`OIDC_ISSUER` | no | v0.2.1 | Feature-gating |
+| <a id="var-oidc-jwt-active-kid"></a>`OIDC_JWT_ACTIVE_KID` | yes | v0.2.1 | Required in production |
+| <a id="var-oidc-jwt-private-key-path"></a>`OIDC_JWT_PRIVATE_KEY_PATH` | yes | v0.2.1 | Required in production |
+| <a id="var-oidc-jwt-public-keys-dir"></a>`OIDC_JWT_PUBLIC_KEYS_DIR` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-lifecycle-event-key"></a>`OIDC_LIFECYCLE_EVENT_KEY` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-refresh-idle-ttl-seconds"></a>`OIDC_REFRESH_IDLE_TTL_SECONDS` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-refresh-token-ttl-seconds"></a>`OIDC_REFRESH_TOKEN_TTL_SECONDS` | no | v0.2.1 | Defaulted |
+| <a id="var-oidc-rs-audience"></a>`OIDC_RS_AUDIENCE` | no | v0.5.0 | Defaulted |
+| <a id="var-provider-status-client-id"></a>`PROVIDER_STATUS_CLIENT_ID` | no | v0.17.0 | Feature-gating |
+| <a id="var-provider-status-client-secret"></a>`PROVIDER_STATUS_CLIENT_SECRET` | no | v0.17.0 | Feature-gating |
+| <a id="var-rust-log"></a>`RUST_LOG` | no | v0.2.1 | Defaulted |
+| <a id="var-secrets-storage"></a>`SECRETS_STORAGE` | yes | v0.15.0 | Required |
+| <a id="var-session-idle-ttl-remember-seconds"></a>`SESSION_IDLE_TTL_REMEMBER_SECONDS` | no | v0.17.0 | Defaulted |
+| <a id="var-session-idle-ttl-seconds"></a>`SESSION_IDLE_TTL_SECONDS` | no | v0.17.0 | Defaulted |
+| <a id="var-setup-default-admin"></a>`SETUP_DEFAULT_ADMIN` | no | v0.15.0 | Feature-gating |
+| <a id="var-signup-bot-guard-enabled"></a>`SIGNUP_BOT_GUARD_ENABLED` | no | v0.8.0 | Defaulted |
+| <a id="var-smtp-ehlo-name"></a>`SMTP_EHLO_NAME` | no | v0.14.0 | Defaulted |
+| <a id="var-smtp-fallback-ehlo-name"></a>`SMTP_FALLBACK_EHLO_NAME` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-host"></a>`SMTP_FALLBACK_HOST` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-password"></a>`SMTP_FALLBACK_PASSWORD` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-password-file"></a>`SMTP_FALLBACK_PASSWORD_FILE` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-port"></a>`SMTP_FALLBACK_PORT` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-tls"></a>`SMTP_FALLBACK_TLS` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-fallback-username"></a>`SMTP_FALLBACK_USERNAME` | no | v0.22.0 | Defaulted |
+| <a id="var-smtp-from"></a>`SMTP_FROM` | no | v0.2.1 | Defaulted |
+| <a id="var-smtp-host"></a>`SMTP_HOST` | no | v0.2.1 | Feature-gating |
+| <a id="var-smtp-password"></a>`SMTP_PASSWORD` | no | v0.2.1 | Defaulted |
+| <a id="var-smtp-port"></a>`SMTP_PORT` | no | v0.2.1 | Defaulted |
+| <a id="var-smtp-tls"></a>`SMTP_TLS` | no | v0.2.1 | Defaulted |
+| <a id="var-smtp-username"></a>`SMTP_USERNAME` | no | v0.2.1 | Defaulted |
+| <a id="var-stripe-secret-key"></a>`STRIPE_SECRET_KEY` | no | v0.15.0 | Defaulted |
+| <a id="var-stripe-webhook-secret"></a>`STRIPE_WEBHOOK_SECRET` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-enabled"></a>`SUPPORT_IMAP_ENABLED` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-host"></a>`SUPPORT_IMAP_HOST` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-mailbox"></a>`SUPPORT_IMAP_MAILBOX` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-password"></a>`SUPPORT_IMAP_PASSWORD` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-poll-secs"></a>`SUPPORT_IMAP_POLL_SECS` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-port"></a>`SUPPORT_IMAP_PORT` | no | v0.15.0 | Defaulted |
+| <a id="var-support-imap-username"></a>`SUPPORT_IMAP_USERNAME` | no | v0.15.0 | Defaulted |
+| <a id="var-support-inbox-email"></a>`SUPPORT_INBOX_EMAIL` | no | v0.15.0 | Defaulted |
+| <a id="var-tier-early-adopter-slots"></a>`TIER_EARLY_ADOPTER_SLOTS` | no | v0.2.1 | Defaulted |
+| <a id="var-tier-early-adopter-trial-days"></a>`TIER_EARLY_ADOPTER_TRIAL_DAYS` | no | v0.2.1 | Defaulted |
+| <a id="var-tier-lifetime-slots"></a>`TIER_LIFETIME_SLOTS` | no | v0.2.1 | Defaulted |
+| <a id="var-tier-standard-trial-days"></a>`TIER_STANDARD_TRIAL_DAYS` | no | v0.2.1 | Defaulted |
+| <a id="var-trusted-proxy-cidr"></a>`TRUSTED_PROXY_CIDR` | no | v0.3.0 | Feature-gating |
+| <a id="var-url-health-check-interval-secs"></a>`URL_HEALTH_CHECK_INTERVAL_SECS` | no | v0.22.0 | Defaulted |
 
 <!-- END GENERATED: all-variables -->
