@@ -228,36 +228,23 @@ component the browser talks to directly.
 
 ### 3.4 Check workflow: triggers and the cargo job
 
-- `SPEC-3.4.1` The Check workflow must trigger on `push` to `main` only when a changed path matches `bunyip-api/**`,
-  `bunyip-web/**`, `crates/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`,
-  `scripts/**` or `.forgejo/workflows/**`, and on every `pull_request` to `main` with no `paths` or `paths-ignore`
-  filter, so a required check always reports.
-- `SPEC-3.4.2` The workflow must use concurrency group `${{ github.workflow }}-${{ github.ref }}` with
-  `cancel-in-progress: true`.
+- `SPEC-3.4.1` Superseded by `SPEC-3.40.3` and `SPEC-3.40.4`.
+- `SPEC-3.4.2` The workflow must use concurrency group `${{ github.workflow }}-${{ github.ref }}`, cancelling as
+  `SPEC-3.40.5` requires. A run started by the `edited`, `labeled` or `unlabeled` activity (common PSTD-1.1.14) must
+  not share a group with a run that executes the other jobs, so a title or label correction never cancels them.
 - `SPEC-3.4.3` The Check workflow must set `CARGO_PROFILE_DEV_DEBUG` to `line-tables-only` and `CARGO_INCREMENTAL` to
   `0` in its workflow-level `env:`, not in a job's `env:`, so every job builds the same artifacts (PSPEC-1.1.4 of the
-  adopted Rust test build profile, section 15). The `cargo` job must run on `vars.RUNS_ON_OPENSUSE_HEAVY` with
-  `defaults.run.shell: nu {0}`, must set `SQLX_OFFLINE` to `true`, and must check out with `submodules: true` so the
-  root justfile's `import` resolves.
-- `SPEC-3.4.4` Right after checkout, the `cargo` job must run the shared `classify-diff` action with step id
-  `classify-diff`; outside a `pull_request` event its result must be treated as `code`.
-- `SPEC-3.4.5` Clippy, the `Cargo.lock` sync check, the unit tests and the docker builder stage must run only when
-  `steps.classify-diff.outputs.result == 'code'`, and `cargo fmt` must run unless that result is `non-code`.
-- `SPEC-3.4.6` The commands must be exactly `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D
-  warnings`, `cargo check --workspace --all-targets --locked` and `cargo test --workspace --all-targets`, so binary
-  crate tests run and a stale lockfile fails.
-- `SPEC-3.4.7` The job must cache `~/.cargo/bin/cargo-binstall` under key `cargo-binstall-1.14.3-linux-musl`, and the
-  install step must download the pinned release tarball `1.14.3` (linux x86_64 musl) only when
-  `$HOME/.cargo/bin/cargo-binstall` does not exist, must run the binary with `--help` to prove it executes, and must
-  append the bin directory to `$GITHUB_PATH` in both the download and the already-present branch.
-- `SPEC-3.4.8` The dependency-audit step must not be gated on the classifier and must run
-  `./scripts/check-dependency-audit.nu --self-test` and then `./scripts/check-dependency-audit.nu`.
-- `SPEC-3.4.9` The docker builder-stage step must first remove any prior `bunyip-api-builder:check` image, ignoring
-  the removal's failure, and must then run `docker build --provenance=false` with build argument
-  `CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS`, file `bunyip-api/oci-build/Dockerfile`, `--target builder`, tag
-  `bunyip-api-builder:check` and context `.`, so a re-run does not collide with a leftover tag.
-- `SPEC-3.4.10` The last build step of the `cargo` job must run `just check-tree-ownership`, so a root-owned file left
-  by any earlier container step fails the job, and the job must end with the job-metrics report under `if: always()`.
+  adopted Rust test build profile, section 15). The Rust job (`SPEC-3.40.2`) must run on `vars.RUNS_ON_OPENSUSE_HEAVY`
+  with `defaults.run.shell: nu {0}`, must set `SQLX_OFFLINE` to `true`, and must check out with `submodules: true` so
+  the root justfile's `import` resolves.
+- `SPEC-3.4.4` Superseded by `SPEC-3.40.2`.
+- `SPEC-3.4.5` Superseded by `SPEC-3.40.2`.
+- `SPEC-3.4.6` Superseded by `SPEC-3.40.2`.
+- `SPEC-3.4.7` Superseded by `SPEC-3.40.6`.
+- `SPEC-3.4.8` Superseded by `SPEC-3.40.6`.
+- `SPEC-3.4.9` Superseded by `SPEC-3.40.12`.
+- `SPEC-3.4.10` The Rust job (`SPEC-3.40.2`) and the builder-stage job (`SPEC-3.40.12`) must each run `just
+  check-tree-ownership` after their build steps, so a root-owned file left by a container step fails the job.
 
 ### 3.5 Check workflow: guards job
 
@@ -296,12 +283,12 @@ component the browser talks to directly.
 - `SPEC-3.7.2` The `create-release` job must run only when `github.event.pull_request.merged == true` and the pull
   request head ref starts with `release/v`; a closed-unmerged pull request or a merged non-release pull request must
   release nothing.
-- `SPEC-3.7.3` The job must be a pure reusable-workflow caller (`uses:` the shared `create-release.yml@main`) with
-  `runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}` and `secrets: inherit`, must declare no `defaults` and no steps,
-  and must never check out pull request code, so a `pull_request_target` run holding the release token cannot execute
-  pull request content.
-- `SPEC-3.7.4` The `uses:` line and the `secrets: inherit` line must each carry a trailing `# secret-scope-ok:`
-  marker stating why the mutable ref and the inherited secrets are accepted (`SPEC-3.18.4`, `SPEC-3.18.5`).
+- `SPEC-3.7.3` The job must be a pure reusable-workflow caller (`uses:` the shared `create-release.yml`, pinned as
+  common PSTD-1.6.1 requires) with `runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}` and `secrets: inherit`, must declare
+  no `defaults` and no steps, and must never check out pull request code, so a `pull_request_target` run holding the
+  release token cannot execute pull request content.
+- `SPEC-3.7.4` The `secrets: inherit` line must carry a trailing `# secret-scope-ok:` marker stating why the inherited
+  secrets are accepted (`SPEC-3.18.4`).
 
 ### 3.8 Renovate workflow
 
@@ -315,20 +302,21 @@ component the browser talks to directly.
 
 ### 3.9 Credential-free pull request E2E gate
 
-- `SPEC-3.9.1` The workflow in `e2e-pr.yml` must be named `E2E`, trigger only on `pull_request` against `main`, and
-  hold the jobs `classify-diff` (display name `Classify diff`) and `e2e-pr` (display name `PR gate`), so the published
-  check is `E2E / PR gate`.
+- `SPEC-3.9.1` The workflow in `e2e-pr.yml` must be named `Check` (common PSTD-1.3.13), trigger only on `pull_request`
+  against `develop` and `main`, and hold the jobs `classify-diff` (display name `Classify diff`) and `e2e-pr` (display
+  name `E2E deployment health`).
 - `SPEC-3.9.2` The workflow must use concurrency group `e2e-pr-${{ github.ref }}` with `cancel-in-progress: true`, a
   group separate from the full suite's.
 - `SPEC-3.9.3` The `classify-diff` job must run on `vars.RUNS_ON_OPENSUSE_MEDIUM`, check out the repository, run
   the shared `classify-diff` action and expose its `result` as the job output `result`.
-- `SPEC-3.9.4` The `PR gate` job must declare `needs: classify-diff` and a job-level `if` requiring
-  `needs.classify-diff.outputs.result == 'code'`, so a docs-only or comment-only diff reports the job as skipped
-  instead of dropping the workflow; it must not use a trigger-level path filter.
-- `SPEC-3.9.5` The `PR gate` job's `env` must hold exactly `E2E_BASE_URL` from `secrets.E2E_STAGING_BASE_URL` and
+- `SPEC-3.9.4` The `e2e-pr` job must declare `needs: classify-diff` and a job-level `if` requiring both
+  `needs.classify-diff.outputs.result == 'code'` and `github.base_ref == 'main'`, so a docs-only or comment-only diff,
+  and a pull request into `develop`, report the job as skipped instead of dropping the workflow; it must not use a
+  trigger-level path filter.
+- `SPEC-3.9.5` The `e2e-pr` job's `env` must hold exactly `E2E_BASE_URL` from `secrets.E2E_STAGING_BASE_URL` and
   `E2E_OP_BASE_URL` from `secrets.OIDC_ISSUER_STAGING`, and no other secret, because the job executes unreviewed pull
   request code.
-- `SPEC-3.9.6` The `PR gate` job must run, with working directory `e2e` and shell `nu {0}`, `corepack npm ci
+- `SPEC-3.9.6` The `e2e-pr` job must run, with working directory `e2e` and shell `nu {0}`, `corepack npm ci
   --ignore-scripts`, then `corepack npx playwright install chromium`, then `node24 scripts/health-check.mjs` with
   `E2E_HUB_SOFT` set to `true`, and must not run the Playwright suite.
 
@@ -934,80 +922,51 @@ component the browser talks to directly.
 
 ### 3.40 Develop branch model
 
-Bunyip adopts the develop branch model (mirrors storefront and common SPEC-9.14): every change merges into
-`develop` by pull request, a person merges `develop` into `main` on their own cadence, and CI gates the heavy work on
-the PR target so merging into `develop` stays fast while merging into `main` runs the full suite. A PR into `develop`
-runs the fast gate: `check` (fmt + clippy), `guards`, `secrets` and `dependency-scan`. A PR into `main`
-(develop-to-main promotion, or a hotfix branch straight to main) runs the fast gate above AND `check-full` (full
-tests, docker builder stage, audit); the heavy job gates itself at the job level via `github.base_ref == 'main'`.
-`dependency-scan` is deliberately not target-gated: every PR pays a Cargo.lock audit so a known advisory never lands
-on `develop` first and gets forgotten. Push events carry only the lightweight set: `guards` and `secrets` run on a
-push to either branch, and the image is cut from `main` (the image-build workflows retire `develop` from their push
-triggers and publish `bunyip-api:latest` and `bunyip-web:latest` only after the `develop`-to-`main` promotion).
-The deployed-instance E2E workflow is a post-merge smoke test against staging and stays on push to
-`develop`. Tag pushes `v*` publish `:vX.Y.Z` unchanged.
+Bunyip follows the shared develop branch flow (common PSTD-2, adopted in section 15): every change merges into
+`develop` by pull request and a person merges `develop` into `main`. A pull request into `develop` runs only checks
+that compile nothing. A pull request into `main` also compiles, tests and builds the builder stage. Everything that
+runs on a push, including the deployed-instance E2E suite and the docs publish, runs on `main`.
 
-Where this section's requirements differ from the trigger-list text of SPEC-3.2, SPEC-3.3 and SPEC-3.4, this section
-wins: the earlier sections' bodies predate the develop model and still describe `main` plus `feature-*`. The
+Where this section's requirements differ from the trigger-list text of SPEC-3.2 and SPEC-3.3, this section wins. The
 implementing sites cite both the original SPEC-3.x id and the new SPEC-3.40.x id.
 
-- `SPEC-3.40.1` The Check workflow must declare a `check` job that runs only on `pull_request`. It must run
-  `cargo fmt --check` and `cargo clippy`, in that order, and must not compile, run tests, or build the docker image.
-  No fast-fail recipe (for example `check-build` or the unit-test leg) may run here, so the PR gate is minimal.
-- `SPEC-3.40.2` The Check workflow must declare a `check-full` job that runs only on a `pull_request` whose target is
-  `main`. Its `if:` must carry both `github.event_name == 'pull_request'` and `github.base_ref == 'main'`. It must run
-  the same fmt check, the same clippy, and additionally `cargo check` across `--workspace --all-targets`, the unit
-  test suite (`cargo test --workspace --all-targets`), the docker builder-stage build and
-  `./scripts/check-dependency-audit.nu` (if the audit is not already covered by SPEC-3.40.6 on the same PR). Gating on
-  the PR target keeps a merge into `develop` fast and makes the `develop`-to-`main` promotion the point where the
-  heavy suite is required to pass.
-- `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branches `develop` and `main`, and must
-  carry the same paths filter it carries today (`bunyip-api/**`, `bunyip-web/**`, `crates/**`, `Cargo.toml`,
-  `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `.sqlx/**`, `scripts/**`, `.forgejo/workflows/**`). The
-  workflow-level trigger covers both branches so lightweight jobs (`guards`, `secrets`) still run on a push to
-  either; heavy jobs do not run on push and are gated at the job level to `pull_request` via SPEC-3.40.2 and
-  SPEC-3.40.6.
+- `SPEC-3.40.1` The Check workflow must declare a formatting job, named `Rust formatting (cargo fmt)`, that runs on
+  `pull_request` and runs `cargo fmt --all --check`. It must not compile.
+- `SPEC-3.40.2` The Check workflow must declare a Rust job, named `Rust clippy and tests`, whose `if:` carries both
+  `github.event_name == 'pull_request'` and `github.base_ref == 'main'`. It must run `cargo metadata --locked
+  --format-version 1`, so a stale `Cargo.lock` fails, and then the shared `check-rust` action (common PSTD-1.3.1) with
+  `compile_step` `check` and `test_args` `--workspace --all-targets`, so binary crate tests run.
+- `SPEC-3.40.3` The Check workflow's `push:` trigger must list exactly the branch `main`, with no paths filter. Only
+  the guards job (`SPEC-3.5`) and the secrets job (`SPEC-3.6`) run on a push.
 - `SPEC-3.40.4` The Check workflow's `pull_request:` trigger must list exactly the branches `develop` and `main`, with
   no paths filter (PSTD-1.3.1), so the required-check report reaches the PR for every diff.
-- `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `develop` or `main`
-  must never be cancelled by another concurrent push, so the merge commit that produces `:latest` always runs to
-  completion.
-- `SPEC-3.40.6` The Check workflow must declare a `dependency-scan` job that runs on every `pull_request`, regardless
-  of target branch. Its `if:` must carry `github.event_name == 'pull_request'` with no target-branch gate. It executes
-  `./scripts/check-dependency-audit.nu --self-test` then `./scripts/check-dependency-audit.nu` on
-  `vars.RUNS_ON_OPENSUSE_MEDIUM`. Every PR pays the quick audit so a known advisory never lands on `develop` first and
-  is forgotten before the `develop`-to-`main` promotion. This is additive to the weekly Audit workflow (SPEC-3.1),
-  which catches advisories published against an unchanged `Cargo.lock`.
-- `SPEC-3.40.7` The API image build workflow (SPEC-3.2) must trigger on `push` to `main` only, on `tags: v*`, and
-  on `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
+- `SPEC-3.40.5` The Check workflow's `concurrency` must cancel only on `pull_request`. A push to `main` must never be
+  cancelled by another push.
+- `SPEC-3.40.6` The Check workflow must declare a `dependency-scan` job whose `if:` carries `github.event_name ==
+  'pull_request'` with no target-branch gate, subject only to the skips of common PSTD-1.1.9 and PSTD-1.1.14. It
+  executes `./scripts/check-dependency-audit.nu --self-test` then `./scripts/check-dependency-audit.nu` on
+  `vars.RUNS_ON_OPENSUSE_MEDIUM`. This is additive to the weekly Audit workflow (`SPEC-3.1`), which catches advisories
+  published against an unchanged `Cargo.lock`.
+- `SPEC-3.40.7` The API image build workflow (SPEC-3.2) must trigger on `push` to `main` only, on `tags: v*`, and on
+  `workflow_dispatch`. It must resolve the publish mode as: `workflow_dispatch` is `dry-run`, a `tag` push is
   `release`, a push to `main` is `latest`. Any other trigger must fail the resolver with a message naming the event
-  and ref_name. `main` owns `:latest`: the image is cut from `main`, not `develop`, so the ~20 min docker buildx runs
-  only after the `develop`-to-`main` promotion and never twice. `develop` runs the heavy test and lint
-  gate but does not build the image.
+  and ref_name.
 - `SPEC-3.40.8` The Web image build workflow (SPEC-3.3) must have the same triggers, the same resolver and the same
   shared `paths:` filter as the API image build workflow. `scripts/check-publish-triggers.nu` enforces the parity.
   `feature-*` and `develop` are both retired from both push-branch lists; the two still agree because they agree on
   the same single-entry `[main]` list.
-- `SPEC-3.40.9` The deployed-instance E2E workflow (SPEC-3.10) must trigger on `push` to `develop` only (the
-  `workflow_dispatch` entry is unchanged). A push to `main` must not trigger the suite: the develop push already ran
-  the suite against staging for the same commits. The credential-free PR gate (SPEC-3.9) must still
-  trigger on `pull_request` against `develop` and `main`, with the label-gated classify-diff cost control unchanged.
-  Routing `develop` runs to a separate staging environment, distinct from `main`'s staging route, is deliberately out
-  of scope here and tracked in a follow-up: in this section's intended state, both branches route to the same staging
-  target, and `main`'s route to production is unchanged.
-- `SPEC-3.40.10` The publish-docs workflow must trigger on `push` to `develop` and `main`. A push to either publishes
-  to the single `docs.prod.example.com/docs/bunyip` target the workflow carries today; routing `develop` to a separate
-  staging docs target is deliberately out of scope here (same follow-up as SPEC-3.40.9). Publish-docs is a lightweight
-  nu copy step; running it on both branches is not a CI bottleneck. The release-on-merge workflow (SPEC-3.7) is
-  unchanged: releases are cut from `main`.
-- `SPEC-3.40.11` `scripts/check-develop-model.nu` must read the four workflow files whose shape SPEC-3.40 constrains
-  (`check.yml`, `build-api.yml`, `build-web.yml`, `e2e.yml`) and fail the recipe when one of the ids SPEC-3.40.3
-  through SPEC-3.40.9 constrains disagrees with the file: the trigger branch list, the PR-vs-push split (including
-  the PR-into-main gate on `check-full` and the every-PR gate on `dependency-scan`), the concurrency rule and the
-  build-mode resolver. In particular it must assert that `check-full` carries the exact phrase
-  `github.base_ref == 'main'` in its `if:`, that `dependency-scan` carries `github.event_name == 'pull_request'`
-  without a target-branch gate, and that `build-api.yml` and `build-web.yml` list `main` but NOT `develop` in their
-  push branches. It must run from the `guards` job of the Check workflow.
+- `SPEC-3.40.9` The deployed-instance E2E workflow (`SPEC-3.10`) must trigger only on `push` to `main` and on
+  `workflow_dispatch`.
+- `SPEC-3.40.10` The publish-docs workflow must trigger on `push` to `main` and on `workflow_dispatch`, and on no push
+  to another branch. The release-on-merge workflow (`SPEC-3.7`) is unchanged: releases are cut from `main`.
+- `SPEC-3.40.11` `scripts/check-develop-model.nu` must read `check.yml`, `build-api.yml`, `build-web.yml`, `e2e.yml`
+  and `publish-docs.yml` and fail the recipe when a file disagrees with `SPEC-3.40.1` through `SPEC-3.40.10` or
+  `SPEC-3.40.12` on trigger branches, job `if:` conditions, the concurrency rule or the build-mode resolver. It must
+  run from the `guards` job of the Check workflow.
+- `SPEC-3.40.12` The Check workflow must declare a job, named `API image builder stage`, with the `if:` of
+  `SPEC-3.40.2`. It must first remove any prior `bunyip-api-builder:check` image, ignoring the removal's failure, and
+  then run `docker build --provenance=false` with build argument `CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS`, file
+  `bunyip-api/oci-build/Dockerfile`, `--target builder`, tag `bunyip-api-builder:check` and context `.`.
 
 ## 4. Data model and migrations
 
@@ -5001,10 +4960,12 @@ None: this subsection holds no runtime error paths beyond `SPEC-9.1.8` (a failed
 - `SPEC-9.4.2` `reconcile_legacy_migration_checksums` must return `Ok` without touching anything when
   `to_regclass('_sqlx_migrations')` is null (a database that has never been migrated), because the ledger does not yet
   exist.
-- `SPEC-9.4.3` `reconcile_legacy_migration_checksums` must iterate exactly the eleven `(version, pre-edit SHA-384 hex)`
-  pairs in `LEGACY_CHECKSUMS`. For each, it must look the version up in the embedded migrator and, when absent, log a
-  `warn` and skip it; otherwise it must run `UPDATE _sqlx_migrations SET checksum = <embedded checksum> WHERE version =
-  <v> AND checksum = decode(<original hex>, 'hex')` and log an `info` line per rewritten row.
+- `SPEC-9.4.3` `reconcile_legacy_migration_checksums` must iterate exactly the `(version, pre-edit SHA-384 hex)` pairs
+  in `LEGACY_CHECKSUMS`: the eleven for migrations first edited in place, and the 78 for migrations whose comments and
+  seed values were later rewritten to remove tracker references and internal names. A version edited both times has
+  one pair for each. For each pair, it must look the version up in the embedded migrator and, when absent, log a
+  `warn` and skip it; otherwise it must run `UPDATE _sqlx_migrations SET checksum = <embedded checksum> WHERE version
+  = <v> AND checksum = decode(<original hex>, 'hex')` and log an `info` line per rewritten row.
 - `SPEC-9.4.4` `reconcile_legacy_migration_checksums` must not change a ledger row whose recorded checksum equals
   neither the listed pre-edit value nor (already) the embedded value, so any other in-place migration edit is still
   caught by the migrator's immutability check; it must be idempotent, rewriting nothing on a second run. When at least
@@ -11236,8 +11197,7 @@ All `POST /settings/...` actions below must pass `guard`, answer 303, and on fai
 - `SPEC-14.38.3` The root `.dockerignore` must exclude from the build context `target/`, `.git/`, `secrets/`, `.env`,
   `.env.*`, `**/.env`, `docs/`, `node_modules/`, `*.log`, editor directories, and `bunyip-web/assets/styles.css`
   (rebuilt inside the web image), so no secret or host-only file enters an image layer.
-- `SPEC-14.38.4` `.noseyparker-ignore.txt` must list, as repo-root-relative paths in gitignore syntax, the files
-  excluded from secret scanning.
+- `SPEC-14.38.4` Superseded by `common PSTD-1.8.1`.
 - `SPEC-14.38.5` `bunyip-web/.dockerignore` must exclude `target`, `dist`, `node_modules`, `.git`, `.env`, and
   `assets/styles.css` for a build whose context is `bunyip-web/`.
 
@@ -11245,10 +11205,8 @@ All `POST /settings/...` actions below must pass `guard`, answer 303, and on fai
 
 - `SPEC-14.39.1` `.gitmodules` must declare exactly one submodule, `common`, at path `common`, whose recipes the root `justfile`
   imports; a clone without it must fail to parse the justfile.
-- `SPEC-14.39.2` `renovate.json` must extend the shared default preset, enable only the managers `cargo`, `npm`,
-  `docker-compose`, `dockerfile`, and `github-actions`, restrict `npm` to `bunyip-web/package.json`, enable OSV
-  vulnerability alerts, and group the packages `rust` and `rustc` under the group name `rust toolchain` so a toolchain
-  bump is a separate update.
+- `SPEC-14.39.2` `renovate.json` must limit `npm` updates to `bunyip-web/package.json`. Its other contents are
+  governed by common PSTD-1.5.1 through PSTD-1.5.3 and PSTD-1.7.1 through PSTD-1.7.4.
 - `SPEC-14.39.3` The release version must live only at `[workspace.package] version` in the root `Cargo.toml`
   (`SPEC-14.1.2`), and a release must be cut with `just create-release <major|minor|hotfix>` from a host with a Rust
   toolchain, because the recipe runs `cargo` on the host.
@@ -11262,3 +11220,10 @@ written in `common`; a requirement of this document that conflicts with an adopt
 |---|---|---|
 | `common/docs/profile-specification.md` | 1 | Rust test build profile |
 | `common/docs/profile-specification.md` | 2 | PostgreSQL test profile |
+| `common/docs/profile-standards.md` | 1 | Repository profile |
+| `common/docs/profile-standards.md` | 2 | Develop branch flow |
+
+### 15.1 Deviations
+
+- `common PSTD-1.3.1`: the API image builder stage (`SPEC-3.40.12`) is a compile check of bunyip's own, because
+  `common` provides no shared workflow or action that builds an image stage.
