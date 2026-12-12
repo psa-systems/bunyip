@@ -812,9 +812,10 @@ component the browser talks to directly.
 - `SPEC-3.36.3` The base URLs must have trailing slashes removed. `opBaseURL` must be `E2E_OP_BASE_URL` when set, else
   `https://api.<hub host>` derived from `E2E_BASE_URL` when the hub host does not already start with `api.`, else the hub
   URL; `apiBaseURL` must be `E2E_API_BASE_URL` when set, else `opBaseURL`.
-- `SPEC-3.36.4` `stripeSecretKey` and `mailSinkURL` must be optional (undefined when unset or blank), and
-  `isProductionApex` must be true only when the hub host equals the production apex host, so billing write specs skip on
-  production.
+- `SPEC-3.36.4` `stripeSecretKey` and `mailSinkURL` must be optional (undefined when unset or blank), and the suite
+  must read `E2E_TARGET_ENVIRONMENT` with the allowed values `staging` and `production`; a missing or unknown value
+  must throw an error at import time naming the variable and the allowed values. `isProduction` must be true when the
+  value is `production`, so billing write specs skip on production.
 - `SPEC-3.36.5` `preflightRequiredEnv` must throw one error listing every missing variable of `E2E_BASE_URL`,
   `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_TENANT_ID`, `E2E_OIDC_CLIENT_ID`, `E2E_OIDC_REDIRECT_URI` and `E2E_TOTP_SECRET` with
   its purpose, and return normally when none is missing.
@@ -855,7 +856,8 @@ component the browser talks to directly.
   timeout and exit 1 on a non-2xx status or a network error, and must then probe `<hub>/healthz`.
 - `SPEC-3.37.7` The hub probe must treat a response as live only when it is 2xx and its JSON body has `status` equal to
   `ok`; otherwise, and on a network error, it must exit 1 unless the probe is soft, in which case it must print a warning
-  and continue. The probe is soft when the hub host is the production apex host or `E2E_HUB_SOFT` equals `true`.
+  and continue. The probe is soft when `E2E_TARGET_ENVIRONMENT` is `production` or `E2E_HUB_SOFT` equals `true`; a
+  missing or unknown `E2E_TARGET_ENVIRONMENT` must exit 1 with a message naming the variable and the allowed values.
 - `SPEC-3.37.8` `check-bootstrapped.mjs` must request `<op host>/e2e-bootstrapped` with a 15 s timeout, append
   `bootstrapped=<true|false>` to `$GITHUB_OUTPUT`, report `true` only for an HTTP success whose JSON `bootstrapped` is
   exactly `true`, and report `false` and print a warning on a non-success status, a network or parse error, or no
