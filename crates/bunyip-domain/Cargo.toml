@@ -137,7 +137,7 @@ anyhow = "1"
 jsonwebtoken = "9"
 argon2 = "0.5"
 password-hash = "0.5"
-aes-gcm = "0.10"
+aes-gcm = "0.11.1"
 rand = "0.8"
 sha2 = "0.10"
 # Constant-time comparison of secret-derived material (login-approval
