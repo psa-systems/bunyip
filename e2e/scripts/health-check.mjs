@@ -48,23 +48,23 @@ const healthUrl = `${opBaseURL}/health`;
 const hubHealthzUrl = `${hubBaseURL.replace(/\/+$/, '')}/healthz`;
 const TIMEOUT_MS = 30_000;
 
-// Production apex host. TEMPORARY: until psa.example serves the
-// real /healthz, the hub probe stays SOFT there; everywhere else (staging) it is
-// a hard, body-validating check. Remove this carve-out + the `soft` branch in
-// probeHub once prod serves /healthz.
-const PROD_APEX_HOST = pick(process.env.E2E_PRODUCTION_HOST);
-if (!PROD_APEX_HOST) {
-  console.error('E2E_PRODUCTION_HOST is unset; set it to the production hub hostname (see e2e/.env.example). Aborting.');
+// Which deployment this run targets. The hub probe is SOFT on production until
+// psa.example serves /healthz; everywhere else (staging) it is a hard,
+// body-validating check. Remove this carve-out + the `soft` branch in probeHub
+// once prod serves /healthz. Allowed values are declared here (mirrored in
+// e2e/lib/env.ts); a missing or unknown value aborts rather than silently
+// defaulting to staging and hard-probing a prod hub that is not yet ready.
+const TARGET_ENVIRONMENTS = ['staging', 'production'];
+const targetEnvironment = pick(process.env.E2E_TARGET_ENVIRONMENT);
+if (!TARGET_ENVIRONMENTS.includes(targetEnvironment)) {
+  const label = targetEnvironment ? JSON.stringify(targetEnvironment) : 'unset';
+  console.error(
+    `E2E_TARGET_ENVIRONMENT is ${label}; set it to one of ${TARGET_ENVIRONMENTS.join(', ')} (see e2e/.env.example). Aborting.`,
+  );
   process.exit(1);
 }
 
-const hubIsProdApex = (() => {
-  try {
-    return new URL(hubBaseURL).hostname === PROD_APEX_HOST;
-  } catch {
-    return false;
-  }
-})();
+const hubIsProduction = targetEnvironment === 'production';
 
 // Hard probe for the API /health host (status-only: /health is JSON
 // `{status,version}` and exists everywhere, so a 200 is sufficient).
@@ -99,7 +99,7 @@ async function probe(url) {
 // outage must not block an unrelated PR.
 //
 // Two callers set `soft: true` today:
-// - `hubIsProdApex`: psa.example does not yet serve /healthz.
+// - `hubIsProduction`: psa.example does not yet serve /healthz.
 // - `E2E_HUB_SOFT` env var: set by the PR gate,
 //   `.forgejo/workflows/e2e-pr.yml`. A PR's own SHA never deploys, so a broken
 //   staging deploy is not a signal about THIS PR's quality; downgrading to a
@@ -132,7 +132,7 @@ async function probeHub(url, { soft = false } = {}) {
         ? `200 but not the /healthz JSON {"status":"ok"} (ct=${ct}); a soft-404 fallback is masking a missing endpoint`
         : `HTTP ${res.status}`;
       if (soft) {
-        console.warn(`${url} -> ${detail}; hub probe soft (prod-apex carve-out or E2E_HUB_SOFT), continuing.`);
+        console.warn(`${url} -> ${detail}; hub probe soft (production target or E2E_HUB_SOFT), continuing.`);
         return false;
       }
       console.error(`${url} -> ${detail}.`);
@@ -142,7 +142,7 @@ async function probeHub(url, { soft = false } = {}) {
     return true;
   } catch (err) {
     if (soft) {
-      console.warn(`${url} -> fetch failed: ${String(err)}; hub probe soft (prod-apex carve-out or E2E_HUB_SOFT), continuing.`);
+      console.warn(`${url} -> fetch failed: ${String(err)}; hub probe soft (production target or E2E_HUB_SOFT), continuing.`);
       return false;
     }
     console.error(`Could not reach ${url}: ${String(err)}`);
@@ -154,10 +154,10 @@ async function probeHub(url, { soft = false } = {}) {
 
 // API/OP host is a hard gate (its /health exists everywhere).
 await probe(healthUrl);
-// Hub /healthz: hard + body-validating, except the prod apex stays soft until
-// psa.example serves it OR the caller sets E2E_HUB_SOFT=true
+// Hub /healthz: hard + body-validating, except a production target stays soft
+// until psa.example serves it OR the caller sets E2E_HUB_SOFT=true
 // (set by e2e-pr.yml so a broken staging deploy does not deadlock
 // outage-fix PRs). See probeHub docstring for the full contract.
-const hubSoft = hubIsProdApex || process.env.E2E_HUB_SOFT === 'true';
+const hubSoft = hubIsProduction || process.env.E2E_HUB_SOFT === 'true';
 await probeHub(hubHealthzUrl, { soft: hubSoft });
 console.log('Reachability checks complete. Proceeding.');

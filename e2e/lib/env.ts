@@ -69,22 +69,25 @@ const derivedApi = deriveApiBase(hubBaseURL);
 const opBaseURL = stripTrailingSlash(optional('E2E_OP_BASE_URL') ?? derivedApi ?? hubBaseURL);
 const apiBaseURL = stripTrailingSlash(optional('E2E_API_BASE_URL') ?? opBaseURL);
 
-// Whether the hub host is the production apex. Billing write specs skip on
-// production so a manual prod dispatch never creates a live subscription.
+// Whether the run targets production. Billing write specs skip on production
+// so a manual prod dispatch never creates a live subscription. The value comes
+// from E2E_TARGET_ENVIRONMENT (staging | production); a missing or unknown
+// value aborts loud rather than silently letting billing writes run.
 // SPEC-3.36.4
-function isProductionApex(hubUrl: string): boolean {
-  const productionHost = required('E2E_PRODUCTION_HOST');
-  try {
-    return new URL(hubUrl).hostname === productionHost;
-  } catch (err) {
-    // an unparsable E2E_BASE_URL silently became `not production`
-    // and billing write specs would then run. Warn with the offending value
-    // so the mismatch is visible; still returns false (billing specs still
-    // skip for safety when we cannot tell).
-    console.warn(`[env] isProductionApex: E2E_BASE_URL=${JSON.stringify(hubUrl)} is not a valid URL: ${String(err)}`);
-    return false;
+const TARGET_ENVIRONMENTS = ['staging', 'production'] as const;
+type TargetEnvironment = (typeof TARGET_ENVIRONMENTS)[number];
+
+function readTargetEnvironment(): TargetEnvironment {
+  const value = required('E2E_TARGET_ENVIRONMENT');
+  if ((TARGET_ENVIRONMENTS as readonly string[]).includes(value)) {
+    return value as TargetEnvironment;
   }
+  throw new Error(
+    `E2E_TARGET_ENVIRONMENT=${JSON.stringify(value)} is not one of ${TARGET_ENVIRONMENTS.join(', ')}.`,
+  );
 }
+
+const targetEnvironment = readTargetEnvironment();
 
 // SPEC-3.36.2
 export const env = {
@@ -96,8 +99,10 @@ export const env = {
   apiBaseURL,
   // Where the OIDC OP (authorize / token / userinfo / discovery) lives.
   opBaseURL,
-  // True when targeting the production apex; gates billing write specs.
-  isProductionApex: isProductionApex(hubBaseURL),
+  // Which deployment the run targets. Gates billing write specs via
+  // isProduction; also read by health-check.mjs to pick the soft/hard hub probe.
+  targetEnvironment,
+  isProduction: targetEnvironment === 'production',
   get email() {
     return required('E2E_EMAIL');
   },

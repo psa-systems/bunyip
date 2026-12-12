@@ -6,7 +6,7 @@ import { env } from '../../lib/env';
 //
 // PRODUCTION SAFETY GATE: skip on the production apex so a manual prod dispatch
 // can never touch a live subscription. Stays even after the fixme is lifted.
-test.skip(env.isProductionApex, 'no live subscriptions on production');
+test.skip(env.isProduction, 'no live subscriptions on production');
 
 // `test.fixme`: deferred under until staging Stripe test mode AND the
 // subscription webhook are live, so it can be built and validated against a real
