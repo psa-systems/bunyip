@@ -43,7 +43,7 @@ fn test_config() -> Config {
     std::env::set_var("SECRETS_STORAGE", "database");
     std::env::set_var("HOST_IP", "0.0.0.0");
     std::env::set_var("APP_PORT", "4000");
-    std::env::set_var("APP_URL", "https://psa.systems");
+    std::env::set_var("APP_URL", "https://psa.example");
     Config::from_env().expect("minimal config resolves outside production")
 }
 
@@ -70,7 +70,7 @@ async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
     let Some(pool) = test_pool().await else {
         return;
     };
-    let email = format!("brk-{}@a8n.run", Uuid::new_v4().simple());
+    let email = format!("brk-{}@dev.example.net", Uuid::new_v4().simple());
     seed_user(&pool, &email).await;
 
     let config = test_config();
@@ -81,7 +81,7 @@ async fn mint_returns_a_usable_reset_url_hashed_with_the_jwt_pepper() {
 
     assert!(outcome
         .url
-        .starts_with("https://psa.systems/password-reset/confirm?token="));
+        .starts_with("https://psa.example/password-reset/confirm?token="));
     let raw = outcome
         .url
         .rsplit_once("token=")
@@ -114,7 +114,7 @@ async fn mint_writes_an_audit_row_naming_the_break_glass_actor() {
     let Some(pool) = test_pool().await else {
         return;
     };
-    let email = format!("brk-{}@a8n.run", Uuid::new_v4().simple());
+    let email = format!("brk-{}@dev.example.net", Uuid::new_v4().simple());
     let user = seed_user(&pool, &email).await;
 
     let config = test_config();

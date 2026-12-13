@@ -260,7 +260,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Error log ring buffer
             .route("/logs", web::get().to(handlers::get_error_logs))
             // SPEC-9.28.10: seed routes
-            // Seed data import / export (PSA-52) + template library (PSA-57)
+            // Seed data import / export + template library
             .route(
                 "/seed/templates",
                 web::get().to(handlers::list_seed_templates),

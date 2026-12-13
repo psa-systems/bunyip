@@ -3,7 +3,7 @@
 -- and the second-product mirror of 20260603000020_seed_mokosh_hosted_application.sql.
 --
 -- subdomain = 'drillmark' so dashboard.rs computes app_url =
--- `drillmark.{base_domain}` -> https://drillmark.a8n.systems/dashboard on c-01
+-- `drillmark.{base_domain}` -> https://drillmark.prod.example.com/dashboard on staging-host
 -- (the /dashboard suffix is appended by the launcher tile template).
 --
 -- container_name is required NOT NULL but functionally meaningless for hosted

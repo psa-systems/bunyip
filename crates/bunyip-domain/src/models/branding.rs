@@ -35,7 +35,7 @@ pub struct BrandingRow {
     pub tagline: String,
     pub meta_description: String,
     pub og_image_url: String,
-    /// MIRZAM-217: the Mirzam subscribe endpoint the landing signup posts to.
+    /// The Mirzam subscribe endpoint the landing signup posts to.
     pub newsletter_url: String,
     /// Raw CSS custom-property declarations for the brand ramp.
     pub theme_css: String,
@@ -64,7 +64,7 @@ pub struct Branding {
     pub tagline: String,
     pub meta_description: String,
     pub og_image_url: String,
-    /// MIRZAM-217: the `action` of a Mirzam list's embed snippet. Empty hides
+    /// The `action` of a Mirzam list's embed snippet. Empty hides
     /// the landing page's newsletter signup.
     pub newsletter_url: String,
     /// The palette. Empty means the `:root` block / the
@@ -215,7 +215,7 @@ pub fn validate_branding(
         });
     }
 
-    // MIRZAM-217: the browser posts the landing signup straight to this
+    // The browser posts the landing signup straight to this
     // address, so it must be absolute; a relative one would post to bunyip.
     if let Some(e) = too_long(
         "newsletter_url",
@@ -651,7 +651,7 @@ mod tests {
         .is_ok());
     }
 
-    /// MIRZAM-217: the browser posts the landing signup straight to this
+    /// The browser posts the landing signup straight to this
     /// address, so a relative one would post to bunyip itself.
     #[test]
     fn validation_rejects_a_relative_newsletter_url_and_trims_a_good_one() {

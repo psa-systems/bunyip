@@ -1,13 +1,13 @@
--- BUNYIP-406: name (and, where set, show the icon of) the requesting application
+-- Name (and, where set, show the icon of) the requesting application
 -- on the OAuth consent screen.
 --
 -- Two changes:
 --   1. A nullable logo_uri on oauth_clients. The consent screen renders it next
 --      to the client name; NULL degrades to a name-initial badge. Threaded to
 --      bunyip-web through the consent redirect the same way client_name already
---      is (BUNYIP-342).
+--      is.
 --   2. The mokosh-apps client (the app users authorize from) was registered
---      first-party, which SKIPS the consent screen entirely. Per BUNYIP-406 it
+--      first-party, which SKIPS the consent screen entirely. It
 --      should instead show a NAMED consent, so first_party is cleared, and its
 --      display name is set to the user-facing "Mokosh" (was the internal
 --      "mokosh-apps"). Consent only appears when there are un-consented scopes,

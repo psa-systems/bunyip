@@ -297,12 +297,12 @@ mod tests {
     fn a_complete_configuration_is_normalised() {
         let s = validate_mirzam_settings(
             true,
-            "  https://news.psa.systems/ ",
+            "  https://news.psa.example/ ",
             " product-updates ",
             "notices",
         )
         .unwrap();
-        assert_eq!(s.base_url, "https://news.psa.systems");
+        assert_eq!(s.base_url, "https://news.psa.example");
         assert_eq!(s.updates_list, "product-updates");
         assert_eq!(s.notices_list, "notices");
         assert!(s.enabled);

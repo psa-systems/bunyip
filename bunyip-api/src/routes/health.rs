@@ -73,7 +73,7 @@ struct E2eBootstrappedResponse {
 // SPEC-9.21.3, SPEC-9.21.4, SPEC-9.20.2: false in production without a query
 /// E2E readiness probe at /e2e-bootstrapped.
 ///
-/// Reports whether the two fixed E2E test accounts (`crate::E2E_ACCOUNT_EMAILS`)
+/// Reports whether the two fixed E2E test accounts (`crate::e2e_account_emails`)
 /// both exist and are active, so the e2e workflow can skip the suite (and still
 /// succeed) when staging is not bootstrapped - letting `e2e` be a required check
 /// without ever locking out merges on a missing or removed seed. Unauthenticated
@@ -91,15 +91,16 @@ pub async fn e2e_bootstrapped(pool: web::Data<PgPool>, config: web::Data<Config>
         });
     }
 
-    let emails: Vec<String> = crate::E2E_ACCOUNT_EMAILS
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    // Unset is a misconfiguration, not "not bootstrapped": fail so the suite does not skip.
+    let Some(emails) = crate::e2e_account_emails() else {
+        tracing::error!("e2e-bootstrapped: BUNYIP_E2E_ACCOUNT_DOMAIN is not set");
+        return HttpResponse::InternalServerError().finish();
+    };
     // SPEC-9.21.5: log the cause and do NOT answer 200 {bootstrapped:false};
     // "could not evaluate" is not "not bootstrapped", so a count failure
     // surfaces as 500 so the e2e workflow does not skip silently.
     let bootstrapped = match UserRepository::count_active_by_emails(&pool, &emails).await {
-        Ok(n) => n as usize == crate::E2E_ACCOUNT_EMAILS.len(),
+        Ok(n) => n as usize == emails.len(),
         Err(e) => {
             tracing::warn!(
                 error = %e,

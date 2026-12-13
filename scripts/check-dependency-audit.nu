@@ -59,42 +59,36 @@ const BOOTSTRAP_MARKER = "cargo-audit-bootstrap-failed"
 # this lockfile is hundreds of kilobytes and would bury the failure it is meant to expose.
 const STDOUT_EXCERPT_LIMIT = 2000
 
-# Advisories accepted for now, one row per advisory id. `issue` is the BUNYIP
-# issue that tracks removing the row, `review_by` the date the acceptance stops
-# holding. Both are checked, so neither can be left off.
+# Advisories accepted for now, one row per advisory id. `reason` says why,
+# `review_by` is the date the acceptance stops holding. Both are checked.
 const EXCEPTIONS = [
     {
         id: "RUSTSEC-2023-0071"
         package: "rsa"
-        issue: "BUNYIP-905"
         review_by: "2027-10-09"
         reason: "No fixed version exists upstream. rsa is in Cargo.lock only through sqlx-mysql, and every sqlx consumer here (bunyip-api, bunyip-domain, bunyip-oci, bunyip-oidc) takes sqlx without the mysql feature, so nothing compiles it: `cargo tree --offline --workspace` matches no rsa or sqlx-mysql package."
     }
     {
         id: "RUSTSEC-2026-0258"
         package: "h2"
-        issue: "BUNYIP-1066"
         review_by: "2027-02-06"
-        reason: "A fixed version (>=0.4.16) exists but actix-http 3.22.0 (the latest on crates.io after the 2026-11-18 RUSTSEC-2026-0552/0553/0554 bump) still depends on h2 ^0.3, so h2 0.3.27 stays in Cargo.lock until actix-http itself moves off it or a workspace patch forces the bump. h2 0.4.20 is also present for the newer transitive consumers. 2026-12-08: extended by 60 days; BUNYIP-1066 still tracks the actual unblock."
+        reason: "A fixed version (>=0.4.16) exists but actix-http 3.22.0 (the latest on crates.io after the 2026-11-18 RUSTSEC-2026-0552/0553/0554 bump) still depends on h2 ^0.3, so h2 0.3.27 stays in Cargo.lock until actix-http itself moves off it or a workspace patch forces the bump. h2 0.4.20 is also present for the newer transitive consumers. 2026-12-08: extended by 60 days; the actual unblock is still pending."
     }
     {
         id: "RUSTSEC-2024-0421"
         package: "idna"
-        issue: "BUNYIP-1066"
         review_by: "2027-02-06"
-        reason: "A fixed version (>=1.0.0) exists but validator 0.18.1 (the pinned version in crates/bunyip-domain and bunyip-api) depends on idna ^0.5; moving to a fixed idna needs a validator major bump, tracked separately. 2026-12-08: extended by 60 days; BUNYIP-1066 still tracks the actual unblock."
+        reason: "A fixed version (>=1.0.0) exists but validator 0.18.1 (the pinned version in crates/bunyip-domain and bunyip-api) depends on idna ^0.5; moving to a fixed idna needs a validator major bump, tracked separately. 2026-12-08: extended by 60 days; the actual unblock is still pending."
     }
     {
         id: "RUSTSEC-2026-0459"
         package: "libsqlite3-sys"
-        issue: "BUNYIP-1068"
         review_by: "2027-02-07"
         reason: "libsqlite3-sys is in Cargo.lock only through sqlx-sqlite, which sqlx lists unconditionally regardless of enabled features; no bunyip crate enables sqlx's `sqlite` feature (all take only `postgres`), and `cargo tree --workspace -i libsqlite3-sys` prints nothing, confirming nothing compiles it, the same shape as the RUSTSEC-2023-0071/rsa/sqlx-mysql row above."
     }
     {
         id: "RUSTSEC-2026-0594"
         package: "cookie"
-        issue: "BUNYIP-1119"
         review_by: "2027-05-24"
         reason: "cookie 0.16.2 is transitively required by actix-web 4.x (actix-web 4.20.0 pins cookie ^0.16). bunyip is a single-process actix-web server with no fork(2) in the workspace or in its tokio/actix dependencies, so the fork-nonce reuse the advisory describes cannot trigger. cookie 0.18 is a breaking release that moves types actix-web consumes from the private API, so a [patch.crates-io] forcing 0.18.3 does not compile against actix-web 4.x. Revisit when actix-web ships a release that depends on cookie 0.18+ or when bunyip migrates off actix-web."
     }
@@ -235,8 +229,8 @@ def malformed [row: record]: nothing -> list<string> {
     if not ($row.id =~ '^RUSTSEC-\d{4}-\d{4}$') {
         $found = ($found | append $"exception `($row.id)` is not a RUSTSEC-YYYY-NNNN advisory id")
     }
-    if not ($row.issue =~ '^BUNYIP-\d+$') {
-        $found = ($found | append $"exception ($row.id) names `($row.issue)`, which is not a BUNYIP issue id, so nothing tracks removing it")
+    if ($row.reason | str trim | is-empty) {
+        $found = ($found | append $"exception ($row.id) has no reason")
     }
     if ((try { $row.review_by | into datetime } catch { null }) == null) {
         $found = ($found | append $"exception ($row.id) has an unreadable review_by `($row.review_by)`")
@@ -260,11 +254,11 @@ def violations [report: record, exceptions: list<any>, today: datetime]: nothing
 
     for row in $exceptions {
         if $row.id not-in $ids {
-            $found = ($found | append $"exception ($row.id) covers no reported advisory, so it is stale: delete the row \(($row.issue))")
+            $found = ($found | append $"exception ($row.id) covers no reported advisory, so it is stale: delete the row")
             continue
         }
         if ($row.review_by | into datetime) < $today_date {
-            $found = ($found | append $"exception ($row.id) for `($row.package)` expired on ($row.review_by): re-decide it in ($row.issue) and move the date, or fix the advisory")
+            $found = ($found | append $"exception ($row.id) for `($row.package)` expired on ($row.review_by): re-decide it and move the date, or fix the advisory")
         }
     }
 
@@ -347,8 +341,8 @@ def run-self-test [] {
     }
 
     let both = [
-        {id: "RUSTSEC-2023-0071", package: "rsa", issue: "BUNYIP-56", review_by: "2027-02-24", reason: "x"}
-        {id: "RUSTSEC-2026-0258", package: "h2", issue: "BUNYIP-56", review_by: "2027-02-24", reason: "x"}
+        {id: "RUSTSEC-2023-0071", package: "rsa", review_by: "2027-02-24", reason: "x"}
+        {id: "RUSTSEC-2026-0258", package: "h2", review_by: "2027-02-24", reason: "x"}
     ]
     let accepted = (violations $report $both $today)
     if ($accepted | is-not-empty) {
@@ -368,8 +362,8 @@ def run-self-test [] {
         print --stderr $"[check-dependency-audit] SELF-TEST FAILED: an exception whose review_by is today was rejected: ($accepted_boundary | str join '; ')"
         exit 1
     }
-    expect-rejected "an exception covering nothing" $report ($both | append {id: "RUSTSEC-2020-0001", package: "ghost", issue: "BUNYIP-56", review_by: "2027-02-24", reason: "x"}) $today
-    expect-rejected "an exception naming no issue" $report ($both | each {|r| $r | update issue "later"}) $today
+    expect-rejected "an exception covering nothing" $report ($both | append {id: "RUSTSEC-2020-0001", package: "ghost", review_by: "2027-02-24", reason: "x"}) $today
+    expect-rejected "an exception giving no reason" $report ($both | each {|r| $r | update reason ""}) $today
     expect-rejected "an exception with an unreadable date" $report ($both | each {|r| $r | update review_by "whenever"}) $today
     expect-rejected "an exception with a made-up advisory id" $report ($both | each {|r| $r | update id "RUSTSEC-BAD"}) $today
 
@@ -519,7 +513,7 @@ export def main [
             print --stderr $"  - ($problem)"
         }
         print --stderr ""
-        print --stderr "Fix it by taking the patched version (`cargo update --package <crate>`). If there is no fix, file a BUNYIP issue for the acceptance and add a row to EXCEPTIONS in this script naming that issue and the date the acceptance stops holding. Do not widen the policy."
+        print --stderr "Fix it by taking the patched version (`cargo update --package <crate>`). If there is no fix, add a row to EXCEPTIONS in this script with the reason and the date the acceptance stops holding. Do not widen the policy."
         exit 1
     }
 

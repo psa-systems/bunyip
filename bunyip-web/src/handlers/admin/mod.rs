@@ -3,7 +3,7 @@
 //! baseline works without JS). Mirrors the Dioxus admin pages; the heavyweight
 //! Stripe product/price/webhook managers remain condensed (see ROADMAP.md).
 //!
-//! DEV-517: the handlers are split one module per admin section, mirroring
+//! The handlers are split one module per admin section, mirroring
 //! a8n-tools' layout. The route wiring lives in `crate::routes::admin`.
 
 // SPEC-12.1.1, SPEC-12.1.2, SPEC-12.1.8:

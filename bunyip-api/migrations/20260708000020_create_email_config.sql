@@ -1,4 +1,4 @@
--- BUNYIP-351: singleton table for email / SMTP configuration (admin-configurable).
+-- Singleton table for email / SMTP configuration (admin-configurable).
 -- NULL columns fall back to environment variable defaults at runtime, matching
 -- the tier_config / stripe_config DB-overrides-env pattern. The SMTP password is
 -- a secret and is encrypted at rest (BYTEA ciphertext + nonce) with the same

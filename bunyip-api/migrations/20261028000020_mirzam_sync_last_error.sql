@@ -1,4 +1,4 @@
--- BUNYIP-998: the last failed call bunyip made to Mirzam while keeping account
+-- The last failed call bunyip made to Mirzam while keeping account
 -- holders on its two lists. Runtime state, not a setting: written when a call
 -- runs out of attempts, cleared by the next call that succeeds, shown on the
 -- admin Mirzam page and in the integration status, and left out of the

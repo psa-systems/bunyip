@@ -94,7 +94,7 @@ BEGIN
 END $$;
 
 UPDATE _sqlx_migrations
-   SET checksum = decode('aee9ee36eb144bb21cc0666a984d0c639d01108dc3379ad6c7dae485887f7c52f9ccfe9a020faee00c48b0ff7fb0dd6a', 'hex')
+   SET checksum = decode('551fe36d454557964c3dca909107c26f06abf20e5030f6836d528725a35d02139e1575b5c7f48251d4f4133f4b3cd98c', 'hex')
  WHERE version = 20260605000010;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ BEGIN
 END $$;
 
 UPDATE _sqlx_migrations
-   SET checksum = decode('5e620f65d78348c962aaa952fb36947995880528a78d56182a0e89bd8a9c9b477d04ba1b42cce1ddb812870d1eec423b', 'hex')
+   SET checksum = decode('8d9fd48cf85691c633d4b393a78e87e52fb81d36c5c3a6a7fe4198f74bcfe8cb5dbc305afc53b340552060d5631b10c5', 'hex')
  WHERE version = 20260417000040;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -219,7 +219,7 @@ EXCEPTION WHEN undefined_table THEN
 END $$;
 
 UPDATE _sqlx_migrations
-   SET checksum = decode('6cb22db653e1253bf4e840c5039e848d62c7b035cd9558b9370c4197f8092bb5a3c6f18d236a5d7d514ae7dd223c2240', 'hex')
+   SET checksum = decode('89ab2ef1fb1003a5cb2b3e304eb2a475a9687f3a64c6d234cac8fb55205d3f0876ef2bfb32c9235c5abf7022b6284d56', 'hex')
  WHERE version = 20260602000050;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -243,7 +243,7 @@ UPDATE oauth_clients
  WHERE client_id = 'b0000000-0000-4000-8000-000000000001';
 
 UPDATE _sqlx_migrations
-   SET checksum = decode('6bb3d91d625e7538f872fbab5bc97e80b2984b67cf7bd03bcb907ad2ea48dae3da5cdcb9d7c1415589e417f258c0b092', 'hex')
+   SET checksum = decode('4200cec1d9786cba9e56347d624020e63f457035489151739a07f0f6f57d5a8bd4480fa86fa5f7e516a9a0c3dd08c296', 'hex')
  WHERE version = 20260502000048;
 
 -- ─────────────────────────────────────────────────────────────────────────

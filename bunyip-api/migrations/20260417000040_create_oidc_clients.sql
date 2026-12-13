@@ -45,4 +45,4 @@ CREATE INDEX IF NOT EXISTS oauth_clients_active ON oauth_clients(client_id)
 
 -- No client seeds here. Bunyip registers its own relying parties (the
 -- bunyip-web SPA, mokosh-server, etc.) via a separate seed migration once their
--- client_ids / redirect_uris / secrets are known. See BUNYIP-26.
+-- client_ids / redirect_uris / secrets are known.

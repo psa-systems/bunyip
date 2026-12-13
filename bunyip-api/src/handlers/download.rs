@@ -371,7 +371,7 @@ async fn download_asset_core(
                 Ok(row) => row,
                 Err(e) => {
                     // Classify the failure with dunite-download's own policy
-                    // (PSA-38: `DownloadCacheError::class()`), rather than matching
+                    // (`DownloadCacheError::class()`), rather than matching
                     // its variants here, so the upstream-vs-local decision lives
                     // next to the error type and cannot drift across consumers -
                     // the same way dunite-oci owns its mapping via
@@ -395,7 +395,7 @@ async fn download_asset_core(
                             AppError::upstream("Download upstream failed")
                         }
                         // Our own filesystem or store failed, not an upstream
-                        // outage (before PSA-36 these round-tripped as Io and
+                        // outage (previously these round-tripped as Io and
                         // looked like a 502; now they are reported as a 500).
                         ErrorClass::Local => {
                             tracing::error!(

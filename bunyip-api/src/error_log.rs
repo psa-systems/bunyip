@@ -1,6 +1,6 @@
 //! In-memory, router-style error log.
 //!
-//! DEV-529: the implementation moved to `dunite_core::error_log`, shared with
+//! The implementation moved to `dunite_core::error_log`, shared with
 //! a8n-tools. This module is kept as the seam so every `crate::error_log::*`
 //! path in bunyip is unchanged (`ErrorLogBuffer`, `ErrorLogLayer`,
 //! `ErrorLogEntry`, `DEFAULT_CAPACITY`).

@@ -1,8 +1,8 @@
--- BUNYIP-560: the brand-carrying ASSETS and the palette join the branding
+-- The brand-carrying ASSETS and the palette join the branding
 -- record, so a deployment gets its own mark, favicon, mascot and colour ramp
 -- from the admin panel rather than from the image it was built into.
 --
--- Every column ships EMPTY / NULL for the same reason the BUNYIP-561 columns
+-- Every column ships EMPTY / NULL for the same reason the first branding columns
 -- do: a migration is committed code, and seeding a palette here would freeze
 -- one product's colours in the repo permanently.
 ALTER TABLE branding
@@ -15,7 +15,7 @@ ALTER TABLE branding
     ADD COLUMN theme_color_light TEXT NOT NULL DEFAULT '',
     ADD COLUMN theme_color_dark  TEXT NOT NULL DEFAULT '',
     -- Denormalized "this asset exists, and this is its version" markers,
-    -- mirroring users.avatar_updated_at (BUNYIP-408): NULL means no asset (the
+    -- mirroring users.avatar_updated_at: NULL means no asset (the
     -- committed fallback under bunyip-web/assets/ is used, or in the mascot's
     -- case nothing renders). Written in the same transaction as the
     -- branding_assets rows, so the two never drift, and read by the hot
@@ -24,8 +24,8 @@ ALTER TABLE branding
     ADD COLUMN favicon_updated_at TIMESTAMPTZ,
     ADD COLUMN mascot_updated_at  TIMESTAMPTZ;
 
--- Storage mirrors user_avatars (BUNYIP-408) and feedback_attachments
--- (BUNYIP-90): the image bytes live in a Postgres BYTEA, never on a filesystem
+-- Storage mirrors user_avatars and feedback_attachments:
+-- the image bytes live in a Postgres BYTEA, never on a filesystem
 -- or a static mount, and come back only through a handler that sets an explicit
 -- image Content-Type. One row per asset key; a re-upload replaces the row.
 --

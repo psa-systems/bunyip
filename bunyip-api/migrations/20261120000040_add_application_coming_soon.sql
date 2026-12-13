@@ -1,4 +1,4 @@
--- applications.coming_soon (BUNYIP-797 slice 1 of 3)
+-- applications.coming_soon
 -- When TRUE, the dashboard renders a coming-soon pill on the tile and the
 -- tile remains visible even without a reachability signal. The periodic
 -- URL-health work (slice 2) still owes the reachability column; slice 3

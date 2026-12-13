@@ -41,7 +41,7 @@ pub struct AppDownloadsResponse {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct AppOciImage {
     /// Public registry hostname Docker clients log in to
-    /// (`OCI_REGISTRY_SERVICE`), e.g. `oci.a8n.run`.
+    /// (`OCI_REGISTRY_SERVICE`), e.g. `oci.dev.example.net`.
     pub registry: String,
     /// Repository inside the registry: the application slug.
     pub repository: String,

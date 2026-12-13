@@ -1,4 +1,4 @@
--- BUNYIP-325: backfill existing user emails to lowercase. Historically emails
+-- Backfill existing user emails to lowercase. Historically emails
 -- were stored verbatim, so a mixed-case signup ("Nice.Guy@Example.COM") landed
 -- a mixed-case row. Lookups have always compared with LOWER(email), so login
 -- still worked, but the stored address (and the address outbound verification /
@@ -11,7 +11,7 @@
 -- (UserRepository::create / update_email); this one-shot backfill fixes the rows
 -- written before that.
 --
--- Collision-safe: the BUNYIP-330 index users_email_unique is already
+-- Collision-safe: the existing index users_email_unique is already
 -- CREATE UNIQUE INDEX ... ON users (LOWER(email)), so no two rows (active OR
 -- soft-deleted) can already share a lowercased email; lowercasing therefore
 -- cannot violate uniqueness. Idempotent: the WHERE guard touches only rows that

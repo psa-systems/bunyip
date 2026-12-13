@@ -10,7 +10,7 @@
 # SPEC-9.2.1, SPEC-2.1.5: image rust version must match rust-toolchain.toml
 FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
 
-# The runner or caller owns parallelism; `default` is cargo's own CPU count (DEV-769).
+# The runner or caller owns parallelism; `default` is cargo's own CPU count.
 # SPEC-9.2.4
 ARG CARGO_BUILD_JOBS=default
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}

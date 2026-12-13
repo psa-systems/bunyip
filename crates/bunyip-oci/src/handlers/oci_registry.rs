@@ -130,7 +130,7 @@ pub async fn get_manifest(
     // and digest follow-ups are free.
     //
     // Digest-addressed requests are still concurrency-bounded via a
-    // concurrency-only acquire (PSA-42), so a multi-arch pull's by-digest
+    // concurrency-only acquire, so a multi-arch pull's by-digest
     // platform-manifest follow-ups stay within concurrent_manifests_per_user
     // without counting toward the daily cap.
     // SPEC-6.11.1: only tag-addressed requests count toward the daily cap
@@ -171,7 +171,7 @@ pub async fn get_manifest(
         }
     } else {
         // Not metered (digest-addressed), but still take a concurrency slot so
-        // the by-digest follow-ups of a multi-arch pull stay bounded (PSA-42).
+        // the by-digest follow-ups of a multi-arch pull stay bounded.
         // SPEC-6.11.3: digest follow-ups stay concurrency-bounded without using the cap
         match limiter.acquire_concurrency_only(user.claims.sub) {
             Ok(g) => g,
@@ -332,7 +332,7 @@ pub async fn get_blob(
         Ok(h) => h,
         Err(e) => {
             // The OCI status classification (BlobUnknown / Upstream / Internal)
-            // lives in dunite-oci next to the error types (PSA-35); this
+            // lives in dunite-oci next to the error types; this
             // handler adds only Bunyip's logging and audit policy.
             if let BlobCacheError::Registry(RegistryError::Upstream(status @ (401 | 403))) = &e {
                 log_forgejo_credential_rejection(*status);

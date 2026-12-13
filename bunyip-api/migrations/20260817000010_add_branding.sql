@@ -1,4 +1,4 @@
--- BUNYIP-561: singleton branding record (id = 1), the one place the product
+-- Singleton branding record (id = 1), the one place the product
 -- name, tagline, meta description and Open Graph image live.
 --
 -- Every column ships EMPTY on purpose. A migration is committed code, and

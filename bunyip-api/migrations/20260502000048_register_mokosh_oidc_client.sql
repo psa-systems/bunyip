@@ -1,6 +1,6 @@
 -- Register mokosh-server as a confidential OIDC client of Bunyip's OpenID
 -- Provider. Bunyip is the issuer; mokosh-server is the relying party that SSOs
--- its users against Bunyip. This mirrors the a8n.tools client-seed pattern.
+-- its users against Bunyip. This mirrors the tools.example.com client-seed pattern.
 --
 -- The redirect URIs below are dev/staging placeholders following the
 -- msp-api.<host> topology. Replace them with mokosh-server's real OAuth2

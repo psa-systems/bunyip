@@ -167,9 +167,7 @@ fn dashboard_apps_grid(
                         }
                         div class="p-6 pt-0 mt-auto" {
                             @if app.coming_soon {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    "Coming Soon"
-                                }
+                                (disabled_button("default", "default", "w-full", "Coming Soon"))
                             } @else if app.is_accessible {
                                 // no declared host, nothing to launch.
                                 // also absent for the Community app
@@ -184,11 +182,13 @@ fn dashboard_apps_grid(
                                     (disabled_button("default", "default", "w-full", "Not configured"))
                                 }
                             } @else {
-                                button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                                    @if !is_member { "Membership Required" }
-                                    @else if app.maintenance_mode { "Under Maintenance" }
-                                    @else { "Not Available" }
-                                }
+                                (disabled_button("default", "default", "w-full", if !is_member {
+                                    "Membership Required"
+                                } else if app.maintenance_mode {
+                                    "Under Maintenance"
+                                } else {
+                                    "Not Available"
+                                }))
                             }
                         }
                     }
@@ -412,9 +412,13 @@ fn app_card(
                         (disabled_button("default", "default", "w-full", "Not configured"))
                     }
                 } @else {
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) {
-                        @if !is_member { "Membership Required" } @else if app.maintenance_mode { "Under Maintenance" } @else { "Not Available" }
-                    }
+                    (disabled_button("default", "default", "w-full", if !is_member {
+                        "Membership Required"
+                    } else if app.maintenance_mode {
+                        "Under Maintenance"
+                    } else {
+                        "Not Available"
+                    }))
                 }
                 @if let Some(g) = downloads { (download_affordance(g, is_member)) }
                 // link to the app's release notes (its Forgejo
@@ -849,7 +853,7 @@ fn download_only_card(g: &AppDownloadGroup, is_member: bool) -> Markup {
                 } @else {
                     // a restricted product the user can't access.
                     // Docs stay public, but the download/pull surface is locked.
-                    button type="button" disabled class=(button_class("default", "default", "w-full")) { "Requires access" }
+                    (disabled_button("default", "default", "w-full", "Requires access"))
                 }
                 // docs link, only when the app actually has pages.
                 @if g.has_docs {
@@ -3133,9 +3137,14 @@ mod tests {
     #[test]
     fn app_card_links_release_notes_when_present() {
         // the card links to the app's Forgejo releases page.
-        let notes = "https://dev.a8n.run/psa-systems/mokosh-server/releases";
-        let html =
-            app_card(&app_with_release_notes(Some(notes)), "a8n.run", true, None).into_string();
+        let notes = "https://git.example.com/example-org/mokosh-server/releases";
+        let html = app_card(
+            &app_with_release_notes(Some(notes)),
+            "dev.example.net",
+            true,
+            None,
+        )
+        .into_string();
         assert!(html.contains(notes), "release-notes URL must be linked");
         assert!(
             html.contains("Release notes"),
@@ -3146,7 +3155,8 @@ mod tests {
     #[test]
     fn app_card_omits_release_notes_when_absent() {
         // No repo association -> no link (not an empty/dead affordance).
-        let html = app_card(&app_with_release_notes(None), "a8n.run", true, None).into_string();
+        let html =
+            app_card(&app_with_release_notes(None), "dev.example.net", true, None).into_string();
         assert!(
             !html.contains("Release notes"),
             "no release-notes link when the URL is unset"
@@ -3161,7 +3171,7 @@ mod tests {
         let mut app = app_with_release_notes(None);
         app.coming_soon = true;
         app.is_accessible = true; // would normally render a Launch link
-        let html = app_card(&app, "a8n.run", true, None).into_string();
+        let html = app_card(&app, "dev.example.net", true, None).into_string();
         assert!(html.contains("Coming Soon"), "pill + button: {html}");
         assert!(
             !html.contains(">Launch<"),
@@ -3173,13 +3183,30 @@ mod tests {
         );
     }
 
+    /// `dashboard_apps_grid`'s Coming Soon branch must call `disabled_button()`
+    /// rather than hand-roll the same markup, so a future change to the helper
+    /// reaches both this surface and `app_card`. Asserts the grid's button is
+    /// byte-identical to the helper's own output, which fails if the call site
+    /// reverts to an inline `button disabled` block.
+    #[test]
+    fn dashboard_grid_coming_soon_button_matches_disabled_button_helper() {
+        let mut app = app_with_release_notes(None);
+        app.coming_soon = true;
+        let grid = dashboard_apps_grid(&[app], None, "example.com", true).into_string();
+        let expected = disabled_button("default", "default", "w-full", "Coming Soon").into_string();
+        assert!(
+            grid.contains(&expected),
+            "grid's Coming Soon button must equal disabled_button()'s output: {grid}"
+        );
+    }
+
     /// Validates the toggle-off behaviour: with `coming_soon = false` the card
     /// renders its ordinary launch surfaces, so a flip-on changes the state the
     /// test above locks in.
     #[test]
     fn app_card_without_coming_soon_renders_launch() {
         let app = app_with_release_notes(None);
-        let html = app_card(&app, "a8n.run", true, None).into_string();
+        let html = app_card(&app, "dev.example.net", true, None).into_string();
         assert!(
             !html.contains("Coming Soon"),
             "no pill when the flag is off: {html}"
@@ -3195,18 +3222,18 @@ mod tests {
         let mut undeclared = app_with_release_notes(None);
         undeclared.subdomain = None;
 
-        let card = app_card(&declared, "a8n.run", true, None).into_string();
-        assert!(card.contains(">mokosh.a8n.run<"), "host label");
-        assert!(card.contains(r#"href="https://mokosh.a8n.run/dashboard""#));
+        let card = app_card(&declared, "dev.example.net", true, None).into_string();
+        assert!(card.contains(">mokosh.dev.example.net<"), "host label");
+        assert!(card.contains(r#"href="https://mokosh.dev.example.net/dashboard""#));
 
-        let grid = dashboard_apps_grid(&[declared], None, "a8n.run", true).into_string();
-        assert!(grid.contains(r#"href="https://mokosh.a8n.run/dashboard""#));
+        let grid = dashboard_apps_grid(&[declared], None, "dev.example.net", true).into_string();
+        assert!(grid.contains(r#"href="https://mokosh.dev.example.net/dashboard""#));
 
-        let card = app_card(&undeclared, "a8n.run", true, None).into_string();
-        let grid = dashboard_apps_grid(&[undeclared], None, "a8n.run", true).into_string();
+        let card = app_card(&undeclared, "dev.example.net", true, None).into_string();
+        let grid = dashboard_apps_grid(&[undeclared], None, "dev.example.net", true).into_string();
         for (surface, html) in [("card", &card), ("grid", &grid)] {
             assert!(
-                !html.contains("a8n.run"),
+                !html.contains("dev.example.net"),
                 "no guessed host on the {surface}"
             );
             assert!(
@@ -3247,11 +3274,12 @@ mod tests {
     /// be as tall as their content, so a row of them did not line up.
     #[test]
     fn app_cards_share_a_height_class_set_whatever_optional_blocks_they_carry() {
-        let bare = app_card(&app_with_release_notes(None), "a8n.run", true, None).into_string();
-        let mut loaded = app_with_release_notes(Some("https://dev.a8n.run/x/releases"));
+        let bare =
+            app_card(&app_with_release_notes(None), "dev.example.net", true, None).into_string();
+        let mut loaded = app_with_release_notes(Some("https://git.example.com/x/releases"));
         loaded.slug = "backup".into();
         loaded.display_name = "Backup".into();
-        let loaded = app_card(&loaded, "a8n.run", true, None).into_string();
+        let loaded = app_card(&loaded, "dev.example.net", true, None).into_string();
 
         assert!(
             loaded.contains("Release notes") && loaded.contains("Backup &amp; Restore"),
@@ -3297,14 +3325,14 @@ mod tests {
         let forward = dashboard_apps_grid(
             &[alpha.clone(), beta.clone(), gamma.clone()],
             None,
-            "a8n.run",
+            "dev.example.net",
             true,
         )
         .into_string();
         let reversed = dashboard_apps_grid(
             &[gamma.clone(), beta.clone(), alpha.clone()],
             None,
-            "a8n.run",
+            "dev.example.net",
             true,
         )
         .into_string();
@@ -3330,14 +3358,14 @@ mod tests {
         // The Applications-page card reads the same property.
         assert_eq!(
             accent_of(
-                &app_card(&alpha, "a8n.run", true, None).into_string(),
+                &app_card(&alpha, "dev.example.net", true, None).into_string(),
                 "Alpha"
             ),
             accent_of(&forward, "Alpha"),
             "both surfaces paint an application from its group"
         );
         let ungrouped =
-            app_card(&app_with_release_notes(None), "a8n.run", true, None).into_string();
+            app_card(&app_with_release_notes(None), "dev.example.net", true, None).into_string();
         assert_eq!(
             accent_of(&ungrouped, "Mokosh"),
             crate::util::UNGROUPED_APP_GRADIENT,
@@ -3349,7 +3377,7 @@ mod tests {
     fn community_sends_member_into_lets_chat() {
         // a member with a configured Let's Chat URL is redirected
         // straight into it (authenticated via their existing OP session).
-        let url = "https://chat.a8n.systems/auth/bunyip";
+        let url = "https://chat.prod.example.com/auth/bunyip";
         assert_eq!(community_redirect_target(url, true), url);
     }
 
@@ -3358,7 +3386,7 @@ mod tests {
         // A non-member hitting /community is sent to the membership upsell,
         // never into the members-only community.
         assert_eq!(
-            community_redirect_target("https://chat.a8n.systems/auth/bunyip", false),
+            community_redirect_target("https://chat.prod.example.com/auth/bunyip", false),
             "/membership"
         );
     }
@@ -3384,7 +3412,7 @@ mod tests {
         lets_chat.slug = "lets-chat".into();
         lets_chat.subdomain = Some("chat".into());
         assert_eq!(
-            app_tile_link(&lets_chat, "a8n.systems"),
+            app_tile_link(&lets_chat, "prod.example.com"),
             None,
             "Community app tile must not link out while community_enabled() is false"
         );
@@ -3395,8 +3423,8 @@ mod tests {
         other.slug = "mokosh".into();
         other.subdomain = Some("mokosh".into());
         assert_eq!(
-            app_tile_link(&other, "a8n.systems").as_deref(),
-            Some("https://mokosh.a8n.systems/dashboard")
+            app_tile_link(&other, "prod.example.com").as_deref(),
+            Some("https://mokosh.prod.example.com/dashboard")
         );
     }
 
@@ -3410,7 +3438,7 @@ mod tests {
         lets_chat.slug = "lets-chat".into();
         lets_chat.subdomain = Some("chat".into());
         assert!(!community_enabled());
-        let html = dashboard_apps_grid(&[lets_chat], None, "a8n.systems", true).into_string();
+        let html = dashboard_apps_grid(&[lets_chat], None, "prod.example.com", true).into_string();
         assert!(
             html.contains("disabled") && html.contains("Not configured"),
             "an accessible app with no tile link must render a disabled button \
@@ -3425,7 +3453,7 @@ mod tests {
         lets_chat.slug = "lets-chat".into();
         lets_chat.subdomain = Some("chat".into());
         assert!(!community_enabled());
-        let html = app_card(&lets_chat, "a8n.systems", true, None).into_string();
+        let html = app_card(&lets_chat, "prod.example.com", true, None).into_string();
         assert!(
             html.contains("disabled") && html.contains("Not configured"),
             "an accessible app with no tile link must render a disabled button \
@@ -3968,11 +3996,11 @@ mod fetch_state_tests {
 
     #[test]
     fn dashboard_grid_separates_the_three_catalog_states() {
-        let populated =
-            super::dashboard_apps_grid(&[app("mokosh")], None, "a8n.run", true).into_string();
+        let populated = super::dashboard_apps_grid(&[app("mokosh")], None, "dev.example.net", true)
+            .into_string();
         assert!(populated.contains("mokosh"), "cards render: {populated}");
 
-        let empty = super::dashboard_apps_grid(&[], None, "a8n.run", true).into_string();
+        let empty = super::dashboard_apps_grid(&[], None, "dev.example.net", true).into_string();
         assert!(
             empty.contains("No applications are available yet."),
             "shared empty state: {empty}"
@@ -3981,7 +4009,7 @@ mod fetch_state_tests {
 
         let err = load_error();
         let unreachable =
-            super::dashboard_apps_grid(&[], Some(&err), "a8n.run", true).into_string();
+            super::dashboard_apps_grid(&[], Some(&err), "dev.example.net", true).into_string();
         assert!(
             unreachable.contains("Could not reach the API to load applications."),
             "error box on a failed fetch: {unreachable}"

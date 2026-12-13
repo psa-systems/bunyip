@@ -1065,8 +1065,8 @@ pub async fn refresh_token(
 /// of the session's state. Previously the handler required a valid
 /// `AuthenticatedUser` extractor: the extractor 401'd before the handler
 /// ran on any stale token, no clearing cookies were emitted, and the user
-/// stayed effectively signed in from the browser's perspective (David hit
-/// this trying to re-register with a corrected email).
+/// stayed effectively signed in from the browser's perspective (hit when
+/// trying to re-register with a corrected email).
 ///
 /// With a valid user (the common case) we still revoke the refresh token in
 /// the DB and fan out OIDC op-session revocations + back-channel logout

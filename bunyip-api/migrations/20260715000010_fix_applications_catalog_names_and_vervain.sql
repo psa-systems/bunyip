@@ -1,4 +1,4 @@
--- BUNYIP-374 (PMS-667): correct stale application display names and disable
+-- Correct stale application display names and disable
 -- vervain-agent by default.
 --
 -- The distribution-catalog seed (20260602000050_seed_distribution_catalog.sql)
@@ -13,7 +13,7 @@
 --
 -- The name updates are scoped `AND display_name <> '<canonical>'` so
 -- already-correct rows are left untouched. vervain-agent is disabled EVERYWHERE
--- by default (PMS-667 decision, not a staging-only gate); a deployment enables
+-- by default (a product decision, not a staging-only gate); a deployment enables
 -- it in the admin UI when it ships, and that enable persists because this
 -- migration runs only once per database.
 

@@ -1,4 +1,4 @@
--- Align the download proxy schema with the dunite-download engine (BUNYIP-30).
+-- Align the download proxy schema with the dunite-download engine.
 
 -- The cached value is a release tag OR a generic-package version, so the
 -- engine names it `version`. Renaming preserves the UNIQUE constraint and

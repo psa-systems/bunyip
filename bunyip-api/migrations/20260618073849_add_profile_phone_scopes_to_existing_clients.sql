@@ -1,4 +1,4 @@
--- BUNYIP-140 (slice B of BUNYIP-103): add `profile` and `phone` to the
+-- Add `profile` and `phone` to the
 -- allowed_scopes set for the three relying parties seeded so far. Future
 -- RPs declare these in their own seeds.
 --

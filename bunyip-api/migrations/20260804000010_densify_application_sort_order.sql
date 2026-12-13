@@ -1,4 +1,4 @@
--- BUNYIP-473: densify applications.sort_order to distinct sequential positions.
+-- Densify applications.sort_order to distinct sequential positions.
 --
 -- Applications created through the admin form never set sort_order, so they all
 -- took the column default 0. The old reorder control swapped two rows'

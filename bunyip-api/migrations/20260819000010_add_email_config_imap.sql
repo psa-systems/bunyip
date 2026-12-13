@@ -1,4 +1,4 @@
--- BUNYIP-571 slice 3a: inbound IMAP settings on the singleton mail-config row.
+-- Inbound IMAP settings on the singleton mail-config row.
 -- The password is a governed secret (SECRETS_STORAGE), encrypted like
 -- smtp_password and sharing the row's key_version; host/port/username/mailbox/
 -- enabled are regular config (env bootstrap, admin override). The poller

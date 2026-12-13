@@ -1,4 +1,4 @@
--- BUNYIP-493: enable switch for the organizations and teams feature.
+-- Enable switch for the organizations and teams feature.
 -- Defaults to false so the feature stays dark everywhere until an admin turns
 -- it on, including in the environment the work is being built in.
 ALTER TABLE tier_config

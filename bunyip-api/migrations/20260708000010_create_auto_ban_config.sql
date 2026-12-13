@@ -1,4 +1,4 @@
--- BUNYIP-351: singleton table for auto-ban configuration (admin-configurable).
+-- Singleton table for auto-ban configuration (admin-configurable).
 -- NULL columns fall back to environment variable defaults at runtime, matching
 -- the `tier_config` / `stripe_config` DB-overrides-env pattern.
 CREATE TABLE auto_ban_config (

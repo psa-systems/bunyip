@@ -15,17 +15,17 @@ Client IP travels a two-hop chain, Traefik -> `bunyip-web` -> `bunyip-api`, hono
 
 ## Deploy
 
-The images live in the private `dev.a8n.run/psa-systems-private` registry, so authenticate first:
+The images live in the private `git.example.com/example-org-private` registry, so authenticate first:
 
 ```nu
-docker login dev.a8n.run
+docker login git.example.com
 cp .env.production.example .env
 # Edit .env: pin BUNYIP_API_IMAGE / BUNYIP_WEB_IMAGE, set BUNYIP_API_PUBLIC_ORIGIN, the trusted-proxy CIDRs, OIDC_JWT_PRIVATE_KEY_PATH and OIDC_JWT_ACTIVE_KID.
 just init-secrets            # dev throwaways; production supplies ./secrets via the SOPS compose-secrets.yml
 docker compose up --detach
 ```
 
-`BUNYIP_API_IMAGE` and `BUNYIP_WEB_IMAGE` are **required**: Compose refuses to start without them. Pin both to the same release tag, e.g. `dev.a8n.run/psa-systems-private/bunyip-api:v0.4.1`, so a rolling restart never serves two different builds.
+`BUNYIP_API_IMAGE` and `BUNYIP_WEB_IMAGE` are **required**: Compose refuses to start without them. Pin both to the same release tag, e.g. `git.example.com/example-org-private/bunyip-api:v0.4.1`, so a rolling restart never serves two different builds.
 
 Group-1 startup secrets (postgres, `DATABASE_URL`, `APP_ENCRYPTION_KEY`, `JWT_SECRET`, ...) are files, never environment variables: `compose.yml` mounts each from `./secrets/<name>` at `/run/secrets/<name>` and the api reads it through the `{NAME}_FILE` convention, so `docker inspect` never shows a value. `just init-secrets` ([`scripts/init-secrets.nu`](../scripts/init-secrets.nu)) generates them locally, which is right for a self-host that keeps its own values; the PSA deployments supply the same files from the SOPS `compose-secrets.yml`. Group-2 integration secrets (the SMTP password, the two Stripe secrets and the support IMAP password) come from the ONE store the deployment declares in `SECRETS_STORAGE=environment|database|infisical`, and only from that store. Full detail: [secrets-infisical.md](secrets-infisical.md).
 

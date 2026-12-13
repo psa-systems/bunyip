@@ -205,7 +205,7 @@ async fn main() -> anyhow::Result<()> {
     // create the `bunyip_app` role shell BEFORE migrations so a
     // migration GRANT that names it finds the role. The full-provisioning step
     // below is gated on BUNYIP_APP_PASSWORD and runs AFTER migrations, so a
-    // deployment that leaves the password unset (staging c-01, prod nc-01)
+    // deployment that leaves the password unset (staging staging-host, prod prod-host)
     // would otherwise fail every migration that touches the role.
     bunyip_api::db::ensure_app_role_shell(&pool)
         .await
@@ -343,7 +343,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Register the browser SPA OIDC clients with redirect/post-logout/audience
     // values correct for THIS environment. The static migration
-    // 20260603000010 seeds env-blind staging (a8n.systems) URIs that break the
+    // 20260603000010 seeds env-blind staging (prod.example.com) URIs that break the
     // PKCE flow on every other host; this env-driven startup upsert is
     // authoritative and self-healing, correcting the stale row in place. Each
     // client is env-gated: unset vars -> skip + log (mirrors SETUP_DEFAULT_ADMIN).
@@ -360,10 +360,10 @@ async fn main() -> anyhow::Result<()> {
         "MOKOSH_APPS_POST_LOGOUT_REDIRECT_URIS",
         "MOKOSH_APPS_AUDIENCE",
         "MOKOSH_APPS_BACKCHANNEL_LOGOUT_URI",
-        &["https://msp.a8n.systems/auth/callback"],
-        &["https://msp.a8n.systems"],
-        "https://api.msp.a8n.systems",
-        Some("https://api.msp.a8n.systems/api/v1/bunyip/oauth2/backchannel-logout"),
+        &["https://msp.prod.example.com/auth/callback"],
+        &["https://msp.prod.example.com"],
+        "https://api.msp.prod.example.com",
+        Some("https://api.msp.prod.example.com/api/v1/bunyip/oauth2/backchannel-logout"),
     )
     .await?;
     upsert_spa_oidc_client(
@@ -374,16 +374,16 @@ async fn main() -> anyhow::Result<()> {
         "DRILLMARK_POST_LOGOUT_REDIRECT_URIS",
         "DRILLMARK_AUDIENCE",
         "DRILLMARK_BACKCHANNEL_LOGOUT_URI",
-        &["https://drillmark.a8n.systems/auth/callback"],
-        &["https://drillmark.a8n.systems"],
-        "https://api.drillmark.a8n.systems",
+        &["https://drillmark.prod.example.com/auth/callback"],
+        &["https://drillmark.prod.example.com"],
+        "https://api.drillmark.prod.example.com",
         None,
     )
     .await?;
 
     // Reconcile the lets-chat confidential RP for THIS environment.
     // The static migration 20260618032217 seeds env-blind staging
-    // (chat.a8n.systems) redirect/audience that break the auth-code flow on
+    // (chat.prod.example.com) redirect/audience that break the auth-code flow on
     // every other host - the same class the earlier SPA client fix addressed
     // above, which lets-chat was never added to. Confidential variant so each
     // environment can also pin a dedicated client secret.
@@ -394,7 +394,7 @@ async fn main() -> anyhow::Result<()> {
     // inserted the row without a webhook_url, so `fan_out_account_deleted`
     // (bunyip-api/src/handlers/user.rs:713) skipped every dispatch to mokosh
     // and the account_deleted event never left bunyip. Staging and prod hit
-    // different receiver hosts (`api.msp.a8n.systems` vs `api.msp.psa.systems`),
+    // different receiver hosts (`api.msp.prod.example.com` vs `api.msp.psa.example`),
     // so a per-env migration cannot cover both; the URL is env-driven, the
     // same pattern the OIDC-client upserts above use for their per-env values.
     upsert_mokosh_webhook_url(&pool).await?;
@@ -407,7 +407,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Second slice: the hosted-application `subdomain` column
     // (migrations 20260603000020 / 20260604000010 seed 'msp' / 'drillmark',
-    // both a8n.systems defaults). Overwrite from env when set; otherwise NULL
+    // both prod.example.com defaults). Overwrite from env when set; otherwise NULL
     // the row when it still matches the a8n seed, so a fresh self-hoster boots
     // with no bogus launch tile linking to someone else's host.
     upsert_hosted_application_subdomains(&pool).await?;
@@ -1022,7 +1022,7 @@ async fn main() -> anyhow::Result<()> {
 
     // in-process event bus for SSE fan-out. Mutation handlers
     // publish; the /v1/events SSE handler subscribes per-user. Eliminates
-    // the hard-refresh-after-admin-grant UX (Brendon@netcal.com triage).
+    // the hard-refresh-after-admin-grant UX (member@customer.example triage).
     let event_bus = Arc::new(bunyip_domain::services::EventBus::new());
     info!("Event bus initialized");
 
@@ -1222,7 +1222,7 @@ async fn main() -> anyhow::Result<()> {
 
     // The CSRF guard reuses the same allow-list: an origin trusted
     // to read responses is the same set trusted to originate a cookie write.
-    // The guard itself lives in dunite-core (DEV-526); bunyip supplies its
+    // The guard itself lives in dunite-core; bunyip supplies its
     // app-specific exempt prefixes and ambient-cookie names. /oauth2/* and
     // /.well-known/* are cross-origin OIDC surfaces gated by PKCE + state +
     // nonce; /v1/webhooks/stripe is HMAC-authenticated by Stripe.
@@ -1483,7 +1483,7 @@ async fn main() -> anyhow::Result<()> {
         // Configure CORS. Only the explicit CORS_ORIGIN entries are echoed
         // back with credentials; everything else gets no
         // Access-Control-Allow-Origin. Per the CORS policy (docs/cors.md /
-        // PSA-21: "No wildcards. Always use an explicit, comma-separated
+        // "No wildcards. Always use an explicit, comma-separated
         // list"), we deliberately do NOT register an `allowed_origin_fn`:
         // actix evaluates that closure in addition to the explicit list, and a
         // prefix/suffix match there (`starts_with("http://localhost")` or a
@@ -2241,7 +2241,7 @@ async fn upsert_spa_oidc_client(
 /// Reconcile the lets-chat confidential OIDC client for THIS environment.
 /// Confidential analogue of `upsert_spa_oidc_client`: the static
 /// migration `20260618032217_register_lets_chat_oidc_client.sql` seeds
-/// env-blind staging (`chat.a8n.systems`) redirect/audience that reject the
+/// env-blind staging (`chat.prod.example.com`) redirect/audience that reject the
 /// callback on every other host, and a `client_secret_hash` shared across the
 /// staging and prod bunyip DBs. This startup upsert is authoritative and
 /// self-healing.
@@ -2271,7 +2271,7 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
         secret_env("LETS_CHAT_AUDIENCE"),
     ) else {
         // no env override in this environment. The migration seed
-        // points at `chat.a8n.systems` and uses a known-shared client_secret
+        // points at `chat.prod.example.com` and uses a known-shared client_secret
         // hash; a self-hoster who never set the env vars is left with a stale
         // client row that would both accept the known secret and redirect
         // callbacks to a host they do not control. Delete the row ONLY if it
@@ -2281,9 +2281,9 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
         // is run-once (sqlx tracks it in `_sqlx_migrations`), so the delete
         // sticks until the operator sets the env vars.
         let seed_redirect: Vec<String> =
-            vec!["https://chat.a8n.systems/auth/bunyip/callback".to_string()];
-        let seed_plogout: Vec<String> = vec!["https://chat.a8n.systems".to_string()];
-        let seed_audience = "https://chat.a8n.systems";
+            vec!["https://chat.prod.example.com/auth/bunyip/callback".to_string()];
+        let seed_plogout: Vec<String> = vec!["https://chat.prod.example.com".to_string()];
+        let seed_audience = "https://chat.prod.example.com";
         let seed_secret_hash = "$argon2id$v=19$m=65536,t=3,p=4$gLBGXD23tryNkzHo142zRA$zO6k3LxNcC8xqyO+J844UySGuyfW8xPjNXLnTixoiI4";
         let cleared = sqlx::query(
             r#"
@@ -2371,7 +2371,7 @@ async fn upsert_lets_chat_oidc_client(pool: &sqlx::PgPool) -> anyhow::Result<()>
 /// fan-out's `if app.webhook_url.as_deref().is_none_or(str::is_empty)`
 /// guard skipped every dispatch and the event never left bunyip. Same
 /// env-driven-upsert pattern the OIDC clients above use, so staging and
-/// production hosts (`api.msp.a8n.systems` vs `api.msp.psa.systems`) can
+/// production hosts (`api.msp.prod.example.com` vs `api.msp.psa.example`) can
 /// share the code path without either being baked into a migration.
 ///
 /// Skips when the env var is unset (dev boot without the compose env

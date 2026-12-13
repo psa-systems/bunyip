@@ -1,11 +1,11 @@
 //! bunyip-e2e-bootstrap - seed the E2E accounts by loading the committed
-//! `seed/e2e.json` template through the file-driven seed loader (PSA-56;
+//! `seed/e2e.json` template through the file-driven seed loader (
 //! formerly a hardcoded upsert in this bin).
 //!
 //! Standalone binary the Playwright suite relies on. It seeds the
 //! two accounts the suite logs in as:
-//!   - `e2e-user@a8n.run`  (subscriber)
-//!   - `e2e-admin@a8n.run` (admin)
+//!   - `e2e-user@dev.example.net`  (subscriber)
+//!   - `e2e-admin@dev.example.net` (admin)
 //!
 //! The accounts, their roles, and the password source now live in the committed
 //! `seed/e2e.json`, not in this bin. Both share one Argon2 password the loader
@@ -38,11 +38,18 @@ use sqlx::postgres::PgPoolOptions;
 use bunyip_api::config::{secret_env, Config};
 use bunyip_api::repositories::UserRepository;
 use bunyip_api::services::TotpService;
-use bunyip_api::{seed, E2E_ACCOUNT_EMAILS};
+use bunyip_api::{e2e_account_emails, seed};
 
 /// The committed E2E seed template: the two accounts, owning their exact emails,
 /// sourcing the shared password from `BUNYIP_E2E_TEST_USER_PASSWORD`.
 const E2E_TEMPLATE: &str = include_str!("../../seed/e2e.json");
+
+/// Stands in for `BUNYIP_E2E_ACCOUNT_DOMAIN` in the committed template.
+const E2E_DOMAIN_PLACEHOLDER: &str = "e2e.invalid";
+
+fn render_template(domain: &str) -> String {
+    E2E_TEMPLATE.replace(E2E_DOMAIN_PLACEHOLDER, domain)
+}
 
 struct Options {
     cleanup: bool,
@@ -83,7 +90,8 @@ fn print_help() {
          \x20   --enable-2fa  enroll a preset TOTP secret on the seeded accounts and\n\
          \x20                 enable 2FA (reads BUNYIP_E2E_TOTP_SECRET, base32)\n\
          \x20   --help        show this message\n\n\
-         Requires BUNYIP_E2E_BOOTSTRAP_ALLOW=true and a non-production ENVIRONMENT.\n\
+         Requires BUNYIP_E2E_BOOTSTRAP_ALLOW=true, BUNYIP_E2E_ACCOUNT_DOMAIN and a\n\
+         non-production ENVIRONMENT.\n\
          The shared password is read from BUNYIP_E2E_TEST_USER_PASSWORD; --enable-2fa\n\
          additionally reads BUNYIP_E2E_TOTP_SECRET and needs the same APP_ENCRYPTION_KEY\n\
          the API uses (run it in the API container)."
@@ -104,7 +112,12 @@ async fn main() -> anyhow::Result<()> {
     // Parse + validate the committed template up front (this is also the whole
     // of the dry-run's work).
     // SPEC-9.19.3
-    let file = seed::parse(E2E_TEMPLATE)
+    let emails = e2e_account_emails()
+        .context("set BUNYIP_E2E_ACCOUNT_DOMAIN to the email domain of the E2E accounts")?;
+    let (_, domain) = emails[0]
+        .split_once('@')
+        .context("E2E account email has no domain")?;
+    let file = seed::parse(&render_template(domain))
         .map_err(|e| anyhow::anyhow!("e2e.json template is invalid: {e}"))?;
 
     if opts.dry_run {
@@ -149,7 +162,7 @@ async fn main() -> anyhow::Result<()> {
         println!("seeded {} E2E accounts", s.users);
 
         if opts.enable_2fa {
-            enroll_2fa(&pool, &config).await?;
+            enroll_2fa(&pool, &config, &emails).await?;
         }
     }
 
@@ -164,7 +177,11 @@ async fn main() -> anyhow::Result<()> {
 /// `TotpService`, so the secret is encrypted under the SAME `APP_ENCRYPTION_KEY`
 /// the API decrypts with; run this in the API container so that env is present.
 /// Idempotent: re-running re-enrolls the same secret and re-enables 2FA.
-async fn enroll_2fa(pool: &sqlx::PgPool, config: &Config) -> anyhow::Result<()> {
+async fn enroll_2fa(
+    pool: &sqlx::PgPool,
+    config: &Config,
+    emails: &[String; 2],
+) -> anyhow::Result<()> {
     // Guard the silent footgun: with APP_ENCRYPTION_KEY unset, Config falls back
     // to the all-zero DEV key in a non-production env (which the bootstrap
     // requires). Encrypting the E2E secret under that while the API uses a real
@@ -184,7 +201,7 @@ async fn enroll_2fa(pool: &sqlx::PgPool, config: &Config) -> anyhow::Result<()> 
     let totp = TotpService::new(config.app_key_set(), config.app_name.clone(), pool.clone());
 
     let mut enrolled = 0usize;
-    for email in E2E_ACCOUNT_EMAILS {
+    for email in emails {
         let user = UserRepository::find_by_email(pool, email)
             .await
             .map_err(|e| anyhow::anyhow!("{e}"))?
@@ -207,7 +224,7 @@ async fn enroll_2fa(pool: &sqlx::PgPool, config: &Config) -> anyhow::Result<()> 
 /// while pointing `DATABASE_URL` at a production database would NOT be caught
 /// here. Validating that would mean teaching the tool which DB hosts are
 /// production, which is brittle and drifts. The blast radius is bounded: the
-/// template owns only the two `e2e-*@a8n.run` emails and `--cleanup` deletes
+/// template owns only the two `e2e-*` emails and `--cleanup` deletes
 /// exactly those (the reset guardrail forbids a whole-domain delete of a
 /// non-reserved domain), so a misfire cannot harm real user data.
 fn enforce_guards(config: &Config) -> anyhow::Result<()> {
@@ -234,11 +251,12 @@ fn enforce_guards(config: &Config) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::E2E_TEMPLATE;
+    use super::render_template;
 
     #[test]
     fn e2e_template_is_valid_and_email_scoped() {
-        let f = bunyip_api::seed::parse(E2E_TEMPLATE).expect("e2e.json must be a valid seed file");
+        let f = bunyip_api::seed::parse(&render_template("accounts.example.com"))
+            .expect("e2e.json must be a valid seed file");
         assert_eq!(f.users.len(), 2);
         assert!(
             f.users
@@ -249,10 +267,10 @@ mod tests {
         let owns = f.effective_owns();
         // Scoped by the two exact emails, never a whole domain, so a reset can
         // only ever reclaim these two accounts (the guardrail forbids a
-        // whole-domain reset of a real domain like a8n.run).
+        // whole-domain reset of a real domain).
         assert!(owns.domains.is_empty());
         assert_eq!(owns.emails.len(), 2);
-        assert!(owns.covers("e2e-user@a8n.run"));
-        assert!(owns.covers("e2e-admin@a8n.run"));
+        assert!(owns.covers("e2e-user@accounts.example.com"));
+        assert!(owns.covers("e2e-admin@accounts.example.com"));
     }
 }

@@ -1,6 +1,6 @@
--- BUNYIP-408: uploadable profile avatars.
+-- Uploadable profile avatars.
 --
--- Storage mirrors the feedback_attachments precedent (BUNYIP-90): the image
+-- Storage mirrors the feedback_attachments precedent: the image
 -- bytes live in a Postgres BYTEA, never on a filesystem or a static mount, and
 -- are served back only through an authenticated bunyip-api handler that sets an
 -- explicit image Content-Type + `Content-Disposition: inline`. bunyip-api has

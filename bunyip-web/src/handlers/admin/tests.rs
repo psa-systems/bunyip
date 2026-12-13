@@ -1,6 +1,6 @@
 //! Admin panel unit tests.
 //!
-//! DEV-517 split `handlers/admin.rs` into one module per section. These markup
+//! `handlers/admin.rs` is split into one module per section. These markup
 //! and request-body tests each reach across several of those sections, so they
 //! stay together here rather than being torn apart. The glob imports below
 //! re-expose the per-section items under a single name space, which is what the
@@ -195,7 +195,8 @@ mod request_body_tests {
         let f = DistributionForm {
             description: "  A great app  ".into(),
             icon_url: "https://example.com/icon.png".into(),
-            release_notes_url: "  https://dev.a8n.run/psa-systems/mokosh-server/releases  ".into(),
+            release_notes_url: "  https://git.example.com/example-org/mokosh-server/releases  "
+                .into(),
             maintenance_message: "Back at 5pm".into(),
             ..Default::default()
         };
@@ -205,7 +206,7 @@ mod request_body_tests {
         // The release-notes URL is editable and sent trimmed.
         assert_eq!(
             body["release_notes_url"],
-            json!("https://dev.a8n.run/psa-systems/mokosh-server/releases")
+            json!("https://git.example.com/example-org/mokosh-server/releases")
         );
         assert_eq!(body["maintenance_message"], json!("Back at 5pm"));
         assert!(body.get("subdomain").is_none());
@@ -222,7 +223,7 @@ mod request_body_tests {
             container_name: "mokosh".into(),
             description: "Identity platform".into(),
             version: "1.2.3".into(),
-            source_code_url: "https://dev.a8n.run/psa-systems/mokosh".into(),
+            source_code_url: "https://git.example.com/example-org/mokosh".into(),
             ..Default::default()
         };
         let body = create_app_body(&f).expect("create_app_body");
@@ -230,7 +231,7 @@ mod request_body_tests {
         assert_eq!(body["version"], json!("1.2.3"));
         assert_eq!(
             body["source_code_url"],
-            json!("https://dev.a8n.run/psa-systems/mokosh")
+            json!("https://git.example.com/example-org/mokosh")
         );
         assert!(body.get("icon_url").is_none());
     }

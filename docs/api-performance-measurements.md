@@ -10,15 +10,15 @@ is the evidence behind those decisions. Re-run it before changing any of them.
 
 Everything below was measured on one host, against one bunyip-api process.
 
-| | |
-| --- | --- |
-| bunyip-api | `v0.14.1`, `cargo build --release`, `ENVIRONMENT=development` |
-| Host | 32 logical CPUs, so actix started **32 worker arbiters** (`main.rs` sets no `.workers(...)`) |
-| Database | `postgres:18.2-alpine3.23` in Docker on the same host, stock `max_connections = 100` |
-| Pools | primary + the RLS `bunyip_app` pool, `max_connections = 10` each, `acquire_timeout = 5s` |
-| Data | 251 users, 502 audit-log rows, 50 active hosted applications |
-| Sampling | `DB_POOL_METRICS_INTERVAL_SECS=5` |
-| Driver | in-process HTTP client, one connection per session, one HS256 token per user, browse loop `GET /v1/users/me` -> `/v1/applications` -> `/v1/application-groups` -> `/v1/users/me/sessions` |
+|            |                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bunyip-api | `v0.14.1`, `cargo build --release`, `ENVIRONMENT=development`                                                                                                                             |
+| Host       | 32 logical CPUs, so actix started **32 worker arbiters** (`main.rs` sets no `.workers(...)`)                                                                                              |
+| Database   | `postgres:18.2-alpine3.23` in Docker on the same host, stock `max_connections = 100`                                                                                                      |
+| Pools      | primary + the RLS `bunyip_app` pool, `max_connections = 10` each, `acquire_timeout = 5s`                                                                                                  |
+| Data       | 251 users, 502 audit-log rows, 50 active hosted applications                                                                                                                              |
+| Sampling   | `DB_POOL_METRICS_INTERVAL_SECS=5`                                                                                                                                                         |
+| Driver     | in-process HTTP client, one connection per session, one HS256 token per user, browse loop `GET /v1/users/me` -> `/v1/applications` -> `/v1/application-groups` -> `/v1/users/me/sessions` |
 
 Sessions use distinct users because the `RateLimitFloor` caps one authenticated
 subject at `API_AUTH` = 100 requests / 60 s. The "think" column is the target
@@ -29,12 +29,12 @@ that cap; run D deliberately removes it.
 
 ### The load runs
 
-| Run | Sessions | Think | req/s | 200 | 429 | p50 | p95 | p99 | max | Pool at sample | Acquire timeouts | `/v1/health` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| A | 20 | 3.0 s | 26.9 | 1,608 | 8 | 1.4 ms | 3.7 ms | 5.6 ms | 9.6 ms | `size=10 idle=10` (12/12) | 0 | <= 1 ms |
-| B | 50 | 3.0 s | 69.7 | 4,185 | 0 | 1.2 ms | 6.3 ms | 12.2 ms | 20.8 ms | `size=10 idle=10` (13/13) | 0 | <= 1 ms |
-| C | 250 | 2.5 s | 406.4 | 24,419 | 0 | 1.4 ms | 15.8 ms | 34.9 ms | 83.6 ms | `size=10 idle=10` (12/12) | 0 | <= 1 ms |
-| D | 250 | none | 6,528.1 | 31,583 | 254,227 | 28.5 ms | 76.9 ms | 87.6 ms | 181.5 ms | `size=10 idle=0` (8/9) | 0 | <= 1 ms |
+| Run | Sessions | Think |   req/s |    200 |     429 |     p50 |     p95 |     p99 |      max | Pool at sample            | Acquire timeouts | `/v1/health` |
+| --- | -------: | ----: | ------: | -----: | ------: | ------: | ------: | ------: | -------: | ------------------------- | ---------------: | ------------ |
+| A   |       20 | 3.0 s |    26.9 |  1,608 |       8 |  1.4 ms |  3.7 ms |  5.6 ms |   9.6 ms | `size=10 idle=10` (12/12) |                0 | <= 1 ms      |
+| B   |       50 | 3.0 s |    69.7 |  4,185 |       0 |  1.2 ms |  6.3 ms | 12.2 ms |  20.8 ms | `size=10 idle=10` (13/13) |                0 | <= 1 ms      |
+| C   |      250 | 2.5 s |   406.4 | 24,419 |       0 |  1.4 ms | 15.8 ms | 34.9 ms |  83.6 ms | `size=10 idle=10` (12/12) |                0 | <= 1 ms      |
+| D   |      250 |  none | 6,528.1 | 31,583 | 254,227 | 28.5 ms | 76.9 ms | 87.6 ms | 181.5 ms | `size=10 idle=0` (8/9)    |                0 | <= 1 ms      |
 
 Runs A and B bracket the 20-to-50 concurrent sessions the issue asked for. Run C
 pushes to 250 sessions, 406 req/s of real 200s. Run D removes the think time
@@ -111,11 +111,11 @@ Measured with `curl`, once without `Accept-Encoding` and once with
 `actix_web::middleware::Compress` wired in. "gzip (wire)" is what actually
 crossed the socket.
 
-| Payload | Rows | Raw | gzip (wire) | Saved | Ratio |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `GET /v1/admin/users?per_page=100` | 100 of 251 | 56,974 B | 6,715 B | 50,259 B | 8.5 : 1 |
-| `GET /v1/admin/audit-logs` (default page) | 50 of 502 | 31,974 B | 5,279 B | 26,695 B | 6.1 : 1 |
-| `GET /v1/applications` (50-app catalog) | 50 | 24,730 B | 2,889 B | 21,841 B | 8.6 : 1 |
+| Payload                                   |       Rows |      Raw | gzip (wire) |    Saved |   Ratio |
+| ----------------------------------------- | ---------: | -------: | ----------: | -------: | ------: |
+| `GET /v1/admin/users?per_page=100`        | 100 of 251 | 56,974 B |     6,715 B | 50,259 B | 8.5 : 1 |
+| `GET /v1/admin/audit-logs` (default page) |  50 of 502 | 31,974 B |     5,279 B | 26,695 B | 6.1 : 1 |
+| `GET /v1/applications` (50-app catalog)   |         50 | 24,730 B |     2,889 B | 21,841 B | 8.6 : 1 |
 
 Two further points on the catalog endpoint, because its size depends entirely on
 how many applications exist: the six-row seed catalog that ships today answers
@@ -147,11 +147,11 @@ response on the primary stack therefore calls
 identity`; `Encoder::response` skips any response that already carries a
 `Content-Encoding`.
 
-| Streamed response | Stack | Disposition |
-| --- | --- | --- |
-| `GET /v1/events` (SSE) | primary (compressed) | exempt: compression would defeat incremental delivery |
-| `GET /v1/applications/{slug}/downloads/...` | primary (compressed) | exempt: encoding drops the `Content-Length` the handler sets, and release assets are already-compressed archives |
-| `GET /v2/<name>/blobs/<digest>` (OCI) | separate `oci` `HttpServer` | not applicable: that server carries no `Compress` |
+| Streamed response                           | Stack                       | Disposition                                                                                                      |
+| ------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/events` (SSE)                      | primary (compressed)        | exempt: compression would defeat incremental delivery                                                            |
+| `GET /v1/applications/{slug}/downloads/...` | primary (compressed)        | exempt: encoding drops the `Content-Length` the handler sets, and release assets are already-compressed archives |
+| `GET /v2/<name>/blobs/<digest>` (OCI)       | separate `oci` `HttpServer` | not applicable: that server carries no `Compress`                                                                |
 
 `every_streamed_primary_response_is_compress_exempt` in
 `bunyip-api/src/compress.rs` scans for `.streaming(` sites and fails the build
@@ -174,11 +174,11 @@ a locally built `bunyip-web` (no reverse proxy in front), once per
 `compression-br`. `tower-http`'s default on-the-fly brotli quality is level 4,
 unchanged by this issue.
 
-| Path | Raw | gzip (before and after, unchanged) | brotli (after) | brotli vs gzip |
-| --- | ---: | ---: | ---: | ---: |
-| `/` | 21,097 B | 4,354 B | 4,262 B | 2.1% smaller |
-| `/assets/styles.css` | 73,780 B | 11,535 B | 11,478 B | 0.5% smaller |
-| `/assets/vendor/htmx-2.0.3.min.js` | 50,387 B | 16,211 B | 16,693 B | 3.0% larger |
+| Path                               |      Raw | gzip (before and after, unchanged) | brotli (after) | brotli vs gzip |
+| ---------------------------------- | -------: | ---------------------------------: | -------------: | -------------: |
+| `/`                                | 21,097 B |                            4,354 B |        4,262 B |   2.1% smaller |
+| `/assets/styles.css`               | 73,780 B |                           11,535 B |       11,478 B |   0.5% smaller |
+| `/assets/vendor/htmx-2.0.3.min.js` | 50,387 B |                           16,211 B |       16,693 B |    3.0% larger |
 
 `/` and `/assets/styles.css` are dynamically-generated / hand-authored text, the
 shape brotli's published 14-21% margin over gzip assumes; the modest win here
@@ -208,7 +208,7 @@ unchanged by this issue.
   download's content type) gets no `Content-Encoding` even when the request
   offers `br, gzip`, because `compression_predicate()`'s
   `NotForContentType::const_new("application/octet-stream")` exemption
- applies before the encoding choice is made; verified by serving
+  applies before the encoding choice is made; verified by serving
   a `.bin` file through the same `/assets` `ServeDir` and confirming no
   `content-encoding` header on the response.
 

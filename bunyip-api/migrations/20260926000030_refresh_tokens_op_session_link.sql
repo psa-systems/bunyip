@@ -1,4 +1,4 @@
--- BUNYIP-636 PR 3b of 5: bind hub `refresh_tokens` rows to their owning
+-- Bind hub `refresh_tokens` rows to their owning
 -- op-session so `AuthService::refresh_tokens` (the hub refresh path)
 -- reads and slides the same clock the RP families already do (PR 2).
 --
@@ -24,4 +24,4 @@ ALTER TABLE refresh_tokens
 -- hub token under this session" query, which does not exist today.
 
 COMMENT ON COLUMN refresh_tokens.op_session_id IS
-    'BUNYIP-636: the OP session that authorised this hub refresh token. NULL for pre-PR-3b rows and for tokens minted without an op-session provider; a rotation with NULL falls back to the legacy `refresh_absolute_ttl` behaviour and does not touch op_sessions.';
+    'The OP session that authorised this hub refresh token. NULL for pre-PR-3b rows and for tokens minted without an op-session provider; a rotation with NULL falls back to the legacy `refresh_absolute_ttl` behaviour and does not touch op_sessions.';

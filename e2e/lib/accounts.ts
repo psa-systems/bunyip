@@ -26,7 +26,7 @@ export interface DisposableAccount {
 }
 
 // A run-tagged, unique email that is a plus-subaddress of the sink mailbox
-// (e.g. `e2e+e2e-...-1@a8n.run`), so Stalwart delivers its mail into the one
+// (e.g. `e2e+e2e-...-1@dev.example.net`), so Stalwart delivers its mail into the one
 // mailbox the suite reads. The unique tag isolates this account's mail.
 export function disposableEmail(): string {
   return subaddress(runSuffix());

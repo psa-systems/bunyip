@@ -1,4 +1,4 @@
--- BUNYIP-210: make the BUNYIP-89 idempotency fence safe against handler
+-- Make the webhook idempotency fence safe against handler
 -- failures.
 --
 -- The original fence recorded `event.id` BEFORE running the matched handler

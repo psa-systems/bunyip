@@ -49,7 +49,7 @@ RUN cargo chef prepare --recipe-path recipe.json
 # SPEC-14.34.1: cook, css, then build
 FROM chef AS build
 
-# The runner or caller owns parallelism; `default` is cargo's own CPU count (DEV-769).
+# The runner or caller owns parallelism; `default` is cargo's own CPU count.
 ARG CARGO_BUILD_JOBS=default
 ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
 

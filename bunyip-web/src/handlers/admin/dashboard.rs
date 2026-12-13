@@ -133,7 +133,7 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
     let logs_fetch_error = logs_data.as_ref().err().cloned();
     let logs = logs_data.map(|p| p.items).unwrap_or_default();
     // Only prompt when we positively know the catalog is empty (stats fetched
-    // and zero apps), not when the stats call failed (PSA-57).
+    // and zero apps), not when the stats call failed.
     let catalog_empty = stats
         .as_ref()
         .map(|s| s.total_applications == 0)

@@ -43,7 +43,7 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
 `just` drives everything (see `justfile`):
 
 - `just dev` / `just dev-detach` - full local stack (postgres + api + web) via `compose.dev.yml`.
-- `just dev-sso` - Traefik-routed stack on `*.a8n.run` (layers `compose.dev-sso.yml` on top). Cross-repo (bunyip + mokosh-server + mokosh-apps), Nebula topology, OIDC client registration, and every spin-up obstacle are documented in `docs/dev-sso-three-repo-runbook.md` - read it before touching dev-sso infra or onboarding a dev box.
+- `just dev-sso` - Traefik-routed stack on `*.dev.example.net` (layers `compose.dev-sso.yml` on top). Cross-repo (bunyip + mokosh-server + mokosh-apps), Nebula topology, OIDC client registration, and every spin-up obstacle are documented in `docs/dev-sso-three-repo-runbook.md` - read it before touching dev-sso infra or onboarding a dev box.
 - `just check` - fmt + clippy + build + docker builder stage. `just test`, `just typecheck`, `just lint`, `just fmt`.
 - `just build-docker` - both production images (`build-docker-export` extracts the api static binary). `just migrate` / `migrate-revert`.
 - `just create-release <major|minor|hotfix>` - bump `[workspace.package].version`, push the branch, open the release PR; merging that PR releases on its own (`.forgejo/workflows/create-release.yml` fires on merge via `pull_request_target` and the reusable workflow creates the `vX.Y.Z` tag, release and images; the old `publish-release` manual step was removed).
@@ -51,17 +51,21 @@ is also bunyip's OIDC issuer (it serves `/.well-known/*` + `/oauth2/*`).
   That `cargo` call runs on the HOST, so unlike the recipe it replaced it needs a host toolchain; moving it back into a container is tracked separately.
 
 Production runs the published images via `compose.yml` (api + web + postgres,
-images under `dev.a8n.run/psa-systems-private/{bunyip-api,bunyip-web}`).
+images under `git.example.com/example-org-private/{bunyip-api,bunyip-web}`).
 
 ## Branch model
 
-Every change merges into `develop` by pull request. A PR into `develop` runs
-the fast gate (fmt + clippy, guards, secrets, dependency-scan). A PR into
-`main` runs the fast gate plus `check-full` (build + unit tests + docker
-builder stage). A push to `develop` or `main` runs only `guards` and
-`secrets`; the image is cut from `main` only (`bunyip-api:latest`/
-`bunyip-web:latest`), never `develop`. Tag pushes `v*` publish `:vX.Y.Z`
-unchanged. See SPEC-3.40 in `docs/specification.md`.
+Every change merges into `develop` by pull request. A PR into `develop` compiles
+nothing: it runs the specification scope check, spelling, dprint formatting,
+`cargo fmt`, guards, the secrets scan and the dependency audit. A PR into `main`
+adds the Rust job (`check-rust`: clippy, build, tests) and the API image
+builder stage. A PR from `specification` runs only the specification scope
+check, spelling, formatting and the secrets scan, and a title or label edit
+runs only the scope check. Nothing triggers on a push to `develop`; a push to
+`main` runs `guards` and `secrets`, the deployed-instance E2E suite, the docs
+publish and the image builds (`bunyip-api:latest`/`bunyip-web:latest`). Tag
+pushes `v*` publish `:vX.Y.Z` unchanged. See SPEC-3.40 and section 15 in
+`docs/specification.md`.
 
 ## The `common` submodule
 
@@ -92,14 +96,16 @@ receiving shared fixes. A fresh clone needs `git submodule update --init` or
 the import is a parse error, and CI checks out with `submodules: true`. Bumping
 common means updating the submodule and committing the new gitlink. The release
 CI half is the same split: `.forgejo/workflows/create-release.yml` is a caller
-stub for `psa-systems/common/.forgejo/workflows/create-release.yml@main`, which
+stub for `psa-systems/common/.forgejo/workflows/create-release.yml`, pinned to the submodule's commit, which
 builds the changelog with `git log --oneline --first-parent` (one line per
 merged PR, not one per branch commit) and reads the org-level `FORGEJO_PAT`
-through `secrets: inherit`. `.forgejo/workflows/check.yml` stays private: it
-carries ~20 repo-specific guard steps (migrations, workflow shell and secrets,
-serde compatibility, brand/price/copy/theme literals, CSS currency, cache
-mounts and keys, publish triggers) plus the Nushell shell contract and the
-api-image builder stage, none of which the reusable check workflow can express.
+through `secrets: inherit`. Every `common` reference in a workflow names the
+submodule's commit (`@<sha> # main`), so a bump moves them together.
+`.forgejo/workflows/check.yml` takes the Rust, spelling, specification and secrets
+checks from `common`, and keeps ~20 repo-specific guard steps (migrations,
+workflow shell and secrets, serde compatibility, brand/price/copy/theme
+literals, CSS currency, cache mounts and keys, publish triggers) plus the
+api-image builder stage, none of which the shared actions can express.
 
 ### Post-bump setup after this submodule bump
 
@@ -132,13 +138,10 @@ cargo registry and target dir (so repeated runs stay incremental).
 
 The image's rustup honours `rust-toolchain.toml`, so the pin (not the image
 default) decides the compiler version. CI (`.forgejo/workflows/check.yml`)
-gates on the pull request target. A pull request into `develop` runs `guards`,
-`secrets`, `dependency-scan` and the `check` job, where the shared
-`classify-diff` action labels the diff `code`, `comments-only` or `non-code`:
-`cargo fmt --check` runs unless the diff is `non-code`, and Clippy runs only on
-a `code` diff. A pull request into `main` also runs `check-full` (fmt, Clippy,
-the `Cargo.lock` sync check, unit tests, the Docker builder stage) whatever the
-diff. A push to either branch (path-filtered) runs only `guards` and `secrets`.
+gates on the pull request target, as the Branch model above says. In the
+Rust job the shared `classify-diff` action labels the diff `code`,
+`comments-only` or `non-code`: `cargo fmt --check` runs unless the diff is
+`non-code`, and Clippy and the tests run only on a `code` diff.
 
 ## Critical conventions
 
@@ -146,29 +149,29 @@ A new convention adds one index line here and its full text in [`docs/invariants
 
 ### Build, CI and repo tooling
 
-- Public docs: `docs/public/` is the user-facing docs tree published to docs.a8n.systems/docs/bunyip on every main push via sarracenia; `docs/` outside `public/` (invariants/, dev-docs/, specification.md, ROADMAP.md, runbooks) is internal engineering material and is NOT published. The sarracenia walk root is `docs/public/` (the workflow cd's there before running sarracenia).
+- Public docs: only `docs/public/` (the sarracenia walk root) is published, under `/docs/bunyip` at the `DOCS_STOREFRONT_URL` Actions variable, on every `main` push. The rest of `docs/` is internal and NOT published.
 - [sqlx](docs/invariants/build-ci.md#sqlx): Only bunyip-oidc uses `sqlx::query!`; build with `SQLX_OFFLINE=true` and commit a regenerated `.sqlx/`.
 - [Migrations](docs/invariants/build-ci.md#migrations): Committed migrations are immutable: fix forward with a new file, never edit one on `main`.
 - [Images](docs/invariants/build-ci.md#images): Pinned per-binary cargo-chef images, locked cache mounts.
 - [Workflow shell](docs/invariants/build-ci.md#workflow-shell): Every workflow job runs `nu {0}` via `defaults.run.shell`; no Bash steps.
 - [Scripts are Nushell](docs/invariants/build-ci.md#scripts-are-nushell): Every `scripts/` file is a Nushell script; no `.sh` or POSIX shebang.
 - [Conformance](docs/invariants/build-ci.md#conformance): Follow `../governance/`; version metadata is version + hash + date.
-- [Forgejo org](docs/invariants/build-ci.md#forgejo-org): Repo lives in `psa-systems`; images publish to `psa-systems-private`.
+- [Forgejo org](docs/invariants/build-ci.md#forgejo-org): Repo lives in `psa-systems`; images publish to `example-org-private`.
 - [No em-dashes](docs/invariants/build-ci.md#no-em-dashes): No em-dash in any output or artifact.
 - [Renovate](docs/invariants/build-ci.md#renovate): The caller passes `RENOVATE_CI_TOKEN` under the name the reusable workflow reads.
 - [Specification citations](docs/invariants/build-ci.md#specification-citations): Every `SPEC-<section>.<n>` id in `docs/specification.md` is cited at its site with a 1-2 line comment, never restating the text.
 
 ### Configuration, secrets and feature flags
 
-- [Feature flags](docs/invariants/config.md#feature-flags) (BUNYIP-493, BUNYIP-487, BUNYIP-840): New switches are `Feature` registry rows, off by default.
-- [At-rest encryption](docs/invariants/config.md#at-rest-encryption) (BUNYIP-483, BUNYIP-491): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
-- [Startup config validation](docs/invariants/config.md#startup-config-validation) (BUNYIP-537): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
-- [Configuration providers](docs/invariants/config.md#configuration-providers) (BUNYIP-643/537/644/645): Resolve `database` > `file` > `environment` via `ConfigStack`.
-- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers) (BUNYIP-38/542/642): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
+- [Feature flags](docs/invariants/config.md#feature-flags): New switches are `Feature` registry rows, off by default.
+- [At-rest encryption](docs/invariants/config.md#at-rest-encryption): One `APP_ENCRYPTION_KEY` key set protects every encrypted column.
+- [Startup config validation](docs/invariants/config.md#startup-config-validation): Classify every env var in `ENV_INVENTORY`; report all failures, never `panic!`.
+- [Configuration providers](docs/invariants/config.md#configuration-providers): Resolve `database` > `file` > `environment` via `ConfigStack`.
+- [Secret sourcing (two tiers)](docs/invariants/config.md#secret-sourcing-two-tiers): Group-1 secrets are files; Group-2 use `SECRETS_STORAGE`.
 - [Break-glass password reset](docs/invariants/config.md#break-glass-password-reset): `break-glass-password-reset --i-understand` mints an out-of-band reset URL for the SMTP-outage case, audited as `break_glass_password_reset`.
-- [Host secrets and config](docs/invariants/config.md#host-secrets-bunyip-983) (BUNYIP-983, BUNYIP-1011): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
-- [Hostname literals](docs/invariants/config.md#hostname-literals) (BUNYIP-861): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
-- [Settings archive](docs/invariants/config.md#settings-archive) (BUNYIP-714): Settings move as one passphrase-encrypted file; import replaces, never merges.
+- [Host secrets and config](docs/invariants/config.md#host-secrets): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
+- [Hostname literals](docs/invariants/config.md#hostname-literals): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
+- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file; import replaces, never merges.
 
 ### Branding and email
 

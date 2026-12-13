@@ -654,7 +654,7 @@
 }
 
 /* SPEC-14.11.3: 14px grab zone, 5px pill */
-/* Any `scrollbar-width` / `scrollbar-color` Chromium sees makes it drop these rules (YOTUN-208),
+/* Any `scrollbar-width` / `scrollbar-color` Chromium sees makes it drop these rules,
    so those two live in the Firefox block alone. */
 ::-webkit-scrollbar {
   width: 14px;

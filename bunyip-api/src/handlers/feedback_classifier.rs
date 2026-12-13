@@ -11,8 +11,8 @@
 //! inserted the second):
 //!
 //! 1. **Sender-domain mimicry.** The sender's email domain contains the
-//!    recipient's registrable word AND differs (e.g. `search-psa.systems`
-//!    vs `psa.systems`). Catches the illustrating case from 2026-10-15.
+//!    recipient's registrable word AND differs (e.g. `search-psa.example`
+//!    vs `psa.example`). Catches the illustrating case from 2026-10-15.
 //! 2. **Sender domain has no MX records.** The submitter's email domain is
 //!    NXDOMAIN or holds no MX records at all. A real inbound mail server
 //!    rejects any address on such a domain; marketing floods use them to
@@ -76,13 +76,13 @@ pub struct SpamClassifierInput<'a> {
     /// hosting-range signal cannot fire without this.
     pub ip_asn_name: Option<&'a str>,
     /// The registrable word of the deployment's own apex domain (`psa`
-    /// for a deployment at `psa.systems`). The mimicry signal compares
+    /// for a deployment at `psa.example`). The mimicry signal compares
     /// the sender's domain against this.
     pub recipient_domain_registrable_word: Option<&'a str>,
-    /// The deployment's full apex host (`psa.systems`). Used by the
+    /// The deployment's full apex host (`psa.example`). Used by the
     /// mimicry signal to tell "contains the registrable word elsewhere"
-    /// (`search-psa.systems`) apart from "a legitimate subdomain of the
-    /// recipient" (`staff.psa.systems`).
+    /// (`search-psa.example`) apart from "a legitimate subdomain of the
+    /// recipient" (`staff.psa.example`).
     pub recipient_domain_apex: Option<&'a str>,
     /// Outcome of the MX lookup against the sender's email domain. The
     /// caller does the async DNS work; the classifier stays a pure function.
@@ -137,7 +137,7 @@ fn check_sender_domain_has_no_mx(input: &SpamClassifierInput<'_>) -> Option<Stri
 
 /// Signal 1: sender's email domain contains the recipient's registrable
 /// word AND is not the recipient domain itself (apex or any subdomain
-/// of it). Catches the `search-psa.systems` vs `psa.systems` shape
+/// of it). Catches the `search-psa.example` vs `psa.example` shape
 /// without a public-suffix list by comparing the registrable word, with
 /// the apex domain carried alongside so a legitimate subdomain of the
 /// recipient stays clean.
@@ -159,7 +159,7 @@ fn check_sender_mimicry(input: &SpamClassifierInput<'_>) -> Option<String> {
         return None;
     }
     // Mimic iff a dot-separated segment of the sender's domain contains
-    // the recipient's registrable word. `search-psa.systems` has a
+    // the recipient's registrable word. `search-psa.example` has a
     // segment `search-psa` that contains `psa`; `example.com` does not.
     if !domain.split('.').any(|seg| seg.contains(&recipient_word)) {
         return None;
@@ -267,15 +267,15 @@ mod tests {
             ip_asn_name: ip_asn,
             recipient_domain_registrable_word: recipient_word,
             recipient_domain_apex: match recipient_word {
-                Some("psa") => Some("psa.systems"),
+                Some("psa") => Some("psa.example"),
                 _ => None,
             },
             sender_domain_mx,
         }
     }
 
-    /// The 2026-10-15 illustrating case: sender `d***@search-psa.systems`,
-    /// recipient domain `psa.systems`, four tags, URL in body. The
+    /// The 2026-10-15 illustrating case: sender `d***@search-psa.example`,
+    /// recipient domain `psa.example`, four tags, URL in body. The
     /// mimicry signal fires first and names the domain.
     #[test]
     fn search_psa_systems_submission_flags_as_mimicry() {
@@ -286,15 +286,15 @@ mod tests {
             "Idea".to_string(),
         ];
         let got = classify_feedback_spam(&input(
-            Some("d.lease@search-psa.systems"),
-            "Add psa.systems in Google's Search Index to appear in online search results! Include psa.systems today: https://indexhelper.live",
+            Some("sender@search-psa.example"),
+            "Add psa.example in Google's Search Index to appear in online search results! Include psa.example today: https://indexhelper.live",
             &tags,
             Some("Interserver, LLC"),
             Some("psa"),
         ));
         let reason = got.expect("classifier flagged");
         assert!(
-            reason.contains("search-psa.systems") && reason.contains("mimics"),
+            reason.contains("search-psa.example") && reason.contains("mimics"),
             "mimicry reason names the domain: {reason}"
         );
     }
@@ -330,7 +330,7 @@ mod tests {
         ];
         // Message with no URL + four tags: tag count alone must not flag.
         let got = classify_feedback_spam(&input(
-            Some("admin@psa.systems"),
+            Some("admin@psa.example"),
             "Across the board, the dashboard rows feel one tap off.",
             &tags,
             Some("Comcast"),
@@ -387,7 +387,7 @@ mod tests {
     fn exact_recipient_domain_is_not_mimicry() {
         let tags = vec!["Bug".to_string()];
         let got = classify_feedback_spam(&input(
-            Some("someone@psa.systems"),
+            Some("someone@psa.example"),
             "A note from inside the house.",
             &tags,
             None,
@@ -397,12 +397,12 @@ mod tests {
     }
 
     /// Mimicry does NOT fire on a subdomain of the recipient domain
-    /// (e.g. `staff.psa.systems`), which stays a first-party case.
+    /// (e.g. `staff.psa.example`), which stays a first-party case.
     #[test]
     fn recipient_subdomain_is_not_mimicry() {
         let tags = vec!["Bug".to_string()];
         let got = classify_feedback_spam(&input(
-            Some("teammate@staff.psa.systems"),
+            Some("teammate@staff.psa.example"),
             "A note from a subdomain.",
             &tags,
             None,

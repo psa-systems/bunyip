@@ -1,4 +1,4 @@
--- BUNYIP-211: capture account-delete webhook dispatches that exhausted their
+-- Capture account-delete webhook dispatches that exhausted their
 -- retries so ops can replay them.
 --
 -- When a bunyip account is deleted the delete handler fans an `account_deleted`

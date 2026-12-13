@@ -1,4 +1,4 @@
--- BUNYIP-388: per-application documentation.
+-- Per-application documentation.
 --
 -- Bunyip's catalog apps (applications table) had no place for product docs of
 -- their own; the only docs surface was the global /docs. This table holds

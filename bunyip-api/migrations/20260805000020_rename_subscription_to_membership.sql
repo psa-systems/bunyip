@@ -1,4 +1,4 @@
--- BUNYIP-488: PSA Systems sells a membership, not a subscription. "Subscription"
+-- PSA Systems sells a membership, not a subscription. "Subscription"
 -- is Stripe's noun and stays only at the Stripe boundary (stripe_subscription_id,
 -- customer.subscription.* events). Rename, not recreate: the tier string values
 -- ('lifetime', 'free', 'early_adopter', 'standard') are unchanged, so no data moves.

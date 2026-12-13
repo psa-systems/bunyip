@@ -1560,7 +1560,7 @@ pub async fn verify_email(
 mod safe_redirect_tests {
     use super::safe_redirect;
 
-    const ISSUER: &str = "https://api.a8n.systems";
+    const ISSUER: &str = "https://api.prod.example.com";
 
     #[test]
     fn none_falls_back_to_dashboard() {
@@ -1580,7 +1580,8 @@ mod safe_redirect_tests {
 
     #[test]
     fn absolute_url_on_issuer_origin_passes_through() {
-        let target = "https://api.a8n.systems/oauth2/authorize?client_id=abc&response_type=code";
+        let target =
+            "https://api.prod.example.com/oauth2/authorize?client_id=abc&response_type=code";
         assert_eq!(safe_redirect(Some(target), ISSUER), target);
     }
 
@@ -1592,9 +1593,9 @@ mod safe_redirect_tests {
 
     #[test]
     fn issuer_prefix_match_is_origin_anchored() {
-        // `https://api.a8n.systems.evil.com/...` must NOT match a substring of
+        // `https://api.prod.example.com.evil.com/...` must NOT match a substring of
         // the issuer; the trailing-slash anchor on the prefix check prevents it.
-        let target = "https://api.a8n.systems.evil.com/oauth2/authorize";
+        let target = "https://api.prod.example.com.evil.com/oauth2/authorize";
         assert_eq!(safe_redirect(Some(target), ISSUER), "/dashboard");
     }
 
@@ -1810,7 +1811,7 @@ mod logout_clear_tests {
         // With app_domain set and secure=true (HTTPS transport), we expect
         // three host-only clears AND three domain-scoped clears, all with
         // Secure.
-        let cs = bunyip_auth_cookie_clears(&cfg("a8n.systems"), true);
+        let cs = bunyip_auth_cookie_clears(&cfg("prod.example.com"), true);
         assert_eq!(
             cs.len(),
             6,
@@ -1831,7 +1832,7 @@ mod logout_clear_tests {
             assert!(c.contains("SameSite=Lax"), "{c:?}");
         }
         for c in &domain_scoped {
-            assert!(c.contains("Domain=a8n.systems"), "{c:?}");
+            assert!(c.contains("Domain=prod.example.com"), "{c:?}");
         }
     }
 
@@ -1839,7 +1840,7 @@ mod logout_clear_tests {
     fn every_auth_cookie_name_is_cleared_exactly_once_per_axis() {
         // Guard against a future edit that adds a name to `AuthCookies::set`
         // on the bunyip-api side without updating this list.
-        let cs = bunyip_auth_cookie_clears(&cfg("a8n.systems"), true);
+        let cs = bunyip_auth_cookie_clears(&cfg("prod.example.com"), true);
         for name in ["access_token", "refresh_token", "bunyip_op_session"] {
             let host_only = cs
                 .iter()

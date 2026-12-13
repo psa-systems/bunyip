@@ -1,4 +1,4 @@
--- BUNYIP-997: singleton table for the Mirzam newsletter integration.
+-- Singleton table for the Mirzam newsletter integration.
 -- The Mirzam site address, the product-updates and notices list slugs and the
 -- on/off switch are admin-managed settings. The API token is the governed
 -- secret MIRZAM_API_TOKEN: these ciphertext columns are its `database`

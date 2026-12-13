@@ -621,11 +621,11 @@ mod tests {
         // API response verbatim (the web layer renders the link from it).
         let mut app = test_app();
         app.release_notes_url =
-            Some("https://dev.a8n.run/psa-systems/mokosh-server/releases".to_string());
+            Some("https://git.example.com/example-org/mokosh-server/releases".to_string());
         let response = ApplicationResponse::from_application(app, true);
         assert_eq!(
             response.release_notes_url.as_deref(),
-            Some("https://dev.a8n.run/psa-systems/mokosh-server/releases")
+            Some("https://git.example.com/example-org/mokosh-server/releases")
         );
     }
 
@@ -931,7 +931,7 @@ mod tests {
     fn oci_pull_image_builds_reference_from_host_slug_and_pinned_tag() {
         let app = Application {
             is_active: true,
-            oci_image_owner: Some("psa-systems-private".into()),
+            oci_image_owner: Some("example-org-private".into()),
             oci_image_name: Some("mokosh-server".into()),
             pinned_image_tag: Some("v0.2.0".into()),
             ..test_app()

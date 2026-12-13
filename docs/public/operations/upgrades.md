@@ -4,7 +4,7 @@ A release is a new image tag for `bunyip-api` and `bunyip-web`. An upgrade is a 
 
 ## Release artefacts
 
-Each release publishes two images under `dev.a8n.run/psa-systems-private`:
+Each release publishes two images under `git.example.com/example-org-private`:
 
 - `bunyip-api:vX.Y.Z` is the api binary plus the embedded migrations for that version.
 - `bunyip-web:vX.Y.Z` is the front-end.

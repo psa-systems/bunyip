@@ -7,7 +7,7 @@
 -- / mokosh-www are OCI catalog products, NOT hosted apps - is_hosted = FALSE
 -- there). This row is the hub-side launch tile: is_hosted = TRUE, subdomain =
 -- 'msp' so dashboard.rs computes app_url = `msp.{base_domain}` (matching the
--- mokosh-apps host on c-01: msp.a8n.systems).
+-- mokosh-apps host on staging-host: msp.prod.example.com).
 --
 -- container_name is required NOT NULL but functionally meaningless for hosted
 -- apps that bunyip doesn't run inside its own Compose; reuse the 'mokosh-apps'

@@ -859,7 +859,7 @@ impl UserRepository {
         Ok(removed)
     }
 
-    /// Apply a seed-time membership snapshot in one write (PSA-50). Seeding sets
+    /// Apply a seed-time membership snapshot in one write. Seeding sets
     /// these fields as plain DB state (no Stripe objects): status, tier,
     /// lifetime, price-lock, and trial end. This is NOT a production membership
     /// path - real changes go through the dedicated setters
@@ -906,7 +906,7 @@ impl UserRepository {
 
     /// HARD-delete every user whose email ends with `@{domain}`, clearing the
     /// same non-cascade dependencies as
-    /// [`hard_delete_by_email`](Self::hard_delete_by_email) (PSA-50 reset /
+    /// [`hard_delete_by_email`](Self::hard_delete_by_email) (reset /
     /// idempotent re-import). Uses an exact suffix comparison (not `LIKE`), so a
     /// `_` or `%` in the domain can never widen the match on this delete path.
     /// Returns the rows removed.
@@ -926,7 +926,7 @@ impl UserRepository {
     }
 
     /// List the live users whose email ends with `@{domain}` (the reserved seed
-    /// scope), for PSA-52 export. Same suffix comparison as
+    /// scope), for export. Same suffix comparison as
     /// [`hard_delete_seed_users`](Self::hard_delete_seed_users), so export and
     /// reset operate on exactly the same set.
     // SPEC-7.3.334

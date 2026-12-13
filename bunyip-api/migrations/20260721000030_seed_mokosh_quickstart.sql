@@ -1,4 +1,4 @@
--- PMS-662: Mokosh product quick-start, delivered as a bunyip per-app doc for the
+-- Mokosh product quick-start, delivered as a bunyip per-app doc for the
 -- mokosh-server application (rendered at /apps/mokosh-server/docs/quick-start).
 -- High-level onboarding tour grounded in the actual module set (auth via Bunyip
 -- SSO, tenants, contacts, tickets, time/mileage/projects/calendar/dispatch, SLA

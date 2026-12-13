@@ -685,7 +685,7 @@ pub async fn error_logs(
     parse(api.get(&path, cookie).await?)
 }
 
-// --- seed data import (PSA-52) ----------------------------------------------
+// --- seed data import ----------------------------------------------
 
 // SPEC-11.17.11
 /// Load a canonical seed file through the API's shared loader. The file is a
@@ -700,7 +700,7 @@ pub async fn import_seed(
 }
 
 // SPEC-11.17.11
-/// List the embedded seed templates (PSA-57) for the first-run setup picker.
+/// List the embedded seed templates for the first-run setup picker.
 /// Wraps `GET /v1/admin/seed/templates`, whose `data` is a bare array.
 pub async fn seed_templates(
     api: &Api,
@@ -710,7 +710,7 @@ pub async fn seed_templates(
 }
 
 // SPEC-11.17.11
-/// Load a named embedded template through the API loader (PSA-57). Sends the
+/// Load a named embedded template through the API loader. Sends the
 /// name as the `?template=` query with no body; the API 400s an unknown name.
 pub async fn import_seed_template(
     api: &Api,
@@ -1457,7 +1457,7 @@ pub async fn replace_stripe_price(
     ok_data(&r).map(|_| ())
 }
 
-// --- stripe webhook endpoints (DEV-518) -------------------------------------
+// --- stripe webhook endpoints -------------------------------------
 
 // SPEC-11.17.19
 pub async fn list_stripe_webhooks(

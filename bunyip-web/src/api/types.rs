@@ -756,7 +756,7 @@ pub struct ErrorLogsResponse {
     pub capacity: i64,
 }
 
-/// Per-section counts returned by `POST /v1/admin/seed/import` (PSA-52).
+/// Per-section counts returned by `POST /v1/admin/seed/import`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImportSummary {
     #[serde(default)]
@@ -771,8 +771,8 @@ pub struct ImportSummary {
     pub feedback: i64,
 }
 
-/// One embedded seed template as returned by `GET /v1/admin/seed/templates`
-/// (PSA-57): its name, description, and per-section counts, for the setup picker.
+/// One embedded seed template as returned by `GET /v1/admin/seed/templates`:
+/// its name, description, and per-section counts, for the setup picker.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SeedTemplateInfo {
     pub name: String,
@@ -1214,7 +1214,7 @@ pub struct AdminFeedbackDetail {
     #[serde(default)]
     pub email: Option<String>,
     /// The API also emits a masked form (e.g.
-    /// `y***@niceguyit.biz`) alongside the raw email. The detail view
+    /// `y***@corp.example.com`) alongside the raw email. The detail view
     /// renders the masked form because admins do not need the unmasked
     /// address to reply (the API holds the address and routes the
     /// response email server-side). `#[serde(default)]` keeps an older
@@ -1383,7 +1383,7 @@ pub struct StripePrice {
     pub member_count: i64,
 }
 
-/// DEV-518: a Stripe webhook endpoint surfaced in the admin Stripe panel.
+/// A Stripe webhook endpoint surfaced in the admin Stripe panel.
 /// Mirrors bunyip-api's `StripeWebhookEndpointResponse`. `secret` (the signing
 /// secret, `whsec_...`) is present ONLY in the create response - Stripe returns
 /// it once at creation and never again - so the create flow shows it once for
@@ -1450,7 +1450,7 @@ pub struct Branding {
     pub meta_description: String,
     #[serde(default)]
     pub og_image_url: String,
-    /// MIRZAM-217: the Mirzam subscribe endpoint the landing page's newsletter
+    /// The Mirzam subscribe endpoint the landing page's newsletter
     /// signup posts to. Empty hides the signup.
     #[serde(default)]
     pub newsletter_url: String,

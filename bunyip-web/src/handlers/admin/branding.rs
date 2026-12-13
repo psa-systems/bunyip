@@ -200,7 +200,7 @@ pub(super) fn branding_content(
                                 }
                             },
                         ),
-                        // MIRZAM-217: the landing page's newsletter signup.
+                        // The landing page's newsletter signup.
                         admin_block(
                             "Newsletter",
                             Some("The signup form on the landing page. It posts straight to a Mirzam list, which sends the confirmation email."),

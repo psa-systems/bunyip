@@ -15,7 +15,7 @@
 //!
 //! ```sh
 //! BUNYIP_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_seed_test \
-//!   cargo test -p bunyip-api --test pms709_repro -- --nocapture
+//!   cargo test -p bunyip-api --test demo_seed_load -- --nocapture
 //! ```
 
 use sqlx::postgres::PgPoolOptions;

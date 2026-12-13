@@ -1,7 +1,7 @@
 //! MX-record lookup for the feedback-intake spam gate. A feedback
 //! submission whose email domain is NXDOMAIN or holds no MX records is quarantined
 //! as spam, so marketing floods from unregistered domains never reach the Active
-//! queue. An A/AAAA-only domain still counts as no-MX (per David's call), matching
+//! queue. An A/AAAA-only domain still counts as no-MX (a deliberate choice), matching
 //! what real inbound mail servers reject.
 //!
 //! The resolver call is behind a trait so unit tests can drive the four outcomes

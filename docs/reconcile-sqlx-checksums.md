@@ -28,7 +28,7 @@ ERROR bunyip_api: Failed to run database migrations
    ^docker stop bunyip-api-app
    ```
 
-2. Resolve the DB connection (host, port, user, db name). On c-01 / nc-01 they
+2. Resolve the DB connection (host, port, user, db name). On staging-host / prod-host they
    live in `server/<host>/bunyip-api/compose-secrets.yml` under
    `POSTGRES_*`. Decrypt with sops, copy the values.
 
@@ -70,7 +70,7 @@ ERROR bunyip_api: Failed to run database migrations
 
    ```nu
    ^curl --silent --output /dev/null --write-out '%{http_code}\n' \
-        https://api.a8n.systems/health
+        https://api.prod.example.com/health
    # 200
    ```
 
@@ -80,19 +80,19 @@ ERROR bunyip_api: Failed to run database migrations
 
 ## What the script changes
 
-| Migration | Schema delta | Why |
-| --- | --- | --- |
-| `20260319000025_encrypt_stripe_secrets` | none | New `DO` guard fails closed on populated rows; already-applied DROP/ADD is unchanged. |
-| `20260313000021_add_feedback_attachments` | 2 `CHECK` constraints | `size_bytes <= 5 MiB`, `octet_length(data) = size_bytes`. |
-| `20260605000010_create_application_entitlements` | 1 `CHECK` | `source IN ('admin','stripe','backfill')`. |
-| `20241230000014_create_email_change_requests` | `UNIQUE(token_hash)` | Matches the other single-use token tables. Script raises if duplicates exist. |
-| `20260417000040_create_oidc_clients` | 1 `CHECK` | `refresh_idle_ttl_seconds BETWEEN 3600 AND 7776000`. |
-| `20260429000045_add_price_ids_to_tier_config` | new column | `lifetime_price_id TEXT`. |
-| `20260417000042_create_oidc_tokens` | `COMMENT ON COLUMN` | Documents the intentional no-FK on `lifecycle_event_outbox.user_id`. |
-| `20260602000050_seed_distribution_catalog` | recreate index | `idx_applications_is_hosted` becomes a plain (non-partial) index. |
-| `20260417000041_create_oidc_sessions_and_codes` | none | Comment-only edit. |
-| `20260502000048_register_mokosh_oidc_client` | `UPDATE oauth_clients` | Set `disabled_at` on the abandoned placeholder client. |
-| `20241230000017_add_application_subdomain` | none | Removed `UPDATE`s targeted slugs that never existed. |
+| Migration                                        | Schema delta           | Why                                                                                   |
+| ------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------- |
+| `20260319000025_encrypt_stripe_secrets`          | none                   | New `DO` guard fails closed on populated rows; already-applied DROP/ADD is unchanged. |
+| `20260313000021_add_feedback_attachments`        | 2 `CHECK` constraints  | `size_bytes <= 5 MiB`, `octet_length(data) = size_bytes`.                             |
+| `20260605000010_create_application_entitlements` | 1 `CHECK`              | `source IN ('admin','stripe','backfill')`.                                            |
+| `20241230000014_create_email_change_requests`    | `UNIQUE(token_hash)`   | Matches the other single-use token tables. Script raises if duplicates exist.         |
+| `20260417000040_create_oidc_clients`             | 1 `CHECK`              | `refresh_idle_ttl_seconds BETWEEN 3600 AND 7776000`.                                  |
+| `20260429000045_add_price_ids_to_tier_config`    | new column             | `lifetime_price_id TEXT`.                                                             |
+| `20260417000042_create_oidc_tokens`              | `COMMENT ON COLUMN`    | Documents the intentional no-FK on `lifecycle_event_outbox.user_id`.                  |
+| `20260602000050_seed_distribution_catalog`       | recreate index         | `idx_applications_is_hosted` becomes a plain (non-partial) index.                     |
+| `20260417000041_create_oidc_sessions_and_codes`  | none                   | Comment-only edit.                                                                    |
+| `20260502000048_register_mokosh_oidc_client`     | `UPDATE oauth_clients` | Set `disabled_at` on the abandoned placeholder client.                                |
+| `20241230000017_add_application_subdomain`       | none                   | Removed `UPDATE`s targeted slugs that never existed.                                  |
 
 And in every case, `UPDATE _sqlx_migrations SET checksum = decode(<sha384>, 'hex') WHERE version = <ts>`.
 
@@ -107,3 +107,18 @@ cd bunyip-api/migrations
 ```
 
 Replace the corresponding `decode(...)` literals in the SQL.
+
+## Scrubbed comments and seed values
+
+Migration files were edited in place to remove internal names. Run this once on every existing database BEFORE starting the new bunyip-api. A fresh database needs nothing.
+
+```nu
+nu scripts/update-scrubbed-migration-checksums.nu --database-url <url> --dry-run
+nu scripts/update-scrubbed-migration-checksums.nu --database-url <url>
+```
+
+Without Nushell and `psql` on the database host, print the SQL and pipe it into the database container:
+
+```nu
+nu scripts/update-scrubbed-migration-checksums.nu --print-sql | ^docker exec --interactive <db-container> psql --username bunyip --dbname bunyip --set ON_ERROR_STOP=on
+```

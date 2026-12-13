@@ -1,4 +1,4 @@
--- BUNYIP-209: one-time 30-day free trial on signup.
+-- One-time 30-day free trial on signup.
 --
 -- `has_used_trial` records whether a user has ever been issued a Stripe
 -- Checkout session that carried a trial. The first time a user starts

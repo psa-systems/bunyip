@@ -1,6 +1,6 @@
--- Register lets-chat (chat.a8n.systems) as a confidential OIDC client of
+-- Register lets-chat (chat.prod.example.com) as a confidential OIDC client of
 -- bunyip-api. Companion to docs/lets-chat/sso/bunyip-only/02-bunyip-
--- prerequisites.md §2.1 and the lets-chat pure-RP cutover at LC-22.
+-- prerequisites.md §2.1 and the lets-chat pure-RP cutover.
 --
 -- Confidential client because lets-chat is a server-side Axum backend
 -- (token-endpoint POST is server-to-server, no browser); secret is sent
@@ -39,14 +39,14 @@ INSERT INTO oauth_clients (
     'b0000000-0000-4000-8000-00000000000c',
     'confidential',
     'lets-chat-psa',
-    ARRAY['https://chat.a8n.systems/auth/bunyip/callback'],
-    ARRAY['https://chat.a8n.systems'],
+    ARRAY['https://chat.prod.example.com/auth/bunyip/callback'],
+    ARRAY['https://chat.prod.example.com'],
     ARRAY['openid', 'email'],
     ARRAY['authorization_code'],
     'client_secret_basic',
     TRUE,
     '$argon2id$v=19$m=65536,t=3,p=4$gLBGXD23tryNkzHo142zRA$zO6k3LxNcC8xqyO+J844UySGuyfW8xPjNXLnTixoiI4',
-    'https://chat.a8n.systems',
+    'https://chat.prod.example.com',
     600
 )
 ON CONFLICT (client_id) DO NOTHING;

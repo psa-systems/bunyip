@@ -1,4 +1,4 @@
--- BUNYIP-933: rate-limit whitelist.
+-- Rate-limit whitelist.
 --
 -- Admins add a (kind, value) pair to this table. The rate limiter checks
 -- the pair against the current request's resolved principal before it

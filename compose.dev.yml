@@ -7,7 +7,7 @@
 # Run with:  just dev   (or: USER=$(whoami) docker compose -f compose.dev.yml up --build)
 #
 # The `dev-sso` overlay (compose.dev-sso.yml) layers Traefik routing on top for
-# *.a8n.run SSO testing; `just dev-sso` is the supported entry point.
+# *.dev.example.net SSO testing; `just dev-sso` is the supported entry point.
 # SPEC-14.29.1: per-developer project
 name: bunyip-${USER:?USER missing - run via just dev}
 
@@ -35,7 +35,10 @@ services:
       # stale volume for a clean start. Dev data is disposable.
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}"]
+      test: [
+        "CMD-SHELL",
+        "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}",
+      ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -204,7 +207,6 @@ services:
       - api
     networks:
       - private
-
 
 # SPEC-14.30.3: per-developer volume names
 volumes:

@@ -5,7 +5,7 @@
 //! APP_ENCRYPTION_KEY, JWT, ...) stay file/SOPS-based and are read via the
 //! `{NAME}_FILE` convention (`secret_env`); nothing here touches them, and the
 //! app never needs Infisical to boot. Group-2 integration secrets are read from
-//! Infisical by the app itself, which is the deliberate, David-directed
+//! Infisical by the app itself, which is the deliberate
 //! exception to the old "no Rust code knows Infisical" rule. Whether this store
 //! is consulted at all is `SECRETS_STORAGE`. See
 //! `docs/secrets-infisical.md`.

@@ -1,7 +1,7 @@
 //! Server-Sent Events streaming endpoint.
 //!
 //! `GET /v1/events` opens a long-lived stream the bunyip-web SPA subscribes to
-//! after sign-in. DEV-528: the bus and the SSE framing moved to the shared
+//! after sign-in. The bus and the SSE framing moved to the shared
 //! `dunite-events` crate; this handler authenticates the request and hands the
 //! bus + user id to the shared adapter. Per-user mutation events (e.g. an admin
 //! granting lifetime to the signed-in user) and global events fan out to every

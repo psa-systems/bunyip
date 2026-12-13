@@ -1,4 +1,4 @@
--- BUNYIP-636 PR 1 of 5: `op_sessions` gains a sliding idle deadline.
+-- `op_sessions` gains a sliding idle deadline.
 --
 -- Today the row carries one deadline (`expires_at`) set once at creation to
 -- NOW() + 7 days regardless of "remember me" or activity, plus a
@@ -36,4 +36,4 @@ UPDATE op_sessions SET idle_expires_at = expires_at WHERE idle_expires_at > expi
 -- lookups the `revoked_at IS NULL` partial index above serves, so an
 -- additional index on the new column is not warranted at this size.
 COMMENT ON COLUMN op_sessions.idle_expires_at IS
-    'Sliding idle deadline (BUNYIP-636): the session dies when either this or `expires_at` passes. Rolled forward by any refresh rotation from PR 2 onward; DEFAULT matches the row''s own `expires_at` so a session created before PR 2 lands has no different behaviour.';
+    'Sliding idle deadline: the session dies when either this or `expires_at` passes. Rolled forward by any refresh rotation from PR 2 onward; DEFAULT matches the row''s own `expires_at` so a session created before PR 2 lands has no different behaviour.';

@@ -463,7 +463,7 @@ pub struct BrandingSection {
     pub tagline: String,
     pub meta_description: String,
     pub og_image_url: String,
-    /// MIRZAM-217. Defaulted so an archive written before the column existed
+    /// Defaulted so an archive written before the column existed
     /// still reads.
     #[serde(default)]
     pub newsletter_url: String,

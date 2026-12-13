@@ -5,7 +5,7 @@
 //! operator action (pull the new image, recreate the containers); this only
 //! reports.
 //!
-//! DEV-530: the update checker moved to the shared `dunite-update-check` crate
+//! The update checker moved to the shared `dunite-update-check` crate
 //! (config-driven, no product identity). This module keeps the bunyip-specific
 //! version identity - `current_version()` (the compiled version) and
 //! `git_revision()` (the build SHA) - and re-exports the checker so every

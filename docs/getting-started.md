@@ -51,7 +51,7 @@ This is a cross-repo setup (bunyip + mokosh-server + mokosh-apps) with its own N
 
 ## Cross-project domain layout
 
-Staging runs on `a8n.systems`, production on `psa.systems`. In both, `bunyip-web` serves the apex and `bunyip-api` serves `api.<host>`. `bunyip-api` is bunyip's OIDC issuer (`/.well-known/*`, `/oauth2/*`): it signs users in and issues tokens to the apps bunyip fronts. The full three-repo layout (bunyip, mokosh-server, mokosh-apps) and how the pieces wire together is in [dev-sso-three-repo-runbook.md](dev-sso-three-repo-runbook.md).
+Staging runs on `prod.example.com`, production on `psa.example`. In both, `bunyip-web` serves the apex and `bunyip-api` serves `api.<host>`. `bunyip-api` is bunyip's OIDC issuer (`/.well-known/*`, `/oauth2/*`): it signs users in and issues tokens to the apps bunyip fronts. The full three-repo layout (bunyip, mokosh-server, mokosh-apps) and how the pieces wire together is in [dev-sso-three-repo-runbook.md](dev-sso-three-repo-runbook.md).
 
 ## Common commands
 

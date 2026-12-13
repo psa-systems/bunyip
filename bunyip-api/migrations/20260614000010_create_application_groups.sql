@@ -1,4 +1,4 @@
--- BUNYIP-100: application groups.
+-- Application groups.
 --
 -- Some products are really several applications (e.g. Mokosh = mokosh-server
 -- + mokosh-apps + ...). This table lets an admin group those apps under one

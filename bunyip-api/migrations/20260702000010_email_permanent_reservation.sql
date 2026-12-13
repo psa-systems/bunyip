@@ -1,4 +1,4 @@
--- BUNYIP-330: soft-deleted emails are permanently reserved. Replace the
+-- Soft-deleted emails are permanently reserved. Replace the
 -- partial `users_email_unique_active` (which only enforced uniqueness among
 -- non-deleted rows so a deleted account's email could be re-registered) with
 -- a plain case-insensitive UNIQUE index that spans active + soft-deleted
@@ -14,7 +14,7 @@
 -- suffixes each duplicate with its uuid so the new value is guaranteed
 -- unique; the earliest-created row keeps the original email. In practice
 -- production is expected to have zero collisions, since this pattern was
--- only exercisable via the flow BUNYIP-330 is closing.
+-- only exercisable via the flow this migration closes.
 WITH ranked AS (
     SELECT id,
            ROW_NUMBER() OVER (PARTITION BY LOWER(email) ORDER BY created_at) AS rn

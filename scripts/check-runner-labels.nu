@@ -1,6 +1,6 @@
 #!/usr/bin/env nu
 
-# Runner-label gate (#CLAUDE-203, #GOV-43, #DEV-769).
+# Runner-label gate.
 #
 # The principle: the runner image provides the job's runtime dependencies, and a
 # job requests the label of an image that has them. Installing them in a workflow
@@ -15,7 +15,7 @@
 # there dies with `linker cc not found` on a cold cache, and a Playwright browser
 # there dies at launch with `cannot open shared object file`.
 #
-# The labels are sized (DEV-769): RUNS_ON_OPENSUSE_HEAVY is the dev image on
+# The labels are sized: RUNS_ON_OPENSUSE_HEAVY is the dev image on
 # the large runners, RUNS_ON_OPENSUSE_MEDIUM the base image.
 #
 # Three properties:
