@@ -50,8 +50,8 @@ def strip-fenced-lines [text: string]: nothing -> string {
 # (a real `()` call, a Rust trailing-comma tuple) never trips the gate. An
 # inline code span is matched within a single line only: letting it span
 # newlines (as a naive `[^`]*` does across an unpaired backtick elsewhere in
-# the file) silently swallows whole lines and desyncs every line number
-# reported after it.
+# the file) silently swallows whole lines and puts every line number
+# reported after it out of sync.
 def strip-code [text: string]: nothing -> string {
     let no_fences = (strip-fenced-lines $text)
     ($no_fences | str replace --all --regex '`[^`\n]*`' '')
