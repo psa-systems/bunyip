@@ -135,7 +135,7 @@ anyhow = "1"
 # Auth / crypto / encoding (JwtService + token hashing live here; the primitive
 # encryption/password services come from dunite-core).
 jsonwebtoken = "9"
-argon2 = "0.5"
+argon2 = "0.6.0"
 password-hash = "0.5"
 aes-gcm = "0.11.1"
 rand = "0.8"
