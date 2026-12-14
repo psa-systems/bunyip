@@ -114,7 +114,7 @@ async-trait = "0.1"
 # Web framework + multipart.
 actix-web = "4"
 actix-cors = "0.7"
-actix-multipart = "0.7"
+actix-multipart = "0.8.11"
 futures-util = "0.3"
 
 # Serialization.
