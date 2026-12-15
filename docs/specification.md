@@ -858,9 +858,10 @@ component the browser talks to directly.
   and continue. The probe is soft when the hub host is the production apex host or `E2E_HUB_SOFT` equals `true`.
 - `SPEC-3.37.8` `check-bootstrapped.mjs` must request `<op host>/e2e-bootstrapped` with a 15 s timeout, append
   `bootstrapped=<true|false>` to `$GITHUB_OUTPUT`, report `true` only for an HTTP success whose JSON `bootstrapped` is
-  exactly `true`, and report `false` and print a warning on a non-success status, a network or parse error, or no
-  configured URL.
-- `SPEC-3.37.9` `check-bootstrapped.mjs` must always exit 0.
+  exactly `true`, and report `false` on a 4xx, a network or parse error, or no configured URL, printing a warning on
+  each of those cases. On a 5xx it must report `false`, print an error line naming the URL and the status, and exit 1.
+- `SPEC-3.37.9` `check-bootstrapped.mjs` must exit 0 except on a 5xx from `<op host>/e2e-bootstrapped`, in which case
+  it must exit 1.
 
 ### 3.38 E2E authentication helpers
 
