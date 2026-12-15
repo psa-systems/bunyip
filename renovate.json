@@ -5,13 +5,6 @@
   ],
   "gitAuthor": "renovate-bot <renovate-bot@users.noreply.dev.a8n.run>",
   "osvVulnerabilityAlerts": true,
-  "enabledManagers": [
-    "cargo",
-    "npm",
-    "docker-compose",
-    "dockerfile",
-    "github-actions"
-  ],
   "npm": {
     "managerFilePatterns": [
       "/^bunyip-web/package\\.json$/"
