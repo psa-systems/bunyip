@@ -1158,7 +1158,10 @@ impl AuthService {
                         .await
                     {
                         Ok(Some(stale)) => {
-                            tracing::warn!(
+                            // INFO: a revoked / expired refresh token is the
+                            // normal state of a signed-out session. Operator
+                            // signals (reuse detection, DB errors) stay WARN.
+                            tracing::info!(
                                 user_id = %claims.sub,
                                 token_id = %claims.jti,
                                 hash_prefix = %&token_hash[..8],

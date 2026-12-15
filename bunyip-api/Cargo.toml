@@ -166,6 +166,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [dev-dependencies]
 actix-rt = "2"
+# access_log.rs installs a capturing `log::Log` to assert that the
+# poller-path exclusions on `actix_web::middleware::Logger` suppress its
+# INFO events.
+log = "0.4"
 wiremock = "0.6"
 # tests/totp_single_use.rs mints real TOTP codes for the step it
 # wants to submit.

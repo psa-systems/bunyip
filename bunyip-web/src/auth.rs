@@ -55,7 +55,7 @@ impl AuthCtx {
 
 // SPEC-11.4.2, SPEC-11.4.3, SPEC-11.4.4, SPEC-11.4.5, SPEC-11.4.6: refresh at most once;
 // a non-401 failure reads as signed out.
-pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
+pub async fn authenticate(api: &Api, cookie: Option<&str>, path: Option<&str>) -> AuthCtx {
     let Some(cookie) = cookie else {
         return AuthCtx {
             user: None,
@@ -137,8 +137,12 @@ pub async fn authenticate(api: &Api, cookie: Option<&str>) -> AuthCtx {
                     }
                 }
                 Err(refresh_err) => {
-                    tracing::warn!(
+                    // INFO because an anonymous or expired-session visitor
+                    // reaching a page that needs auth is the normal shape of a
+                    // signed-out browser, not an operator-actionable event.
+                    tracing::info!(
                         status = refresh_err.status,
+                        path = path.unwrap_or(""),
                         "auth: refresh after 401 failed; signing visitor out"
                     );
                     AuthCtx {

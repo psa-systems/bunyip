@@ -7,7 +7,7 @@ import { env } from '../../lib/env';
 // PRODUCTION SAFETY GATE: skip on the production apex so a manual prod dispatch
 // can never start a live subscription. This guard stays even after the fixme is
 // lifted - it is the hard backstop against a real charge.
-test.skip(env.isProductionApex, 'no live subscriptions on production');
+test.skip(env.isProduction, 'no live subscriptions on production');
 
 // Skips until staging Stripe test mode is provisioned: gated on
 // E2E_STRIPE_SECRET_KEY, which the operator sets (as E2E_STAGING_STRIPE_SECRET_KEY)

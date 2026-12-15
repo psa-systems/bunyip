@@ -457,7 +457,7 @@ can push a branch, so the PR job declares only `E2E_STAGING_BASE_URL` and
 the split cannot regress silently.
 
 **Production safety gate.** Production runs ONLY via manual dispatch. On top of
-that, the billing WRITE specs carry `test.skip(env.isProductionApex, ...)` so
+that, the billing WRITE specs carry `test.skip(env.isProduction, ...)` so
 even a production dispatch cannot start or touch a live subscription. That guard
 is independent of the `test.fixme` blockers and stays after they lift.
 
@@ -506,11 +506,11 @@ gate's worst case (up to 10 min) plus the serial spec run.
    [Blocked specs](../e2e/README.md#blocked-specs-testfixme-and-their-blockers)
    table for the current set), not a sub-task issue that has already landed.
    Billing write specs also add
-   `test.skip(env.isProductionApex, ...)`.
+   `test.skip(env.isProduction, ...)`.
 5. **Register the route** in `lib/api.ts` if it is a new `/v1` or OP path, rather
    than hardcoding the string in the spec.
 
 ## Required settings
 
 - `BUNYIP_E2E_ACCOUNT_DOMAIN` (bunyip-api): email domain of the accounts `e2e-user@` and `e2e-admin@`. The bootstrap tool refuses to run without it, and `/e2e-bootstrapped` answers 500.
-- `E2E_PRODUCTION_HOST` (Playwright; a Forgejo Actions variable in CI): hostname of the production hub. The suite aborts without it.
+- `E2E_TARGET_ENVIRONMENT` (Playwright; set by `.forgejo/workflows/e2e.yml` and `e2e-pr.yml` in CI from each run's target): `staging` or `production`. Billing write specs skip and the hub probe is soft when `production`. A missing or unknown value aborts.

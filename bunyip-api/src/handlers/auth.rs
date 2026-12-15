@@ -999,7 +999,11 @@ pub async fn refresh_token(
     let refresh_token = match req.cookie("refresh_token") {
         Some(c) => c.value().to_string(),
         None => {
-            tracing::warn!(
+            // DEBUG: a missing refresh cookie is the normal shape of an
+            // anonymous visitor hitting /v1/auth/refresh. The access-log line
+            // carries the 401; one DEBUG line is enough to trace a session
+            // problem on demand without being a WARN on every signed-out hit.
+            tracing::debug!(
                 request_id = %request_id,
                 ip = ?ip_address,
                 "token_refresh: no refresh_token cookie present"
@@ -1020,12 +1024,10 @@ pub async fn refresh_token(
             tokens
         }
         Err(e) => {
-            tracing::warn!(
-                request_id = %request_id,
-                error = %e,
-                ip = ?extract_client_ip(&req),
-                "token_refresh: failed"
-            );
+            // No log here: `services/auth.rs::refresh_tokens` already emits
+            // an INFO line naming the specific reason (revoked, expired,
+            // hash miss). Duplicating at WARN here produced three or four
+            // lines for one signed-out visitor.
             return Err(e);
         }
     };
