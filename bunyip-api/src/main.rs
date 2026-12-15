@@ -335,7 +335,11 @@ async fn main() -> anyhow::Result<()> {
             // bootstrap-email promotion is inert once an admin exists).
             UserRepository::set_super_admin(&pool, user.id, true).await?;
 
-            info!(email = %user.email, "Default admin user created from SETUP_DEFAULT_ADMIN");
+            info!(
+                user_id = %user.id,
+                email_domain = user.email.rsplit_once('@').map(|(_, d)| d).unwrap_or(user.email.as_str()),
+                "Default admin user created from SETUP_DEFAULT_ADMIN",
+            );
         } else {
             info!("Admin user(s) already exist, skipping SETUP_DEFAULT_ADMIN");
         }
