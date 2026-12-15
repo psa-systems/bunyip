@@ -7,8 +7,13 @@
 // That lets `e2e` be a REQUIRED check without a merge lockout: a missing or
 // removed E2E seed skips coverage instead of blocking every PR.
 //
-// Fail-open by design: any non-200 / parse / network error yields
-// `bootstrapped=false` (skip, never block), and the script always exits 0.
+// Fail-open by design for "not seeded" and "unreachable": a 2xx with
+// `bootstrapped:false`, a 4xx, a parse error and a network/timeout error all
+// yield `bootstrapped=false` (skip, never block).
+//
+// A 5xx is the exception: the endpoint returns 500 when the api is
+// misconfigured (e.g. `BUNYIP_E2E_ACCOUNT_DOMAIN` unset, SPEC-9.21.5), and that
+// is a deployment error that must not be swallowed as a silent skip.
 
 import { appendFileSync } from 'node:fs';
 
@@ -60,6 +65,13 @@ try {
     headers: { accept: 'application/json' },
     signal: controller.signal,
   });
+  if (res.status >= 500) {
+    console.error(
+      `::error::${url} -> HTTP ${res.status}: the API reports a misconfiguration (see bunyip-api logs for e2e-bootstrapped)`,
+    );
+    setOutput(false);
+    process.exit(1);
+  }
   if (!res.ok) {
     console.warn(`${url} -> HTTP ${res.status}; treating as not bootstrapped.`);
     setOutput(false);
@@ -76,5 +88,6 @@ try {
   clearTimeout(timer);
 }
 
-// SPEC-3.37.9: fail-open by design: a missing seed skips coverage, never blocks
+// SPEC-3.37.9: a missing seed or unreachable host skips coverage; only an
+// api-side 5xx fails the job (handled above).
 process.exit(0);
