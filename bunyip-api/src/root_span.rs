@@ -118,7 +118,20 @@ impl RootSpanBuilder for ClientIpRootSpanBuilder {
     }
 
     fn on_request_end<B: MessageBody>(span: Span, outcome: &Result<ServiceResponse<B>, Error>) {
-        DefaultRootSpanBuilder::on_request_end(span, outcome);
+        // tracing_actix_web's default emits a WARN for every 4xx that came
+        // out of a handler as a `ResponseError` (anonymous refresh probe,
+        // expired session). That is normal signed-out shape, not operator
+        // signal; the access-log line and the handler-level log already carry
+        // the context. Record `http.status_code` on the span and stay silent
+        // for 2xx-4xx; delegate to the default only for 5xx and transport
+        // errors, so the ERROR event and `otel.status_code = ERROR` still
+        // land when something is actually wrong.
+        match outcome {
+            Ok(response) if !response.response().status().is_server_error() => {
+                span.record("http.status_code", response.response().status().as_u16());
+            }
+            _ => DefaultRootSpanBuilder::on_request_end(span, outcome),
+        }
     }
 }
 

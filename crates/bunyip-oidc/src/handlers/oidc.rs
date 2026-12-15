@@ -818,9 +818,11 @@ async fn try_silent_sso(
     {
         Ok(t) => t,
         Err(e) => {
-            // Family-reuse detection / revoked / DB miss. Log at warn and
-            // fall through to /login so the user re-authenticates cleanly.
-            tracing::warn!(
+            // INFO: a rejected rotation on the authorize path is the
+            // expected shape of an expired / revoked session, and the user
+            // is being redirected to /login to re-authenticate cleanly.
+            // Family-reuse detection stays WARN inside `refresh_tokens`.
+            tracing::info!(
                 user_id = %refresh_claims.sub,
                 error = %e,
                 "authorize: refresh_token rotation rejected, falling back to /login"
