@@ -524,6 +524,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "async-stripe"
+version = "0.41.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cecbddf002ad7a13d2041eadf1b234cb3f57653ffdd901a01bc3f1c65aa77440"
+dependencies = [
+ "chrono",
+ "futures-util",
+ "hex",
+ "hmac",
+ "http-types",
+ "hyper 0.14.32",
+ "hyper-tls",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_qs 0.10.1",
+ "sha2",
+ "smart-default",
+ "smol_str",
+ "thiserror 1.0.69",
+ "tokio",
+ "uuid 0.8.2",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -807,7 +832,7 @@ dependencies = [
  "argon2 0.6.0",
  "async-imap",
  "async-native-tls",
- "async-stripe",
+ "async-stripe 0.41.0",
  "async-trait",
  "base64 0.21.7",
  "bunyip-domain",
@@ -867,7 +892,7 @@ dependencies = [
  "aes-gcm 0.11.1",
  "anyhow",
  "argon2 0.6.0",
- "async-stripe",
+ "async-stripe 0.41.0",
  "async-trait",
  "base64 0.21.7",
  "bytes",
@@ -1851,7 +1876,7 @@ name = "dunite-stripe"
 version = "0.1.0"
 source = "git+https://dev.a8n.run/psa-systems/dunite?rev=91e27f2b798128aa2cf54f742df8248564888bf0#91e27f2b798128aa2cf54f742df8248564888bf0"
 dependencies = [
- "async-stripe",
+ "async-stripe 0.37.3",
  "chrono",
  "dunite-stripe-core",
  "reqwest 0.12.28",
