@@ -172,7 +172,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
 
 # Billing / 2FA / email.
-async-stripe = { version = "0.37", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
+async-stripe = { version = "0.41.0", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
 totp-rs = { version = "5", features = ["gen_secret", "otpauth"] }
 lettre = { version = "0.11", features = ["tokio1-native-tls", "builder"] }
 
