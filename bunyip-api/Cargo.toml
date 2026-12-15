@@ -93,7 +93,7 @@ ipnetwork = "0.20"
 # The settings archive derives its own key from the operator's
 # passphrase (Argon2id over a random salt, inside an argon2_offload closure) and
 # refuses a passphrase zxcvbn can guess.
-argon2 = "0.5"
+argon2 = "0.6.0"
 rand = "0.8"
 zxcvbn = "3.1.1"
 
