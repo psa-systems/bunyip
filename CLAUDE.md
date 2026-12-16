@@ -149,7 +149,7 @@ A new convention adds one index line here and its full text in [`docs/invariants
 
 ### Build, CI and repo tooling
 
-- Public docs: only `docs/public/` (the sarracenia walk root) is published, under `/docs/bunyip` at the `DOCS_STOREFRONT_URL` Actions variable, on every `main` push. The rest of `docs/` is internal and NOT published.
+- Public docs: only `docs/public/` (the sarracenia walk root) is published under `/docs/bunyip`: to `DOCS_STOREFRONT_URL_STAGING` on every `main` push, to `DOCS_STOREFRONT_URL_PRODUCTION` on every published release (tokens `DOCS_SARRACENIA_TOKEN_STAGING` and `DOCS_SARRACENIA_TOKEN_PRODUCTION`). The rest of `docs/` is internal and NOT published.
 - [sqlx](docs/invariants/build-ci.md#sqlx): Only bunyip-oidc uses `sqlx::query!`; build with `SQLX_OFFLINE=true` and commit a regenerated `.sqlx/`.
 - [Migrations](docs/invariants/build-ci.md#migrations): Committed migrations are immutable: fix forward with a new file, never edit one on `main`.
 - [Images](docs/invariants/build-ci.md#images): Pinned per-binary cargo-chef images, locked cache mounts.
