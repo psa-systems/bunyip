@@ -1904,12 +1904,13 @@ dependencies = [
 [[package]]
 name = "dunite-update-check"
 version = "0.1.0"
-source = "git+https://dev.a8n.run/psa-systems/dunite?rev=1f536a2fa32b4db3df95945c444ee3ad7530fc57#1f536a2fa32b4db3df95945c444ee3ad7530fc57"
+source = "git+https://dev.a8n.run/psa-systems/dunite?rev=d34541771b740050e4a4d1854e9345fa3117a4dd#d34541771b740050e4a4d1854e9345fa3117a4dd"
 dependencies = [
  "chrono",
  "reqwest 0.11.27",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -5535,7 +5536,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand 2.5.0",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
