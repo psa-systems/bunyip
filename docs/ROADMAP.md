@@ -9,20 +9,20 @@ restate status: current progress lives in the tracker, not here.
 
 ## Section ownership
 
-| Section | Title |
-|---|---|
-| 1 | Purpose and non-goals |
-| 2 | Architecture and process model |
-| 3 | CI, scripts and end-to-end tests |
-| 4 | Data model and migrations |
-| 5-6 | OIDC and OCI crates |
-| 7 | Domain crate core (root, models, repositories, middleware) |
-| 8 | Domain crate services |
-| 9 | API application core (root, binaries, routes) |
-| 10 | API handlers |
-| 11 | Web application core (root, api client, routes, skin, views) |
-| 12 | Web handlers |
-| 13-14 | Shared web UI crate, packaging and final reconciliation |
+| Section | Title                                                        |
+| ------- | ------------------------------------------------------------ |
+| 1       | Purpose and non-goals                                        |
+| 2       | Architecture and process model                               |
+| 3       | CI, scripts and end-to-end tests                             |
+| 4       | Data model and migrations                                    |
+| 5-6     | OIDC and OCI crates                                          |
+| 7       | Domain crate core (root, models, repositories, middleware)   |
+| 8       | Domain crate services                                        |
+| 9       | API application core (root, binaries, routes)                |
+| 10      | API handlers                                                 |
+| 11      | Web application core (root, api client, routes, skin, views) |
+| 12      | Web handlers                                                 |
+| 13-14   | Shared web UI crate, packaging and final reconciliation      |
 
 ## Sequencing
 

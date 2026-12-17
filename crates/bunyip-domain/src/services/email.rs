@@ -21,6 +21,13 @@ use crate::errors::AppError;
 use crate::models::Feedback;
 use dunite_mailer::SuppressionList;
 
+/// Domain part of an email address, for log fields that must not carry a full
+/// recipient address (container logs are shipped and retained with less care
+/// than the database). Falls back to the whole string when there is no `@`.
+pub fn email_domain(addr: &str) -> &str {
+    addr.rsplit_once('@').map(|(_, d)| d).unwrap_or(addr)
+}
+
 /// Build the password-reset-confirm URL for a raw token. The one call site
 /// both the reset email and the break-glass CLI (`bunyip-api/src/break_glass.rs`)
 /// use, so the two cannot diverge onto different paths again.
@@ -1039,7 +1046,10 @@ impl EmailService {
             .next()
             .filter(|d| !d.is_empty())
             .unwrap_or_else(|| {
-                tracing::warn!(from_email = %config.from_email, "from_email has no domain; Message-ID uses localhost.invalid");
+                tracing::warn!(
+                    from_domain = email_domain(&config.from_email),
+                    "from_email has no domain; Message-ID uses localhost.invalid"
+                );
                 "localhost.invalid"
             });
         let bare = format!("{}@{}", uuid::Uuid::new_v4(), domain);
@@ -1071,7 +1081,7 @@ impl EmailService {
         let config = self.config();
         let Some(transport) = self.transport().filter(|_| config.enabled) else {
             tracing::error!(
-                to = %to,
+                to_domain = email_domain(to),
                 "mailer relay rejected: SMTP is not configured on this deployment"
             );
             return Err(AppError::upstream(
@@ -1127,12 +1137,12 @@ impl EmailService {
                 .map_err(|e| AppError::internal(format!("Email build error: {}", e)))?,
         };
 
-        tracing::info!(to = %to, subject = %subject, "Relayed message queued for delivery");
+        tracing::info!(to_domain = email_domain(to), subject = %subject, "Relayed message queued for delivery");
         // Route through `deliver` so a primary failure falls over
         // to `SMTP_FALLBACK_*` when the operator has configured one.
         let _ = transport; // retained here to keep the earlier `transport = self.transport().filter(...)` null-check as a gate.
         self.deliver(&config, email).await?;
-        tracing::info!(to = %to, subject = %subject, message_id = %message_id_bare, "Relayed message sent");
+        tracing::info!(to_domain = email_domain(to), subject = %subject, message_id = %message_id_bare, "Relayed message sent");
         Ok(message_id_bare)
     }
 
@@ -1224,7 +1234,7 @@ impl EmailService {
         // complaint) is guaranteed to be stopped, rather than depending on
         // each of the ~19 callers to check for itself.
         if self.is_suppressed(to).await? {
-            tracing::warn!(to = %to, subject = %subject, "Email skipped: recipient is suppressed");
+            tracing::warn!(to_domain = email_domain(to), subject = %subject, "Email skipped: recipient is suppressed");
             return Ok(());
         }
         // An RFC 2606 / RFC 6761 reserved recipient (`.test`,
@@ -1246,16 +1256,16 @@ impl EmailService {
             // Log the handoff to the transport so an attempt is
             // visible even when the send below fails. Pairs with the
             // "Email sent successfully" line to bracket every delivery.
-            tracing::info!(to = %to, subject = %subject, "Email queued for delivery");
+            tracing::info!(to_domain = email_domain(to), subject = %subject, "Email queued for delivery");
 
             // Route through `deliver` for the fallback path.
             let _ = transport;
             self.deliver(config, email).await?;
 
-            tracing::info!(to = %to, subject = %subject, "Email sent successfully");
+            tracing::info!(to_domain = email_domain(to), subject = %subject, "Email sent successfully");
         } else {
             tracing::info!(
-                to = %to,
+                to_domain = email_domain(to),
                 subject = %subject,
                 "Email not sent (dev mode)"
             );
@@ -1293,7 +1303,7 @@ impl EmailService {
         // out, so a suppressed recipient is an error here rather than a
         // silent skip.
         if self.is_suppressed(to).await? {
-            tracing::warn!(to = %to, subject = %subject, "Support reply skipped: recipient is suppressed");
+            tracing::warn!(to_domain = email_domain(to), subject = %subject, "Support reply skipped: recipient is suppressed");
             return Err(AppError::validation(
                 "to",
                 "This recipient is on the mailer suppression list and cannot be sent to.",
@@ -1324,11 +1334,11 @@ impl EmailService {
             in_reply_to.as_deref(),
             references.as_deref(),
         )?;
-        tracing::info!(to = %to, subject = %subject, "Support reply queued for delivery");
+        tracing::info!(to_domain = email_domain(to), subject = %subject, "Support reply queued for delivery");
         // Route through `deliver` for the fallback path.
         let _ = transport;
         self.deliver(&config, email).await?;
-        tracing::info!(to = %to, subject = %subject, "Support reply sent");
+        tracing::info!(to_domain = email_domain(to), subject = %subject, "Support reply sent");
         Ok(message_id)
     }
 
@@ -1364,7 +1374,10 @@ impl EmailService {
             // Never log the token (or any URL containing it) at INFO: the
             // single-use token is a bearer credential and this path also runs
             // in production deployments without SMTP.
-            tracing::info!(email = %email, "Magic link (dev mode) - token suppressed");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Magic link (dev mode) - token suppressed"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %magic_link_url, "Magic link URL (EMAIL_LOG_TOKENS)");
             }
@@ -1400,7 +1413,10 @@ impl EmailService {
         let reset_url = password_reset_confirm_url(&config.base_url, token);
 
         if !config.enabled {
-            tracing::info!(email = %email, "Password reset link (dev mode) - token suppressed");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Password reset link (dev mode) - token suppressed"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %reset_url, "Password reset URL (EMAIL_LOG_TOKENS)");
             }
@@ -1436,7 +1452,10 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, "Account created email (dev mode - not sending)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Account created email (dev mode - not sending)"
+            );
             return Ok(());
         }
 
@@ -1460,7 +1479,10 @@ impl EmailService {
     pub async fn send_password_changed(&self, email: &str) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, "Password changed email (dev mode - not sending)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Password changed email (dev mode - not sending)"
+            );
             return Ok(());
         }
 
@@ -1492,7 +1514,7 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, country = %country, "New-login-location email (dev mode - not sending)");
+            tracing::info!(email_domain = email_domain(email), country = %country, "New-login-location email (dev mode - not sending)");
             return Ok(());
         }
 
@@ -1527,7 +1549,10 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, "Login approval code (dev mode) - code suppressed");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Login approval code (dev mode) - code suppressed"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, code = %code, "Login approval code (EMAIL_LOG_TOKENS)");
             }
@@ -1557,7 +1582,11 @@ impl EmailService {
     pub async fn send_welcome(&self, email: &str, price_cents: i32) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, price = price_cents, "Welcome email (dev mode)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                price = price_cents,
+                "Welcome email (dev mode)"
+            );
             return Ok(());
         }
 
@@ -1586,7 +1615,7 @@ impl EmailService {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
-                email = %email,
+                email_domain = email_domain(email),
                 days = days_remaining,
                 "Payment failed email (dev mode)"
             );
@@ -1621,7 +1650,7 @@ impl EmailService {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
-                email = %email,
+                email_domain = email_domain(email),
                 days = days_remaining,
                 "Grace period reminder email (dev mode)"
             );
@@ -1655,7 +1684,7 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, end_date = %end_date, "Membership canceled email (dev mode)");
+            tracing::info!(email_domain = email_domain(email), end_date = %end_date, "Membership canceled email (dev mode)");
             return Ok(());
         }
 
@@ -1681,7 +1710,10 @@ impl EmailService {
         let verify_url = format!("{}/settings/confirm-email?token={}", config.base_url, token);
 
         if !config.enabled {
-            tracing::info!(email = %email, "Email change verify link (dev mode) - token suppressed");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Email change verify link (dev mode) - token suppressed"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %verify_url, "Email change verify URL (EMAIL_LOG_TOKENS)");
             }
@@ -1711,7 +1743,11 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(old_email = %old_email, new_email = %new_email, "Email change notification (dev mode - not sending)");
+            tracing::info!(
+                old_email_domain = email_domain(old_email),
+                new_email_domain = email_domain(new_email),
+                "Email change notification (dev mode - not sending)"
+            );
             return Ok(());
         }
 
@@ -1741,7 +1777,10 @@ impl EmailService {
             // INFO. Match the magic-link / reset / change-verify shape: info
             // without the token, debug with the link only under
             // `EMAIL_LOG_TOKENS`.
-            tracing::info!(email = %email, "Email verify (dev mode - token suppressed)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Email verify (dev mode - token suppressed)"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %verify_url, "Email verify link (EMAIL_LOG_TOKENS)");
             }
@@ -1771,7 +1810,11 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
-            tracing::info!(email = %email, amount = amount_cents, "Payment succeeded email (dev mode)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                amount = amount_cents,
+                "Payment succeeded email (dev mode)"
+            );
             return Ok(());
         }
 
@@ -1850,7 +1893,7 @@ impl EmailService {
 
         let config = self.config();
         if !config.enabled {
-            tracing::info!(feedback_id = %feedback.id, email = %email, "Feedback response email skipped");
+            tracing::info!(feedback_id = %feedback.id, email_domain = email_domain(email), "Feedback response email skipped");
             return Ok(());
         }
 
@@ -1883,7 +1926,10 @@ impl EmailService {
             // Previously logged the single-use invite token at
             // INFO. Same shape as magic-link / reset: info without the token,
             // debug with the link only under `EMAIL_LOG_TOKENS`.
-            tracing::info!(email = %email, "Admin invite (dev mode - token suppressed)");
+            tracing::info!(
+                email_domain = email_domain(email),
+                "Admin invite (dev mode - token suppressed)"
+            );
             if config.log_tokens {
                 tracing::debug!(email = %email, link = %invite_url, "Admin invite link (EMAIL_LOG_TOKENS)");
             }

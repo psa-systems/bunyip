@@ -20,10 +20,10 @@ one.
 
 ## How a change spreads
 
-| Process                      | When it sees a change                                                                     |
-|------------------------------|-------------------------------------------------------------------------------------------|
-| the api that served the save | immediately: the save refreshes its snapshot                                              |
-| every other api process      | within 60 seconds: each re-reads the table on a timer                                     |
+| Process                      | When it sees a change                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| the api that served the save | immediately: the save refreshes its snapshot                                             |
+| every other api process      | within 60 seconds: each re-reads the table on a timer                                    |
 | every bunyip-web process     | within 60 seconds: each re-reads the public probe `GET /v1/auth/setup/status` on a timer |
 
 A read that fails never turns a feature on. bunyip-api keeps its last good snapshot (every feature is off before the
@@ -42,10 +42,10 @@ all iterate the registry and the table.
 
 ## The toggles
 
-| Key                | Feature                                                                                        |
-|--------------------|------------------------------------------------------------------------------------------------|
-| `pricing`          | public pricing surface. Surface-only: the admin page and the setup-status probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads |
-| `tenant_hostnames` | tenant hostnames. Nothing reads it yet; the routing writer that will gate on it is |
+| Key                  | Feature                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pricing`            | public pricing surface. Surface-only: the admin page and the setup-status probe read it, but `tier_config.pricing_enabled` stays the writer `GET /v1/pricing` reads                                                                                                                                                       |
+| `tenant_hostnames`   | tenant hostnames. Nothing reads it yet; the routing writer that will gate on it is                                                                                                                                                                                                                                        |
 | `url_health_enabled` | application URL health worker. Off keeps the worker a no-op and the admin Last-check column empty; the migration and column are present either way. On, `GET /v1/applications` hides any tile whose latest probe is not `ok`; a tile with no probe row yet, or one whose application is marked Coming soon, stays visible |
 
 Organizations and teams (`tier_config.orgs_enabled`) are still a `tier_config` column, not a registry

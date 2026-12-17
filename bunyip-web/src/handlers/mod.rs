@@ -36,7 +36,7 @@ pub fn cookie_of(headers: &HeaderMap) -> Option<String> {
 /// Authenticate (optional) for a page that renders differently when signed in.
 pub async fn ctx(st: &AppState, headers: &HeaderMap) -> (AuthCtx, Option<String>) {
     let cookie = cookie_of(headers);
-    let ctx = auth::authenticate(&st.api, cookie.as_deref()).await;
+    let ctx = auth::authenticate(&st.api, cookie.as_deref(), None).await;
     let fwd = ctx.forward.clone();
     (ctx, fwd)
 }
@@ -275,7 +275,7 @@ pub async fn guard(
     path: &str,
 ) -> Result<(User, AuthCtx), Response> {
     let cookie = cookie_of(headers);
-    let c = auth::authenticate(&st.api, cookie.as_deref()).await;
+    let c = auth::authenticate(&st.api, cookie.as_deref(), Some(path)).await;
     match c.user.clone() {
         None => Err(redirect_cookies("/login", &c.set_cookies)),
         Some(u) => {

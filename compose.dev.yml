@@ -35,7 +35,10 @@ services:
       # stale volume for a clean start. Dev data is disposable.
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}"]
+      test: [
+        "CMD-SHELL",
+        "pg_isready --username ${POSTGRES_USER:-bunyip} --dbname ${POSTGRES_DB:-bunyip}",
+      ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -204,7 +207,6 @@ services:
       - api
     networks:
       - private
-
 
 # SPEC-14.30.3: per-developer volume names
 volumes:
