@@ -1,9 +1,8 @@
-// Read token-links out of the staging mail sink via Stalwart's JMAP API
-//.
+// Read token-links out of the staging mail sink via Stalwart's JMAP API.
 //
 // Staging bunyip-api delivers its outbound mail through the existing Stalwart
 // relay (mail.dev.example.net). A mailbox there (currently e2e-sink@dev.example.net; a dedicated
-// e2e@dev.example.net later; tracked in) receives the E2E mail; the
+// e2e@dev.example.net later) receives the E2E mail; the
 // email-driven specs address a unique plus-subaddress per run (e.g.
 // e2e-sink+<tag>@dev.example.net), which Stalwart delivers into that one mailbox, and
 // read it back over JMAP. Reading by the unique recipient means no mailbox
@@ -133,8 +132,7 @@ interface JmapEmail {
   bodyValues?: Record<string, { value?: string }>;
 }
 
-// The sink mailbox may be a shared/personal mailbox (e.g. e2e-sink@dev.example.net;
-// tracked in), so a message is only ever a match - and only ever
+// The sink mailbox may be a shared/personal mailbox (e.g. e2e-sink@dev.example.net), so a message is only ever a match - and only ever
 // destroyed - when its To header carries the EXACT unique plus-subaddress
 // this test used. This guards against a JMAP `to` filter that normalises the
 // subaddress to the base mailbox: real mail addressed to the plain mailbox

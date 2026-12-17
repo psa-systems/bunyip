@@ -239,8 +239,7 @@ jobs:
       - name: Check for shadowed common recipes
         # The hook, tree-ownership and release recipes come from
         # common/common.just, and `set allow-duplicate-recipes` lets a local
-        # copy silently win. This is what stops the fork coming back
-        #.
+        # copy silently win. This is what stops the fork coming back.
         run: just check-justfile
 
       - name: Check migration version numbers
@@ -409,8 +408,7 @@ jobs:
       - name: Check no product name is compiled into bunyip-web
         # The brand is an admin-managed database record, not a literal: no
         # standalone `Bunyip` in bunyip-web/src/{views,handlers,skin}, and every
-        # legitimate non-copy occurrence carries a `// brand-literal-ok:` reason
-        #.
+        # legitimate non-copy occurrence carries a `// brand-literal-ok:` reason.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |

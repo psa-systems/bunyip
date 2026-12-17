@@ -134,11 +134,10 @@ PR gate is a separate workflow that declares only the two base URLs (see
   `E2E_OIDC_CLIENT_ID` and the exact registered `E2E_OIDC_REDIRECT_URI`. A
   mismatch makes `/oauth2/authorize` return `invalid_redirect_uri`. If authorize
   bounces the E2E session to `/login` (no code), the OP-session cookie scoping
-  is wrong (COOKIE_DOMAIN vs the OP host); see.
+  is wrong (COOKIE_DOMAIN vs the OP host).
 - **Mail sink (staging only):** staging bunyip-api keeps sending
   through the existing Stalwart relay (`mail.dev.example.net`); a mailbox there
-  (currently `e2e-sink@dev.example.net`; a dedicated `e2e@dev.example.net` once it can be created;
-  tracked in) receives the E2E mail, and the email-driven specs
+  (currently `e2e-sink@dev.example.net`; a dedicated `e2e@dev.example.net` once it can be created) receives the E2E mail, and the email-driven specs
   (`password-reset`, `magic-link`, `change-email`) read the token-links from
   it over Stalwart's JMAP API (`https://mail.dev.example.net`). Each spec
   self-registers a throwaway bunyip
