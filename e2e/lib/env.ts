@@ -135,8 +135,7 @@ export const env = {
   // `https://e2e-sink%40dev.example.net:password@mail.dev.example.net` (Stalwart). The email-driven
   // specs read token-links from this mailbox over JMAP and address unique
   // plus-subaddresses of it. STAGING ONLY - production has no sink, so the
-  // password-reset / magic-link / change-email specs skip when this is unset
-  //.
+  // password-reset / magic-link / change-email specs skip when this is unset.
   mailSinkURL: optional('E2E_MAIL_SINK_URL'),
 } as const;
 

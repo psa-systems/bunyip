@@ -168,7 +168,6 @@ check-argon2-offload:
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate that scripts/ stays Nushell: no .sh file and no POSIX-shell shebang
-#.
 [group: 'checks']
 check-no-bash:
     ./scripts/check-no-bash.nu

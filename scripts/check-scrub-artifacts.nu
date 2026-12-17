@@ -3,39 +3,88 @@
 # PSTD-1.2.5 tracker-ref scrub artifact gate.
 #
 # A prior scripted pass stripped every `KEY-<N>` token from tracked source
-# and prose. Where a token was the sole content of a parenthetical list
-# item, stripping it left a dangling comma right before the closing paren:
-# commit `3448f90e` fixed the equivalent class in Nushell string literals
-# (caught because nu refused to parse the result), but nothing caught the
-# same class in prose, where there is no parser to fail. This gate fails on
-# `,)` or `,);` outside a fenced code block or an inline code span, in any
-# tracked Markdown file, in a `justfile` comment line, in a `.js`/`.ts`
-# comment, or in a `.forgejo/workflows/*.yml` comment, so a future scrub
-# pass that double-duty-strips a token this way cannot reintroduce it
-# silently. A bare `()` is deliberately NOT flagged: it is common,
-# legitimate markdown (a code span that is itself the parenthetical's only
-# content, e.g. "(`foo.rs`)" strips to "()"), so it carries no signal here.
+# and prose. A token removal can leave dangling prose in more than one
+# shape, and this gate fails on any of them, outside a fenced code block or
+# an inline code span, in any tracked Markdown file, in a `justfile`
+# comment line, in a `.js`/`.ts` comment, or in a `.forgejo/workflows/*.yml`
+# comment:
+#
+# - a dangling comma right before the closing paren (`,)` or `,);`):
+#   commit `3448f90e` fixed the equivalent class in Nushell string literals
+#   (caught because nu refused to parse the result), but nothing caught the
+#   same class in prose, where there is no parser to fail.
+# - a bare preposition this scrub is known to leave stranded (`see`, `per`,
+#   `tracked in`) immediately before `;`, `)`, or end of line, with the
+#   token that followed it gone.
+# - a comment line reduced to nothing but trailing punctuation (`#.`,
+#   `//.`), with everything after the token gone too.
+#
+# A bare `()` is deliberately NOT flagged: it is common, legitimate
+# markdown (a code span that is itself the parenthetical's only content,
+# e.g. "(`foo.rs`)" strips to "()"), so it carries no signal here.
 #
 # Usage:
 #   scripts/check-scrub-artifacts.nu
 #   scripts/check-scrub-artifacts.nu --self-test
 
-# Strips fenced code blocks (```...```) and inline code spans (`...`) from a
-# block of prose, replacing each with nothing, so punctuation inside code
-# (a real `()` call, a Rust trailing-comma tuple) never trips the gate.
-def strip-code [text: string]: nothing -> string {
-    let no_fences = ($text | str replace --all --regex '(?s)```.*?```' '')
-    ($no_fences | str replace --all --regex '`[^`]*`' '')
+# Blanks every line inside a fenced code block (```...```), keeping the line
+# count intact so reported line numbers stay accurate.
+def strip-fenced-lines [text: string]: nothing -> string {
+    mut out = []
+    mut in_fence = false
+    for line in ($text | lines) {
+        if ($line | str trim | str starts-with '```') {
+            $in_fence = (not $in_fence)
+            $out = ($out | append '')
+        } else if $in_fence {
+            $out = ($out | append '')
+        } else {
+            $out = ($out | append $line)
+        }
+    }
+    $out | str join "\n"
 }
 
-def scan-prose [path: string, prose: string]: nothing -> list<string> {
-    $prose
-    | lines
-    | enumerate
-    | each {|row|
+# Strips fenced code blocks (```...```) and inline code spans (`...`) from a
+# block of prose, replacing each with nothing, so punctuation inside code
+# (a real `()` call, a Rust trailing-comma tuple) never trips the gate. An
+# inline code span is matched within a single line only: letting it span
+# newlines (as a naive `[^`]*` does across an unpaired backtick elsewhere in
+# the file) silently swallows whole lines and puts every line number
+# reported after it out of sync.
+def strip-code [text: string]: nothing -> string {
+    let no_fences = (strip-fenced-lines $text)
+    ($no_fences | str replace --all --regex '`[^`\n]*`' '')
+}
+
+# `raw_prose` is the comment/prose text BEFORE code stripping: it still has
+# its backticks, so a legitimate sentence that is nothing but inline code
+# plus trailing punctuation (e.g. "`cancel-in-progress: true`." in Markdown,
+# or "`just e2e --headed`." in a justfile comment) is correctly NOT bare
+# punctuation, and a legitimate "(see `docs/providers.md`)" / "(per
+# `foo.rs`)" code reference is correctly NOT a stranded preposition, because
+# the code span still separates the word from the punctuation that follows
+# it. `stripped_prose` is the same text with fenced blocks and inline code
+# spans blanked out, which is what the dangling-comma check needs so real
+# code (`foo(a,)`) never trips it. Both are line-aligned with each other and
+# with the file.
+def scan-prose [path: string, stripped_prose: string, raw_prose: string]: nothing -> list<string> {
+    let stripped_lines = ($stripped_prose | lines)
+    let raw_lines = ($raw_prose | lines)
+    (0..<($stripped_lines | length))
+    | each {|i|
         mut hits = []
-        if ($row.item | str contains ',)') {
-            $hits = ($hits | append $"($path):($row.index + 1): dangling comma before a closing paren - the scrub likely removed the token that was there")
+        let stripped_line = ($stripped_lines | get $i)
+        let raw_line = ($raw_lines | get $i)
+        if ($stripped_line | str contains ',)') {
+            $hits = ($hits | append $"($path):($i + 1): dangling comma before a closing paren - the scrub likely removed the token that was there")
+        }
+        if ($raw_line =~ '(?i)\b(?:see|per|tracked\s+in)\b(?:\.\s*$|\s*(?:;|\)))') {
+            $hits = ($hits | append $"($path):($i + 1): bare preposition stranded before `;`, `)`, or end of line - the scrub likely removed the token that followed it")
+        }
+        let trimmed = ($raw_line | str trim)
+        if ($trimmed != '') and ($trimmed =~ '^[\.\,\;\:\!\?]+$') {
+            $hits = ($hits | append $"($path):($i + 1): comment line reduced to bare punctuation - the scrub likely removed everything after it")
         }
         $hits
     }
@@ -44,7 +93,7 @@ def scan-prose [path: string, prose: string]: nothing -> list<string> {
 
 def check-markdown [path: string]: nothing -> list<string> {
     let content = (open --raw $path | decode utf-8)
-    scan-prose $path (strip-code $content)
+    scan-prose $path (strip-code $content) $content
 }
 
 # Keeps only the comment portion of each line and preserves line numbers by
@@ -66,12 +115,14 @@ def hash-comment-prose [content: string]: nothing -> string {
 
 def check-justfile [path: string]: nothing -> list<string> {
     let content = (open --raw $path | decode utf-8)
-    scan-prose $path (strip-code (hash-comment-prose $content))
+    let comment_prose = (hash-comment-prose $content)
+    scan-prose $path (strip-code $comment_prose) $comment_prose
 }
 
 def check-workflow-yml [path: string]: nothing -> list<string> {
     let content = (open --raw $path | decode utf-8)
-    scan-prose $path (strip-code (hash-comment-prose $content))
+    let comment_prose = (hash-comment-prose $content)
+    scan-prose $path (strip-code $comment_prose) $comment_prose
 }
 
 # For a JS/TS file, keep the comment portion of each line so line numbers
@@ -111,19 +162,40 @@ def cstyle-comment-prose [content: string]: nothing -> string {
 
 def check-cstyle [path: string]: nothing -> list<string> {
     let content = (open --raw $path | decode utf-8)
-    scan-prose $path (strip-code (cstyle-comment-prose $content))
+    let comment_prose = (cstyle-comment-prose $content)
+    scan-prose $path (strip-code $comment_prose) $comment_prose
 }
 
 def self-test []: nothing -> nothing {
     let dir = (mktemp --directory --tmpdir)
 
     let clean_md = $"($dir)/clean.md"
-    "This cites `src/lib.rs` (see the module docs) and calls `foo()` in a code span." | save --force $clean_md
+    "This cites `src/lib.rs` (see the module docs), configured per the policy, boot classification (per `docs/providers.md`), a code reference (see `justfile`), and calls `foo()` in a code span." | save --force $clean_md
     let clean_hits = (check-markdown $clean_md)
 
     let dirty_md = $"($dir)/dirty.md"
     "This cites `src/lib.rs`,) with a dangling comma." | save --force $dirty_md
     let dirty_hits = (check-markdown $dirty_md)
+
+    let dirty_preposition_md = $"($dir)/dirty-preposition.md"
+    "The cookie scoping is wrong (vs the OP host); see." | save --force $dirty_preposition_md
+    let dirty_preposition_hits = (check-markdown $dirty_preposition_md)
+
+    let dirty_preposition_paren_md = $"($dir)/dirty-preposition-paren.md"
+    "a dedicated mailbox once it can be created; tracked in) receives the mail" | save --force $dirty_preposition_paren_md
+    let dirty_preposition_paren_hits = (check-markdown $dirty_preposition_paren_md)
+
+    # A hard-wrapped sentence that merely happens to break the physical line
+    # right after "per" (the prose continues on the next line) must NOT trip
+    # the gate: there is no `;`, `)`, or sentence-ending period here, only a
+    # word-wrap boundary.
+    let clean_wrap_md = $"($dir)/clean-wrap.md"
+    "builds the changelog with `git log --oneline --first-parent` (one line per\nmerged PR, not one per branch commit)." | save --force $clean_wrap_md
+    let clean_wrap_hits = (check-markdown $clean_wrap_md)
+
+    let dirty_blank_comment_just = $"($dir)/justfile.dirty-blank"
+    "# a shorter prefix, not just a duplicate.\n#.\nfoo := bar()\n" | save --force $dirty_blank_comment_just
+    let dirty_blank_comment_hits = (check-justfile $dirty_blank_comment_just)
 
     let clean_just = $"($dir)/justfile.clean"
     "# fine and code below\nfoo := bar()\n" | save --force $clean_just
@@ -173,6 +245,34 @@ def self-test []: nothing -> nothing {
         $ok = false
     } else {
         print "self-test ok: gate catches a dangling comma in markdown"
+    }
+
+    if ($dirty_preposition_hits | is-empty) {
+        print --stderr "self-test FAILED: gate misses a stranded preposition before end of line in markdown"
+        $ok = false
+    } else {
+        print "self-test ok: gate catches a stranded preposition before end of line in markdown"
+    }
+
+    if ($dirty_preposition_paren_hits | is-empty) {
+        print --stderr "self-test FAILED: gate misses a stranded preposition before a closing paren in markdown"
+        $ok = false
+    } else {
+        print "self-test ok: gate catches a stranded preposition before a closing paren in markdown"
+    }
+
+    if ($clean_wrap_hits | is-not-empty) {
+        print --stderr $"self-test FAILED: gate flags a hard-wrapped line break after \"per\": ($clean_wrap_hits | to nuon)"
+        $ok = false
+    } else {
+        print "self-test ok: gate leaves a hard-wrapped line break after \"per\" alone"
+    }
+
+    if ($dirty_blank_comment_hits | is-empty) {
+        print --stderr "self-test FAILED: gate misses a justfile comment line reduced to bare punctuation"
+        $ok = false
+    } else {
+        print "self-test ok: gate catches a justfile comment line reduced to bare punctuation"
     }
 
     if ($clean_just_hits | is-not-empty) {
