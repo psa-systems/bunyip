@@ -202,7 +202,7 @@ never ran) older than 6h; it never runs in production.
 | (2FA enrollment account)   | `auth/two-factor`         | a disposable account + captured secret exists to test enrollment without disturbing the shared account                                                                                                                           |
 | suite-design (no sub-task) | `account/change-password` | the suite can provision a disposable account whose credential is throwaway                                                                                                                                                       |
 
-Billing write specs ALSO carry `test.skip(env.isProductionApex, ...)` so a manual
+Billing write specs ALSO carry `test.skip(env.isProduction, ...)` so a manual
 production dispatch can never start or touch a live subscription. That guard is
 independent of the fixme and stays after the fixme is lifted.
 

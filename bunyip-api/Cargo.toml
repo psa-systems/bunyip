@@ -60,12 +60,12 @@ async-trait = "0.1"
 actix-web = "4"
 actix-cors = "0.7"
 actix-rt = "2"
-actix-multipart = "0.7"
+actix-multipart = "0.8.11"
 futures-util = "0.3"
 # Inbound support-mailbox ingestion (IMAP poll + MIME parse). TLS via
 # async-native-tls, reusing the native-tls already pulled in by lettre.
-async-imap = { version = "0.9", default-features = false, features = ["runtime-tokio"] }
-async-native-tls = { version = "0.5", default-features = false, features = ["runtime-tokio"] }
+async-imap = { version = "0.12.0", default-features = false, features = ["runtime-tokio"] }
+async-native-tls = { version = "0.6.0", default-features = false, features = ["runtime-tokio"] }
 mail-parser = "0.9"
 # SSE streaming uses BroadcastStream + IntervalStream wrappers
 # around `tokio::sync::broadcast::Receiver` and `tokio::time::Interval`.
@@ -93,7 +93,7 @@ ipnetwork = "0.20"
 # The settings archive derives its own key from the operator's
 # passphrase (Argon2id over a random salt, inside an argon2_offload closure) and
 # refuses a passphrase zxcvbn can guess.
-argon2 = "0.5"
+argon2 = "0.6.0"
 rand = "0.8"
 zxcvbn = "3.1.1"
 
@@ -124,7 +124,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
 
 # Billing.
-async-stripe = { version = "0.37", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
+async-stripe = { version = "0.41.0", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
 
 # Attachment-upload security. Both are tiny, zero-/few-dep
 # crates that read only the header bytes of a file - no decoder, no
@@ -146,7 +146,7 @@ dunite-core = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "10e90faf9
 # The self-hosted update checker (polls Forgejo releases/latest, semver
 # compare, TTL cache), extracted from version.rs. Leaf crate, pins independently.
 # SPEC-9.1.4: git dependency pinned by rev
-dunite-update-check = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2fa32b4db3df95945c444ee3ad7530fc57" }
+dunite-update-check = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "d34541771b740050e4a4d1854e9345fa3117a4dd" }
 # The actix SSE adapter (sse_response) consumed by handlers/events.rs.
 # SPEC-9.1.4: git dependency pinned by rev
 dunite-events = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2fa32b4db3df95945c444ee3ad7530fc57" }
@@ -166,6 +166,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [dev-dependencies]
 actix-rt = "2"
+# access_log.rs installs a capturing `log::Log` to assert that the
+# poller-path exclusions on `actix_web::middleware::Logger` suppress its
+# INFO events.
+log = "0.4"
 wiremock = "0.6"
 # tests/totp_single_use.rs mints real TOTP codes for the step it
 # wants to submit.

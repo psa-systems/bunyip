@@ -295,16 +295,21 @@ pub async fn consent_post(
     } else {
         "/dashboard".to_string()
     };
-    // Log the redirect target + scopes so the consent-loop
-    // investigation can confirm the user is actually being sent back to
-    // /oauth2/authorize (and not, e.g., a stale or malformed continue_url
-    // that loops within bunyip-web). Pair with `consent_grant` and
+    // Log the scopes + redirect host so the consent-loop
+    // investigation can confirm the user is being sent back to the OP
+    // (and not a stale or malformed target that loops within bunyip-web),
+    // without recording the OAuth `state`, `nonce` or `code_challenge`
+    // the full continue_url carries. Pair with `consent_grant` and
     // `consent_gate` traces on bunyip-api to follow the request chain.
+    let redirect_host = ::url::Url::parse(&dest)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_default();
     tracing::info!(
         target: "consent_post",
         client_id = %f.client_id,
         scopes = ?f.scopes,
-        continue_url = %dest,
+        redirect_host = %redirect_host,
         "consent saved, redirecting to authorize"
     );
     redirect_cookies(&dest, &c.set_cookies)

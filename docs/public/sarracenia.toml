@@ -1,5 +1,5 @@
 # Publishes bunyip's user-facing docs under /docs/bunyip. The workflow adds
-# `storefront.url` from the DOCS_STOREFRONT_URL Actions variable.
+# `storefront.url` from DOCS_STOREFRONT_URL_STAGING or DOCS_STOREFRONT_URL_PRODUCTION.
 # Walk root is docs/public/ (the Publish docs workflow cd's here before
 # running sarracenia). Only files under this directory are published; the
 # rest of docs/ (invariants/, dev-docs/, specification.md, ROADMAP.md,

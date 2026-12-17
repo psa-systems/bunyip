@@ -114,7 +114,7 @@ async-trait = "0.1"
 # Web framework + multipart.
 actix-web = "4"
 actix-cors = "0.7"
-actix-multipart = "0.7"
+actix-multipart = "0.8.11"
 futures-util = "0.3"
 
 # Serialization.
@@ -135,9 +135,9 @@ anyhow = "1"
 # Auth / crypto / encoding (JwtService + token hashing live here; the primitive
 # encryption/password services come from dunite-core).
 jsonwebtoken = "9"
-argon2 = "0.5"
+argon2 = "0.6.0"
 password-hash = "0.5"
-aes-gcm = "0.10"
+aes-gcm = "0.11.1"
 rand = "0.8"
 sha2 = "0.10"
 # Constant-time comparison of secret-derived material (login-approval
@@ -172,7 +172,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
 
 # Billing / 2FA / email.
-async-stripe = { version = "0.37", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
+async-stripe = { version = "0.41.0", features = ["runtime-tokio-hyper", "checkout", "billing", "webhook-events"] }
 totp-rs = { version = "5", features = ["gen_secret", "otpauth"] }
 lettre = { version = "0.11", features = ["tokio1-native-tls", "builder"] }
 
