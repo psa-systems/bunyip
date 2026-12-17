@@ -1,26 +1,41 @@
 ---
 
-# Publish this repo's docs under /docs/bunyip on every push to
-# main. Mirrors psa-systems/sarracenia's own publish-docs workflow.
+# Publish this repo's docs under /docs/bunyip: to the staging docs site on
+# every push to main, to the production docs site on every published release.
+# Mirrors psa-systems/sarracenia's own publish-docs workflow.
 #
 # The pushing binary is the `latest` artifact from psa-systems' Forgejo Generic
 # Packages, not a build from HEAD; it lags HEAD by one sarracenia main-push
-# cycle by design. The target URL is the DOCS_STOREFRONT_URL Actions variable;
+# cycle by design. The target URL is the DOCS_STOREFRONT_URL_STAGING or
+# DOCS_STOREFRONT_URL_PRODUCTION org variable and the token the matching
+# DOCS_SARRACENIA_TOKEN_STAGING or DOCS_SARRACENIA_TOKEN_PRODUCTION org secret;
 # the site, base path and include globs live in
 # docs/public/sarracenia.toml (walk root pattern: the Publish docs step
 # cd's into docs/public/ before invoking sarracenia). Every step uses
 # `nu {0}` per CLAUDE.md "Workflow shell", identical to the other consumers
 # so a drift shows up against the fleet.
-# SPEC-3.40.10: push to main only (common PSTD-2.2.4).
+# SPEC-3.40.10: push to main only (common PSTD-2.2.4); a published release is the production target.
 name: Publish docs
 
 on:
   push:
     branches:
       - main
+  # create-release.yml publishes the release with a PAT, so this event fires.
+  release:
+    types:
+      - published
   # Manual retries after an intermittent failure. The first step rejects a
   # dispatch from a ref other than main so a feature branch never publishes its docs.
   workflow_dispatch:
+    inputs:
+      target:
+        description: Docs site to publish to
+        type: choice
+        options:
+          - staging
+          - production
+        default: staging
 
 jobs:
   publish:
@@ -41,14 +56,24 @@ jobs:
       BINARY_FILE: sarracenia-linux-x86_64
 
     steps:
-      - name: Guard - main only
+      - name: Resolve the publish target
+        id: target
         env:
+          EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          INPUT_TARGET: ${{ inputs.target }}
         run: |
-          if $env.REF != "refs/heads/main" {
-            print --stderr $"publish-docs is restricted to main; ref was ($env.REF)"
+          let target = if $env.EVENT == "release" { "production" } else if $env.EVENT == "workflow_dispatch" { $env.INPUT_TARGET } else { "staging" }
+          let allowed = if $env.EVENT == "release" { $env.REF | str starts-with "refs/tags/v" } else { $env.REF == "refs/heads/main" }
+          if not $allowed {
+            print --stderr $"publish-docs runs only from main or a v* release; ref was ($env.REF)"
             exit 1
           }
+          if $target not-in [staging production] {
+            print --stderr $"unknown target ($target)"
+            exit 1
+          }
+          $"name=($target)\n" | save --append $env.GITHUB_OUTPUT
 
       - name: Clone the repository
         uses: https://code.forgejo.org/actions/checkout@v5
@@ -88,8 +113,11 @@ jobs:
         env:
           # Step-scoped for the same reason FORGEJO_TOKEN is above. Also keeps
           # the token's env lifetime to this one step.
-          SARRACENIA_TOKEN: ${{ secrets.DOCS_A8N_SYSTEMS_SARRACENIA }}
-          DOCS_STOREFRONT_URL: ${{ vars.DOCS_STOREFRONT_URL }}
+          TARGET: ${{ steps.target.outputs.name }}
+          TOKEN_STAGING: ${{ secrets.DOCS_SARRACENIA_TOKEN_STAGING }}
+          TOKEN_PRODUCTION: ${{ secrets.DOCS_SARRACENIA_TOKEN_PRODUCTION }}
+          URL_STAGING: ${{ vars.DOCS_STOREFRONT_URL_STAGING }}
+          URL_PRODUCTION: ${{ vars.DOCS_STOREFRONT_URL_PRODUCTION }}
         run: |
           # sarracenia walks from cwd; cd into the docs/public/ directory so
           # docs/public/ is the walk root. The sidebar then renders content
@@ -116,16 +144,23 @@ jobs:
               print --stderr $"guard: publish-docs expects cwd to end in /docs/public, got ($env.PWD)"
               exit 1
           }
+          let suffix = ($env.TARGET | str upcase)
+          let docs_url = (if $env.TARGET == "production" { $env.URL_PRODUCTION? } else { $env.URL_STAGING? } | default "" | str trim)
+          let token = (if $env.TARGET == "production" { $env.TOKEN_PRODUCTION? } else { $env.TOKEN_STAGING? } | default "")
           # Publishing is optional: with no target configured, warn and publish nothing.
-          let docs_url = ($env.DOCS_STOREFRONT_URL? | default "" | str trim)
           if ($docs_url | is-empty) {
-              print "::warning::Docs not published: the DOCS_STOREFRONT_URL Actions variable is not set"
+              print $"::warning::Docs not published: the DOCS_STOREFRONT_URL_($suffix) Actions variable is not set"
               exit 0
           }
+          if ($token | is-empty) {
+              print --stderr $"the DOCS_SARRACENIA_TOKEN_($suffix) secret is not set"
+              exit 1
+          }
+          print $"Publishing to ($env.TARGET): ($docs_url)"
           # sarracenia reads the URL only from its config file, so add it to a temporary copy.
           let config = (mktemp --directory --tmpdir | path join "sarracenia.toml")
           open sarracenia.toml | upsert storefront.url $docs_url | to toml | save $config
-          ^$bin --config $config push --no-media
+          with-env { SARRACENIA_TOKEN: $token } { ^$bin --config $config push --no-media }
 
       - name: Report job metrics
         if: always()
