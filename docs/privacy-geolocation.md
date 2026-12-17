@@ -26,11 +26,11 @@ It is never used for marketing, profiling, or attaching a location to the user p
 
 ## Every IP-to-location call site (audit)
 
-| Call site (`crates/bunyip-domain/src/services/auth.rs`) | What the resolved country is used for |
-| --- | --- |
-| `check_login_location` | new-country security alert; records `last_login_country` |
-| `assess_login` | suspicious-login risk signal (country is new) |
-| `country_name_for_ip` | request country shown in the password-reset email |
+| Call site (`crates/bunyip-domain/src/services/auth.rs`)   | What the resolved country is used for                       |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| `check_login_location`                                    | new-country security alert; records `last_login_country`    |
+| `assess_login`                                            | suspicious-login risk signal (country is new)               |
+| `country_name_for_ip`                                     | request country shown in the password-reset email           |
 | `login`, `verify_magic_link`, `register` (country gate,/) | the allow/deny sign-in/registration decision; not persisted |
 
 `bunyip-api/src/handlers/admin_ip_enrichment.rs` resolves ASN / VPN / proxy signals (IP2Proxy), not a country, and is advisory only.

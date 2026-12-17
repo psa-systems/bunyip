@@ -49,8 +49,8 @@ The suite shares ONE E2E account + tenant. bunyip rate-limits login to
   - `op-state.json`: the OP-session cookies (notably `bunyip_op_session`),
     replayed by the `oidc` specs via `oidcTest` so `/oauth2/authorize` sees a
     server-validated session and mints a `code` rather than bouncing to /login.
-  `setup` also drives the OIDC consent Allow once so the OP session carries
-  granted scopes for the token-flow specs.
+    `setup` also drives the OIDC consent Allow once so the OP session carries
+    granted scopes for the token-flow specs.
 - `auth-ui` (`tests/auth/*`) runs ANONYMOUS (no storageState) and does its own
   `loginViaHub`. It is the ONLY project that spends the login limit, so its
   runnable coverage is a single combined login + logout round-trip and every
@@ -96,8 +96,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   `BUNYIP_E2E_BOOTSTRAP_ALLOW=true` and `BUNYIP_E2E_TEST_USER_PASSWORD` in the
   container env). It seeds the dedicated E2E account(s) + tenant. Pass-through
   flags exist (`--dry-run`, `--cleanup`, `--enable-2fa`). Record the resulting
-  `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_TENANT_ID`. For 2FA, prefer `--enable-2fa`
-: choose a base32 secret, export it as `BUNYIP_E2E_TOTP_SECRET` in
+  `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_TENANT_ID`. For 2FA, prefer `--enable-2fa` : choose a base32 secret, export it as `BUNYIP_E2E_TOTP_SECRET` in
   the api-container env, and run `just e2e-bootstrap --enable-2fa`; the bootstrap
   enrolls that PRESET secret and enables 2FA on the seeded accounts, so the
   matching `E2E_TOTP_SECRET` stays STABLE: the account's stored secret is a fixed
@@ -224,12 +223,12 @@ PR gate is a separate workflow that declares only the two base URLs (see
      billing specs: `subscribe` + `billing-portal` run when it is set (they do,
      on staging), skip otherwise; all billing specs also `test.skip` on the
      production apex.
-  `cancel` still stays deferred: it needs an ACTIVE membership to cancel, and
-  `/membership/cancel` only engages when `membership_status` is active, which the
-  `customer.subscription.created` webhook flips - so a setup step must create a
-  test-mode subscription on the account's customer and wait for the webhook
-  before the spec can un-fixme (tracked as the `cancel` row, not,
-  which already landed the test-mode config above).
+     `cancel` still stays deferred: it needs an ACTIVE membership to cancel, and
+     `/membership/cancel` only engages when `membership_status` is active, which the
+     `customer.subscription.created` webhook flips - so a setup step must create a
+     test-mode subscription on the account's customer and wait for the webhook
+     before the spec can un-fixme (tracked as the `cancel` row, not,
+     which already landed the test-mode config above).
 
 **Rotation source (record per secret).** So each value can be rotated later,
 document where it is generated, per environment: the Forgejo Actions secret
@@ -381,7 +380,7 @@ first; production is the same shape with `E2E_PRODUCTION_*` / `OIDC_ISSUER_PRODU
    `cd e2e && npm ci && npx playwright install chromium && just e2e`.
 
 After this the **runnable** specs pass. (staging mail sink),
- (staging Stripe test mode) and (the 2FA enrollment in
+(staging Stripe test mode) and (the 2FA enrollment in
 step 3) have all landed, which is why `password-reset`, `magic-link`,
 `change-email`, `subscribe`, and `billing-portal` already run. Three specs
 still stay `test.fixme` for a narrower, spec-specific reason each -
@@ -442,11 +441,11 @@ shares one account, and the 5/min login limit means parallel runs would
 collide); the PR gate has its own cancel-in-progress group because it never
 logs in.
 
-| Workflow | Trigger | Environment | Purpose | Pre-flight gate |
-| --- | --- | --- | --- | --- |
-| `e2e.yml` | `push` to `main` | staging | post-merge validation against the deployed commit | `wait-for-deploy.mjs` (`/v1/version` `.commit`, poll 15s / 10-min timeout; walks back to the last build-relevant commit on a doc/CI-only merge) |
-| `e2e.yml` | `workflow_dispatch` | input (`staging` default / `production`) | manual ad-hoc, and the only way to run the full suite against a PR's code (a maintainer dispatches it after reading the diff) | `staging`: deploy-sync gate; `production`: reachability check (the dispatched SHA is unlikely to be what prod serves) |
-| `e2e-pr.yml` | `pull_request` -> `main` | staging URLs only | merge gate: lockfile installs, Playwright installs, staging is reachable. Does NOT run the specs | `health-check.mjs` (`/health`, one-shot 30s, hub probe soft) |
+| Workflow     | Trigger                  | Environment                              | Purpose                                                                                                                       | Pre-flight gate                                                                                                                                 |
+| ------------ | ------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e.yml`    | `push` to `main`         | staging                                  | post-merge validation against the deployed commit                                                                             | `wait-for-deploy.mjs` (`/v1/version` `.commit`, poll 15s / 10-min timeout; walks back to the last build-relevant commit on a doc/CI-only merge) |
+| `e2e.yml`    | `workflow_dispatch`      | input (`staging` default / `production`) | manual ad-hoc, and the only way to run the full suite against a PR's code (a maintainer dispatches it after reading the diff) | `staging`: deploy-sync gate; `production`: reachability check (the dispatched SHA is unlikely to be what prod serves)                           |
+| `e2e-pr.yml` | `pull_request` -> `main` | staging URLs only                        | merge gate: lockfile installs, Playwright installs, staging is reachable. Does NOT run the specs                              | `health-check.mjs` (`/health`, one-shot 30s, hub probe soft)                                                                                    |
 
 **Why the PR gate runs no specs.** A `pull_request` run executes the workflow
 file, the npm lifecycle scripts and the Playwright specs from the PR head, all
@@ -458,7 +457,7 @@ can push a branch, so the PR job declares only `E2E_STAGING_BASE_URL` and
 the split cannot regress silently.
 
 **Production safety gate.** Production runs ONLY via manual dispatch. On top of
-that, the billing WRITE specs carry `test.skip(env.isProductionApex, ...)` so
+that, the billing WRITE specs carry `test.skip(env.isProduction, ...)` so
 even a production dispatch cannot start or touch a live subscription. That guard
 is independent of the `test.fixme` blockers and stays after they lift.
 
@@ -507,11 +506,11 @@ gate's worst case (up to 10 min) plus the serial spec run.
    [Blocked specs](../e2e/README.md#blocked-specs-testfixme-and-their-blockers)
    table for the current set), not a sub-task issue that has already landed.
    Billing write specs also add
-   `test.skip(env.isProductionApex, ...)`.
+   `test.skip(env.isProduction, ...)`.
 5. **Register the route** in `lib/api.ts` if it is a new `/v1` or OP path, rather
    than hardcoding the string in the spec.
 
 ## Required settings
 
 - `BUNYIP_E2E_ACCOUNT_DOMAIN` (bunyip-api): email domain of the accounts `e2e-user@` and `e2e-admin@`. The bootstrap tool refuses to run without it, and `/e2e-bootstrapped` answers 500.
-- `E2E_PRODUCTION_HOST` (Playwright; a Forgejo Actions variable in CI): hostname of the production hub. The suite aborts without it.
+- `E2E_TARGET_ENVIRONMENT` (Playwright; set by `.forgejo/workflows/e2e.yml` and `e2e-pr.yml` in CI from each run's target): `staging` or `production`. Billing write specs skip and the hub probe is soft when `production`. A missing or unknown value aborts.

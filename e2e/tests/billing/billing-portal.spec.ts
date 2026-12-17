@@ -8,7 +8,7 @@ import { env } from '../../lib/env';
 // PRODUCTION SAFETY GATE: skip on the production apex. Even though this is a
 // read-only redirect assertion, keep the gate consistent with the other billing
 // specs so prod is never exercised against Stripe.
-test.skip(env.isProductionApex, 'no Stripe billing surface exercised on production');
+test.skip(env.isProduction, 'no Stripe billing surface exercised on production');
 
 // Skips until staging Stripe test mode is provisioned: gated on
 // E2E_STRIPE_SECRET_KEY. Read-only: GET /checkout/success and any billing-portal

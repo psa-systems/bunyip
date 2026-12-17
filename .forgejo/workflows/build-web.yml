@@ -104,10 +104,10 @@ jobs:
       - name: Take build parallelism from the runner
         # Exports CARGO_BUILD_JOBS for the --build-arg below; warns and falls
         # back to a low CPU-derived value when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
 
       # refuse to build any tree whose bunyip-web/Cargo.toml lacks
       # an `axum` direct dependency. This catches the specific class of failure
@@ -141,7 +141,7 @@ jobs:
       - name: Set up buildx builder
         # Per-job builder name with a readiness retry; a shared constant name
         # races concurrent jobs on the one DinD daemon.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
         with:
           name: build-web
 
@@ -274,4 +274,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main

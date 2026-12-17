@@ -156,19 +156,19 @@ just dev-stop
 Verified 2026-06-02 against git.example.com (Forgejo), image
 `example-org-private/bunyip-api:v0.1.1`, on the dev stack (`just dev-detach`).
 
-| Date | Item | Result |
-|------|------|--------|
-| 2026-06-02 | docker login via token endpoint | PASS (admin member; token TTL 900s) |
-| 2026-06-02 | docker pull (pinned tag) | PASS (8 layers, ~4s first pull) |
-| 2026-06-02 | multi-arch index passthrough | PASS (index digest -> child manifests by digest -> blobs) |
-| 2026-06-02 | blob cache hit on second pull | PASS (oci_blob_cache rows touched, not re-fetched; 9 blobs / 44 MB) |
-| 2026-06-02 | pinned-tag enforcement (other tag) | PASS (MANIFEST_UNKNOWN) |
-| 2026-06-02 | NAME_UNKNOWN envelope (unknown repo) | PASS |
-| 2026-06-02 | bad credentials rejected | PASS (and the 5/min/email login rate limit fires -> docker shows "toomanyrequests") |
-| 2026-06-02 | non-member denied | PASS (401; audit reason no_active_membership) |
-| 2026-06-02 | Forgejo basic-auth with empty username accepted | PASS (manifests + blobs; caveat below resolved) |
-| 2026-06-02 | OCI audit trail | PASS (oci_login_failed / oci_pull_requested / oci_pull_completed rows) |
-| not tested | daily pull cap TOOMANYREQUESTS + Retry-After | covered by dunite-oci unit tests; needs a low-limit restart to exercise live |
+| Date       | Item                                            | Result                                                                              |
+| ---------- | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 2026-06-02 | docker login via token endpoint                 | PASS (admin member; token TTL 900s)                                                 |
+| 2026-06-02 | docker pull (pinned tag)                        | PASS (8 layers, ~4s first pull)                                                     |
+| 2026-06-02 | multi-arch index passthrough                    | PASS (index digest -> child manifests by digest -> blobs)                           |
+| 2026-06-02 | blob cache hit on second pull                   | PASS (oci_blob_cache rows touched, not re-fetched; 9 blobs / 44 MB)                 |
+| 2026-06-02 | pinned-tag enforcement (other tag)              | PASS (MANIFEST_UNKNOWN)                                                             |
+| 2026-06-02 | NAME_UNKNOWN envelope (unknown repo)            | PASS                                                                                |
+| 2026-06-02 | bad credentials rejected                        | PASS (and the 5/min/email login rate limit fires -> docker shows "toomanyrequests") |
+| 2026-06-02 | non-member denied                               | PASS (401; audit reason no_active_membership)                                       |
+| 2026-06-02 | Forgejo basic-auth with empty username accepted | PASS (manifests + blobs; caveat below resolved)                                     |
+| 2026-06-02 | OCI audit trail                                 | PASS (oci_login_failed / oci_pull_requested / oci_pull_completed rows)              |
+| not tested | daily pull cap TOOMANYREQUESTS + Retry-After    | covered by dunite-oci unit tests; needs a low-limit restart to exercise live        |
 
 ### Bugs found during verification
 

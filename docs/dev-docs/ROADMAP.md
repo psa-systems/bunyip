@@ -70,19 +70,19 @@ Legend: `[x]` done · `[~]` done but condensed (see notes) · `[ ]` not started.
 
 ## 6. Outstanding (deliberately condensed)
 
-| Area | Where | Condensed part |
-|------|-------|----------------|
-| htmx | all pages | Loaded for progressive enhancement, but interactions are form-POST + full reload + query-param pagination. Swapping in `hx-*` fragment endpoints (live toggles/pagination without reload) is straightforward follow-up. |
-| Register | `auth_pages.rs` | Stripe Elements `$0` card-auth step (no-card registration path works) |
-| Feedback | `content.rs` | File attachments (text fields + tags + honeypot work) |
-| Downloads | `dashboard.rs` | Native `<a download>` (no 429/502 rate-limit messaging) |
-| Settings | `dashboard.rs` | Regenerate-recovery-codes + resend-verification |
-| Admin Stripe | `admin.rs` | Product / price / webhook managers |
-| Admin Apps | `admin.rs` | Create + delete-with-2FA + reorder (toggles work) |
-| Admin Memberships | `admin.rs` | Grant / revoke (list works) |
-| Admin Dashboard | `admin.rs` | System-health widget (`/admin/health`) |
-| Landing | `public.rs` | Scroll-reveal classes forced visible (no IntersectionObserver) |
-| Tests | - | Not ported (decide on `axum-test` / handler unit tests) |
+| Area              | Where           | Condensed part                                                                                                                                                                                                          |
+| ----------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| htmx              | all pages       | Loaded for progressive enhancement, but interactions are form-POST + full reload + query-param pagination. Swapping in `hx-*` fragment endpoints (live toggles/pagination without reload) is straightforward follow-up. |
+| Register          | `auth_pages.rs` | Stripe Elements `$0` card-auth step (no-card registration path works)                                                                                                                                                   |
+| Feedback          | `content.rs`    | File attachments (text fields + tags + honeypot work)                                                                                                                                                                   |
+| Downloads         | `dashboard.rs`  | Native `<a download>` (no 429/502 rate-limit messaging)                                                                                                                                                                 |
+| Settings          | `dashboard.rs`  | Regenerate-recovery-codes + resend-verification                                                                                                                                                                         |
+| Admin Stripe      | `admin.rs`      | Product / price / webhook managers                                                                                                                                                                                      |
+| Admin Apps        | `admin.rs`      | Create + delete-with-2FA + reorder (toggles work)                                                                                                                                                                       |
+| Admin Memberships | `admin.rs`      | Grant / revoke (list works)                                                                                                                                                                                             |
+| Admin Dashboard   | `admin.rs`      | System-health widget (`/admin/health`)                                                                                                                                                                                  |
+| Landing           | `public.rs`     | Scroll-reveal classes forced visible (no IntersectionObserver)                                                                                                                                                          |
+| Tests             | -               | Not ported (decide on `axum-test` / handler unit tests)                                                                                                                                                                 |
 
 ---
 
