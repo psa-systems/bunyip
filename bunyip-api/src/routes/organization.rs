@@ -35,4 +35,13 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::delete().to(handlers::remove_team_member),
             ),
     );
+    // Federated-consumer list of the caller's org memberships. Plural
+    // scope so it never collides with `/memberships/*` (billing state) or
+    // the singular `/organization` (the one the caller owns). Always 200
+    // with [] when the caller has no org yet, so consumers treat empty
+    // as "no memberships" rather than "endpoint missing".
+    cfg.service(web::scope("/organizations").route(
+        "/me/memberships",
+        web::get().to(handlers::list_my_memberships),
+    ));
 }
