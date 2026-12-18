@@ -1442,8 +1442,7 @@ impl EmailService {
     /// Send account creation email. `email_verified` gates the "verify your
     /// email" clause: password signup leaves the address unverified (the
     /// onboarding page fires the verify step), while magic-link signup verifies
-    /// it as part of the flow, so that path passes `true` to suppress the prompt
-    ///.
+    /// it as part of the flow, so that path passes `true` to suppress the prompt.
     // SPEC-8.19.1, SPEC-8.19.4
     pub async fn send_account_created(
         &self,
