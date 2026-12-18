@@ -497,6 +497,18 @@ jobs:
           ./scripts/check-publish-triggers.nu --self-test
           ./scripts/check-publish-triggers.nu
 
+      - name: Check the E2E target-environment allowlist stays single-sourced
+        # e2e/lib/env.ts and e2e/scripts/health-check.mjs both validate
+        # E2E_TARGET_ENVIRONMENT; health-check.mjs runs under plain node, not
+        # through env.ts, so the allowlist used to be two literal arrays kept
+        # in sync only by a comment. Both now import it from
+        # e2e/lib/target-environment.mjs. --self-test first, so a gate that
+        # stopped detecting anything fails the build instead of passing
+        # vacuously.
+        run: |
+          ./scripts/check-e2e-target-environments.nu --self-test
+          ./scripts/check-e2e-target-environments.nu
+
       # SPEC-3.40.11
       - name: Check the develop branch model shape
         # Fails when the PR vs push split in check.yml, the image publishers'

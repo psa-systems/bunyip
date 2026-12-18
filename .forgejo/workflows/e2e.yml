@@ -130,6 +130,12 @@ jobs:
       # one; Playwright browsers come from the explicit `playwright install`
       # step below, not from a postinstall.
       # SPEC-3.10.5
+      # No deps, no network, no secrets: cheap enough to run before `npm ci`.
+      # Fails if a future TARGET_ENVIRONMENTS edit touches only one of
+      # lib/env.ts / scripts/health-check.mjs instead of the shared module.
+      - name: Check target-environment single source
+        run: node24 scripts/check-target-environment-parity.mjs
+
       - name: Install dependencies
         run: corepack npm ci --ignore-scripts
 
