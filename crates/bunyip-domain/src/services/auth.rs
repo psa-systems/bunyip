@@ -768,8 +768,7 @@ impl AuthService {
 
     /// Hash a raw refresh token the same way it is stored, so callers (e.g.
     /// the active-sessions endpoint) can match a presented refresh-token cookie
-    /// to its stored row without reaching into the private JWT service
-    /// .
+    /// to its stored row without reaching into the private JWT service.
     // SPEC-8.7.11
     pub fn hash_token(&self, token: &str) -> String {
         self.jwt.hash_token(token)
