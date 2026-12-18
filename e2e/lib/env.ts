@@ -5,6 +5,7 @@
 import { config as loadEnv } from 'dotenv';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TARGET_ENVIRONMENTS } from './target-environment.mjs';
 
 // Load e2e/.env BEFORE reading process.env so dotenv-only values are visible
 // to every consumer. CI injects the same vars from Forgejo secrets, so a
@@ -73,8 +74,9 @@ const apiBaseURL = stripTrailingSlash(optional('E2E_API_BASE_URL') ?? opBaseURL)
 // so a manual prod dispatch never creates a live subscription. The value comes
 // from E2E_TARGET_ENVIRONMENT (staging | production); a missing or unknown
 // value aborts loud rather than silently letting billing writes run.
+// TARGET_ENVIRONMENTS itself lives in target-environment.mjs, the single
+// declaration shared with e2e/scripts/health-check.mjs.
 // SPEC-3.36.4
-const TARGET_ENVIRONMENTS = ['staging', 'production'] as const;
 type TargetEnvironment = (typeof TARGET_ENVIRONMENTS)[number];
 
 function readTargetEnvironment(): TargetEnvironment {
