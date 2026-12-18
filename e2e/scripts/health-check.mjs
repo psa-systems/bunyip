@@ -10,6 +10,8 @@
 // OIDC OP and the `/v1/*` API share one host (api.<tld>); resolve it the same
 // way the deploy-sync gate does.
 
+import { TARGET_ENVIRONMENTS } from '../lib/target-environment.mjs';
+
 function pick(...values) {
   for (const v of values) {
     if (typeof v === 'string' && v.trim() !== '') return v.trim();
@@ -51,10 +53,10 @@ const TIMEOUT_MS = 30_000;
 // Which deployment this run targets. The hub probe is SOFT on production until
 // psa.example serves /healthz; everywhere else (staging) it is a hard,
 // body-validating check. Remove this carve-out + the `soft` branch in probeHub
-// once prod serves /healthz. Allowed values are declared here (mirrored in
-// e2e/lib/env.ts); a missing or unknown value aborts rather than silently
-// defaulting to staging and hard-probing a prod hub that is not yet ready.
-const TARGET_ENVIRONMENTS = ['staging', 'production'];
+// once prod serves /healthz. Allowed values come from TARGET_ENVIRONMENTS,
+// the single declaration shared with e2e/lib/env.ts; a missing or unknown
+// value aborts rather than silently defaulting to staging and hard-probing a
+// prod hub that is not yet ready.
 const targetEnvironment = pick(process.env.E2E_TARGET_ENVIRONMENT);
 if (!TARGET_ENVIRONMENTS.includes(targetEnvironment)) {
   const label = targetEnvironment ? JSON.stringify(targetEnvironment) : 'unset';
