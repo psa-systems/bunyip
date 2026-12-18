@@ -1,7 +1,8 @@
 //! TOTP two-factor authentication service
 
+use argon2::password_hash::phc::PasswordHash;
 use argon2::{
-    password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{PasswordHasher, PasswordVerifier},
     Argon2, Params,
 };
 use chrono::{DateTime, Duration, Utc};
@@ -608,15 +609,17 @@ impl TotpService {
         format!("{:x}", hasher.finalize())
     }
 
-    /// Salted Argon2id hash for new recovery codes
+    /// Salted Argon2id hash for new recovery codes. `hash_password` draws
+    /// the salt from the `getrandom`-feature RNG, which argon2 enables by
+    /// default; the password-hash 0.6 API dropped the explicit
+    /// `SaltString` parameter the 0.5 call site used.
     fn hash_code_argon2(code: &str) -> Result<String, AppError> {
         let params = Params::new(19 * 1024, 2, 1, None)
             .map_err(|e| AppError::internal(format!("Argon2 params error: {}", e)))?;
         let argon2 = Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
-        let salt = SaltString::generate(&mut OsRng);
 
         let hash = argon2
-            .hash_password(code.as_bytes(), &salt)
+            .hash_password(code.as_bytes())
             .map_err(|e| AppError::internal(format!("Recovery code hashing failed: {}", e)))?;
 
         Ok(hash.to_string())

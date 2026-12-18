@@ -87,10 +87,13 @@ pub async fn load_machine_client(pool: &PgPool, client_id: &str) -> Result<OAuth
 pub async fn hash_client_secret(secret: &str) -> Result<String, AppError> {
     let secret = secret.to_string();
     bunyip_domain::services::argon2_offload::offload("oidc client secret hash", move || {
-        use argon2::password_hash::{rand_core::OsRng, PasswordHasher, SaltString};
-        let salt = SaltString::generate(&mut OsRng);
+        use argon2::password_hash::PasswordHasher;
+        // argon2 0.6's `getrandom` feature makes the 1-arg
+        // `hash_password` draw a fresh salt per call; no explicit
+        // `SaltString::generate` needed and `rand_core::OsRng` is now
+        // feature-gated behind `password-hash/getrandom`.
         argon2::Argon2::default()
-            .hash_password(secret.as_bytes(), &salt)
+            .hash_password(secret.as_bytes())
             .map(|hash| hash.to_string())
             .map_err(|e| AppError::internal(format!("Failed to hash client secret: {e}")))
     })
