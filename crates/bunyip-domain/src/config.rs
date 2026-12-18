@@ -1782,8 +1782,7 @@ impl Config {
     }
 
     // SPEC-7.1.46: the transport decides, not ENVIRONMENT
-    /// Whether a cookie issued for `req` must carry the `Secure` attribute
-    /// .
+    /// Whether a cookie issued for `req` must carry the `Secure` attribute.
     ///
     /// Deriving this from `is_production()` alone shipped session cookies
     /// without `Secure` on every TLS deployment whose `ENVIRONMENT` was not
