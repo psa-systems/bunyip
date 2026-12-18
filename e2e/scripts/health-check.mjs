@@ -53,10 +53,10 @@ const TIMEOUT_MS = 30_000;
 // Which deployment this run targets. The hub probe is SOFT on production until
 // psa.example serves /healthz; everywhere else (staging) it is a hard,
 // body-validating check. Remove this carve-out + the `soft` branch in probeHub
-// once prod serves /healthz. Allowed values come from lib/target-environment.mjs
-// (shared with e2e/lib/env.ts); a missing or unknown value aborts rather than
-// silently defaulting to staging and hard-probing a prod hub that is not yet
-// ready.
+// once prod serves /healthz. Allowed values come from TARGET_ENVIRONMENTS,
+// the single declaration shared with e2e/lib/env.ts; a missing or unknown
+// value aborts rather than silently defaulting to staging and hard-probing a
+// prod hub that is not yet ready.
 const targetEnvironment = pick(process.env.E2E_TARGET_ENVIRONMENT);
 if (!TARGET_ENVIRONMENTS.includes(targetEnvironment)) {
   const label = targetEnvironment ? JSON.stringify(targetEnvironment) : 'unset';
