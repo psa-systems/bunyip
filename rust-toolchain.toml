@@ -12,5 +12,5 @@
 # rust1.98.1 with a newer patch), update this channel in the same PR and fix any
 # newly-promoted clippy/rustfmt lints there too.
 [toolchain]
-channel = "1.98.1"
+channel = "1.100.1"
 components = ["clippy", "rustfmt"]
