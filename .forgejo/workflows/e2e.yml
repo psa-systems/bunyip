@@ -116,7 +116,7 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
 
       # No Node setup step: the dev image extends the opensuse base stage, which
       # ships nodejs24, so the runtime is already on disk. The bare
@@ -215,4 +215,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@e91b5f90f378aa15f3ad5aef85f85028be769098 # main
