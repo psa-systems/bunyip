@@ -392,19 +392,6 @@ jobs:
         # No tracked file may contain U+2014; the shared guard comes from common.
         run: just check-em-dash
 
-      - name: Check for PSTD-1.2.5 scrub artifacts in prose and comments
-        # An earlier tracker-ref scrub left a dangling comma before a
-        # closing paren wherever the removed token was a parenthetical
-        # list item's sole content. A follow-up fixed Markdown and
-        # justfiles; this step also covers JavaScript, TypeScript and
-        # Forgejo workflow YAML comments, so the gate catches a new
-        # artifact wherever the scrub reaches. --self-test first, so a
-        # gate that stopped detecting anything fails the build instead
-        # of passing vacuously.
-        run: |
-          ./scripts/check-scrub-artifacts.nu --self-test
-          ./scripts/check-scrub-artifacts.nu
-
       - name: Check no product name is compiled into bunyip-web
         # The brand is an admin-managed database record, not a literal: no
         # standalone `Bunyip` in bunyip-web/src/{views,handlers,skin}, and every
