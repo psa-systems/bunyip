@@ -47,7 +47,7 @@ Dependency direction is strictly downward: `bunyip-api -> bunyip-oci / bunyip-oi
 
 ### 2.3 Toolchain
 
-- Rust `1.98.1`, pinned in `rust-toolchain.toml` with `clippy` and `rustfmt`; the builder image tag moves in lockstep.
+- Rust `1.100.1`, pinned in `rust-toolchain.toml` with `clippy` and `rustfmt`; the builder image tag moves in lockstep.
 - Locked versions: actix-web 4.18.1, axum 0.7.9, maud 0.26.0, sqlx 0.8.6 (`Cargo.lock`).
 - Only `bunyip-oidc` uses compile-time `sqlx::query!`; builds use `SQLX_OFFLINE=true` with a committed `.sqlx/`.
 
