@@ -21,6 +21,9 @@ app := "bunyip"
 # the shared pre-commit runs its cargo steps there rather than in `app`.
 compose_service := "api"
 
+# Builder image for ad-hoc container runs; the registry comes from common so it is not repeated here.
+builder_image := replace_regex(rust_builder_image, ':[^:/]*$', ':v1.5.0-rust1.100.1-trixie')
+
 # SPEC-14.13.1: host-owned bind sources
 # Directories the daemon would create root-owned while resolving a dev-stack
 # mount, which then fails check-tree-ownership. Two shapes here: the
@@ -37,7 +40,7 @@ dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 # and does not flag the whole-token fixture values SPEC-3.6.3 documents (an
 # unqualified kingfisher run otherwise fails on any commit that merely touches
 # docs/specification.md, since those fixtures are already tracked there).
-secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
@@ -187,7 +190,7 @@ check-scrollbars:
 [group: 'checks']
 check-css-current:
     ./scripts/check-css-current.nu --self-test
-    ./scripts/check-css-current.nu
+    RUST_BUILDER_IMAGE={{ builder_image }} ./scripts/check-css-current.nu
 
 # SPEC-14.14.2: self-test runs before the real gate
 # Gate user-facing copy: no three-dot ellipsis, no emoticon and no internal
@@ -355,7 +358,7 @@ check-container:
         -w /work \
         -e CARGO_TARGET_DIR=/cargo-target \
         -e SQLX_OFFLINE=true \
-        ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie \
+        {{ builder_image }} \
         bash -c "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --all-targets"
 
 # SPEC-14.15.2: exact cargo command

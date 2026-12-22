@@ -37,7 +37,7 @@
 # layers and a bump is a deliberate, reviewable edit. Re-resolve a digest with
 # `docker buildx imagetools inspect <ref> --raw | sha256sum` when bumping a tag.
 # SPEC-14.32.1, SPEC-14.32.2, SPEC-14.32.3, SPEC-14.2.2: tag and digest pinned; tag tracks the toolchain pin
-FROM ghcr.io/niceguyit/rust-builder-musl:v1.1.0-rust1.98.1-alpine@sha256:981963a685d7a7e4bde857eb024858cc859b66c6b2d46b71c8424a1c71537e7a AS chef
+FROM dev.a8n.run/pandoras-box/rust-builder-musl:v1.4.0-rust1.100.1-alpine@sha256:123e039ac4bcceab95a44bab49f229cb8b21713efdc45b33d2699ced3da750c9 AS chef
 WORKDIR /build
 ENV RUSTFLAGS="-C link-arg=-fuse-ld=lld" \
     CARGO_NET_GIT_FETCH_WITH_CLI=true \

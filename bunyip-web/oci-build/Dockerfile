@@ -27,7 +27,7 @@
 # layers and a bump is a deliberate, reviewable edit. Re-resolve a digest with
 # `docker buildx imagetools inspect <ref> --raw | sha256sum` when bumping a tag.
 # SPEC-14.34.1, SPEC-14.2.2: tag and digest pinned; tag tracks the toolchain pin
-FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie@sha256:38bd435e934a1a82939bc473f5226f892a8841df9f5a26bca9b3cb1d57ab4110 AS chef
+FROM dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie@sha256:8fbe37f579e22c1e8c44eeca27c9add27b567d6d9d0368583b462df97f6f3935 AS chef
 WORKDIR /app
 # The cargo cache mounts here and below carry a per-image `id` and
 # `sharing=locked`: an unnamed, shared mount is keyed by target path
