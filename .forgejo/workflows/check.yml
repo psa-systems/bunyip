@@ -561,8 +561,17 @@ jobs:
           # appears in history. Production code loads keys only through
           # `OidcKeySet` from disk; `grep "BEGIN PRIVATE"` on the file
           # returns the one test fixture and nothing else.
+          # `password`, `pass` and `APP_PASSWORD` are the mail-sink URI
+          # placeholders in docs/e2e.md and e2e/README.md; `postgres` and
+          # `test` are the disposable-Postgres-container fixture passwords in
+          # the bunyip-api test suite and crates/bunyip-domain/src/config.rs;
+          # `nominal` is the `common` submodule's own placeholder
+          # (`postgresql://nominal:nominal@localhost:5432/nominal` in its
+          # README.md), already suppressed for Nosey Parker there but not for
+          # Kingfisher here, which also scans the checked-out submodule tree.
+          # None is a live credential.
           # SPEC-3.6.3
-          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
           # two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
           # (postgres:postgres@localhost and test:test@localhost) are test
           # fixture connection strings for the disposable Postgres container the
