@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Web server.
-axum = { version = "0.7", features = ["macros", "multipart"] }
+axum = { version = "0.8.9", features = ["macros", "multipart"] }
 tokio = { workspace = true }
 futures-util = "0.3"
 tower = { version = "0.5", features = ["util"] }
