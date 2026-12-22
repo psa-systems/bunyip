@@ -211,61 +211,6 @@ pub async fn list_my_memberships(
     Ok(success(memberships, request_id))
 }
 
-#[cfg(test)]
-mod memberships_tests {
-    use super::*;
-
-    #[test]
-    fn slugify_lowercases_strips_and_collapses() {
-        assert_eq!(slugify("Acme Corp"), "acme-corp");
-        assert_eq!(slugify("  Acme   Corp!!!  "), "acme-corp");
-        assert_eq!(slugify("Big _ Co."), "big-co");
-        assert_eq!(slugify("hello"), "hello");
-        assert_eq!(slugify(""), "");
-        assert_eq!(slugify("ABC123"), "abc123");
-    }
-
-    /// The handler returns a list, not a 404, so a federated consumer
-    /// sees `[]` on a caller with no org rather than conflating
-    /// "endpoint missing" with "no membership". This is a plain shape
-    /// check: build what the handler would serialize in the zero-org
-    /// branch and confirm it is an empty list.
-    #[test]
-    fn zero_memberships_serialises_as_an_empty_list() {
-        let memberships: Vec<MembershipBody> = Vec::new();
-        let body = serde_json::to_value(&memberships).expect("serialise");
-        assert_eq!(body, serde_json::json!([]));
-    }
-
-    /// Mirror the one-membership branch so a change to the field names
-    /// drifts this test, not the federated consumer in production.
-    #[test]
-    fn one_membership_carries_id_slug_name_and_role() {
-        let membership = MembershipBody {
-            organization: OrgRefBody {
-                id: "00000000-0000-0000-0000-000000000001".into(),
-                slug: slugify("Acme Corp"),
-                name: "Acme Corp".into(),
-            },
-            role: "owner".into(),
-        };
-        let body = serde_json::to_value(vec![membership]).expect("serialise");
-        assert_eq!(
-            body,
-            serde_json::json!([
-                {
-                    "organization": {
-                        "id": "00000000-0000-0000-0000-000000000001",
-                        "slug": "acme-corp",
-                        "name": "Acme Corp"
-                    },
-                    "role": "owner"
-                }
-            ])
-        );
-    }
-}
-
 pub async fn create_my_organization(
     req: HttpRequest,
     user: AuthenticatedUser,
@@ -447,4 +392,59 @@ pub async fn remove_team_member(
     let (team_id, user_id) = path.into_inner();
     TeamService::remove_member(&pool, flag, team_id, user.0.sub, user_id).await?;
     Ok(success_no_data(request_id))
+}
+
+#[cfg(test)]
+mod memberships_tests {
+    use super::*;
+
+    #[test]
+    fn slugify_lowercases_strips_and_collapses() {
+        assert_eq!(slugify("Acme Corp"), "acme-corp");
+        assert_eq!(slugify("  Acme   Corp!!!  "), "acme-corp");
+        assert_eq!(slugify("Big _ Co."), "big-co");
+        assert_eq!(slugify("hello"), "hello");
+        assert_eq!(slugify(""), "");
+        assert_eq!(slugify("ABC123"), "abc123");
+    }
+
+    /// The handler returns a list, not a 404, so a federated consumer
+    /// sees `[]` on a caller with no org rather than conflating
+    /// "endpoint missing" with "no membership". This is a plain shape
+    /// check: build what the handler would serialize in the zero-org
+    /// branch and confirm it is an empty list.
+    #[test]
+    fn zero_memberships_serialises_as_an_empty_list() {
+        let memberships: Vec<MembershipBody> = Vec::new();
+        let body = serde_json::to_value(&memberships).expect("serialise");
+        assert_eq!(body, serde_json::json!([]));
+    }
+
+    /// Mirror the one-membership branch so a change to the field names
+    /// drifts this test, not the federated consumer in production.
+    #[test]
+    fn one_membership_carries_id_slug_name_and_role() {
+        let membership = MembershipBody {
+            organization: OrgRefBody {
+                id: "00000000-0000-0000-0000-000000000001".into(),
+                slug: slugify("Acme Corp"),
+                name: "Acme Corp".into(),
+            },
+            role: "owner".into(),
+        };
+        let body = serde_json::to_value(vec![membership]).expect("serialise");
+        assert_eq!(
+            body,
+            serde_json::json!([
+                {
+                    "organization": {
+                        "id": "00000000-0000-0000-0000-000000000001",
+                        "slug": "acme-corp",
+                        "name": "Acme Corp"
+                    },
+                    "role": "owner"
+                }
+            ])
+        );
+    }
 }

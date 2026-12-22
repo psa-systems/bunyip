@@ -330,7 +330,7 @@ def self-test []: nothing -> nothing {
 }
 
 def main [
-    --self-test # prove the gate catches a dangling comma before a closing paren and leaves real code alone, then exit
+    --self-test # prove the gate catches a dangling comma, a stranded preposition, and a bare-punctuation comment line, and leaves real code alone, then exit
 ]: nothing -> nothing {
     if $self_test {
         self-test
@@ -365,5 +365,5 @@ def main [
         exit 1
     }
 
-    print $"check-scrub-artifacts: ($md_files | length) Markdown, ($justfiles | length) justfile, ($js_ts_files | length) JS/TS and ($workflow_yml_files | length) workflow YAML file\(s\) checked, no dangling comma before a closing paren found"
+    print $"check-scrub-artifacts: ($md_files | length) Markdown, ($justfiles | length) justfile, ($js_ts_files | length) JS/TS and ($workflow_yml_files | length) workflow YAML file\(s\) checked, no dangling comma, stranded preposition, or bare-punctuation artifact found"
 }
