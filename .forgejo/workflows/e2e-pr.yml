@@ -76,7 +76,7 @@ jobs:
         # The action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
   # SPEC-3.9.4
   e2e-pr:
