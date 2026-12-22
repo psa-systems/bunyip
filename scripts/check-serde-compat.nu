@@ -202,5 +202,5 @@ def main [
         exit 1
     }
 
-    print $"check-serde-compat: ($types_file) defaults every response field outside the ($essential | length) declared essential ones"
+    print $"check-serde-compat: ($types_file) defaults every response field outside the ($essential | length) declared essential ones, and ESSENTIAL_FIELDS names no stale entry"
 }
