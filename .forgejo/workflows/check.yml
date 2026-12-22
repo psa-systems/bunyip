@@ -54,7 +54,7 @@ jobs:
           fetch-depth: 1
 
       - name: Check specification scope
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
   # PSTD-1.3.3: the shared spell check, on every pull request
   spelling:
@@ -75,7 +75,7 @@ jobs:
 
       - name: Check spelling
         # The version must equal `cspell_version` in the justfile.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
         with:
           version: "10.5.2"
 
@@ -144,7 +144,7 @@ jobs:
 
       - name: Rust checks
         # fmt, clippy, cargo check and `cargo test --workspace --all-targets` (binary crate tests run).
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
         with:
           compile_step: check
           test_args: --workspace --all-targets
@@ -170,10 +170,10 @@ jobs:
           submodules: true
 
       - name: Take build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
       - name: Docker builder stage
         # Drop a leftover tag so the rebuild can re-tag; `--provenance=false` keeps the export to one manifest.
@@ -187,7 +187,7 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
   # SPEC-3.5.1
   guards:
@@ -225,7 +225,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
       # SPEC-3.5.2
       - name: Validate the justfile
@@ -360,8 +360,7 @@ jobs:
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
-          ./scripts/check-css-current.nu --self-test
-          ./scripts/check-css-current.nu
+          just check-css-current
 
       - name: Check user-facing copy stays on one glyph and one voice
         # No three-dot ellipsis, no emoticon and no internal issue key in any
@@ -522,7 +521,7 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
   # SPEC-3.6.1
   secrets:
@@ -545,7 +544,7 @@ jobs:
 
       # SPEC-3.6.2
       - name: Secrets scan
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
         with:
           # Test fixtures and dev defaults only; Nosey Parker's list is
           # .noseyparker-ignore.txt. History findings are reported by git
@@ -561,8 +560,17 @@ jobs:
           # appears in history. Production code loads keys only through
           # `OidcKeySet` from disk; `grep "BEGIN PRIVATE"` on the file
           # returns the one test fixture and nothing else.
+          # `password`, `pass` and `APP_PASSWORD` are the mail-sink URI
+          # placeholders in docs/e2e.md and e2e/README.md; `postgres` and
+          # `test` are the disposable-Postgres-container fixture passwords in
+          # the bunyip-api test suite and crates/bunyip-domain/src/config.rs;
+          # `nominal` is the `common` submodule's own placeholder
+          # (`postgresql://nominal:nominal@localhost:5432/nominal` in its
+          # README.md), already suppressed for Nosey Parker there but not for
+          # Kingfisher here, which also scans the checked-out submodule tree.
+          # None is a live credential.
           # SPEC-3.6.3
-          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
           # two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
           # (postgres:postgres@localhost and test:test@localhost) are test
           # fixture connection strings for the disposable Postgres container the
@@ -599,7 +607,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
 
       # SPEC-3.40.6
       - name: Cache cargo-binstall binary
@@ -719,4 +727,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main

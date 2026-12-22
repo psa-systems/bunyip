@@ -31,8 +31,16 @@ const INPUT_CSS = "bunyip-web/input.css"
 const BUILT_CSS = "bunyip-web/assets/styles.css"
 
 # Same image `just check-container` uses; it carries bun + tailwind. Only
-# reached when the host has no bun of its own.
-const BUILDER_IMAGE = "ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie"
+# reached when the host has no bun of its own, so the justfile passes it in
+# RUST_BUILDER_IMAGE and the guard fails loudly when it is unset.
+def builder-image []: nothing -> string {
+    let image = ($env.RUST_BUILDER_IMAGE? | default "")
+    if ($image | is-empty) {
+        print --stderr "error: RUST_BUILDER_IMAGE is not set; run the guard through `just check-css-current`."
+        exit 1
+    }
+    $image
+}
 
 # -- @source coverage -------------------------------------------------------
 
@@ -148,7 +156,7 @@ def build-css [out: string]: nothing -> nothing {
 
     if (which docker | is-empty) {
         print --stderr "error: neither bun nor docker is on PATH, so the committed stylesheet cannot be rebuilt."
-        print --stderr $"Install bun, or make docker available so the guard can build inside ($BUILDER_IMAGE)."
+        print --stderr $"Install bun, or make docker available so the guard can build inside (builder-image)."
         exit 1
     }
 
@@ -165,10 +173,10 @@ def build-css [out: string]: nothing -> nothing {
         "--env" "HOME=/tmp"
         "--env" "BUN_INSTALL_CACHE_DIR=/tmp/bun-cache"
         "--workdir" "/work/bunyip-web"
-        $BUILDER_IMAGE
+        (builder-image)
         "bash" "-c" $"bun install --frozen-lockfile && bun run build:css --output /out/($out_name)"
     ]
-    run-or-fail $"the containerised Tailwind build in ($BUILDER_IMAGE)" {|| ^docker ...$docker_args }
+    run-or-fail $"the containerised Tailwind build in (builder-image)" {|| ^docker ...$docker_args }
 }
 
 # -- entry point ------------------------------------------------------------
