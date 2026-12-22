@@ -32,6 +32,19 @@ pub struct TeamMemberResponse {
     pub joined_at: String,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct OrganizationRefResponse {
+    pub id: String,
+    pub slug: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct MembershipResponse {
+    pub organization: OrganizationRefResponse,
+    pub role: String,
+}
+
 /// GET /v1/organization: `None` means the caller owns no organization.
 pub async fn get_my_organization(
     api: &Api,
@@ -176,6 +189,13 @@ pub async fn remove_team_member(
     }
     ok_data(&r)?;
     Ok(())
+}
+
+pub async fn list_my_memberships(
+    api: &Api,
+    cookie: Option<&str>,
+) -> Result<Vec<MembershipResponse>, ApiError> {
+    parse(api.get("/organizations/me/memberships", cookie).await?)
 }
 
 #[cfg(test)]
