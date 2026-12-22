@@ -239,8 +239,7 @@ jobs:
       - name: Check for shadowed common recipes
         # The hook, tree-ownership and release recipes come from
         # common/common.just, and `set allow-duplicate-recipes` lets a local
-        # copy silently win. This is what stops the fork coming back
-        #.
+        # copy silently win. This is what stops the fork coming back.
         run: just check-justfile
 
       - name: Check migration version numbers
@@ -408,8 +407,7 @@ jobs:
       - name: Check no product name is compiled into bunyip-web
         # The brand is an admin-managed database record, not a literal: no
         # standalone `Bunyip` in bunyip-web/src/{views,handlers,skin}, and every
-        # legitimate non-copy occurrence carries a `// brand-literal-ok:` reason
-        #.
+        # legitimate non-copy occurrence carries a `// brand-literal-ok:` reason.
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
@@ -498,6 +496,18 @@ jobs:
           ./scripts/check-publish-triggers.nu --self-test
           ./scripts/check-publish-triggers.nu
 
+      - name: Check the E2E target-environment allowlist stays single-sourced
+        # e2e/lib/env.ts and e2e/scripts/health-check.mjs both validate
+        # E2E_TARGET_ENVIRONMENT; health-check.mjs runs under plain node, not
+        # through env.ts, so the allowlist used to be two literal arrays kept
+        # in sync only by a comment. Both now import it from
+        # e2e/lib/target-environment.mjs. --self-test first, so a gate that
+        # stopped detecting anything fails the build instead of passing
+        # vacuously.
+        run: |
+          ./scripts/check-e2e-target-environments.nu --self-test
+          ./scripts/check-e2e-target-environments.nu
+
       # SPEC-3.40.11
       - name: Check the develop branch model shape
         # Fails when the PR vs push split in check.yml, the image publishers'
@@ -550,8 +560,17 @@ jobs:
           # appears in history. Production code loads keys only through
           # `OidcKeySet` from disk; `grep "BEGIN PRIVATE"` on the file
           # returns the one test fixture and nothing else.
+          # `password`, `pass` and `APP_PASSWORD` are the mail-sink URI
+          # placeholders in docs/e2e.md and e2e/README.md; `postgres` and
+          # `test` are the disposable-Postgres-container fixture passwords in
+          # the bunyip-api test suite and crates/bunyip-domain/src/config.rs;
+          # `nominal` is the `common` submodule's own placeholder
+          # (`postgresql://nominal:nominal@localhost:5432/nominal` in its
+          # README.md), already suppressed for Nosey Parker there but not for
+          # Kingfisher here, which also scans the checked-out submodule tree.
+          # None is a live credential.
           # SPEC-3.6.3
-          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
           # two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
           # (postgres:postgres@localhost and test:test@localhost) are test
           # fixture connection strings for the disposable Postgres container the

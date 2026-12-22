@@ -5,6 +5,7 @@
 import { config as loadEnv } from 'dotenv';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TARGET_ENVIRONMENTS } from './target-environment.mjs';
 
 // Load e2e/.env BEFORE reading process.env so dotenv-only values are visible
 // to every consumer. CI injects the same vars from Forgejo secrets, so a
@@ -73,8 +74,9 @@ const apiBaseURL = stripTrailingSlash(optional('E2E_API_BASE_URL') ?? opBaseURL)
 // so a manual prod dispatch never creates a live subscription. The value comes
 // from E2E_TARGET_ENVIRONMENT (staging | production); a missing or unknown
 // value aborts loud rather than silently letting billing writes run.
+// TARGET_ENVIRONMENTS itself lives in target-environment.mjs, the single
+// declaration shared with e2e/scripts/health-check.mjs.
 // SPEC-3.36.4
-const TARGET_ENVIRONMENTS = ['staging', 'production'] as const;
 type TargetEnvironment = (typeof TARGET_ENVIRONMENTS)[number];
 
 function readTargetEnvironment(): TargetEnvironment {
@@ -135,8 +137,7 @@ export const env = {
   // `https://e2e-sink%40dev.example.net:password@mail.dev.example.net` (Stalwart). The email-driven
   // specs read token-links from this mailbox over JMAP and address unique
   // plus-subaddresses of it. STAGING ONLY - production has no sink, so the
-  // password-reset / magic-link / change-email specs skip when this is unset
-  //.
+  // password-reset / magic-link / change-email specs skip when this is unset.
   mailSinkURL: optional('E2E_MAIL_SINK_URL'),
 } as const;
 

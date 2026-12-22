@@ -40,7 +40,7 @@ dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 # and does not flag the whole-token fixture values SPEC-3.6.3 documents (an
 # unqualified kingfisher run otherwise fails on any commit that merely touches
 # docs/specification.md, since those fixtures are already tracked there).
-secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
@@ -171,7 +171,6 @@ check-argon2-offload:
 
 # SPEC-14.14.4: a non-zero exit fails the recipe
 # Gate that scripts/ stays Nushell: no .sh file and no POSIX-shell shebang
-#.
 [group: 'checks']
 check-no-bash:
     ./scripts/check-no-bash.nu

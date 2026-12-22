@@ -146,6 +146,71 @@ pub async fn get_my_organization(
     Ok(success(OrganizationBody::from(org), request_id))
 }
 
+/// One member of the caller's federated membership list. Mirrors the
+/// shape every federated consumer deserializes today, with `id` as a
+/// UUID string so a consumer that stores org ids as plain strings does
+/// not have to carry a UUID crate.
+#[derive(Debug, Serialize)]
+pub struct OrgRefBody {
+    pub id: String,
+    pub slug: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MembershipBody {
+    pub organization: OrgRefBody,
+    pub role: String,
+}
+
+/// Lowercase + non-alphanumeric to `-` + collapse runs + trim. Enough
+/// for a consumer that uses the slug only as a stable display label;
+/// uniqueness per org is guaranteed by `id`, not `slug`.
+fn slugify(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut last_dash = true;
+    for c in name.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.extend(c.to_lowercase());
+            last_dash = false;
+        } else if !last_dash {
+            out.push('-');
+            last_dash = true;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    out
+}
+
+pub async fn list_my_memberships(
+    req: HttpRequest,
+    user: AuthenticatedUser,
+    pool: web::Data<PgPool>,
+    tier_config: web::Data<Arc<RwLock<TierConfig>>>,
+) -> Result<HttpResponse, AppError> {
+    let request_id = get_request_id(&req);
+    let flag = live_orgs_enabled(&tier_config);
+    // Bunyip's data model is one org per user, so the membership list
+    // has at most one entry: the org the caller owns. Returning a list
+    // lets a federated consumer (e.g. drillmark) treat both zero- and
+    // many-membership deployments through the same code path.
+    let memberships =
+        match OrganizationService::get_organization_by_owner(&pool, flag, user.0.sub).await? {
+            Some(org) => vec![MembershipBody {
+                organization: OrgRefBody {
+                    id: org.id.to_string(),
+                    slug: slugify(&org.name),
+                    name: org.name,
+                },
+                role: "owner".to_string(),
+            }],
+            None => Vec::new(),
+        };
+    Ok(success(memberships, request_id))
+}
+
 pub async fn create_my_organization(
     req: HttpRequest,
     user: AuthenticatedUser,
@@ -327,4 +392,59 @@ pub async fn remove_team_member(
     let (team_id, user_id) = path.into_inner();
     TeamService::remove_member(&pool, flag, team_id, user.0.sub, user_id).await?;
     Ok(success_no_data(request_id))
+}
+
+#[cfg(test)]
+mod memberships_tests {
+    use super::*;
+
+    #[test]
+    fn slugify_lowercases_strips_and_collapses() {
+        assert_eq!(slugify("Acme Corp"), "acme-corp");
+        assert_eq!(slugify("  Acme   Corp!!!  "), "acme-corp");
+        assert_eq!(slugify("Big _ Co."), "big-co");
+        assert_eq!(slugify("hello"), "hello");
+        assert_eq!(slugify(""), "");
+        assert_eq!(slugify("ABC123"), "abc123");
+    }
+
+    /// The handler returns a list, not a 404, so a federated consumer
+    /// sees `[]` on a caller with no org rather than conflating
+    /// "endpoint missing" with "no membership". This is a plain shape
+    /// check: build what the handler would serialize in the zero-org
+    /// branch and confirm it is an empty list.
+    #[test]
+    fn zero_memberships_serialises_as_an_empty_list() {
+        let memberships: Vec<MembershipBody> = Vec::new();
+        let body = serde_json::to_value(&memberships).expect("serialise");
+        assert_eq!(body, serde_json::json!([]));
+    }
+
+    /// Mirror the one-membership branch so a change to the field names
+    /// drifts this test, not the federated consumer in production.
+    #[test]
+    fn one_membership_carries_id_slug_name_and_role() {
+        let membership = MembershipBody {
+            organization: OrgRefBody {
+                id: "00000000-0000-0000-0000-000000000001".into(),
+                slug: slugify("Acme Corp"),
+                name: "Acme Corp".into(),
+            },
+            role: "owner".into(),
+        };
+        let body = serde_json::to_value(vec![membership]).expect("serialise");
+        assert_eq!(
+            body,
+            serde_json::json!([
+                {
+                    "organization": {
+                        "id": "00000000-0000-0000-0000-000000000001",
+                        "slug": "acme-corp",
+                        "name": "Acme Corp"
+                    },
+                    "role": "owner"
+                }
+            ])
+        );
+    }
 }

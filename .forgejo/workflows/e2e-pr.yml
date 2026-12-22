@@ -112,6 +112,12 @@ jobs:
       - name: Clone the repository
         uses: https://code.forgejo.org/actions/checkout@v5
 
+      # No deps, no network, no secrets: cheap enough to run before `npm ci`.
+      # Fails if a future TARGET_ENVIRONMENTS edit touches only one of
+      # lib/env.ts / scripts/health-check.mjs instead of the shared module.
+      - name: Check target-environment single source
+        run: node24 scripts/check-target-environment-parity.mjs
+
       # See e2e.yml for why npm/npx run through corepack and node scripts use
       # the concrete node24 binary. --ignore-scripts: no dependency lifecycle
       # script runs on PR-authored content.
