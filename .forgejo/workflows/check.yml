@@ -360,8 +360,7 @@ jobs:
         # --self-test first, so a gate that stopped detecting anything fails the
         # build instead of passing vacuously.
         run: |
-          ./scripts/check-css-current.nu --self-test
-          ./scripts/check-css-current.nu
+          just check-css-current
 
       - name: Check user-facing copy stays on one glyph and one voice
         # No three-dot ellipsis, no emoticon and no internal issue key in any
