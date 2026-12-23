@@ -32,19 +32,6 @@ pub struct TeamMemberResponse {
     pub joined_at: String,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct OrganizationRefResponse {
-    pub id: String,
-    pub slug: String,
-    pub name: String,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct MembershipResponse {
-    pub organization: OrganizationRefResponse,
-    pub role: String,
-}
-
 /// GET /v1/organization: `None` means the caller owns no organization.
 pub async fn get_my_organization(
     api: &Api,
@@ -191,43 +178,40 @@ pub async fn remove_team_member(
     Ok(())
 }
 
-pub async fn list_my_memberships(
-    api: &Api,
-    cookie: Option<&str>,
-) -> Result<Vec<MembershipResponse>, ApiError> {
-    parse(api.get("/organizations/me/memberships", cookie).await?)
-}
-
 #[cfg(test)]
 mod tests {
-    /// Every handler bunyip-api mounts under `/organization`
-    /// (`bunyip-api/src/routes/organization.rs`) must have a same-named caller
-    /// in this file, so a producer endpoint can never again ship with no BFF
-    /// client function reaching it (the `get_team` gap this test guards).
-    ///
-    /// `list_my_memberships` is exempt: it serves federated consumers over
-    /// `/organizations/me/memberships`, and the BFF never calls it.
+    /// Every handler bunyip-api mounts under the singular `/organization`
+    /// scope (`bunyip-api/src/routes/organization.rs`) must have a same-named
+    /// caller in this file, so a producer endpoint can never again ship with
+    /// no BFF client function reaching it (the `get_team` gap this test
+    /// guards). Handlers under the plural `/organizations` scope serve
+    /// federated consumers directly, not through the BFF, so this test
+    /// deliberately skips them by scoping the scan to the singular block.
     #[test]
     fn every_mounted_organization_route_has_a_bff_caller() {
-        const NOT_CALLED_BY_BFF: &[&str] = &["list_my_memberships"];
         let routes_src = include_str!("../../../bunyip-api/src/routes/organization.rs");
         let client_src = include_str!("organizations.rs");
 
-        let handler_names: Vec<&str> = routes_src
-            .split(".to(handlers::")
-            .skip(1)
-            .map(|chunk| {
-                chunk
+        let mut handler_names: Vec<&str> = Vec::new();
+        for chunk in routes_src.split("web::scope(").skip(1) {
+            let scope_path = chunk.split('"').nth(1).unwrap_or("");
+            if scope_path != "/organization" {
+                continue;
+            }
+            for piece in chunk.split(".to(handlers::").skip(1) {
+                let name = piece
                     .split(|c: char| !(c.is_alphanumeric() || c == '_'))
                     .next()
-                    .unwrap_or("")
-            })
-            .filter(|name| !name.is_empty() && !NOT_CALLED_BY_BFF.contains(name))
-            .collect();
+                    .unwrap_or("");
+                if !name.is_empty() {
+                    handler_names.push(name);
+                }
+            }
+        }
 
         assert!(
             !handler_names.is_empty(),
-            "expected to find at least one handlers::* route mounted under /organization"
+            "expected to find at least one handlers::* route mounted under the singular /organization scope"
         );
 
         for name in handler_names {

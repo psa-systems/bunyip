@@ -161,11 +161,101 @@ async fn main() {
         ))),
     };
 
+    use skin::public;
+
+    let app = build_app_router()
+        // Hosts the edge proxy's catch-all forwards get the unknown-host
+        // 404, not the site. Inside the CSRF and CSP layers.
+        // SPEC-11.1.15: innermost layer; layers added later wrap earlier ones.
+        .layer(axum::middleware::from_fn_with_state(
+            cfg.clone(),
+            public::unknown_host_gate,
+        ))
+        // Origin / Referer CSRF defense on every state-changing POST.
+        // Refuses cross-origin form submissions before the handler runs.
+        // bunyip-web mounts no OIDC protocol endpoint (its `/oauth2/consent`
+        // handler authenticates the caller only via the session cookie), so
+        // it wires an empty exemption list. The full synchronizer-token
+        // middleware on top of this is a follow-up.
+        // SPEC-11.1.16: empty exemption list, so no path skips the Origin check.
+        .layer(axum::middleware::from_fn_with_state(
+            &[] as &'static [&'static str],
+            csrf::enforce_origin_with,
+        ))
+        // Resolve the end-user IP once per request (honouring bunyip-web's
+        // own trusted proxy) and scope it into a task-local so every
+        // outbound /v1 call forwards it to bunyip-api as X-Forwarded-For.
+        // Needs the socket peer, so `serve` below uses
+        // `into_make_service_with_connect_info` to surface `ConnectInfo`.
+        // SPEC-11.1.17, SPEC-2.3.3: needs ConnectInfo from the serve call below.
+        .layer(axum::middleware::from_fn_with_state(
+            // The moved middleware takes just the trusted-proxy CIDRs.
+            Arc::new(cfg.trusted_proxies.clone()),
+            client_ip::forward_client_ip,
+        ))
+        // Stamp a Content-Security-Policy onto every response (the
+        // remaining security header the edge proxy does not set for
+        // bunyip-web).
+        // SPEC-11.1.15: CSP sits just inside compression.
+        .layer(security::csp_layer(&cfg))
+        // SPEC-11.1.15: outermost layer.
+        .layer(CompressionLayer::new().compress_when(compression_predicate()))
+        .with_state(state);
+
+    // SPEC-2.3.2, SPEC-11.1.19: bunyip-web runs exactly one listener, bound here.
+    // SPEC-2.4.2: web listener bind
+    //
+    // Include both the bind address and the underlying I/O cause in the
+    // panic message; a bare `.expect("bind")` would leave the operator
+    // guessing which port was already in use.
+    let listener = tokio::net::TcpListener::bind(&bind_addr)
+        .await
+        .unwrap_or_else(|e| panic!("bunyip-web: failed to bind {bind_addr}: {e}"));
+
+    // Startup banner (the listener is already bound at this point).
+    // The brand line comes from the record fetched above, and is dropped
+    // when there is nothing to say. The binary name is an identifier, not
+    // copy, so it stays.
+    // SPEC-11.1.20: banner brand suffix comes only from the fetched record.
+    let brand = branding::current();
+    let brand_line = match (brand.brand_name.as_str(), brand.tagline.as_str()) {
+        ("", "") => String::new(),
+        (name, "") => format!("  ({name})"),
+        ("", tagline) => format!("  ({tagline})"),
+        (name, tagline) => format!("  ({name} · {tagline})"),
+    };
+    println!();
+    println!("  ===================================================");
+    println!("   bunyip-web{brand_line}");
+    println!("   Web listening on  http://{bind_addr}");
+    println!("   API backend       {}", cfg.api_url);
+    println!("  ===================================================");
+    println!();
+
+    tracing::info!("bunyip-web listening on {bind_addr}");
+    // `into_make_service_with_connect_info` surfaces the socket peer as
+    // `ConnectInfo<SocketAddr>` so `client_ip::forward_client_ip` can
+    // check whether the inbound peer is a trusted proxy before honouring its
+    // forwarding headers.
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await
+    .unwrap_or_else(|e| panic!("bunyip-web: serve loop on {bind_addr} ended with an error: {e}"));
+}
+
+/// Build the stateful route table: every `.route()` registration, the
+/// admin table merge, the `/assets` nest, the favicon and the fallback.
+/// Exists as its own function so a `#[test]` can rebuild the router and
+/// catch a path-syntax regression (an axum-0.8 capture leftover, a
+/// matchit conflict) at `cargo test` time, instead of only at process
+/// start. Keep in sync with the layer / `with_state` chain in `main`.
+fn build_app_router() -> Router<web::AppState> {
     use handlers::{auth_pages as ap, consent, dashboard as dash, health, onboarding};
-    // The marketing / legal / docs / landing pages live in the skin.
     use skin::{content, public};
 
-    let app = Router::new()
+    Router::new()
         // Liveness for the e2e reachability gate and monitoring.
         // Unauthenticated, no DB.
         // SPEC-11.1.5: public marketing, docs and liveness routes.
@@ -405,85 +495,22 @@ async fn main() {
         .route("/favicon.ico", get(branding::favicon_ico))
         // SPEC-2.3.4, SPEC-11.1.14: an unmatched route falls through to the branded 404.
         .fallback(public::not_found)
-        // Hosts the edge proxy's catch-all forwards get the unknown-host
-        // 404, not the site. Inside the CSRF and CSP layers.
-        // SPEC-11.1.15: innermost layer; layers added later wrap earlier ones.
-        .layer(axum::middleware::from_fn_with_state(
-            cfg.clone(),
-            public::unknown_host_gate,
-        ))
-        // Origin / Referer CSRF defense on every state-changing POST.
-        // Refuses cross-origin form submissions before the handler runs.
-        // bunyip-web mounts no OIDC protocol endpoint (its `/oauth2/consent`
-        // handler authenticates the caller only via the session cookie), so
-        // it wires an empty exemption list. The full synchronizer-token
-        // middleware on top of this is a follow-up.
-        // SPEC-11.1.16: empty exemption list, so no path skips the Origin check.
-        .layer(axum::middleware::from_fn_with_state(
-            &[] as &'static [&'static str],
-            csrf::enforce_origin_with,
-        ))
-        // Resolve the end-user IP once per request (honouring bunyip-web's
-        // own trusted proxy) and scope it into a task-local so every
-        // outbound /v1 call forwards it to bunyip-api as X-Forwarded-For.
-        // Needs the socket peer, so `serve` below uses
-        // `into_make_service_with_connect_info` to surface `ConnectInfo`.
-        // SPEC-11.1.17, SPEC-2.3.3: needs ConnectInfo from the serve call below.
-        .layer(axum::middleware::from_fn_with_state(
-            // The moved middleware takes just the trusted-proxy CIDRs.
-            Arc::new(cfg.trusted_proxies.clone()),
-            client_ip::forward_client_ip,
-        ))
-        // Stamp a Content-Security-Policy onto every response (the
-        // remaining security header the edge proxy does not set for
-        // bunyip-web).
-        // SPEC-11.1.15: CSP sits just inside compression.
-        .layer(security::csp_layer(&cfg))
-        // SPEC-11.1.15: outermost layer.
-        .layer(CompressionLayer::new().compress_when(compression_predicate()))
-        .with_state(state);
+}
 
-    // SPEC-2.3.2, SPEC-11.1.19: bunyip-web runs exactly one listener, bound here.
-    // SPEC-2.4.2: web listener bind
-    //
-    // Include both the bind address and the underlying I/O cause in the
-    // panic message; a bare `.expect("bind")` would leave the operator
-    // guessing which port was already in use.
-    let listener = tokio::net::TcpListener::bind(&bind_addr)
-        .await
-        .unwrap_or_else(|e| panic!("bunyip-web: failed to bind {bind_addr}: {e}"));
+#[cfg(test)]
+mod router_tests {
+    use super::{build_app_router, routes};
 
-    // Startup banner (the listener is already bound at this point).
-    // The brand line comes from the record fetched above, and is dropped
-    // when there is nothing to say. The binary name is an identifier, not
-    // copy, so it stays.
-    // SPEC-11.1.20: banner brand suffix comes only from the fetched record.
-    let brand = branding::current();
-    let brand_line = match (brand.brand_name.as_str(), brand.tagline.as_str()) {
-        ("", "") => String::new(),
-        (name, "") => format!("  ({name})"),
-        ("", tagline) => format!("  ({tagline})"),
-        (name, tagline) => format!("  ({name} · {tagline})"),
-    };
-    println!();
-    println!("  ===================================================");
-    println!("   bunyip-web{brand_line}");
-    println!("   Web listening on  http://{bind_addr}");
-    println!("   API backend       {}", cfg.api_url);
-    println!("  ===================================================");
-    println!();
-
-    tracing::info!("bunyip-web listening on {bind_addr}");
-    // `into_make_service_with_connect_info` surfaces the socket peer as
-    // `ConnectInfo<SocketAddr>` so `client_ip::forward_client_ip` can
-    // check whether the inbound peer is a trusted proxy before honouring its
-    // forwarding headers.
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .await
-    .unwrap_or_else(|e| panic!("bunyip-web: serve loop on {bind_addr} ended with an error: {e}"));
+    /// Rebuild the full route table (and the admin sub-table) so an
+    /// axum 0.8 `:name`-style path or a matchit conflict panics at
+    /// `cargo test` time rather than only at process start. The two
+    /// handler tests that caught PR #1406 did so by mounting routes
+    /// incidentally; this test owns that guarantee.
+    #[test]
+    fn app_router_builds() {
+        let _admin = routes::admin::routes();
+        let _app = build_app_router();
+    }
 }
 
 #[cfg(test)]
