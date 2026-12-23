@@ -155,7 +155,7 @@ dunite-events = { git = "https://dev.a8n.run/psa-systems/dunite", rev = "1f536a2
 # surface into the shared crate is a separate decision, not a side effect of
 # the upload-validation extraction above.
 infer = "0.16"
-imagesize = "0.13"
+imagesize = "0.15.0"
 # Derive the favicon set (five PNG sizes + apple-touch-icon +
 # favicon.ico) from the one image an admin uploads on the Branding page. Only
 # the four decoders `ImagePolicy::avatar()` admits plus the two encoders the set
