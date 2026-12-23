@@ -29,7 +29,7 @@ pub fn routes() -> Router<AppState> {
             get(admin::invites).post(admin::invite_create),
         )
         .route(
-            "/admin/invites/:invite_id/revoke",
+            "/admin/invites/{invite_id}/revoke",
             post(admin::invite_revoke),
         )
         .route("/admin/ip-bans", get(admin::ip_bans))
@@ -56,40 +56,40 @@ pub fn routes() -> Router<AppState> {
         )
         // SPEC-11.19.3
         .route("/admin/users", get(admin::users))
-        .route("/admin/users/:id", get(admin::user_detail))
-        .route("/admin/users/:id/role", post(admin::user_role))
-        .route("/admin/users/:id/email", post(admin::user_email))
+        .route("/admin/users/{id}", get(admin::user_detail))
+        .route("/admin/users/{id}/role", post(admin::user_role))
+        .route("/admin/users/{id}/email", post(admin::user_email))
         .route(
-            "/admin/users/:id/email/verify",
+            "/admin/users/{id}/email/verify",
             post(admin::user_verify_email),
         )
         .route(
-            "/admin/users/:id/two-factor/reset",
+            "/admin/users/{id}/two-factor/reset",
             post(admin::user_reset_2fa),
         )
-        .route("/admin/users/:id/delete", post(admin::user_delete))
-        .route("/admin/users/:id/suspend", post(admin::user_suspend))
-        .route("/admin/users/:id/reactivate", post(admin::user_reactivate))
+        .route("/admin/users/{id}/delete", post(admin::user_delete))
+        .route("/admin/users/{id}/suspend", post(admin::user_suspend))
+        .route("/admin/users/{id}/reactivate", post(admin::user_reactivate))
         .route(
-            "/admin/users/:id/reset-password",
+            "/admin/users/{id}/reset-password",
             post(admin::user_reset_password),
         )
         .route(
-            "/admin/users/:id/lifetime",
+            "/admin/users/{id}/lifetime",
             post(admin::user_grant_lifetime),
         )
         .route(
-            "/admin/users/:id/lifetime/revoke",
+            "/admin/users/{id}/lifetime/revoke",
             post(admin::user_revoke_lifetime),
         )
-        .route("/admin/users/:id/tier", post(admin::user_set_tier))
+        .route("/admin/users/{id}/tier", post(admin::user_set_tier))
         .route("/admin/memberships", get(admin::memberships))
         .route(
-            "/admin/memberships/:user_id/grant",
+            "/admin/memberships/{user_id}/grant",
             post(admin::membership_grant),
         )
         .route(
-            "/admin/memberships/:user_id/revoke",
+            "/admin/memberships/{user_id}/revoke",
             post(admin::membership_revoke),
         )
         // SPEC-11.19.4: literal tab paths register before the :id route.
@@ -102,50 +102,50 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/feedback/spam", get(admin::feedback_spam))
         .route("/admin/feedback/archive", get(admin::feedback_archive))
         .route(
-            "/admin/feedback/archive/:archive_id/restore",
+            "/admin/feedback/archive/{archive_id}/restore",
             post(admin::feedback_restore),
         )
-        .route("/admin/feedback/:id", get(admin::feedback_detail))
-        .route("/admin/feedback/:id/respond", post(admin::feedback_respond))
+        .route("/admin/feedback/{id}", get(admin::feedback_detail))
+        .route("/admin/feedback/{id}/respond", post(admin::feedback_respond))
         .route(
-            "/admin/feedback/:id/attachments/:attachment_id",
+            "/admin/feedback/{id}/attachments/{attachment_id}",
             get(admin::feedback_attachment),
         )
-        .route("/admin/feedback/:id/status", post(admin::feedback_status))
+        .route("/admin/feedback/{id}/status", post(admin::feedback_status))
         .route(
-            "/admin/feedback/:id/mark-spam",
+            "/admin/feedback/{id}/mark-spam",
             post(admin::feedback_mark_spam),
         )
         .route(
-            "/admin/feedback/:id/unmark-spam",
+            "/admin/feedback/{id}/unmark-spam",
             post(admin::feedback_unmark_spam),
         )
         .route(
-            "/admin/feedback/:id/archive",
+            "/admin/feedback/{id}/archive",
             post(admin::feedback_archive_action),
         )
-        .route("/admin/feedback/:id/delete", post(admin::feedback_delete))
+        .route("/admin/feedback/{id}/delete", post(admin::feedback_delete))
         // SPEC-11.19.5
         .route(
             "/admin/applications",
             get(admin::applications).post(admin::application_create),
         )
         .route("/admin/applications/new", get(admin::application_new))
-        .route("/admin/applications/:id/edit", get(admin::application_edit))
+        .route("/admin/applications/{id}/edit", get(admin::application_edit))
         .route(
-            "/admin/applications/:id/distribution",
+            "/admin/applications/{id}/distribution",
             post(admin::application_distribution_save),
         )
         .route(
-            "/admin/applications/:id/delete",
+            "/admin/applications/{id}/delete",
             post(admin::application_delete),
         )
         .route(
-            "/admin/applications/:id/field",
+            "/admin/applications/{id}/field",
             post(admin::application_field),
         )
         .route(
-            "/admin/applications/:id/group",
+            "/admin/applications/{id}/group",
             post(admin::application_set_group),
         )
         .route(
@@ -154,15 +154,15 @@ pub fn routes() -> Router<AppState> {
         )
         // Per-application documentation manager (admin authoring).
         .route(
-            "/admin/applications/:id/docs",
+            "/admin/applications/{id}/docs",
             get(admin::application_docs).post(admin::application_doc_create),
         )
         .route(
-            "/admin/applications/:id/docs/:doc_id",
+            "/admin/applications/{id}/docs/{doc_id}",
             post(admin::application_doc_update),
         )
         .route(
-            "/admin/applications/:id/docs/:doc_id/delete",
+            "/admin/applications/{id}/docs/{doc_id}/delete",
             post(admin::application_doc_delete),
         )
         // Application groups
@@ -175,32 +175,32 @@ pub fn routes() -> Router<AppState> {
             get(admin::application_group_new),
         )
         .route(
-            "/admin/application-groups/:id/edit",
+            "/admin/application-groups/{id}/edit",
             get(admin::application_group_edit),
         )
         .route(
-            "/admin/application-groups/:id",
+            "/admin/application-groups/{id}",
             post(admin::application_group_save),
         )
         .route(
-            "/admin/application-groups/:id/delete",
+            "/admin/application-groups/{id}/delete",
             post(admin::application_group_delete),
         )
         .route("/admin/entitlements", get(admin::entitlements))
         .route(
-            "/admin/applications/:slug/restricted-toggle",
+            "/admin/applications/{slug}/restricted-toggle",
             post(admin::set_app_restricted),
         )
         .route(
-            "/admin/users/:user_id/entitlements",
+            "/admin/users/{user_id}/entitlements",
             get(admin::user_entitlements),
         )
         .route(
-            "/admin/users/:user_id/entitlements/grant",
+            "/admin/users/{user_id}/entitlements/grant",
             post(admin::grant_user_entitlement_h),
         )
         .route(
-            "/admin/users/:user_id/entitlements/revoke",
+            "/admin/users/{user_id}/entitlements/revoke",
             post(admin::revoke_user_entitlement_h),
         )
         // SPEC-11.19.6
@@ -228,7 +228,7 @@ pub fn routes() -> Router<AppState> {
         )
         // SPEC-11.19.7
         .route(
-            "/admin/branding/assets/:slot",
+            "/admin/branding/assets/{slot}",
             post(admin::branding_asset_upload).layer(
                 // Raise the default axum 2 MB body limit so a 2 MiB image plus
                 // multipart overhead fits. The API's own ImagePolicy is the
@@ -237,7 +237,7 @@ pub fn routes() -> Router<AppState> {
             ),
         )
         .route(
-            "/admin/branding/assets/:slot/clear",
+            "/admin/branding/assets/{slot}/clear",
             post(admin::branding_asset_clear),
         )
         .route("/admin/email", get(admin::email).post(admin::email_save))
@@ -247,7 +247,7 @@ pub fn routes() -> Router<AppState> {
             get(admin::mailer_suppressions),
         )
         .route(
-            "/admin/mailer-suppressions/:address/delete",
+            "/admin/mailer-suppressions/{address}/delete",
             post(admin::mailer_suppression_delete),
         )
         .route(
@@ -285,35 +285,35 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/stripe/products", post(admin::stripe_product_create))
         // Edit a product's name/description in place.
         .route(
-            "/admin/stripe/products/:id",
+            "/admin/stripe/products/{id}",
             post(admin::stripe_product_edit),
         )
         .route(
-            "/admin/stripe/products/:id/archive",
+            "/admin/stripe/products/{id}/archive",
             post(admin::stripe_product_archive),
         )
         .route(
-            "/admin/stripe/products/:id/unarchive",
+            "/admin/stripe/products/{id}/unarchive",
             post(admin::stripe_product_unarchive),
         )
         .route("/admin/stripe/prices", post(admin::stripe_price_create))
         // Replace a price (create new + repoint refs + archive old).
         .route(
-            "/admin/stripe/prices/:id/replace",
+            "/admin/stripe/prices/{id}/replace",
             post(admin::stripe_price_replace),
         )
         .route(
-            "/admin/stripe/prices/:id/archive",
+            "/admin/stripe/prices/{id}/archive",
             post(admin::stripe_price_archive),
         )
         .route(
-            "/admin/stripe/prices/:id/unarchive",
+            "/admin/stripe/prices/{id}/unarchive",
             post(admin::stripe_price_unarchive),
         )
         // Stripe webhook-endpoint management (backend already existed).
         .route("/admin/stripe/webhooks", post(admin::stripe_webhook_create))
         .route(
-            "/admin/stripe/webhooks/:id/delete",
+            "/admin/stripe/webhooks/{id}/delete",
             post(admin::stripe_webhook_delete),
         )
         // Tier -> Stripe price/product mapping moved from the Pricing tiers page.
