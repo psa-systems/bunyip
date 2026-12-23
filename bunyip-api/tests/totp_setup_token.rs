@@ -5,7 +5,7 @@
 //! the other DB-backed tests: with `RLS_TEST_DATABASE_URL` unset it skips.
 //!
 //! ```sh
-//! RLS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_886_test \
+//! RLS_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_886_test \
 //!   cargo test -p bunyip-api --test totp_setup_token -- --nocapture
 //! ```
 

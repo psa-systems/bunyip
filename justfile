@@ -40,7 +40,13 @@ dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 # and does not flag the whole-token fixture values SPEC-3.6.3 documents (an
 # unqualified kingfisher run otherwise fails on any commit that merely touches
 # docs/specification.md, since those fixtures are already tracked there).
-secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+
+# Path excludes mirror `kingfisher_excludes` in `.forgejo/workflows/check.yml`.
+# `common/.forgejo/workflows/self-check.yml` carries common's own `nominal:nominal@`
+# scan fixture; it enters bunyip's working tree only via the submodule and
+# never as a blob in bunyip's own history, so a path exclude is sufficient.
+secrets_kingfisher_excludes := "common/.forgejo/workflows/self-check.yml"
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"
@@ -88,6 +94,15 @@ check: check-justfile check-migrations check-migration-immutability check-workfl
 # to fail.
 [group: 'checks']
 check-migrations: check-migration-versions
+
+# Gate that this justfile's `secrets_kingfisher_skip_regex` and
+# `.forgejo/workflows/check.yml`'s `kingfisher_skip_regex` stay in sync.
+# The two are hand-copied today; a local scan running on a different regex
+# than CI is exactly the drift mode the fixture rename landing alongside
+# this guard was meant to make permanent.
+[group: 'checks']
+check-secrets-skip-regex-drift:
+    ./scripts/check-secrets-skip-regex-drift.nu
 
 # SPEC-14.14.3: negative fixture must fail first
 # Gate the secret scope of pull_request-triggered workflows.

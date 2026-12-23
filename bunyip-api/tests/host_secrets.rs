@@ -25,7 +25,10 @@ const CLIENT_SECRET: &str = "fixture-client-secret-value";
 const KEY: &str = "mokosh/google_oauth_client";
 
 fn test_config() -> Config {
-    std::env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+    std::env::set_var(
+        "DATABASE_URL",
+        "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+    );
     std::env::set_var("ENVIRONMENT", "development");
     std::env::set_var("SECRETS_STORAGE", "database");
     std::env::set_var("HOST_IP", "0.0.0.0");

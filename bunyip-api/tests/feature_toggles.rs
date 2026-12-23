@@ -19,7 +19,10 @@ const JWT_SECRET: &str = "bunyip-840-test-secret-at-least-32-bytes-long";
 
 /// The minimal non-production `Config`, as `support_tickets.rs` builds it.
 fn test_config() -> Config {
-    std::env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+    std::env::set_var(
+        "DATABASE_URL",
+        "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+    );
     std::env::set_var("ENVIRONMENT", "development");
     std::env::set_var("SECRETS_STORAGE", "database");
     std::env::set_var("HOST_IP", "0.0.0.0");

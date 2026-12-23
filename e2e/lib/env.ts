@@ -134,7 +134,7 @@ export const env = {
   stripeSecretKey: optional('E2E_STRIPE_SECRET_KEY'),
   // Optional: the staging mail-sink JMAP base URL with the E2E mailbox's
   // credentials embedded as basicAuth userinfo, e.g.
-  // `https://e2e-sink%40dev.example.net:password@mail.dev.example.net` (Stalwart). The email-driven
+  // `https://e2e-sink%40dev.example.net:<APP_PASSWORD>@mail.dev.example.net` (Stalwart). The email-driven
   // specs read token-links from this mailbox over JMAP and address unique
   // plus-subaddresses of it. STAGING ONLY - production has no sink, so the
   // password-reset / magic-link / change-email specs skip when this is unset.

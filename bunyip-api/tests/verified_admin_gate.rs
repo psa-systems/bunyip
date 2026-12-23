@@ -15,7 +15,7 @@
 //! database:
 //!
 //! ```sh
-//! RLS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_732_test \
+//! RLS_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_732_test \
 //!   cargo test -p bunyip-api --test verified_admin_gate -- --nocapture
 //! ```
 

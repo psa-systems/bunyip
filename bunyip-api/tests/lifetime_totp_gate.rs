@@ -9,7 +9,7 @@
 //! database:
 //!
 //! ```sh
-//! RLS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_943_test \
+//! RLS_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_943_test \
 //!   cargo test -p bunyip-api --test lifetime_totp_gate -- --nocapture
 //! ```
 

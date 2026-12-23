@@ -13,7 +13,7 @@
 //! may migrate:
 //!
 //! ```sh
-//! RLS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_totp_test \
+//! RLS_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_totp_test \
 //!   cargo test -p bunyip-api --test totp_single_use -- --nocapture
 //! ```
 

@@ -25,7 +25,10 @@ const TOKEN: &str = "mzm_bunyip997_secret_token_value";
 
 /// The minimal non-production `Config`, as `feature_toggles.rs` builds it.
 fn test_config() -> Config {
-    std::env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+    std::env::set_var(
+        "DATABASE_URL",
+        "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+    );
     std::env::set_var("ENVIRONMENT", "development");
     std::env::set_var("SECRETS_STORAGE", "database");
     std::env::set_var("HOST_IP", "0.0.0.0");

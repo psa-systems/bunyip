@@ -12,7 +12,7 @@
 //! stays green (bunyip CI has no Postgres service).
 //!
 //! ```sh
-//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_941_test \
+//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_941_test \
 //!   cargo test -p bunyip-api --test webhook -- --nocapture
 //! ```
 

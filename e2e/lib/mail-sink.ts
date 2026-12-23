@@ -11,7 +11,7 @@
 // addressedTo) so a shared mailbox's real mail is never touched.
 //
 // E2E_MAIL_SINK_URL carries the JMAP host plus the mailbox credentials as
-// basicAuth userinfo, e.g. `https://e2e-sink%40dev.example.net:password@mail.dev.example.net`.
+// basicAuth userinfo, e.g. `https://e2e-sink%40dev.example.net:<APP_PASSWORD>@mail.dev.example.net`.
 // Specs guard on `env.mailSinkURL` with `test.skip` before calling anything
 // here, so these helpers assume it is set.
 

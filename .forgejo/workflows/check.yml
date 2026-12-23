@@ -283,6 +283,15 @@ jobs:
           ./scripts/check-serde-compat.nu --self-test
           ./scripts/check-serde-compat.nu
 
+      - name: Check kingfisher skip regex stays in sync between check.yml and justfile
+        # The local commit-msg scan reads its skip regex from `justfile`'s
+        # `secrets_kingfisher_skip_regex`; CI reads its own from this file's
+        # `kingfisher_skip_regex`. The two are hand-copied, and a local scan
+        # running on a different regex than CI is exactly the drift mode the
+        # fixture rename landing alongside this guard is meant to make
+        # permanent.
+        run: ./scripts/check-secrets-skip-regex-drift.nu
+
       # SPEC-3.5.4
       - name: Check runner labels
         # Keep the native cargo job on the HEAVY (dev image) label, every label
@@ -547,21 +556,21 @@ jobs:
           # appears in history. Production code loads keys only through
           # `OidcKeySet` from disk; `grep "BEGIN PRIVATE"` on the file
           # returns the one test fixture and nothing else.
-          # `password`, `pass` and `APP_PASSWORD` are the mail-sink URI
-          # placeholders in docs/e2e.md and e2e/README.md; `postgres` and
-          # `test` are the disposable-Postgres-container fixture passwords in
-          # the bunyip-api test suite and crates/bunyip-domain/src/config.rs;
-          # `nominal` is the `common` submodule's own placeholder
-          # (`postgresql://nominal:nominal@localhost:5432/nominal` in its
-          # README.md), already suppressed for Nosey Parker there but not for
-          # Kingfisher here, which also scans the checked-out submodule tree.
-          # None is a live credential.
+          # `fixturepw_bunyip_only_nope` is the one distinctive placeholder
+          # used in every test fixture URI (bunyip-api/tests/*.rs,
+          # crates/bunyip-domain/src/config.rs). No real credential can
+          # plausibly equal that string, so suppressing it by value is safe
+          # for history scans. The earlier generic `password`, `pass`,
+          # `APP_PASSWORD`, `postgres` and `test` tokens are gone: they let
+          # any real credential whose value happened to match those tokens
+          # pass the gate silently. The `common` submodule's own
+          # `postgresql://nominal:nominal@...` fixture lives in
+          # `common/.forgejo/workflows/self-check.yml`; excluded by path
+          # below since it is only ever in bunyip's working tree via the
+          # submodule pointer, never in bunyip's history as a blob.
           # SPEC-3.6.3
-          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|password|pass|APP_PASSWORD|postgres|test|nominal|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
-          # two Postgres URIs in bunyip-api/tests/feedback_mx_latency.rs
-          # (postgres:postgres@localhost and test:test@localhost) are test
-          # fixture connection strings for the disposable Postgres container the
-          # test boots; neither is a live credential.
+          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+          kingfisher_excludes: "common/.forgejo/workflows/self-check.yml"
           noseyparker_findings_exclude: "b0359ba411d4476b2e5cc2093295cbc3f49dc37a,97407726c72d7b21d2c50a0a67ed288c0adce767"
 
   # SPEC-3.40.6: every PR pays the quick Cargo.lock audit; the weekly audit.yml covers an unchanged lockfile.

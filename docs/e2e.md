@@ -158,7 +158,7 @@ PR gate is a separate workflow that declares only the two base URLs (see
   subaddress, never the base mailbox. Prerequisites: plus-subaddressing enabled
   on the mailbox (or a catch-all). Record the JMAP URL with the mailbox
   credentials embedded as the staging secret `E2E_STAGING_MAIL_SINK_URL` (e.g.
-  `https://e2e-sink%40dev.example.net:password@mail.dev.example.net`). Production has no sink, so
+  `https://e2e-sink%40dev.example.net:<APP_PASSWORD>@mail.dev.example.net`). Production has no sink, so
   `E2E_MAIL_SINK_URL` resolves empty there and those specs skip. Registration
   needs no email confirmation and each disposable account self-deletes, so no
   shared state is touched. (This replaced an earlier Mailpit-on-staging-host design and

@@ -3030,7 +3030,10 @@ mod tests {
         // code defaults asserted here. This keeps the test deterministic regardless
         // of the working tree's `.env`.
         redirect_sys_config_to_temp();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         // Use development to avoid requiring APP_ENCRYPTION_KEY
         env::set_var("ENVIRONMENT", "development");
         env::set_var("SECRETS_STORAGE", "database");
@@ -3066,7 +3069,10 @@ mod tests {
         // still errors, but SMTP_HOST is never among the failures.
         let _env = env_lock();
         redirect_sys_config_to_temp();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         env::set_var("ENVIRONMENT", "production");
         env::set_var("SECRETS_STORAGE", "database");
         env::remove_var("SMTP_HOST");
@@ -3199,7 +3205,10 @@ mod tests {
         ] {
             env::remove_var(var);
         }
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         // SECRETS_STORAGE is Required in EVERY environment, so it
         // is set here: this test is about the production-only entries.
         env::set_var("SECRETS_STORAGE", "database");
@@ -3224,7 +3233,10 @@ mod tests {
     #[test]
     fn gated_required_variables_only_apply_once_their_gate_is_set() {
         let _env = env_lock();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         env::set_var("SECRETS_STORAGE", "database");
         env::set_var("JWT_SECRET", "x".repeat(32));
         env::set_var("APP_ENCRYPTION_KEY", "aa".repeat(32));
@@ -3262,7 +3274,10 @@ mod tests {
     fn feature_gating_variables_are_reported_and_defaulted_ones_are_not() {
         let _env = env_lock();
         redirect_sys_config_to_temp();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         env::set_var("ENVIRONMENT", "development");
         env::set_var("SECRETS_STORAGE", "database");
         env::remove_var("IP2LOCATION_DB_PATH");
@@ -3408,7 +3423,10 @@ mod tests {
     fn an_unrecognised_secrets_provider_is_a_startup_failure() {
         let _env = env_lock();
         redirect_sys_config_to_temp();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         env::set_var("ENVIRONMENT", "development");
         env::set_var("SECRETS_STORAGE", "vault");
 
@@ -4168,7 +4186,10 @@ mod tests {
     /// A `development` config whose only trusted proxy is `10.0.0.0/8`.
     fn dev_config_with_trusted_proxy() -> Config {
         redirect_sys_config_to_temp();
-        env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+        env::set_var(
+            "DATABASE_URL",
+            "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+        );
         env::set_var("ENVIRONMENT", "development");
         env::set_var("SECRETS_STORAGE", "database");
         env::set_var("TRUSTED_PROXY_CIDR", "10.0.0.0/8");

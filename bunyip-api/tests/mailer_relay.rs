@@ -17,7 +17,7 @@
 //! throwaway database this test may migrate:
 //!
 //! ```sh
-//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_602_test \
+//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_602_test \
 //!   cargo test -p bunyip-api --test mailer_relay -- --nocapture
 //! ```
 

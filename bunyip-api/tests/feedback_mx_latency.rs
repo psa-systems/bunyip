@@ -12,7 +12,7 @@
 //! `RLS_TEST_DATABASE_URL`) and skips without one:
 //!
 //! ```sh
-//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/bunyip_test \
+//! BUNYIP_TEST_DATABASE_URL=postgres://postgres:fixturepw_bunyip_only_nope@localhost/bunyip_test \
 //!   cargo test -p bunyip-api --test feedback_mx_latency -- --nocapture
 //! ```
 
@@ -57,7 +57,10 @@ async fn test_pool() -> Option<PgPool> {
 }
 
 fn test_config() -> Config {
-    std::env::set_var("DATABASE_URL", "postgres://test:test@localhost/test");
+    std::env::set_var(
+        "DATABASE_URL",
+        "postgres://postgres:fixturepw_bunyip_only_nope@localhost/test",
+    );
     std::env::set_var("ENVIRONMENT", "development");
     std::env::set_var("SECRETS_STORAGE", "database");
     std::env::set_var("HOST_IP", "0.0.0.0");
