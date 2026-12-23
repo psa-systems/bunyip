@@ -54,7 +54,7 @@ jobs:
           fetch-depth: 1
 
       - name: Check specification scope
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@6023c5f081dc8661545720cf382128199f24a962 # main
 
   # PSTD-1.3.3: the shared spell check, on every pull request
   spelling:
@@ -75,7 +75,7 @@ jobs:
 
       - name: Check spelling
         # The version must equal `cspell_version` in the justfile.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@6023c5f081dc8661545720cf382128199f24a962 # main
         with:
           version: "10.5.2"
 
@@ -144,7 +144,7 @@ jobs:
 
       - name: Rust checks
         # fmt, clippy, cargo check and `cargo test --workspace --all-targets` (binary crate tests run).
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@6023c5f081dc8661545720cf382128199f24a962 # main
         with:
           compile_step: check
           test_args: --workspace --all-targets
@@ -170,10 +170,10 @@ jobs:
           submodules: true
 
       - name: Take build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@6023c5f081dc8661545720cf382128199f24a962 # main
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
 
       - name: Docker builder stage
         # Drop a leftover tag so the rebuild can re-tag; `--provenance=false` keeps the export to one manifest.
@@ -187,7 +187,7 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
 
   # SPEC-3.5.1
   guards:
@@ -225,7 +225,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
 
       # SPEC-3.5.2
       - name: Validate the justfile
@@ -508,7 +508,7 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
 
   # SPEC-3.6.1
   secrets:
@@ -531,7 +531,7 @@ jobs:
 
       # SPEC-3.6.2
       - name: Secrets scan
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@6023c5f081dc8661545720cf382128199f24a962 # main
         with:
           # Test fixtures and dev defaults only; Nosey Parker's list is
           # .noseyparker-ignore.txt. History findings are reported by git
@@ -594,7 +594,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
 
       # SPEC-3.40.6
       - name: Cache cargo-binstall binary
@@ -714,4 +714,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@c4c076ecfa735e2c36650c702600b8adeb0465c6 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main

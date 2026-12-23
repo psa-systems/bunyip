@@ -204,8 +204,12 @@ mod tests {
     /// (`bunyip-api/src/routes/organization.rs`) must have a same-named caller
     /// in this file, so a producer endpoint can never again ship with no BFF
     /// client function reaching it (the `get_team` gap this test guards).
+    ///
+    /// `list_my_memberships` is exempt: it serves federated consumers over
+    /// `/organizations/me/memberships`, and the BFF never calls it.
     #[test]
     fn every_mounted_organization_route_has_a_bff_caller() {
+        const NOT_CALLED_BY_BFF: &[&str] = &["list_my_memberships"];
         let routes_src = include_str!("../../../bunyip-api/src/routes/organization.rs");
         let client_src = include_str!("organizations.rs");
 
@@ -218,7 +222,7 @@ mod tests {
                     .next()
                     .unwrap_or("")
             })
-            .filter(|name| !name.is_empty())
+            .filter(|name| !name.is_empty() && !NOT_CALLED_BY_BFF.contains(name))
             .collect();
 
         assert!(
