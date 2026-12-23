@@ -9,7 +9,7 @@ repository.workspace = true
 
 [dependencies]
 maud = "0.26"
-axum = { version = "0.7", features = ["macros"] }
+axum = { version = "0.8.9", features = ["macros"] }
 url = "2"
 tracing = { workspace = true }
 # Client-IP forwarding middleware.
