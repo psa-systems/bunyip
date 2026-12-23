@@ -507,7 +507,7 @@ dependencies = [
  "chrono",
  "futures-util",
  "hex",
- "hmac",
+ "hmac 0.12.1",
  "http-types",
  "hyper 0.14.32",
  "hyper-tls",
@@ -532,7 +532,7 @@ dependencies = [
  "chrono",
  "futures-util",
  "hex",
- "hmac",
+ "hmac 0.12.1",
  "http-types",
  "hyper 0.14.32",
  "hyper-tls",
@@ -846,7 +846,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hickory-resolver",
- "hmac",
+ "hmac 0.13.0",
  "image",
  "imagesize",
  "infer 0.16.0",
@@ -912,7 +912,7 @@ dependencies = [
  "dunite-webhook",
  "futures-util",
  "hex",
- "hmac",
+ "hmac 0.13.0",
  "ipnetwork",
  "jsonwebtoken",
  "lazy_static",
@@ -1890,7 +1890,7 @@ version = "0.1.0"
 source = "git+https://dev.a8n.run/psa-systems/dunite?rev=91e27f2b798128aa2cf54f742df8248564888bf0#91e27f2b798128aa2cf54f742df8248564888bf0"
 dependencies = [
  "hex",
- "hmac",
+ "hmac 0.12.1",
  "rust_decimal",
  "serde",
  "serde_json",
@@ -1926,7 +1926,7 @@ version = "0.1.0"
 source = "git+https://dev.a8n.run/psa-systems/dunite?rev=10e90faf9c7c4dbc0142bbc49d2a287f9940958d#10e90faf9c7c4dbc0142bbc49d2a287f9940958d"
 dependencies = [
  "hex",
- "hmac",
+ "hmac 0.12.1",
  "reqwest 0.11.27",
  "serde_json",
  "sha2",
@@ -2535,7 +2535,7 @@ version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
 dependencies = [
- "hmac",
+ "hmac 0.12.1",
 ]
 
 [[package]]
@@ -2545,6 +2545,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
 dependencies = [
  "digest 0.10.7",
+]
+
+[[package]]
+name = "hmac"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
+dependencies = [
+ "digest 0.11.3",
 ]
 
 [[package]]
@@ -5278,7 +5287,7 @@ dependencies = [
  "generic-array",
  "hex",
  "hkdf",
- "hmac",
+ "hmac 0.12.1",
  "itoa",
  "log",
  "md-5",
@@ -5318,7 +5327,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hkdf",
- "hmac",
+ "hmac 0.12.1",
  "home",
  "ipnetwork",
  "itoa",
@@ -5769,7 +5778,7 @@ checksum = "50e69a15e21b2ff22c415446983978bded3244195f17d59cb113551c1e806f91"
 dependencies = [
  "base32",
  "constant_time_eq",
- "hmac",
+ "hmac 0.12.1",
  "rand 0.9.5",
  "sha1 0.10.7",
  "sha2",
