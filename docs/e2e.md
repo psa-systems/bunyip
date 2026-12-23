@@ -40,7 +40,9 @@ The suite shares ONE E2E account + tenant. bunyip rate-limits login to
 **5 logins/min/email**, so `playwright.config.ts` runs serial (`workers: 1`,
 `fullyParallel: false`) and spends login sparingly:
 
-- `preflight` -> `setup` -> (`auth-ui`, `account-ui`, `api`). `setup` logs in
+- `preflight` -> (`public-ui`, `setup` -> (`auth-ui`, `account-ui`, `api`)).
+  `public-ui` runs anonymous landing-page coverage and does not depend on
+  `setup`. `setup` logs in
   once and writes three artifacts under `e2e/.auth/`:
   - `token.txt`: the bunyip access_token (bearer for the `api`/`test` fixture
     and teardown).
@@ -61,6 +63,12 @@ The suite shares ONE E2E account + tenant. bunyip rate-limits login to
   (carries the session cookies).
 - `api` (`tests/oidc/*`) is request-context only via the `lib/fixtures.ts`
   fixtures, on the OP host.
+- `public-ui` (`tests/public/*`) runs anonymous: no storageState, no login. It
+  asserts the landing page's "Latest announcements" structure (section id, h2,
+  "Visit the blog" header link, max-3 cards, "All announcements" archive link
+  on the blog host, and the fallback line when the feed is empty). Content is
+  live and cached ~15 minutes, so the specs assert structure only, never post
+  titles or dates. Skipped on production.
 
 ## Secret layout and provisioning
 
@@ -134,11 +142,10 @@ PR gate is a separate workflow that declares only the two base URLs (see
   `E2E_OIDC_CLIENT_ID` and the exact registered `E2E_OIDC_REDIRECT_URI`. A
   mismatch makes `/oauth2/authorize` return `invalid_redirect_uri`. If authorize
   bounces the E2E session to `/login` (no code), the OP-session cookie scoping
-  is wrong (COOKIE_DOMAIN vs the OP host); see.
+  is wrong (COOKIE_DOMAIN vs the OP host).
 - **Mail sink (staging only):** staging bunyip-api keeps sending
   through the existing Stalwart relay (`mail.dev.example.net`); a mailbox there
-  (currently `e2e-sink@dev.example.net`; a dedicated `e2e@dev.example.net` once it can be created;
-  tracked in) receives the E2E mail, and the email-driven specs
+  (currently `e2e-sink@dev.example.net`; a dedicated `e2e@dev.example.net` once it can be created) receives the E2E mail, and the email-driven specs
   (`password-reset`, `magic-link`, `change-email`) read the token-links from
   it over Stalwart's JMAP API (`https://mail.dev.example.net`). Each spec
   self-registers a throwaway bunyip

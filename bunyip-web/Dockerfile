@@ -6,7 +6,7 @@
 # there is nothing to install beyond the JS deps.
 
 # SPEC-14.35.4, SPEC-14.2.2: builder tag tracks the toolchain pin
-FROM ghcr.io/niceguyit/rust-builder-glibc:v1.2.0-rust1.98.1-trixie
+FROM dev.a8n.run/pandoras-box/rust-builder-glibc:v1.5.0-rust1.100.1-trixie
 
 # The runner or caller owns parallelism; `default` is cargo's own CPU count.
 ARG CARGO_BUILD_JOBS=default

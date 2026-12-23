@@ -76,7 +76,7 @@ jobs:
         # The action deepens this job's shallow checkout itself when it needs
         # HEAD^1, so no fetch-depth change is needed here.
         id: classify-diff
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/classify-diff@6023c5f081dc8661545720cf382128199f24a962 # main
 
   # SPEC-3.9.4
   e2e-pr:
@@ -111,6 +111,12 @@ jobs:
     steps:
       - name: Clone the repository
         uses: https://code.forgejo.org/actions/checkout@v5
+
+      # No deps, no network, no secrets: cheap enough to run before `npm ci`.
+      # Fails if a future TARGET_ENVIRONMENTS edit touches only one of
+      # lib/env.ts / scripts/health-check.mjs instead of the shared module.
+      - name: Check target-environment single source
+        run: node24 scripts/check-target-environment-parity.mjs
 
       # See e2e.yml for why npm/npx run through corepack and node scripts use
       # the concrete node24 binary. --ignore-scripts: no dependency lifecycle

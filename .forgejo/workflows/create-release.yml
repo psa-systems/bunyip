@@ -57,7 +57,7 @@ jobs:
       github.event.pull_request.merged == true
       && startsWith(github.event.pull_request.head.ref, 'release/v')
     # SPEC-3.7.4
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/create-release.yml@6023c5f081dc8661545720cf382128199f24a962 # main
     # MEDIUM: git and API calls, nothing compiles (see governance CI.md "Runner labels").
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     secrets: inherit # secret-scope-ok: reusable workflow needs FORGEJO_PAT (write:repository) to call the releases endpoint; this caller job runs no step and reads no secret itself

@@ -137,8 +137,7 @@ pub async fn dashboard(State(st): State<AppState>, headers: HeaderMap) -> Respon
 /// The "Your Applications" card grid on /dashboard. Pure so the card container
 /// is unit-testable: `gap-6` is the same 24px rhythm the rest of
 /// the authenticated shells stack their cards on. `reachable` is `false` when
-/// the catalog fetch failed, which is a different state from an empty catalog
-/// .
+/// the catalog fetch failed, which is a different state from an empty catalog.
 fn dashboard_apps_grid(
     apps: &[Application],
     error: Option<&crate::api::ApiError>,
@@ -1948,8 +1947,7 @@ pub async fn settings_revoke_other_sessions(
 
 // SPEC-12.56.3: failed fetch differs from no devices
 /// Body of the "Trusted Devices" card: devices that skip the TOTP
-/// prompt at login, each with a revoke action. `None` is a failed fetch
-/// .
+/// prompt at login, each with a revoke action. `None` is a failed fetch.
 fn trusted_devices_card_body(
     page: Result<
         &crate::api::types::PaginatedResponse<crate::api::types::TrustedDeviceInfo>,

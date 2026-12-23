@@ -32,6 +32,19 @@ pub struct TeamMemberResponse {
     pub joined_at: String,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct OrganizationRefResponse {
+    pub id: String,
+    pub slug: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct MembershipResponse {
+    pub organization: OrganizationRefResponse,
+    pub role: String,
+}
+
 /// GET /v1/organization: `None` means the caller owns no organization.
 pub async fn get_my_organization(
     api: &Api,
@@ -178,14 +191,25 @@ pub async fn remove_team_member(
     Ok(())
 }
 
+pub async fn list_my_memberships(
+    api: &Api,
+    cookie: Option<&str>,
+) -> Result<Vec<MembershipResponse>, ApiError> {
+    parse(api.get("/organizations/me/memberships", cookie).await?)
+}
+
 #[cfg(test)]
 mod tests {
     /// Every handler bunyip-api mounts under `/organization`
     /// (`bunyip-api/src/routes/organization.rs`) must have a same-named caller
     /// in this file, so a producer endpoint can never again ship with no BFF
     /// client function reaching it (the `get_team` gap this test guards).
+    ///
+    /// `list_my_memberships` is exempt: it serves federated consumers over
+    /// `/organizations/me/memberships`, and the BFF never calls it.
     #[test]
     fn every_mounted_organization_route_has_a_bff_caller() {
+        const NOT_CALLED_BY_BFF: &[&str] = &["list_my_memberships"];
         let routes_src = include_str!("../../../bunyip-api/src/routes/organization.rs");
         let client_src = include_str!("organizations.rs");
 
@@ -198,7 +222,7 @@ mod tests {
                     .next()
                     .unwrap_or("")
             })
-            .filter(|name| !name.is_empty())
+            .filter(|name| !name.is_empty() && !NOT_CALLED_BY_BFF.contains(name))
             .collect();
 
         assert!(

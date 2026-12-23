@@ -116,7 +116,7 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
 
       # No Node setup step: the dev image extends the opensuse base stage, which
       # ships nodejs24, so the runtime is already on disk. The bare
@@ -130,6 +130,12 @@ jobs:
       # one; Playwright browsers come from the explicit `playwright install`
       # step below, not from a postinstall.
       # SPEC-3.10.5
+      # No deps, no network, no secrets: cheap enough to run before `npm ci`.
+      # Fails if a future TARGET_ENVIRONMENTS edit touches only one of
+      # lib/env.ts / scripts/health-check.mjs instead of the shared module.
+      - name: Check target-environment single source
+        run: node24 scripts/check-target-environment-parity.mjs
+
       - name: Install dependencies
         run: corepack npm ci --ignore-scripts
 
@@ -209,4 +215,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@0d1550c3ea0cbbb4aa61e2987b527530c7e0e7fd # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
