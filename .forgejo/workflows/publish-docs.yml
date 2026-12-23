@@ -84,7 +84,7 @@ jobs:
           persist-credentials: false
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       - name: Download sarracenia binary from Generic Packages (latest)
         env:
@@ -164,4 +164,4 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
