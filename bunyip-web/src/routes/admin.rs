@@ -106,7 +106,10 @@ pub fn routes() -> Router<AppState> {
             post(admin::feedback_restore),
         )
         .route("/admin/feedback/{id}", get(admin::feedback_detail))
-        .route("/admin/feedback/{id}/respond", post(admin::feedback_respond))
+        .route(
+            "/admin/feedback/{id}/respond",
+            post(admin::feedback_respond),
+        )
         .route(
             "/admin/feedback/{id}/attachments/{attachment_id}",
             get(admin::feedback_attachment),
@@ -131,7 +134,10 @@ pub fn routes() -> Router<AppState> {
             get(admin::applications).post(admin::application_create),
         )
         .route("/admin/applications/new", get(admin::application_new))
-        .route("/admin/applications/{id}/edit", get(admin::application_edit))
+        .route(
+            "/admin/applications/{id}/edit",
+            get(admin::application_edit),
+        )
         .route(
             "/admin/applications/{id}/distribution",
             post(admin::application_distribution_save),
