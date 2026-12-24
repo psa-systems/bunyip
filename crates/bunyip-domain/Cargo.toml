@@ -148,7 +148,7 @@ subtle = "2"
 sha1 = "0.10"
 base64 = "0.23.1"
 ipnetwork = "0.20"
-hmac = "0.12"
+hmac = "0.13.0"
 hex = "0.4"
 data-encoding = "2"
 
