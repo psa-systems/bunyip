@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.6
+# syntax=docker/dockerfile:1.29
 #
 # Production image for bunyip-api (actix-web backend).
 #
@@ -122,7 +122,7 @@ COPY --from=builder /build/target/release/bunyip-api /bunyip-api
 # alpine 3.23 matches the `postgres:18.2-alpine3.23` pin in compose.yml, so the
 # repo validates one Alpine release rather than three (F10).
 # SPEC-14.32.2, SPEC-14.33.1: digest pinned runtime base
-FROM alpine:3.23@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63 AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 
 ARG GIT_COMMIT=unknown
 ARG GIT_TAG=unknown

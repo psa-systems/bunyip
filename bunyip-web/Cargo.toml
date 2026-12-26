@@ -16,8 +16,8 @@ path = "src/main.rs"
 # Web server.
 axum = { version = "0.8.9", features = ["macros", "multipart"] }
 tokio = { workspace = true }
-futures-util = "0.3"
-tower = { version = "0.5", features = ["util"] }
+futures-util = "0.3.34"
+tower = { version = "0.5.3", features = ["util"] }
 # SPEC-14.4.4: feature set the router relies on
 tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "set-header", "trace"] }
 
@@ -67,7 +67,7 @@ chrono = { workspace = true }
 base64 = "0.23.1"
 
 # Percent-encode the OIDC return URL when shuttling it through the 2FA hop.
-urlencoding = "2"
+urlencoding = "2.1.3"
 
 # Parse TRUSTED_PROXY_CIDR into networks so the BFF can decide
 # whether its inbound socket peer (Traefik) is a trusted proxy before it
@@ -80,7 +80,7 @@ ipnetwork = "0.20"
 # source_code_url, health_check_url, webhook_url) so malformed values never
 # reach the API or render as broken `href`s. Already in tree transitively via
 # reqwest -> url; declared here to use it directly.
-url = "2"
+url = "2.5.9"
 
 # Server-side QR rendering (otpauth URI -> inline SVG) for 2FA setup.
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
