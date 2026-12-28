@@ -2,11 +2,11 @@
 
 bunyip keeps its configuration in the database: branding, the palette and the brand assets, the tier and pricing flags, the email and Stripe rows, the rate-limit overrides, the application catalogue and the OAuth client registrations are all edited from the admin pages. That is what makes a rebrand or a cap change reversible with no deploy, and it is also what makes a wiped postgres volume lose every one of them at once.
 
-`bunyip-api settings-export` writes all of it to ONE passphrase-encrypted file, and `bunyip-api settings-import` puts it back. The archive is readable on a machine that has neither `APP_ENCRYPTION_KEY` nor the old database, because the governed integration secrets are resolved to plaintext during the export and the whole file is sealed under the operator's passphrase instead.
+`bunyip-api settings-export` writes all of it to ONE passphrase-encrypted file, and `bunyip-api settings-import` puts it back. The archive is readable on a machine that has neither `APP_ENCRYPTION_KEY` nor the old database, because the governed integration secrets are resolved to plaintext during the export and the whole file is sealed under the operator's passphrase instead. The admin UI offers the same two actions on `/admin/settings-archive`; the CLI is what the wipe-and-restore procedure below needs, because that procedure starts after the deployment is down.
 
 A `pg_dump` does not replace this. A dump carries the users, the sessions, the audit log and the download cache too, and it cannot be handed to anyone: the encrypted secret columns travel with it while the key that reads them does not.
 
-Both commands run as `docker compose exec api /app/bunyip-api <subcommand>` (or `docker compose run --rm api <subcommand>` when the api container is not up). Neither prints a setting value, a secret or a hash: the plan and the report name sections, columns, keys and counts only.
+Both CLI commands run as `docker compose exec api /app/bunyip-api <subcommand>` (or `docker compose run --rm api <subcommand>` when the api container is not up). Neither prints a setting value, a secret or a hash: the plan and the report name sections, columns, keys and counts only. The UI applies the same rule to the rendered plan and report.
 
 The api service runs with `read_only: true`, so `/tmp` is the only writable path inside the container outside the `/etc` tmpfs the entrypoint needs; `compose.yml` mounts `/tmp` as `tmpfs`, which means its contents live in memory only and vanish when the container stops. `docker compose cp` cannot copy into or out of a tmpfs mount, so every transfer below streams through `docker compose exec -T` instead.
 
@@ -54,6 +54,24 @@ docker compose exec api /app/bunyip-api settings-import --passphrase-file <path|
 | `--dry-run`                   | Print the plan and exit 0 without writing anything.           |
 
 Run `--dry-run` first, every time. It opens the archive, checks both version guards, validates every row and prints exactly what a real run would change, section by section. Nothing is written.
+
+## From the admin UI
+
+`/admin/settings-archive` sits in the admin sidebar as `Settings Archive`, directly after `System Settings`. Any admin sees the explanatory copy on both cards. Only a super admin sees the controls that act: export, import and the file input are hidden for a plain admin, matching how the rate-limits and IP-bans pages gate their controls today. The two POST endpoints are `POST /v1/admin/settings-archive/export` and `POST /v1/admin/settings-archive/import`, both super-admin on the api as well.
+
+### Export, from the UI
+
+The Export card takes the passphrase twice (the second field is a confirmation) and offers the two flag-gated sections as checkboxes: `Include the application catalog` and `Include OAuth clients`. A mismatched confirmation re-renders the page with an inline error and makes no api call. The passphrase rule is the same as the CLI (16 characters, zxcvbn 4, and the brand name and `APP_URL` host are fed in as known words); a weak passphrase renders inline as a 422 on the passphrase field. On success the browser streams the sealed archive directly as a file download, named `bunyip-settings-YYYYMMDD.json` for the UTC date, served `Cache-Control: no-store`. The passphrase is never logged and never audited; the audit entry names the included sections only.
+
+### Import, from the UI
+
+The Import card takes the archive file, the passphrase, and `Preview only`, which is checked by default. The form carries a browser `confirm` on submit so an accidental Enter does not replace the deployment's settings. `Preview only` runs the same path as the CLI's `--dry-run`: the api opens the archive, validates every row, and returns the `ImportPlan`, which the page renders as a per-section breakdown of unchanged state, columns about to change, inserted and updated and deleted keys, cascaded counts, and secret outcomes. Unchecking `Preview only` runs the apply and returns the `ImportReport`, rendered in the same shape.
+
+A real apply performs the per-section in-process reloads a CLI run cannot: the tier configuration and the pricing cache, the branding singleton, the email service through the governed-secret provider, the Stripe service and the pricing cache again, the rate-limit configuration cache, and the auto-ban reload. System settings are NOT reloaded by either path; they come from the file layer at startup and still need `docker compose restart api`. The report's last line says so too.
+
+A partial failure answers 500 carrying the `ImportReport` body, which the page renders inside an inline error box headed `Import partly applied` rather than the generic reference line a 5xx otherwise shows. That way the apply's per-step verdicts reach the admin when some steps landed and others did not. Fix the cause and re-run the same archive: every step is a replace, so the steps that already landed are a no-op the second time.
+
+The file upload is capped at 32 MiB on the web side (with a 33 MiB `DefaultBodyLimit` on the route), and the api decodes the forwarded JSON body up to 34 MiB. A file over the cap renders inline without an api call.
 
 ## The wipe-and-restore procedure
 
