@@ -1789,6 +1789,17 @@ async fn run_subcommand(
                     SecretsProvider::LEGAL_VALUES
                 );
             };
+            // Infisical as the target must be read BEFORE we plan (and again
+            // after we write), even when INFISICAL_ENABLED=false in the
+            // current deployment: the migration is how the operator turns
+            // Infisical on, so we have to answer "can I read it?" before any
+            // write, not after. A read-failure then fails the run cleanly
+            // before any secret is copied.
+            let probe = if target == SecretsProvider::Infisical {
+                secrets::InfisicalProbe::Inspect
+            } else {
+                probe
+            };
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let dry_run = args.iter().any(|arg| arg == "--dry-run");
             // A governed secret with no value in any provider fails the run rather
