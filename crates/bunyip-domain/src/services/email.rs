@@ -2,8 +2,8 @@
 
 use chrono::{DateTime, Datelike, Utc};
 use lettre::{
-    message::header::ContentType, transport::smtp::authentication::Credentials, AsyncSmtpTransport,
-    AsyncTransport, Message, Tokio1Executor,
+    message::header::ContentType, message::Mailbox, transport::smtp::authentication::Credentials,
+    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
 };
 // Lower-level SMTP client pieces for the "Test connection" probe,
 // which drives the handshake by hand (connect -> TLS -> AUTH -> QUIT) so it can
@@ -1035,6 +1035,28 @@ impl EmailService {
         (service, primary_stub, fallback_stub)
     }
 
+    /// Build the `From:` mailbox from its two parts so a display name with
+    /// commas, colons or quotes (common company names like `Acme, Inc.` or
+    /// `A: B`) cannot break RFC 5322 parsing of a joined `Name <addr>` text.
+    /// `Mailbox::new` encodes the display name on the wire; address parsing
+    /// stays strict so a malformed `from_email` still refuses the send.
+    // SPEC-8.18.6
+    fn from_mailbox(config: &EmailConfig) -> Result<Mailbox, AppError> {
+        let address: Address = config
+            .from_email
+            .parse()
+            .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?;
+        let display = {
+            let trimmed = config.from_name.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        };
+        Ok(Mailbox::new(display, address))
+    }
+
     /// The `<uuid@domain>` Message-ID (header form and bare form), with `domain`
     /// taken from `config.from_email` so it aligns with the `From:` / DKIM `d=`
     /// domain.
@@ -1103,12 +1125,8 @@ impl EmailService {
         }
 
         let (message_id_bare, message_id) = Self::new_message_id(&config);
-        let from = format!("{} <{}>", config.from_name, config.from_email);
         let builder = Message::builder()
-            .from(
-                from.parse()
-                    .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?,
-            )
+            .from(Self::from_mailbox(&config)?)
             .to(to.parse().map_err(|e| {
                 AppError::validation("to", format!("Invalid recipient address: {}", e))
             })?)
@@ -1166,17 +1184,12 @@ impl EmailService {
         in_reply_to: Option<&str>,
         references: Option<&str>,
     ) -> Result<(Message, String), AppError> {
-        let from = format!("{} <{}>", config.from_name, config.from_email);
-
         // The bare id (no angle brackets) is returned for storage; the header
         // carries the angle-bracket form.
         let (message_id_bare, message_id) = Self::new_message_id(config);
 
         let mut builder = Message::builder()
-            .from(
-                from.parse()
-                    .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?,
-            )
+            .from(Self::from_mailbox(config)?)
             .to(to
                 .parse()
                 .map_err(|e| AppError::internal(format!("Invalid to address: {}", e)))?)
@@ -2908,6 +2921,48 @@ mod tests {
             imap_enabled: false,
             imap_poll_secs: 60,
         }
+    }
+
+    /// A display name with a comma, colon or quote (common company names like
+    /// `Acme, Inc.`, `A: B`, or `"Jane" Doe`) used to break the send: the code
+    /// joined the name and address into a `Name <addr>` string and parsed it,
+    /// so any character RFC 5322 treats as a mailbox-list separator failed
+    /// the parse and the message never left. `from_mailbox` builds the mailbox
+    /// from the two parts via `Mailbox::new`, so the display name is encoded,
+    /// not parsed, and these names deliver.
+    #[test]
+    fn a_sender_name_with_rfc5322_specials_is_accepted_as_a_display_part() {
+        let cases = ["Acme, Inc.", "A: B", "\"Jane\" Doe", "Smith; Jones", "  "];
+        for raw in cases {
+            let mut config = config_with_smtp("localhost", 587, SmtpTls::Starttls);
+            config.from_name = raw.to_string();
+            let mailbox = EmailService::from_mailbox(&config)
+                .expect("mailbox builds for a display name with RFC 5322 specials");
+            assert_eq!(mailbox.email.to_string(), "noreply@dev.example.net");
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                assert!(
+                    mailbox.name.is_none(),
+                    "a blank from_name produces an address-only mailbox so no `<>` blow-up ships"
+                );
+            } else {
+                assert_eq!(mailbox.name.as_deref(), Some(trimmed));
+            }
+        }
+    }
+
+    /// A malformed `from_email` still refuses the send. The old joined-text
+    /// parse caught this; the new split keeps the same refusal.
+    #[test]
+    fn a_malformed_from_address_still_refuses() {
+        let mut config = config_with_smtp("localhost", 587, SmtpTls::Starttls);
+        config.from_email = "not an email".to_string();
+        let err = EmailService::from_mailbox(&config)
+            .expect_err("a malformed from_email must not build a mailbox");
+        assert!(
+            err.to_string().contains("from address"),
+            "expected a from-address error, got: {err}"
+        );
     }
 
     /// Minimal in-process SMTP relay: greets, answers EHLO with an AUTH
