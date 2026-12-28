@@ -928,6 +928,11 @@ fn permission_row(c: &StripePermissionCheck) -> Markup {
     }
 }
 
+/// Pure predicate for the "all tested permissions present" banner.
+fn all_tested_granted(tested: &[&StripePermissionCheck]) -> bool {
+    !tested.is_empty() && tested.iter().all(|c| c.status == "granted")
+}
+
 // SPEC-12.29.1, SPEC-12.29.2, SPEC-12.29.3, SPEC-12.29.5: self-test result
 /// Render the self-test result. An unreadable test says so; a rejected key is
 /// reported once (not as N missing permissions); an unconfigured account is
@@ -961,16 +966,18 @@ fn stripe_permission_results(r: &Result<StripePermissionReport, ApiError>) -> Ma
         .iter()
         .filter(|c| c.when == "checkout")
         .collect();
-    // The banner used to flip to "all present" when every tested check
-    // was anything other than the string "missing", so a `key_rejected` or
-    // an `unknown` ("Could not verify") still rendered success. Count
-    // anything not explicitly "ok" as non-passing so the success box only
-    // appears when the key is actually verified.
-    let any_not_ok = tested.iter().any(|c| c.status != "ok");
+    // Status words the api serializes are `granted` / `missing` /
+    // `key_rejected` / `unknown` / `untested` (see StripePermissionCheck).
+    // The banner was comparing against the literal `ok`, which no live
+    // response ever sends, so the success box never appeared even when
+    // every admin permission was granted. Flip the success box on only
+    // when every tested check is explicitly `granted`; anything else
+    // (missing, unknown, rejected, untested) keeps the error box.
+    let any_not_granted = !all_tested_granted(&tested);
 
     html! {
         div class="space-y-5" {
-            @if any_not_ok {
+            @if any_not_granted {
                 (error_box("A permission below is missing or could not be verified. Add Write access for it to the restricted key in the Stripe dashboard, paste the key into Secret key above, and save."))
             } @else {
                 (success_box("The tested permissions are all present on the saved key."))
@@ -1824,4 +1831,56 @@ fn stripe_error_page(c: &AuthCtx, user: &User, err: &str) -> Response {
         }
     };
     admin_response(c, user, "/admin/stripe", "Stripe", content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(status: &str) -> StripePermissionCheck {
+        StripePermissionCheck {
+            permission: "charges_write".into(),
+            label: "Charges".into(),
+            access: "Write".into(),
+            when: "admin".into(),
+            status: status.into(),
+        }
+    }
+
+    // The status words are what bunyip-api's StripePermissionCheck serializes
+    // (see crates/bunyip-domain/src/services/stripe.rs ProbeStatus). "ok" is
+    // not one of them, so comparing to "ok" would always fail the banner.
+    #[test]
+    fn success_banner_requires_every_tested_granted() {
+        let a = check("granted");
+        let b = check("granted");
+        let all: Vec<&StripePermissionCheck> = vec![&a, &b];
+        assert!(all_tested_granted(&all));
+    }
+
+    #[test]
+    fn success_banner_hidden_when_any_missing() {
+        let a = check("granted");
+        let b = check("missing");
+        let any: Vec<&StripePermissionCheck> = vec![&a, &b];
+        assert!(!all_tested_granted(&any));
+    }
+
+    #[test]
+    fn success_banner_hidden_on_non_granted_statuses() {
+        for status in ["missing", "key_rejected", "unknown", "untested"] {
+            let c = check(status);
+            let only: Vec<&StripePermissionCheck> = vec![&c];
+            assert!(
+                !all_tested_granted(&only),
+                "status {status} must not render the success banner"
+            );
+        }
+    }
+
+    #[test]
+    fn success_banner_hidden_on_empty_tested_set() {
+        let none: Vec<&StripePermissionCheck> = vec![];
+        assert!(!all_tested_granted(&none));
+    }
 }
