@@ -268,12 +268,19 @@ impl EmailService {
                         .map_err(|e| AppError::internal(format!("TLS fallback error: {e}")))?,
                 ))
                 .build(),
-            SmtpTls::Starttls => AsyncSmtpTransport::<Tokio1Executor>::relay(&cfg.smtp_host)
-                .map_err(|e| AppError::internal(format!("SMTP fallback connection error: {e}")))?
-                .port(cfg.smtp_port)
-                .credentials(creds)
-                .hello_name(hello)
-                .build(),
+            // `relay()` opens implicit TLS (the submissions port). `starttls_relay()`
+            // starts plaintext, issues EHLO, then issues STARTTLS: the sequence
+            // SPEC-8.18.1 asks for on port 587 / 25. The previous call to `relay()`
+            // meant a port-587 STARTTLS configuration opened a TLS handshake
+            // against a plaintext greeting and every mail failed.
+            SmtpTls::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(
+                &cfg.smtp_host,
+            )
+            .map_err(|e| AppError::internal(format!("SMTP fallback connection error: {e}")))?
+            .port(cfg.smtp_port)
+            .credentials(creds)
+            .hello_name(hello)
+            .build(),
         };
         tracing::info!(
             host = %cfg.smtp_host,
@@ -314,12 +321,20 @@ impl EmailService {
                         .map_err(|e| AppError::internal(format!("TLS error: {}", e)))?,
                 ))
                 .build(),
-            SmtpTls::Starttls => AsyncSmtpTransport::<Tokio1Executor>::relay(&config.smtp_host)
-                .map_err(|e| AppError::internal(format!("SMTP connection error: {}", e)))?
-                .port(config.smtp_port)
-                .credentials(creds)
-                .hello_name(hello)
-                .build(),
+            // `relay()` opens implicit TLS. `starttls_relay()` starts plaintext,
+            // issues EHLO, then issues STARTTLS: the SPEC-8.18.1 upgrade path.
+            // Using `relay()` here meant a port-587 STARTTLS configuration
+            // opened a TLS handshake against a plaintext greeting and every
+            // mail failed, and the connection test still passed because that
+            // probe handles the stages by hand.
+            SmtpTls::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(
+                &config.smtp_host,
+            )
+            .map_err(|e| AppError::internal(format!("SMTP connection error: {}", e)))?
+            .port(config.smtp_port)
+            .credentials(creds)
+            .hello_name(hello)
+            .build(),
         };
 
         Ok(Some(MailTransport::Smtp(Box::new(transport))))
