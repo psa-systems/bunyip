@@ -177,7 +177,15 @@ impl Api {
     pub fn new(api_url: &str) -> Self {
         Api {
             base_v1: format!("{}/v1", api_url.trim_end_matches('/')),
-            http: reqwest::Client::new(),
+            // A short connect budget turns an unreachable API into a fast failure,
+            // so the landing-page cache's singleflight gate releases its ten
+            // queued callers in seconds, not minutes. No overall `timeout` so a
+            // streamed download (archive export, backup) is not cut off mid-body;
+            // per-call envelope requests get a `.timeout()` in `send`.
+            http: reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(3))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
         }
     }
 
@@ -195,6 +203,10 @@ impl Api {
         let mut rb = self
             .http
             .request(method, &url)
+            // An envelope call never streams, so a server that accepts the
+            // connection and then stops sending still has to fail fast.
+            // Streaming downloads (get_stream, post_stream) do not use this.
+            .timeout(std::time::Duration::from_secs(30))
             .header(ACCEPT, "application/json");
         if let Some(c) = cookie {
             rb = rb.header(COOKIE, c);
