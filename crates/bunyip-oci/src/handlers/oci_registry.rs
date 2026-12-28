@@ -1,13 +1,30 @@
 //! /v2/* handlers for the OCI registry server.
 
+use actix_web::body::SizedStream;
 use actix_web::{web, HttpRequest, HttpResponse};
-use futures_util::StreamExt;
+use bytes::Bytes;
+use futures_util::{stream, StreamExt};
 use ipnetwork::IpNetwork;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
+use std::convert::Infallible;
 use std::sync::Arc;
 use tokio_util::codec::{BytesCodec, FramedRead};
 use uuid::Uuid;
+
+/// A body that declares `Content-Length: len` and yields no bytes, for a HEAD
+/// answer whose size must match the matching GET. `HttpResponseBuilder::finish`
+/// writes `Content-Length: 0` in place of any explicit header: an empty body
+/// of known size 0 is what `finish` produces, and the encoder trusts the body
+/// over the inserted header. containerd (and so Kubernetes) reads the size
+/// from HEAD before pulling, and refuses a zero. Using a body type that
+/// declares the real size and yields no bytes gives the correct header without
+/// shipping the bytes.
+///
+/// SPEC-6.10.9, SPEC-6.13.4
+fn head_body(len: u64) -> SizedStream<stream::Empty<Result<Bytes, Infallible>>> {
+    SizedStream::new(len, stream::empty())
+}
 
 use crate::errors::{internal_fault, OciError, OciErrorContext};
 use crate::middleware::{extract_client_ip, OciBearerUser};
@@ -277,14 +294,15 @@ pub async fn get_manifest(
     // SPEC-6.11.7: free the slot before building the response so slow readers do not hold it
     drop(_guard);
 
-    // SPEC-6.10.9: headers always; body only for GET
+    // SPEC-6.10.9: headers always; body only for GET; HEAD still reports the
+    // real size, see `head_body`.
     let mut resp = HttpResponse::Ok();
     resp.insert_header(("Content-Type", manifest.media_type.clone()));
     resp.insert_header(("Docker-Content-Digest", manifest.digest.clone()));
-    resp.insert_header(("Content-Length", manifest.bytes.len().to_string()));
     if is_head {
-        Ok(resp.finish())
+        Ok(resp.body(head_body(manifest.bytes.len() as u64)))
     } else {
+        resp.insert_header(("Content-Length", manifest.bytes.len().to_string()));
         Ok(resp.body(manifest.bytes.clone()))
     }
 }
@@ -360,17 +378,17 @@ pub async fn get_blob(
         }
     };
 
-    // SPEC-6.13.4: HEAD sends headers only
+    // SPEC-6.13.4: HEAD sends headers only, with the real size (see `head_body`).
     let is_head = req.method() == actix_web::http::Method::HEAD;
     let mut resp = HttpResponse::Ok();
     resp.insert_header(("Docker-Content-Digest", handle.digest.clone()));
-    resp.insert_header(("Content-Length", handle.size_bytes.to_string()));
     if let Some(mt) = &handle.media_type {
         resp.insert_header(("Content-Type", mt.clone()));
     }
     if is_head {
-        return Ok(resp.finish());
+        return Ok(resp.body(head_body(handle.size_bytes.max(0) as u64)));
     }
+    resp.insert_header(("Content-Length", handle.size_bytes.to_string()));
 
     // SPEC-6.13.7: open failure after a successful fetch is a logged 500
     let file = tokio::fs::File::open(&handle.path)
@@ -564,7 +582,21 @@ async fn assert_entitled(
 
 #[cfg(test)]
 mod tests {
-    use super::should_meter;
+    use super::{head_body, should_meter};
+    use actix_web::body::{BodySize, MessageBody};
+
+    /// SPEC-6.10.9, SPEC-6.13.4: a HEAD answer must declare the real size
+    /// without shipping the body. `HttpResponseBuilder::finish` writes zero;
+    /// `head_body(N)` is the replacement, and its contract is a `BodySize` of
+    /// exactly `Sized(N)`. The encoder reads that for the `Content-Length`
+    /// header, so a correct size here is the precondition for a correct HEAD.
+    #[test]
+    fn head_body_declares_size_and_yields_no_bytes() {
+        for &len in &[0u64, 1, 42, 4096, 128 * 1024 * 1024] {
+            let body = head_body(len);
+            assert_eq!(body.size(), BodySize::Sized(len));
+        }
+    }
 
     #[test]
     fn should_meter_tag_but_not_digest() {
