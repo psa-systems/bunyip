@@ -483,6 +483,10 @@ impl EmailService {
     /// attached list errors: the caller surfaces that failure rather than
     /// sending to an address that could not be checked.
     // SPEC-8.18.4: an unreadable list is an error, never a send
+    pub async fn is_address_suppressed(&self, address: &str) -> Result<bool, AppError> {
+        self.is_suppressed(address).await
+    }
+
     async fn is_suppressed(&self, address: &str) -> Result<bool, AppError> {
         let list = self
             .suppression
