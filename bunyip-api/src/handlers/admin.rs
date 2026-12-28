@@ -2401,7 +2401,10 @@ pub async fn get_integration_status(
         smtp_password_present: present(GovernedSecret::SmtpPassword),
         stripe_secret_present: present(GovernedSecret::StripeSecretKey),
         stripe_webhook_present: present(GovernedSecret::StripeWebhookSecret),
-        imap_configured: config.email.imap_enabled || !config.email.imap_host.trim().is_empty(),
+        // Both the switch and the host have to be set before the support
+        // inbox counts as configured: a host with the switch off is a stashed
+        // draft, and a switch on with no host cannot connect anywhere.
+        imap_configured: config.email.imap_enabled && !config.email.imap_host.trim().is_empty(),
         imap_password_present: present(GovernedSecret::SupportImapPassword),
         infisical_enabled: config.infisical.enabled,
         infisical_complete: InfisicalClient::from_settings(&config.infisical).is_some(),
