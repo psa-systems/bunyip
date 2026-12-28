@@ -932,6 +932,14 @@ fn permission_row(c: &StripePermissionCheck) -> Markup {
 /// Render the self-test result. An unreadable test says so; a rejected key is
 /// reported once (not as N missing permissions); an unconfigured account is
 /// told to save a key first. Otherwise the checklist splits into the live-
+/// Whether the admin-when permission list is entirely `granted`, which is the
+/// only status that counts as success for the banner. `missing`, `unknown`,
+/// `key_rejected` and `untested` all keep the error box; the AC rejects
+/// treating `unknown` as success because the test did not confirm it.
+fn admin_checks_all_granted(tested: &[&StripePermissionCheck]) -> bool {
+    tested.iter().all(|c| c.status == "granted")
+}
+
 /// tested admin permissions and the checkout ones bunyip lists but does not
 /// probe here.
 fn stripe_permission_results(r: &Result<StripePermissionReport, ApiError>) -> Markup {
@@ -961,16 +969,14 @@ fn stripe_permission_results(r: &Result<StripePermissionReport, ApiError>) -> Ma
         .iter()
         .filter(|c| c.when == "checkout")
         .collect();
-    // The banner used to flip to "all present" when every tested check
-    // was anything other than the string "missing", so a `key_rejected` or
-    // an `unknown` ("Could not verify") still rendered success. Count
-    // anything not explicitly "ok" as non-passing so the success box only
-    // appears when the key is actually verified.
-    let any_not_ok = tested.iter().any(|c| c.status != "ok");
+    // The API serializes status as granted / missing / key_rejected /
+    // unknown / untested and never as "ok", so comparing against "ok"
+    // always failed the banner. See admin_checks_all_granted.
+    let all_granted = admin_checks_all_granted(&tested);
 
     html! {
         div class="space-y-5" {
-            @if any_not_ok {
+            @if !all_granted {
                 (error_box("A permission below is missing or could not be verified. Add Write access for it to the restricted key in the Stripe dashboard, paste the key into Secret key above, and save."))
             } @else {
                 (success_box("The tested permissions are all present on the saved key."))
@@ -1824,4 +1830,53 @@ fn stripe_error_page(c: &AuthCtx, user: &User, err: &str) -> Response {
         }
     };
     admin_response(c, user, "/admin/stripe", "Stripe", content)
+}
+
+#[cfg(test)]
+mod permission_banner_tests {
+    use super::{admin_checks_all_granted, StripePermissionCheck};
+
+    fn check(status: &str) -> StripePermissionCheck {
+        StripePermissionCheck {
+            permission: "p".to_string(),
+            label: "l".to_string(),
+            access: "write".to_string(),
+            when: "admin".to_string(),
+            status: status.to_string(),
+        }
+    }
+
+    // SPEC-12.29.5: success box only when every admin check is `granted`
+    #[test]
+    fn every_admin_check_granted_is_success() {
+        let a = check("granted");
+        let b = check("granted");
+        assert!(admin_checks_all_granted(&[&a, &b]));
+    }
+
+    #[test]
+    fn one_missing_is_not_success() {
+        let a = check("granted");
+        let b = check("missing");
+        assert!(!admin_checks_all_granted(&[&a, &b]));
+    }
+
+    #[test]
+    fn unknown_is_not_success() {
+        let a = check("granted");
+        let b = check("unknown");
+        assert!(!admin_checks_all_granted(&[&a, &b]));
+    }
+
+    #[test]
+    fn key_rejected_is_not_success() {
+        let a = check("key_rejected");
+        assert!(!admin_checks_all_granted(&[&a]));
+    }
+
+    #[test]
+    fn untested_is_not_success() {
+        let a = check("untested");
+        assert!(!admin_checks_all_granted(&[&a]));
+    }
 }
