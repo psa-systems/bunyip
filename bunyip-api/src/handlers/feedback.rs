@@ -283,8 +283,13 @@ fn normalize_optional(value: Option<String>) -> Option<String> {
     })
 }
 
+// SPEC-10.33.10: the cap is on characters, not UTF-8 bytes, so the limit a
+// Latin-1 writer sees matches the limit a Cyrillic / Arabic / CJK writer sees.
+// `str::len` is a byte count: a Cyrillic character is 2 bytes in UTF-8, so
+// 5,000 Cyrillic characters measured in bytes clear the 10,000-byte mark and
+// the pre-fix check rejected a spec-legal message.
 fn validate_length(field: &str, value: &str, max: usize) -> Result<(), AppError> {
-    if value.len() > max {
+    if value.chars().count() > max {
         return Err(AppError::validation(
             field,
             format!("{field} must be at most {max} characters"),
@@ -1346,6 +1351,37 @@ mod tests {
                 "notify and charge diverge for is_spam = {is_spam}"
             );
         }
+    }
+
+    // -- Text length caps measured in characters, not bytes -----
+
+    /// SPEC-10.33.10: 5,000 characters is the cap. 5,000 Cyrillic
+    /// characters (two bytes each in UTF-8) is 10,000 bytes, well past
+    /// `str::len`'s view of the cap but spec-legal. The pre-fix check
+    /// read `str::len` and rejected it.
+    #[test]
+    fn validate_length_counts_characters_not_bytes_for_cyrillic() {
+        let msg: String = "ё".repeat(5000);
+        assert_eq!(msg.chars().count(), 5000);
+        assert!(msg.len() > 5000, "cyrillic is multi-byte in UTF-8");
+        assert!(validate_length("message", &msg, 5000).is_ok());
+    }
+
+    /// One character past the cap is rejected, whatever the encoding.
+    #[test]
+    fn validate_length_rejects_one_character_past_the_cap() {
+        let msg: String = "ё".repeat(5001);
+        assert!(validate_length("message", &msg, 5000).is_err());
+        let ascii: String = "a".repeat(5001);
+        assert!(validate_length("message", &ascii, 5000).is_err());
+    }
+
+    /// Latin-1 content under the cap keeps working (no accidental
+    /// regression from switching away from `str::len`).
+    #[test]
+    fn validate_length_still_accepts_ascii_at_the_cap() {
+        let msg: String = "a".repeat(5000);
+        assert!(validate_length("message", &msg, 5000).is_ok());
     }
 
     // -- Multipart field/request size and tag-count caps --------
