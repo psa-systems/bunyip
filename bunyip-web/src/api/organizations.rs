@@ -180,20 +180,25 @@ pub async fn remove_team_member(
 
 #[cfg(test)]
 mod tests {
-    /// Every handler bunyip-api mounts under `/organization`
-    /// (`bunyip-api/src/routes/organization.rs`) must have a same-named caller
-    /// in this file, so a producer endpoint can never again ship with no BFF
-    /// client function reaching it (the `get_team` gap this test guards).
-    ///
-    /// `list_my_memberships` is exempt: it serves federated consumers over
-    /// `/organizations/me/memberships`, and the BFF never calls it.
+    /// Every handler bunyip-api mounts under the singular `/organization`
+    /// scope (`bunyip-api/src/routes/organization.rs`) must have a same-named
+    /// caller in this file, so a producer endpoint can never again ship with
+    /// no BFF client function reaching it (the `get_team` gap this test
+    /// guards). The sibling `/organizations` (plural) scope serves federated
+    /// consumers and is deliberately out of scope here, so the split below
+    /// stops at the first `cfg.service(web::scope("/organizations"` and no
+    /// name-keyed exemption is needed (a future handler happening to share a
+    /// name with a federated route can no longer sneak past).
     #[test]
     fn every_mounted_organization_route_has_a_bff_caller() {
-        const NOT_CALLED_BY_BFF: &[&str] = &["list_my_memberships"];
         let routes_src = include_str!("../../../bunyip-api/src/routes/organization.rs");
+        let singular_block = routes_src
+            .split_once("cfg.service(web::scope(\"/organizations\"")
+            .map(|(before, _)| before)
+            .unwrap_or(routes_src);
         let client_src = include_str!("organizations.rs");
 
-        let handler_names: Vec<&str> = routes_src
+        let handler_names: Vec<&str> = singular_block
             .split(".to(handlers::")
             .skip(1)
             .map(|chunk| {
@@ -202,7 +207,7 @@ mod tests {
                     .next()
                     .unwrap_or("")
             })
-            .filter(|name| !name.is_empty() && !NOT_CALLED_BY_BFF.contains(name))
+            .filter(|name| !name.is_empty())
             .collect();
 
         assert!(

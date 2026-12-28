@@ -338,3 +338,18 @@ pub fn routes() -> Router<AppState> {
             ),
         )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Build the admin router so an axum path-literal regression (a `:name`
+    /// capture or a matchit conflict) fails `cargo test` instead of only
+    /// panicking at process start. The router returned from `routes()` is
+    /// still generic over `AppState`; letting the compiler monomorphize and
+    /// run the matchit constructor on every literal is what this exercises.
+    #[test]
+    fn admin_routes_builds() {
+        let _router = routes();
+    }
+}
