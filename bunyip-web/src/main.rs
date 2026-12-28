@@ -347,7 +347,7 @@ async fn main() {
             axum::routing::post(dash::settings_resend_verification),
         )
         // Active sessions. The literal `revoke-others` route is
-        // distinct from `:id/revoke` (different segment count), so ordering is
+        // distinct from `{id}/revoke` (different segment count), so ordering is
         // not load-bearing here, but keep them adjacent for readability.
         .route(
             "/settings/sessions/revoke-others",

@@ -92,10 +92,10 @@ pub fn routes() -> Router<AppState> {
             "/admin/memberships/{user_id}/revoke",
             post(admin::membership_revoke),
         )
-        // SPEC-11.19.4: literal tab paths register before the :id route.
+        // SPEC-11.19.4: literal tab paths register before the {id} route.
         .route("/admin/feedback", get(admin::feedback))
         .route("/admin/feedback/export", get(admin::feedback_export))
-        // Tab + archive routes register BEFORE the `:id` detail route so
+        // Tab + archive routes register BEFORE the `{id}` detail route so
         // axum's matcher does not interpret the literal `closed` / `spam`
         // / `archive` as a feedback id.
         .route("/admin/feedback/closed", get(admin::feedback_closed))
