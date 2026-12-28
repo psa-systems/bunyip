@@ -1777,6 +1777,12 @@ async fn run_subcommand(
         }
         // SPEC-9.11.4
         "secrets-migrate" => {
+            reject_unknown_flags(
+                "secrets-migrate",
+                args,
+                &["--to"],
+                &["--dry-run", "--allow-missing"],
+            )?;
             let target = match args.iter().position(|arg| arg == "--to") {
                 Some(idx) => args
                     .get(idx + 1)
@@ -1864,6 +1870,12 @@ async fn run_subcommand(
         // at once.
         // SPEC-9.11.10: passphrase from a file, never a flag
         "settings-export" => {
+            reject_unknown_flags(
+                "settings-export",
+                args,
+                &["--passphrase-file", "--output"],
+                &["--include-catalog", "--include-oauth-clients"],
+            )?;
             let passphrase = bunyip_api::settings_archive::read_passphrase(
                 &flag_value(args, "--passphrase-file").ok_or_else(|| {
                     anyhow::anyhow!(
@@ -1896,6 +1908,12 @@ async fn run_subcommand(
         }
         // SPEC-9.11.11: partial import prints then fails
         "settings-import" => {
+            reject_unknown_flags(
+                "settings-import",
+                args,
+                &["--passphrase-file", "--input"],
+                &["--dry-run"],
+            )?;
             let passphrase = bunyip_api::settings_archive::read_passphrase(
                 &flag_value(args, "--passphrase-file").ok_or_else(|| {
                     anyhow::anyhow!("settings-import needs --passphrase-file <path|->")
@@ -2034,6 +2052,94 @@ async fn run_break_glass_password_reset(
 fn flag_value(args: &[String], flag: &str) -> Option<String> {
     let idx = args.iter().position(|arg| arg == flag)?;
     args.get(idx + 1).cloned()
+}
+
+/// Reject any argument the caller did not declare for this subcommand. A
+/// mistyped flag used to be silently ignored, which turned a `--dryrun` into a
+/// write.
+fn reject_unknown_flags(
+    subcommand: &str,
+    args: &[String],
+    value_flags: &[&str],
+    bool_flags: &[&str],
+) -> anyhow::Result<()> {
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
+        if value_flags.contains(&arg.as_str()) {
+            i += 2;
+            continue;
+        }
+        if bool_flags.contains(&arg.as_str()) {
+            i += 1;
+            continue;
+        }
+        anyhow::bail!("{subcommand}: unexpected argument {arg:?}");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod reject_unknown_flags_tests {
+    use super::reject_unknown_flags;
+
+    fn argv(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn accepts_declared_value_and_bool_flags() {
+        let args = argv(&["--to", "infisical", "--dry-run", "--allow-missing"]);
+        reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .expect("declared flags accepted");
+    }
+
+    #[test]
+    fn rejects_mistyped_bool_flag() {
+        let args = argv(&["--to", "infisical", "--dryrun"]);
+        let err = reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("--dryrun"),
+            "error names the offending arg: {err}"
+        );
+    }
+
+    #[test]
+    fn rejects_stray_positional() {
+        let args = argv(&["--to", "infisical", "extra"]);
+        let err = reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"])
+            .unwrap_err();
+        assert!(err.to_string().contains("extra"));
+    }
+
+    #[test]
+    fn value_flag_consumes_a_dash_value() {
+        let args = argv(&["--passphrase-file", "-", "--output", "/tmp/x"]);
+        reject_unknown_flags(
+            "settings-export",
+            &args,
+            &["--passphrase-file", "--output"],
+            &[],
+        )
+        .expect("`-` is a valid passphrase-file value");
+    }
+
+    #[test]
+    fn empty_args_pass() {
+        reject_unknown_flags("secrets-status", &[], &[], &["--json"])
+            .expect("no args is legal");
+    }
 }
 
 // SPEC-9.11.9: mirrors the startup construction
