@@ -805,13 +805,14 @@ async fn handle_payment_succeeded(
         "Payment succeeded"
     );
 
-    // Audit log for payment
+    // Audit log for payment. Currency is whatever Stripe actually charged
+    // in, read from the invoice rather than assumed USD.
     let audit_log = CreateAuditLog::new(AuditAction::PaymentSucceeded)
         .with_actor(user.id, &user.email, &user.role)
         .with_resource("user", user.id)
         .with_metadata(serde_json::json!({
             "amount": amount,
-            "currency": "usd",
+            "currency": invoice["currency"].as_str().unwrap_or("usd"),
         }));
     if let Err(e) = AuditLogRepository::create(pool, audit_log).await {
         tracing::error!(error = %e, user_id = %user.id, "Failed to create audit log for payment succeeded");
@@ -827,8 +828,15 @@ async fn handle_payment_succeeded(
         }
     }
 
-    // Send payment receipt email
-    if let Err(e) = email.send_payment_succeeded(&user.email, amount).await {
+    // Send payment receipt email. The Stripe invoice carries the currency
+    // the charge actually ran in, which can differ from the deployment's
+    // default (a customer whose account is set to EUR pays in EUR); the
+    // receipt reads that back rather than hard-coding a dollar sign.
+    let invoice_currency = invoice["currency"].as_str();
+    if let Err(e) = email
+        .send_payment_succeeded(&user.email, amount, invoice_currency)
+        .await
+    {
         tracing::error!(error = %e, user_id = %user.id, "Failed to send payment succeeded email");
     }
 
