@@ -1576,14 +1576,27 @@ impl EmailService {
         .await
     }
 
-    /// Send welcome email after membership activation
+    /// Send welcome email after membership activation.
+    ///
+    /// `interval` is the Stripe recurring interval (`"month"` / `"year"`) of the
+    /// locked price when it is known; `None` drops the price sentence entirely
+    /// so a yearly plan is never advertised as monthly. The caller resolves
+    /// the interval from the Stripe price; callers that cannot (the zero
+    /// dunite API does not expose `recurring.interval` yet) pass `None`,
+    /// which is the "unknown price" fallback SPEC-8.19.6 asks for.
     // SPEC-8.19.1, SPEC-8.19.4, SPEC-8.19.6
-    pub async fn send_welcome(&self, email: &str, price_cents: i32) -> Result<(), AppError> {
+    pub async fn send_welcome(
+        &self,
+        email: &str,
+        price_cents: i32,
+        interval: Option<&str>,
+    ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
                 email_domain = email_domain(email),
                 price = price_cents,
+                interval = interval.unwrap_or("(unknown)"),
                 "Welcome email (dev mode)"
             );
             return Ok(());
@@ -1591,7 +1604,14 @@ impl EmailService {
 
         let mut context = self.base_context(&config);
         context.insert("dashboard_url", &format!("{}/dashboard", config.base_url));
-        context.insert("price", &format!("{:.2}", price_cents as f64 / 100.0));
+        // Only pass `price` and `interval` when BOTH are known. The template
+        // renders the price sentence inside a `{% if price and interval %}`
+        // guard so an unknown interval leaves the sentence out rather than
+        // asserting "/month" at a yearly subscriber.
+        if let Some(interval) = interval.filter(|s| !s.trim().is_empty()) {
+            context.insert("price", &format!("{:.2}", price_cents as f64 / 100.0));
+            context.insert("interval", interval);
+        }
 
         let (html, text) = self.render_template("welcome", &context)?;
         self.send_email(
