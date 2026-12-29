@@ -398,35 +398,73 @@ impl EmailService {
         // Stage 2: establish the SMTP connection with TLS. Implicit TLS wraps
         // the socket during connect; STARTTLS connects plaintext then upgrades.
         // Because the TCP reach already succeeded above, a failure here is a TLS
-        // problem (implicit) or a greeting/STARTTLS problem (explicit).
+        // problem (implicit) or a greeting/STARTTLS problem (explicit). lettre's
+        // own `conn_timeout` arg only bounds the TCP connect inside
+        // `connect_tokio1`, so a relay that accepts the TCP and never sends the
+        // 220 greeting is bounded by the outer `tokio::time::timeout` here.
         let mut conn = match config.smtp_tls {
-            SmtpTls::Implicit => AsyncSmtpConnection::connect_tokio1(
-                (host, config.smtp_port),
-                Some(TIMEOUT),
-                &hello,
-                Some(tls_params),
-                None,
-            )
-            .await
-            .map_err(|e| SmtpTestError {
-                stage: SmtpTestStage::Tls,
-                message: format!("TLS negotiation failed: {e}"),
-            })?,
-            SmtpTls::Starttls => {
-                let mut conn = AsyncSmtpConnection::connect_tokio1(
-                    (host, config.smtp_port),
-                    Some(TIMEOUT),
-                    &hello,
-                    None,
-                    None,
+            SmtpTls::Implicit => {
+                let tls_res = tokio::time::timeout(
+                    TIMEOUT,
+                    AsyncSmtpConnection::connect_tokio1(
+                        (host, config.smtp_port),
+                        Some(TIMEOUT),
+                        &hello,
+                        Some(tls_params),
+                        None,
+                    ),
                 )
                 .await
-                .map_err(|e| SmtpTestError {
+                .map_err(|_| SmtpTestError {
+                    stage: SmtpTestStage::Tls,
+                    message: format!(
+                        "Timed out negotiating TLS with {host}:{} (relay silent past the \
+                         {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                })?;
+                tls_res.map_err(|e| SmtpTestError {
+                    stage: SmtpTestStage::Tls,
+                    message: format!("TLS negotiation failed: {e}"),
+                })?
+            }
+            SmtpTls::Starttls => {
+                let greet_res = tokio::time::timeout(
+                    TIMEOUT,
+                    AsyncSmtpConnection::connect_tokio1(
+                        (host, config.smtp_port),
+                        Some(TIMEOUT),
+                        &hello,
+                        None,
+                        None,
+                    ),
+                )
+                .await
+                .map_err(|_| SmtpTestError {
+                    stage: SmtpTestStage::Connect,
+                    message: format!(
+                        "Timed out waiting for the SMTP greeting from {host}:{} (relay silent \
+                         past the {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                })?;
+                let mut conn = greet_res.map_err(|e| SmtpTestError {
                     stage: SmtpTestStage::Connect,
                     message: format!("SMTP greeting failed: {e}"),
                 })?;
-                conn.starttls(tls_params, &hello)
+                tokio::time::timeout(TIMEOUT, conn.starttls(tls_params, &hello))
                     .await
+                    .map_err(|_| SmtpTestError {
+                        stage: SmtpTestStage::Tls,
+                        message: format!(
+                            "Timed out upgrading to STARTTLS on {host}:{} (relay silent past \
+                             the {}-second probe budget).",
+                            config.smtp_port,
+                            TIMEOUT.as_secs(),
+                        ),
+                    })?
                     .map_err(|e| SmtpTestError {
                         stage: SmtpTestStage::Tls,
                         message: format!("STARTTLS negotiation failed: {e}"),
@@ -441,18 +479,45 @@ impl EmailService {
         let auth = if config.smtp_username.is_empty() {
             Ok(())
         } else {
-            Self::authenticate(&mut conn, &config.smtp_username, &config.smtp_password).await
+            match tokio::time::timeout(
+                TIMEOUT,
+                Self::authenticate(&mut conn, &config.smtp_username, &config.smtp_password),
+            )
+            .await
+            {
+                Ok(result) => result,
+                Err(_) => Err(SmtpTestError {
+                    stage: SmtpTestStage::Auth,
+                    message: format!(
+                        "Timed out authenticating with {host}:{} (relay silent past the \
+                         {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                }),
+            }
         };
         // Previously `let _ = conn.quit().await;` discarded a
         // failed QUIT (mostly observable when the relay closed early). Log at
         // warn naming the host so the drop is not invisible; the probe's
-        // verdict (`auth`) is still what the caller gets.
-        if let Err(e) = conn.quit().await {
-            tracing::warn!(
-                host = %config.smtp_host,
-                error = ?e,
-                "email test_connection: QUIT failed after probe"
-            );
+        // verdict (`auth`) is still what the caller gets. QUIT itself is also
+        // time-bounded so a hostile relay cannot hold the connection open past
+        // the probe's advertised budget.
+        match tokio::time::timeout(TIMEOUT, conn.quit()).await {
+            Ok(Err(e)) => {
+                tracing::warn!(
+                    host = %config.smtp_host,
+                    error = ?e,
+                    "email test_connection: QUIT failed after probe"
+                );
+            }
+            Err(_) => {
+                tracing::warn!(
+                    host = %config.smtp_host,
+                    "email test_connection: QUIT timed out after probe"
+                );
+            }
+            Ok(Ok(_)) => {}
         }
         auth
     }
