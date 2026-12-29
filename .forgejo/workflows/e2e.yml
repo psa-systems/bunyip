@@ -102,9 +102,14 @@ jobs:
       E2E_OIDC_REDIRECT_URI: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_OIDC_REDIRECT_URI || secrets.E2E_STAGING_OIDC_REDIRECT_URI }}
       E2E_TOTP_SECRET: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_TOTP_SECRET || secrets.E2E_STAGING_TOTP_SECRET }}
       E2E_STRIPE_SECRET_KEY: ${{ inputs.environment == 'production' && secrets.E2E_PRODUCTION_STRIPE_SECRET_KEY || secrets.E2E_STAGING_STRIPE_SECRET_KEY }}
-      # Stalwart JMAP mail sink. Staging only: production has no
-      # sink, so it resolves empty and the email-driven specs skip there.
-      E2E_MAIL_SINK_URL: ${{ inputs.environment == 'production' && '' || secrets.E2E_STAGING_MAIL_SINK_URL }}
+      # Stalwart JMAP mail sink. Staging only: production has no sink, so it
+      # must resolve empty there and the email-driven specs skip. The
+      # natural shape `prod && '' || staging` evaluates as `(prod && '') ||
+      # staging`; on production the first half is `''` which is falsy, so
+      # the expression falls back to the staging URL. Phrasing it in the
+      # positive direction (`!prod && staging || ''`) gives the intended
+      # value on both branches.
+      E2E_MAIL_SINK_URL: ${{ inputs.environment != 'production' && secrets.E2E_STAGING_MAIL_SINK_URL || '' }}
 
     steps:
       - name: Clone the repository
@@ -117,6 +122,45 @@ jobs:
 
       - name: Start job metrics sampler
         uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
+
+      # SPEC-3.10.4: every `E2E_*` env above falls back to the staging secret
+      # when its production counterpart is empty (the `(A && B) || C`
+      # expression evaluates to C when B is `''`). On a production dispatch
+      # that silently runs the suite against staging secrets. Fail fast with
+      # a clear list of the missing names so an operator can set them and
+      # re-dispatch, rather than seeing a mysterious staging-URL request.
+      - name: Preflight production secrets
+        if: github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+        env:
+          E2E_PRODUCTION_BASE_URL: ${{ secrets.E2E_PRODUCTION_BASE_URL }}
+          OIDC_ISSUER_PRODUCTION: ${{ secrets.OIDC_ISSUER_PRODUCTION }}
+          E2E_PRODUCTION_EMAIL: ${{ secrets.E2E_PRODUCTION_EMAIL }}
+          E2E_PRODUCTION_PASSWORD: ${{ secrets.E2E_PRODUCTION_PASSWORD }}
+          E2E_PRODUCTION_TENANT_ID: ${{ secrets.E2E_PRODUCTION_TENANT_ID }}
+          E2E_PRODUCTION_OIDC_CLIENT_ID: ${{ secrets.E2E_PRODUCTION_OIDC_CLIENT_ID }}
+          E2E_PRODUCTION_OIDC_REDIRECT_URI: ${{ secrets.E2E_PRODUCTION_OIDC_REDIRECT_URI }}
+          E2E_PRODUCTION_TOTP_SECRET: ${{ secrets.E2E_PRODUCTION_TOTP_SECRET }}
+          E2E_PRODUCTION_STRIPE_SECRET_KEY: ${{ secrets.E2E_PRODUCTION_STRIPE_SECRET_KEY }}
+        run: |
+          let required = [
+            E2E_PRODUCTION_BASE_URL
+            OIDC_ISSUER_PRODUCTION
+            E2E_PRODUCTION_EMAIL
+            E2E_PRODUCTION_PASSWORD
+            E2E_PRODUCTION_TENANT_ID
+            E2E_PRODUCTION_OIDC_CLIENT_ID
+            E2E_PRODUCTION_OIDC_REDIRECT_URI
+            E2E_PRODUCTION_TOTP_SECRET
+            E2E_PRODUCTION_STRIPE_SECRET_KEY
+          ]
+          let missing = ($required | where { |name| ($env | get -i $name | default "" | is-empty) })
+          if ($missing | is-empty) {
+            print "All production secrets present."
+          } else {
+            print $"Missing required production secrets: ($missing | str join ', ')."
+            print "Set these in Forgejo Actions secrets and re-dispatch the run."
+            exit 1
+          }
 
       # No Node setup step: the dev image extends the opensuse base stage, which
       # ships nodejs24, so the runtime is already on disk. The bare
