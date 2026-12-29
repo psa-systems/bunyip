@@ -2144,8 +2144,8 @@ mod reject_unknown_flags_tests {
     #[test]
     fn rejects_stray_positional() {
         let args = argv(&["--to", "infisical", "extra"]);
-        let err = reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"])
-            .unwrap_err();
+        let err =
+            reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"]).unwrap_err();
         assert!(err.to_string().contains("extra"));
     }
 
@@ -2163,8 +2163,7 @@ mod reject_unknown_flags_tests {
 
     #[test]
     fn empty_args_pass() {
-        reject_unknown_flags("secrets-status", &[], &[], &["--json"])
-            .expect("no args is legal");
+        reject_unknown_flags("secrets-status", &[], &[], &["--json"]).expect("no args is legal");
     }
 }
 
