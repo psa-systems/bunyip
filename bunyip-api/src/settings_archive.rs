@@ -1554,7 +1554,10 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
     // The import path still fails on the first refusal, which is the historical
     // behaviour, but the pre-flight collect sees every point so an export can
     // list them all.
-    match validate_snapshot_collect(config, snapshot).into_iter().next() {
+    match validate_snapshot_collect(config, snapshot)
+        .into_iter()
+        .next()
+    {
         Some(e) => Err(e),
         None => Ok(()),
     }
@@ -1563,10 +1566,7 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
 /// Every reason an import would refuse, in order, without short-circuiting.
 /// `settings-export` prints the list so the operator sees every point they will
 /// need to fix before an import.
-pub fn validate_snapshot_collect(
-    config: &Config,
-    snapshot: &SettingsSnapshot,
-) -> Vec<AppError> {
+pub fn validate_snapshot_collect(config: &Config, snapshot: &SettingsSnapshot) -> Vec<AppError> {
     let mut errors: Vec<AppError> = Vec::new();
 
     let branding = &snapshot.sections.branding;

@@ -1911,9 +1911,8 @@ async fn run_subcommand(
             // operator still needs it to see what to fix. Report every point
             // so a one-pass fix is possible, then exit success (the archive
             // is on disk).
-            let refusal_points = bunyip_api::settings_archive::validate_snapshot_collect(
-                config, &snapshot,
-            );
+            let refusal_points =
+                bunyip_api::settings_archive::validate_snapshot_collect(config, &snapshot);
             if !refusal_points.is_empty() {
                 print!(
                     "{}",
