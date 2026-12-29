@@ -4,8 +4,10 @@ Welcome to {{ app_name }}!
 ---------------------
 
 Thanks for subscribing. Your subscription is active and your account has access to every connected app under this deployment.
+{% if price and interval %}
 
-Your price of ${{ price }}/month is locked. No surprises.
+Your price of ${{ price }}/{{ interval }} is locked. No surprises.
+{% endif %}
 
 Go to your dashboard: {{ dashboard_url }}
 

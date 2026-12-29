@@ -124,9 +124,21 @@ pub async fn create_checkout(
     // price. The pricing model allows free/lifetime, early-adopter
     // and standard prices to be simultaneously active on different products, so
     // the fallback must resolve the standard tier's product specifically rather
-    // than take the first active price Stripe happens to list.
+    // than take the first active price Stripe happens to list. A provided
+    // price_id is validated against the tier config so the client cannot pass
+    // the lifetime $0 price, the price of a hidden tier, or the price of a
+    // sold-out tier (SPEC-10.29.5).
     let price_id = match &body.price_id {
-        Some(id) => id.clone(),
+        Some(id) => {
+            let cfg = tier_config
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+            let (lifetime_used, early_adopter_used) =
+                UserRepository::count_tier_assignments(pool.get_ref()).await?;
+            validate_checkout_price(&cfg, id, lifetime_used, early_adopter_used)?;
+            id.clone()
+        }
         None => {
             let cfg = tier_config
                 .read()
@@ -176,6 +188,65 @@ pub async fn create_checkout(
             session_id,
         },
         request_id,
+    ))
+}
+
+/// Refuse a checkout price the client cannot legally buy:
+///
+/// - the lifetime (`free_price_id`) price, which is bunyip's `$0` sentinel
+///   written by the Stripe-settings bootstrap; a lifetime membership is
+///   granted by admin assignment, never by a self-service checkout.
+/// - a price that does not belong to the three configured tiers.
+/// - the price of a tier whose `*_visible` flag is off.
+/// - the price of a tier whose slot count has been used up.
+fn validate_checkout_price(
+    tc: &TierConfig,
+    price_id: &str,
+    lifetime_used: i64,
+    early_adopter_used: i64,
+) -> Result<(), AppError> {
+    let hit_free = tc.free_price_id.as_deref() == Some(price_id);
+    let hit_early = tc.early_adopter_price_id.as_deref() == Some(price_id);
+    let hit_standard = tc.standard_price_id.as_deref() == Some(price_id);
+
+    if hit_free {
+        return Err(AppError::validation(
+            "price_id",
+            "This price is not available for checkout.",
+        ));
+    }
+    if hit_early {
+        if !tc.early_adopter_visible {
+            return Err(AppError::validation(
+                "price_id",
+                "The Early adopter tier is not on offer right now.",
+            ));
+        }
+        if early_adopter_used >= tc.early_adopter_slots {
+            return Err(AppError::validation(
+                "price_id",
+                "The Early adopter tier is sold out.",
+            ));
+        }
+        return Ok(());
+    }
+    if hit_standard {
+        if !tc.standard_visible {
+            return Err(AppError::validation(
+                "price_id",
+                "The Standard tier is not on offer right now.",
+            ));
+        }
+        return Ok(());
+    }
+    // Lifetime slots apply to the Lifetime tier, which is reached through the
+    // free_price_id arm above and refused there; count is kept out of the
+    // other arms so a sold-out lifetime cannot block Early adopter.
+    let _ = lifetime_used;
+
+    Err(AppError::validation(
+        "price_id",
+        "This price is not on offer right now.",
     ))
 }
 
@@ -525,5 +596,55 @@ mod tests {
         let tc = TierConfig::from_env();
         let prices = vec![price("price_std", "prod_std", true)];
         assert!(standard_tier_fallback_price(&tc, &prices).is_err());
+    }
+
+    fn tier_config_with_prices() -> TierConfig {
+        let mut tc = TierConfig::from_env();
+        tc.free_price_id = Some("price_life".into());
+        tc.early_adopter_price_id = Some("price_ea".into());
+        tc.standard_price_id = Some("price_std".into());
+        tc.lifetime_slots = 10;
+        tc.early_adopter_slots = 10;
+        tc.lifetime_visible = true;
+        tc.early_adopter_visible = true;
+        tc.standard_visible = true;
+        tc
+    }
+
+    #[test]
+    fn checkout_refuses_the_lifetime_zero_price() {
+        let tc = tier_config_with_prices();
+        assert!(validate_checkout_price(&tc, "price_life", 0, 0).is_err());
+    }
+
+    #[test]
+    fn checkout_refuses_an_unknown_price() {
+        let tc = tier_config_with_prices();
+        assert!(validate_checkout_price(&tc, "price_someone_else", 0, 0).is_err());
+    }
+
+    #[test]
+    fn checkout_refuses_a_hidden_tier() {
+        let mut tc = tier_config_with_prices();
+        tc.early_adopter_visible = false;
+        assert!(validate_checkout_price(&tc, "price_ea", 0, 0).is_err());
+    }
+
+    #[test]
+    fn checkout_refuses_a_sold_out_early_adopter_tier() {
+        let tc = tier_config_with_prices();
+        assert!(validate_checkout_price(&tc, "price_ea", 0, 10).is_err());
+    }
+
+    #[test]
+    fn checkout_accepts_a_visible_standard_price() {
+        let tc = tier_config_with_prices();
+        assert!(validate_checkout_price(&tc, "price_std", 0, 0).is_ok());
+    }
+
+    #[test]
+    fn checkout_accepts_an_early_adopter_price_with_a_free_slot() {
+        let tc = tier_config_with_prices();
+        assert!(validate_checkout_price(&tc, "price_ea", 0, 5).is_ok());
     }
 }
