@@ -610,7 +610,11 @@ impl AuthService {
         // mint a challenge and return success while no mail was on its way.
         // Name the suppression at the UI so the user learns why no code
         // arrives instead of spinning until the TTL.
-        if self.email_service.is_address_suppressed(&user.email).await? {
+        if self
+            .email_service
+            .is_address_suppressed(&user.email)
+            .await?
+        {
             tracing::warn!(
                 user_id = %user.id,
                 "Login approval mail withheld: recipient is on the suppression list"
