@@ -24,6 +24,20 @@ use dunite_mailer::SuppressionList;
 /// Domain part of an email address, for log fields that must not carry a full
 /// recipient address (container logs are shipped and retained with less care
 /// than the database). Falls back to the whole string when there is no `@`.
+/// The symbol a Stripe currency code renders as in email copy.
+/// Stripe currency codes are lowercase ISO-4217. An unknown code falls back
+/// to the uppercase code itself so an exotic currency reads `CHF 12.50`
+/// rather than `$12.50`.
+pub fn currency_symbol(code: &str) -> String {
+    match code.to_ascii_lowercase().as_str() {
+        "usd" | "cad" | "aud" | "nzd" => "$".to_string(),
+        "eur" => "\u{20AC}".to_string(),
+        "gbp" => "\u{00A3}".to_string(),
+        "jpy" => "\u{00A5}".to_string(),
+        other => format!("{} ", other.to_uppercase()),
+    }
+}
+
 pub fn email_domain(addr: &str) -> &str {
     addr.rsplit_once('@').map(|(_, d)| d).unwrap_or(addr)
 }
@@ -1806,12 +1820,14 @@ impl EmailService {
         &self,
         email: &str,
         amount_cents: i32,
+        currency: Option<&str>,
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
                 email_domain = email_domain(email),
                 amount = amount_cents,
+                currency = currency,
                 "Payment succeeded email (dev mode)"
             );
             return Ok(());
@@ -1819,6 +1835,10 @@ impl EmailService {
 
         let mut context = self.base_context(&config);
         context.insert("amount", &format!("{:.2}", amount_cents as f64 / 100.0));
+        context.insert(
+            "currency_symbol",
+            &currency_symbol(currency.unwrap_or("usd")),
+        );
         context.insert("dashboard_url", &format!("{}/dashboard", config.base_url));
 
         let (html, text) = self.render_template("payment_succeeded", &context)?;
@@ -2015,6 +2035,19 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use dunite_mailer::SuppressionReason;
+
+    #[test]
+    fn currency_symbol_maps_the_common_codes_and_falls_back_safely() {
+        assert_eq!(currency_symbol("usd"), "$");
+        assert_eq!(currency_symbol("USD"), "$");
+        assert_eq!(currency_symbol("eur"), "\u{20AC}");
+        assert_eq!(currency_symbol("gbp"), "\u{00A3}");
+        assert_eq!(currency_symbol("jpy"), "\u{00A5}");
+        assert_eq!(currency_symbol("cad"), "$");
+        // An uncommon code reads as the uppercase code plus a space so the
+        // template does not render CHF12.50.
+        assert_eq!(currency_symbol("chf"), "CHF ");
+    }
 
     /// Predicate table: each row is `(address, expected_reserved,
     /// why)`. Covers each reserved TLD (RFC 2606 / RFC 6761), each reserved
