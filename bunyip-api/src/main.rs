@@ -1136,13 +1136,17 @@ async fn main() -> anyhow::Result<()> {
                 match provider.load_client(mokosh_client_id).await? {
                     Some(client) => {
                         info!("Mokosh backup adapter enabled");
-                        // the previous `reqwest::Client::new()`
-                        // had no timeout, so a hung mokosh-apps endpoint
-                        // tied up the request slot indefinitely. Match the
-                        // 5-second bound the back-channel client already
-                        // uses (SPEC-9.7.17).
+                        // Split the timeout budget in two: a short
+                        // connect bound so a mokosh-apps server that refuses
+                        // or ignores the TCP handshake fails fast, and a long
+                        // whole-request bound so a slow but legitimate export
+                        // (SPEC-8.5.3 names a 30-second shape) still succeeds.
+                        // The previous flat 5-second total timeout killed both
+                        // in the same bucket, so a healthy export that just
+                        // took longer than 5 seconds was reported as a hang.
                         let mokosh_http = reqwest::Client::builder()
-                            .timeout(std::time::Duration::from_secs(5))
+                            .connect_timeout(std::time::Duration::from_secs(5))
+                            .timeout(std::time::Duration::from_secs(60))
                             .build()
                             .expect("mokosh backup client builds with default roots");
                         Arc::new(MokoshHttpBackupAdapter::new(
