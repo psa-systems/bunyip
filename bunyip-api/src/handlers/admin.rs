@@ -4030,7 +4030,10 @@ pub async fn update_tier_settings(
     req: HttpRequest,
     admin: AdminUser,
     pool: web::Data<PgPool>,
+    config: web::Data<Config>,
+    app_key_set: web::Data<EncryptionKeySet>,
     auth_service: web::Data<Arc<AuthService>>,
+    stripe_service: web::Data<Arc<StripeService>>,
     pricing_cache: web::Data<Arc<crate::handlers::PricingCache>>,
     body: web::Json<UpdateTierSettingsRequest>,
 ) -> Result<HttpResponse, AppError> {
@@ -4141,6 +4144,15 @@ pub async fn update_tier_settings(
     let resolved = TierConfig::resolve(&stack, Some(&tier_row));
     auth_service.reload_tier_config(resolved.clone());
     pricing_cache.invalidate();
+
+    // The Tiers & Slots form writes trial_period_days alongside the tier row,
+    // and that column is how StripeService decides a new Checkout Session's
+    // subscription_data.trial_period_days. Rebuilding the Stripe runtime
+    // config from the updated row is what makes the new trial length take
+    // effect on the very next checkout, matching the Stripe-settings page.
+    let new_stripe_config =
+        crate::secrets::stripe_runtime_config(&pool, &config, &app_key_set, &stripe_row).await?;
+    stripe_service.reload(new_stripe_config);
 
     let (lifetime_used, early_adopter_used) =
         UserRepository::count_tier_assignments(pool.get_ref()).await?;
