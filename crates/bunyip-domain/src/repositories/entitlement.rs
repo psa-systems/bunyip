@@ -245,6 +245,30 @@ impl EntitlementRepository {
         Ok(ids)
     }
 
+    /// Every mapped application id for a price, including those behind an
+    /// `is_active = FALSE` row. The access-decision caller must use
+    /// `applications_for_price`, which filters to active applications so a
+    /// switched-off app does not grant access; this variant is the twin the
+    /// reconcile and price-replacement paths read so a price an inactive
+    /// application uses is NOT reported as unused and NOT dropped from the
+    /// price map on replacement.
+    pub async fn applications_for_price_including_inactive(
+        pool: &PgPool,
+        stripe_price_id: &str,
+    ) -> Result<Vec<Uuid>, AppError> {
+        let ids = sqlx::query_scalar::<_, Uuid>(
+            r#"
+            SELECT application_id
+            FROM stripe_price_entitlements
+            WHERE stripe_price_id = $1
+            "#,
+        )
+        .bind(stripe_price_id)
+        .fetch_all(pool)
+        .await?;
+        Ok(ids)
+    }
+
     /// Map a Stripe price to a product (admin-managed). Idempotent.
     // SPEC-7.3.100
     pub async fn add_price_mapping(
