@@ -2397,7 +2397,16 @@ pub async fn get_integration_status(
 
     let signals = IntegrationSignals {
         secrets_provider: config.secrets_provider,
-        smtp_host_set: !config.email.smtp_host.trim().is_empty(),
+        // SPEC-8.21.3: "no SMTP host is set" means the configured host is
+        // the `"localhost"` loader default. Without this matched check the
+        // Email integration always reported `smtp_host_set = true` because
+        // `config.email.smtp_host` falls back to `"localhost"` (see
+        // `crates/bunyip-domain/src/config.rs::has_smtp`), so an unconfigured
+        // deployment rendered as "Failing" instead of "Unconfigured".
+        smtp_host_set: {
+            let host = config.email.smtp_host.trim();
+            !host.is_empty() && host != "localhost"
+        },
         smtp_password_present: present(GovernedSecret::SmtpPassword),
         stripe_secret_present: present(GovernedSecret::StripeSecretKey),
         stripe_webhook_present: present(GovernedSecret::StripeWebhookSecret),
