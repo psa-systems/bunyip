@@ -430,7 +430,11 @@ async fn handle_checkout_completed(
     // inconsistent.
     match UserRepository::find_by_id(pool, user_id).await {
         Ok(Some(user)) => {
-            if let Err(e) = email.send_welcome(&user.email, amount).await {
+            // dunite's `get_checkout_session_price` does not expose
+            // `recurring.interval`, so the welcome mail omits the price
+            // sentence rather than render "/month" at a yearly subscriber.
+            // SPEC-8.19.6 "unknown price leaves the sentence out".
+            if let Err(e) = email.send_welcome(&user.email, amount, None).await {
                 tracing::error!(error = %e, user_id = %user_id, "Failed to send welcome email");
             }
 
