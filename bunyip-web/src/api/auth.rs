@@ -494,14 +494,19 @@ pub async fn confirm_email_verification(api: &Api, token: &str) -> Result<String
         )
         .await?;
     let data = ok_data(&r)?;
-    // Missing / non-string membership_tier used to collapse to
-    // the empty string with no log. A 2xx missing this field is a deployment
-    // skew, surface as decode error.
-    match data
-        .get("membership_tier")
-        .and_then(|t| t.as_str())
-        .filter(|s| !s.is_empty())
-    {
+    decode_membership_tier(data, &r.request_id)
+}
+
+/// SPEC-11.15.16: return `membership_tier` verbatim, empty string included.
+/// The api sends `""` when a verification succeeded but no plan has been
+/// granted yet. An answer with no `membership_tier` field at all remains a
+/// decode error: a 2xx missing the field is a deployment skew, and that is
+/// what the earlier guard was for.
+fn decode_membership_tier(
+    data: &serde_json::Value,
+    request_id: &Option<String>,
+) -> Result<String, ApiError> {
+    match data.get("membership_tier").and_then(|t| t.as_str()) {
         Some(tier) => Ok(tier.to_string()),
         None => {
             tracing::error!(
@@ -513,7 +518,7 @@ pub async fn confirm_email_verification(api: &Api, token: &str) -> Result<String
                 code: DECODE_ERROR_CODE.into(),
                 message: DECODE_ERROR_MESSAGE.into(),
                 retry_after: None,
-                request_id: r.request_id.clone(),
+                request_id: request_id.clone(),
                 bucket: None,
             })
         }
@@ -660,6 +665,45 @@ pub async fn regenerate_recovery_codes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SPEC-11.15.16: an empty `membership_tier` returns `Ok("")`, not a
+    /// decode error, so the post-verify page shows the success card for an
+    /// address that verified before a plan was granted.
+    #[test]
+    fn decode_membership_tier_accepts_empty_string() {
+        let value = json!({ "membership_tier": "" });
+        let tier = decode_membership_tier(&value, &None).expect("empty tier decodes to Ok(\"\")");
+        assert_eq!(tier, "");
+    }
+
+    /// A tier string with content returns verbatim.
+    #[test]
+    fn decode_membership_tier_accepts_named_tier() {
+        let value = json!({ "membership_tier": "pro" });
+        let tier = decode_membership_tier(&value, &None).expect("named tier decodes");
+        assert_eq!(tier, "pro");
+    }
+
+    /// A 2xx body missing the field entirely is a deployment-skew decode
+    /// error, not success: the earlier guard covered exactly this case and
+    /// the SPEC-11.15.16 relaxation only widens the empty-string branch.
+    #[test]
+    fn decode_membership_tier_rejects_missing_field() {
+        let value = json!({ "something_else": true });
+        let request_id = Some("rq-1".to_string());
+        let err = decode_membership_tier(&value, &request_id)
+            .expect_err("missing field is a decode error");
+        assert_eq!(err.code, DECODE_ERROR_CODE);
+        assert_eq!(err.request_id.as_deref(), Some("rq-1"));
+    }
+
+    /// A non-string value (number, bool, null) also surfaces as a decode error.
+    #[test]
+    fn decode_membership_tier_rejects_non_string_field() {
+        let value = json!({ "membership_tier": 42 });
+        let err = decode_membership_tier(&value, &None).expect_err("non-string is a decode error");
+        assert_eq!(err.code, DECODE_ERROR_CODE);
+    }
 
     /// A `requires_approval` login response must decode as
     /// `LoginOutcome::ApprovalRequired`, not fall through to the `AuthResponse`
