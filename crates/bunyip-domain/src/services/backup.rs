@@ -457,6 +457,25 @@ impl BackupService {
             });
         }
 
+        // 4. Name each app that was re-entitled but missing a data section in
+        //    the file. Without this the admin saw "Entitlements granted: X, Y"
+        //    with no row for Y under "Apps" and no explanation why - the UI
+        //    hid the common "the backup predates this app" case as if it
+        //    were success. One Skipped row with that reason puts the gap in
+        //    plain sight.
+        let sections_present: std::collections::HashSet<&str> =
+            backup.apps.iter().map(|s| s.slug.as_str()).collect();
+        for slug in &entitlements_granted {
+            if !sections_present.contains(slug.as_str()) {
+                apps.push(AppRestoreOutcome {
+                    slug: slug.clone(),
+                    status: AppRestoreStatus::Skipped {
+                        reason: "no data in file".to_string(),
+                    },
+                });
+            }
+        }
+
         Ok(RestoreReport {
             profile_restored: true,
             entitlements_granted,
@@ -722,6 +741,52 @@ mod tests {
         assert!(adapter.restored.lock().unwrap().is_empty());
         let w = report.apps.iter().find(|a| a.slug == "widgets").unwrap();
         assert!(matches!(w.status, AppRestoreStatus::Skipped { .. }));
+    }
+
+    /// An entitlement is re-granted but the bundle carries no data section
+    /// for it. The report must name the app as skipped with "no data in file"
+    /// so the admin sees the gap instead of a silent Entitlements-granted row
+    /// with no matching Apps entry.
+    #[tokio::test]
+    async fn restore_names_entitled_apps_whose_data_is_missing_from_the_file() {
+        let payload = json!({ "x": 1 });
+        let widget_adapter = Arc::new(FakeAdapter::new("widgets", payload.clone()));
+        let svc = BackupService::new(vec![widget_adapter.clone()]);
+
+        // The account is entitled to both apps. The file carries a data
+        // section only for widgets; mokosh is granted but has no bundle.
+        let backup = AccountBackup {
+            format_version: BACKUP_FORMAT_VERSION,
+            created_at: ts(),
+            account: AccountSection {
+                profile: profile("a@b.com", None).into_account(),
+                entitlements: vec!["mokosh".to_string(), "widgets".to_string()],
+            },
+            apps: vec![AppBackupSection {
+                slug: "widgets".to_string(),
+                status: AppBackupStatus::Included,
+                bundle: Some(payload),
+            }],
+        };
+        let store = FakeStore::new(profile("a@b.com", None), vec![], vec!["mokosh", "widgets"]);
+        let report = svc
+            .restore_backup(&store, USER, TENANT, ADMIN, backup)
+            .await
+            .unwrap();
+
+        assert_eq!(report.entitlements_granted, vec!["mokosh", "widgets"]);
+        let w = report.apps.iter().find(|a| a.slug == "widgets").unwrap();
+        assert_eq!(w.status, AppRestoreStatus::Restored);
+        let m = report.apps.iter().find(|a| a.slug == "mokosh").unwrap();
+        match &m.status {
+            AppRestoreStatus::Skipped { reason } => {
+                assert!(
+                    reason.contains("no data in file"),
+                    "the skip reason must name the gap, got {reason:?}"
+                );
+            }
+            other => panic!("expected Skipped, got {other:?}"),
+        }
     }
 
     #[tokio::test]
