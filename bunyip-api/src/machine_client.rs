@@ -585,7 +585,9 @@ mod tests {
 
     #[test]
     fn stray_positional_on_list_is_an_error() {
-        let err = parse(&args(&["list", "everything"])).unwrap_err().to_string();
+        let err = parse(&args(&["list", "everything"]))
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("everything"));
     }
 
