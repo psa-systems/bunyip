@@ -149,6 +149,22 @@ pub async fn update_mokosh_config(
         ));
     }
 
+    // A changed id MUST carry a fresh secret. The browser password field
+    // cannot be prefilled across the confirm-and-resubmit round-trip, so
+    // without this check the admin's original secret is lost and the new id
+    // pairs with the stored (old-project) secret, silently breaking Google
+    // OAuth with a `invalid_client` on the next sign-in. Naming the field
+    // and the reason here means the admin re-types the secret alongside
+    // confirming the id change.
+    if id_changed && !previous_id.is_empty() && secret.is_none() {
+        return Err(AppError::validation(
+            GovernedSecret::MokoshGoogleClientSecret.form_field(),
+            "Re-enter the client secret too: changing the client id rotates \
+             the Google OAuth app, and the browser cannot carry the typed \
+             secret across the confirmation step.",
+        ));
+    }
+
     // The secret goes first, so a failed Infisical write aborts the save with
     // its cause and leaves the row untouched.
     if let Some(secret) = secret.as_deref() {

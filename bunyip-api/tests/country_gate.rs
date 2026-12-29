@@ -93,6 +93,16 @@ async fn connect_and_migrate() -> Option<PgPool> {
 }
 
 async fn cleanup(pool: &PgPool, user_id: Uuid) {
+    // `audit_logs.actor_id` has no ON DELETE action (audit history is
+    // immutable in production), so the test fixture clears its own
+    // audit rows before the user. The other per-user tables (login
+    // devices, refresh tokens, login_approval_codes) cascade on the
+    // user FK and come away with the user delete.
+    sqlx::query("DELETE FROM audit_logs WHERE actor_id = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup audit_logs");
     sqlx::query("DELETE FROM users WHERE id = $1")
         .bind(user_id)
         .execute(pool)

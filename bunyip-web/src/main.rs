@@ -241,8 +241,38 @@ async fn main() {
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .with_graceful_shutdown(shutdown_signal())
     .await
     .unwrap_or_else(|e| panic!("bunyip-web: serve loop on {bind_addr} ended with an error: {e}"));
+    tracing::info!("bunyip-web: shutdown complete");
+}
+
+/// Resolve when a shutdown is requested: a SIGTERM from the orchestrator (what
+/// `docker compose stop` sends) or an interactive Ctrl+C during local dev.
+/// Axum's `with_graceful_shutdown` waits for in-flight requests to finish
+/// before returning; the compose `stop_grace_period` is set wider than that so
+/// the container stays up while they drain.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(e) = tokio::signal::ctrl_c().await {
+            tracing::warn!(error = %e, "bunyip-web: failed to install Ctrl+C handler");
+        }
+    };
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "bunyip-web: failed to install SIGTERM handler");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    tokio::select! {
+        () = ctrl_c => tracing::info!("bunyip-web: Ctrl+C received, draining"),
+        () = terminate => tracing::info!("bunyip-web: SIGTERM received, draining"),
+    }
 }
 
 /// Build the stateful route table: every `.route()` registration, the
@@ -437,7 +467,7 @@ fn build_app_router() -> Router<web::AppState> {
             axum::routing::post(dash::settings_resend_verification),
         )
         // Active sessions. The literal `revoke-others` route is
-        // distinct from `:id/revoke` (different segment count), so ordering is
+        // distinct from `{id}/revoke` (different segment count), so ordering is
         // not load-bearing here, but keep them adjacent for readability.
         .route(
             "/settings/sessions/revoke-others",

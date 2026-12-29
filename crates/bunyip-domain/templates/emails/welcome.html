@@ -4,7 +4,9 @@
 <h1>Welcome to {{ app_name }}!</h1>
 <p>Thanks for subscribing. Your subscription is active and your account has access to every connected app under this deployment.</p>
 
-<p>Your price of <span class="highlight">${{ price }}/month</span> is locked. No surprises.</p>
+{% if price and interval %}
+<p>Your price of <span class="highlight">${{ price }}/{{ interval }}</span> is locked. No surprises.</p>
+{% endif %}
 
 <div class="button-container">
   <a href="{{ base_url }}/dashboard" class="button">Go to dashboard</a>
