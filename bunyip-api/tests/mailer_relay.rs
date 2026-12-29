@@ -127,7 +127,7 @@ fn from(peer: &str) -> test::TestRequest {
 
 fn body() -> serde_json::Value {
     serde_json::json!({
-        "to": "member@customer.test",
+        "to": "member@customer.io",
         "subject": "Your ticket was updated",
         "text": "Ticket 42 moved to In Progress.",
     })
@@ -277,7 +277,7 @@ async fn the_relay_authenticates_throttles_and_sends() {
     let sent = stub.messages().await;
     assert_eq!(sent.len(), 1, "exactly one message reached the transport");
     let (envelope, raw) = &sent[0];
-    assert_eq!(envelope.to()[0].to_string(), "member@customer.test");
+    assert_eq!(envelope.to()[0].to_string(), "member@customer.io");
     assert_eq!(
         envelope.from().map(|a| a.to_string()).as_deref(),
         Some("noreply@mail.prod.example.com"),
@@ -346,12 +346,39 @@ async fn the_relay_authenticates_throttles_and_sends() {
         "a header-injecting subject is refused"
     );
 
+    // ── Reserved recipient (relay answers 200, transport never sees it) ─────
+
+    // Reserved TLDs (`.test`, `.example`, `.invalid`, `.localhost`) short-
+    // circuit inside the email service: the relay answers `sent` without
+    // handing the message to SMTP. Unit coverage lives on the service; this
+    // asserts the same contract end-to-end through the relay.
+    let reserved = seed_client(&pool, "relay-test-app-3", &["client_credentials"]).await;
+    let before = stub.messages().await.len();
+    let req = from(CALLER_IP)
+        .insert_header(("authorization", basic(&reserved, CLIENT_SECRET)))
+        .set_json(serde_json::json!({
+            "to": "member@customer.test",
+            "subject": "Your ticket was updated",
+            "text": "Ticket 42 moved to In Progress.",
+        }))
+        .to_request();
+    assert_eq!(
+        test::call_service(&app, req).await.status(),
+        200,
+        "a reserved-domain recipient is still a successful relay request"
+    );
+    assert_eq!(
+        stub.messages().await.len(),
+        before,
+        "the reserved recipient was answered without reaching the transport"
+    );
+
     // Leave the action back on its compile-time default.
     RateLimitConfigRepository::delete(&pool, "mailer_send")
         .await
         .expect("drop the pinned cap");
     sqlx::query("DELETE FROM oauth_clients WHERE client_id = ANY($1)")
-        .bind(vec![client_id, browser_only, other])
+        .bind(vec![client_id, browser_only, other, reserved])
         .execute(&pool)
         .await
         .expect("clean up the seeded clients");

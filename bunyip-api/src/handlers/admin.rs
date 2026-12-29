@@ -2397,11 +2397,23 @@ pub async fn get_integration_status(
 
     let signals = IntegrationSignals {
         secrets_provider: config.secrets_provider,
-        smtp_host_set: !config.email.smtp_host.trim().is_empty(),
+        // SPEC-8.21.3: "no SMTP host is set" means the configured host is
+        // the `"localhost"` loader default. Without this matched check the
+        // Email integration always reported `smtp_host_set = true` because
+        // `config.email.smtp_host` falls back to `"localhost"` (see
+        // `crates/bunyip-domain/src/config.rs::has_smtp`), so an unconfigured
+        // deployment rendered as "Failing" instead of "Unconfigured".
+        smtp_host_set: {
+            let host = config.email.smtp_host.trim();
+            !host.is_empty() && host != "localhost"
+        },
         smtp_password_present: present(GovernedSecret::SmtpPassword),
         stripe_secret_present: present(GovernedSecret::StripeSecretKey),
         stripe_webhook_present: present(GovernedSecret::StripeWebhookSecret),
-        imap_configured: config.email.imap_enabled || !config.email.imap_host.trim().is_empty(),
+        // Both the switch and the host have to be set before the support
+        // inbox counts as configured: a host with the switch off is a stashed
+        // draft, and a switch on with no host cannot connect anywhere.
+        imap_configured: config.email.imap_enabled && !config.email.imap_host.trim().is_empty(),
         imap_password_present: present(GovernedSecret::SupportImapPassword),
         infisical_enabled: config.infisical.enabled,
         infisical_complete: InfisicalClient::from_settings(&config.infisical).is_some(),
@@ -4027,7 +4039,10 @@ pub async fn update_tier_settings(
     req: HttpRequest,
     admin: AdminUser,
     pool: web::Data<PgPool>,
+    config: web::Data<Config>,
+    app_key_set: web::Data<EncryptionKeySet>,
     auth_service: web::Data<Arc<AuthService>>,
+    stripe_service: web::Data<Arc<StripeService>>,
     pricing_cache: web::Data<Arc<crate::handlers::PricingCache>>,
     body: web::Json<UpdateTierSettingsRequest>,
 ) -> Result<HttpResponse, AppError> {
@@ -4138,6 +4153,15 @@ pub async fn update_tier_settings(
     let resolved = TierConfig::resolve(&stack, Some(&tier_row));
     auth_service.reload_tier_config(resolved.clone());
     pricing_cache.invalidate();
+
+    // The Tiers & Slots form writes trial_period_days alongside the tier row,
+    // and that column is how StripeService decides a new Checkout Session's
+    // subscription_data.trial_period_days. Rebuilding the Stripe runtime
+    // config from the updated row is what makes the new trial length take
+    // effect on the very next checkout, matching the Stripe-settings page.
+    let new_stripe_config =
+        crate::secrets::stripe_runtime_config(&pool, &config, &app_key_set, &stripe_row).await?;
+    stripe_service.reload(new_stripe_config);
 
     let (lifetime_used, early_adopter_used) =
         UserRepository::count_tier_assignments(pool.get_ref()).await?;
