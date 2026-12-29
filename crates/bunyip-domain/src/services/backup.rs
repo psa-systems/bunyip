@@ -42,6 +42,13 @@ use crate::AppError;
 // SPEC-8.5.1, SPEC-8.6.1
 pub const BACKUP_FORMAT_VERSION: u32 = 1;
 
+/// Maximum serialized size of an account bundle, matching the upload cap on
+/// the restore side. The create path checks against this at the serialize step
+/// so a bundle too large to be restored fails at creation with a clear reason,
+/// not after the admin has already downloaded and tried to upload it.
+// SPEC-8.5.4, SPEC-8.6.1
+pub const BACKUP_MAX_BYTES: usize = 8 * 1024 * 1024;
+
 // ---------------------------------------------------------------------------
 // Bundle format
 // ---------------------------------------------------------------------------
