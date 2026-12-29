@@ -35,7 +35,11 @@
       body: JSON.stringify({ ordered_ids: ids }),
     })
       .then(function (r) {
-        if (!r.ok) throw new Error('reorder failed');
+        // SPEC-12.3.5: the handler answers 204 on success and 502 on any
+        // failure, never a redirect. `fetch` silently follows redirects, so
+        // `r.ok` alone would flash "Order saved" after the login page was
+        // reached on a signed-out session. Treat only 204 as success.
+        if (r.status !== 204) throw new Error('reorder failed');
         if (window.bunyipToast) window.bunyipToast('Order saved', 'success');
       })
       .catch(function (e) {
