@@ -115,14 +115,7 @@ common's hook rework retired the `pre_commit_prepare` dispatch and the compiling
 - Re-run `just install-hooks` once so the new `commit-msg` and `pre-push` hook bodies are installed.
 - Export `INTERNAL_NAMES_PROJECT_KEYS` (and the matching `INTERNAL_NAMES_HOSTS`, `INTERNAL_NAMES_IPS`, `INTERNAL_NAMES_REPOS`) in the developer shell. Without them, `check-tracker-refs` and `check-internal-names` exit 2 and fail the push. The values are organization-wide; per PSTD-1.2.8 they must not be stored in any repository.
 
-The tracked tree still carries about 5,500 `KEY-<digits>` references
-(PSTD-1.2.5 violations). None break CI today because no workflow calls
-`check-tracker-refs`, but the local `pre-push` hook will fail on them for
-anyone with `INTERNAL_NAMES_PROJECT_KEYS` set. Cleanup is tracked in a
-dedicated follow-up. In the meantime, `--no-verify` is not acceptable (see
-`~/.claude/CLAUDE.md`): a push that hits a ref either removes it or marks
-the line with the `PSTD-1.2.5: ignore-line` exemption (see
-common/README.md).
+`check-tracker-refs` and `check-internal-names` now exit 0 on every non-`common/` path; the `PSTD-1.2.5: ignore-line` exemption should not be needed for new code.
 
 ## Toolchain / checks on toolchain-less dev boxes
 
@@ -171,7 +164,7 @@ A new convention adds one index line here and its full text in [`docs/invariants
 - [Break-glass password reset](docs/invariants/config.md#break-glass-password-reset): `break-glass-password-reset --i-understand` mints an out-of-band reset URL for the SMTP-outage case, audited as `break_glass_password_reset`.
 - [Host secrets and config](docs/invariants/config.md#host-secrets): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
 - [Hostname literals](docs/invariants/config.md#hostname-literals): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
-- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file; import replaces, never merges.
+- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file through the `settings-export`/`settings-import` CLI and the super-admin `/admin/settings-archive` page (`POST /v1/admin/settings-archive/export` and `/import`); import replaces, never merges.
 
 ### Branding and email
 
