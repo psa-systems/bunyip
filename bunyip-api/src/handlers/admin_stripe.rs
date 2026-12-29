@@ -815,10 +815,14 @@ pub async fn replace_stripe_price(
     }
 
     // Move every application entitlement mapped to the old price onto the new
-    // price (add the new mapping, then drop the old).
-    let apps = EntitlementRepository::applications_for_price(&pool, &old_price_id)
-        .await
-        .map_err(|e| incomplete("reading the price entitlements", e.to_string()))?;
+    // price (add the new mapping, then drop the old). Includes applications
+    // an admin has temporarily switched off: skipping them here would orphan
+    // the mapping when the price is archived a few lines below, and the
+    // application would no longer come back when the admin flips it back on.
+    let apps =
+        EntitlementRepository::applications_for_price_including_inactive(&pool, &old_price_id)
+            .await
+            .map_err(|e| incomplete("reading the price entitlements", e.to_string()))?;
     for app_id in &apps {
         EntitlementRepository::add_price_mapping(&pool, &new_price_id, *app_id)
             .await
