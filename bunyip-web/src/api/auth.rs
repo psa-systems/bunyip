@@ -691,7 +691,8 @@ mod tests {
     fn decode_membership_tier_rejects_missing_field() {
         let value = json!({ "something_else": true });
         let request_id = Some("rq-1".to_string());
-        let err = decode_membership_tier(&value, &request_id).expect_err("missing field is a decode error");
+        let err = decode_membership_tier(&value, &request_id)
+            .expect_err("missing field is a decode error");
         assert_eq!(err.code, DECODE_ERROR_CODE);
         assert_eq!(err.request_id.as_deref(), Some("rq-1"));
     }
