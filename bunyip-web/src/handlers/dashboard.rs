@@ -2141,11 +2141,24 @@ pub async fn settings_avatar(
     headers: HeaderMap,
     mut multipart: Multipart,
 ) -> Response {
-    let (_, c) = match guard(&st, &headers, "/settings").await {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
     let json = wants_json(&headers);
+    let (_, c) = match guard(&st, &headers, "/settings").await {
+        // SPEC-12.56.11: the XHR picker expects JSON, so an ended session
+        // cannot answer with `guard`'s 302 to /login. `fetch` follows the
+        // redirect, lands on the login page's 200, and the picker's
+        // in-place "updated" UI would flash after an upload that never
+        // reached the API. Answer 400 with a JSON error for the picker;
+        // a plain form submit keeps its redirect + toast fallback.
+        Err(_) if json => {
+            return json_cookies(
+                StatusCode::BAD_REQUEST,
+                serde_json::json!({ "error": "Your session ended. Sign in and try again." }),
+                &[],
+            );
+        }
+        Err(r) => return r,
+        Ok(v) => v,
+    };
     let (filename, mime, bytes) = match read_avatar_upload(&mut multipart).await {
         Ok(v) => v,
         Err(msg) => {
@@ -2183,11 +2196,20 @@ pub async fn settings_avatar(
 /// POST /settings/avatar/remove - clear the profile photo (idempotent). JSON for
 /// the picker's XHR, redirect + toast for the no-JS form.
 pub async fn settings_avatar_remove(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    let (_, c) = match guard(&st, &headers, "/settings").await {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
     let json = wants_json(&headers);
+    let (_, c) = match guard(&st, &headers, "/settings").await {
+        // SPEC-12.56.11: see settings_avatar above; same JSON-first rule
+        // for the picker's "Remove" XHR.
+        Err(_) if json => {
+            return json_cookies(
+                StatusCode::BAD_REQUEST,
+                serde_json::json!({ "error": "Your session ended. Sign in and try again." }),
+                &[],
+            );
+        }
+        Err(r) => return r,
+        Ok(v) => v,
+    };
     match auth_api::remove_avatar(&st.api, c.forward.as_deref()).await {
         Ok(()) if json => json_cookies(
             StatusCode::OK,
