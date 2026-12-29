@@ -13,7 +13,9 @@ use crate::middleware::AdminUser;
 use crate::models::{AuditAction, CreateAuditLog};
 use crate::repositories::AuditLogRepository;
 use crate::responses::{get_request_id, success};
-use crate::services::{AccountBackup, BackupService, PgAccountBackupStore, RestoreReport};
+use crate::services::{
+    AccountBackup, BackupService, PgAccountBackupStore, RestoreReport, BACKUP_MAX_BYTES,
+};
 use crate::AppError;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -40,6 +42,23 @@ pub async fn download_backup(
 
     let body = serde_json::to_vec_pretty(&backup)
         .map_err(|e| AppError::internal(format!("serialize account backup: {e}")))?;
+    // SPEC-8.5.4: fail at creation, not at restore. Previously a bundle that
+    // exceeded the restore body cap built fine and only failed when the admin
+    // tried to upload it back, leaving no path to recovery short of
+    // individually pruning app sections by hand.
+    if body.len() > BACKUP_MAX_BYTES {
+        return Err(AppError::validation(
+            "backup",
+            format!(
+                "this account's backup is {} bytes, past the {}-byte cap a \
+                 restore would accept. The limit matches the restore upload \
+                 cap on this instance; reduce what the entitled apps include \
+                 or raise the restore cap before downloading again.",
+                body.len(),
+                BACKUP_MAX_BYTES
+            ),
+        ));
+    }
     let filename = format!(
         "account-backup-{}.json",
         backup.created_at.format("%Y%m%d-%H%M%S")

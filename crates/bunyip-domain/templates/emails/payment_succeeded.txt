@@ -3,7 +3,7 @@
 Payment Received
 ----------------
 
-Thank you! We've received your payment of ${{ amount }} for your {{ app_name }} subscription.
+Thank you! We've received your payment of {{ currency_symbol }}{{ amount }} for your {{ app_name }} subscription.
 
 Your subscription is active and you have full access to all {{ app_name }} applications.
 

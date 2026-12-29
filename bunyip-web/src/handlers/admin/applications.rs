@@ -776,7 +776,13 @@ pub struct ReorderForm {
 /// reorder control. Called by `fetch`, so it returns a bare status
 /// rather than a redirect: the page has already moved the rows, and a redirect
 /// would reload the list at the top - the "jump" this ticket removes. A failed
-/// upstream call surfaces as a non-2xx the client turns into a toast + reload.
+/// upstream call surfaces as a 502 the client turns into a toast + reload.
+///
+/// `admin_guard`'s signed-out and non-admin branches answer with a 302
+/// redirect; `fetch` would silently follow it, the client would see `200 OK`
+/// for the login page, and flash "Order saved" while nothing was saved. For
+/// this endpoint auth failure is a plain 502 so the client's "treat only 204
+/// as success" check in `app-reorder.js` behaves as the spec demands.
 pub async fn application_reorder(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -784,7 +790,12 @@ pub async fn application_reorder(
 ) -> Response {
     let (_, c) = match admin_guard(&st, &headers).await {
         Ok(v) => v,
-        Err(r) => return r,
+        Err(_) => {
+            tracing::warn!(
+                "admin/applications: reorder refused for a signed-out or non-admin principal; answering 502"
+            );
+            return crate::web::status_cookies(StatusCode::BAD_GATEWAY, &[]);
+        }
     };
     match admin_api::reorder_applications(&st.api, c.forward.as_deref(), &f.ordered_ids).await {
         Ok(()) => status_cookies(StatusCode::NO_CONTENT, &c.set_cookies),
