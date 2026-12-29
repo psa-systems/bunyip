@@ -1136,13 +1136,17 @@ async fn main() -> anyhow::Result<()> {
                 match provider.load_client(mokosh_client_id).await? {
                     Some(client) => {
                         info!("Mokosh backup adapter enabled");
-                        // the previous `reqwest::Client::new()`
-                        // had no timeout, so a hung mokosh-apps endpoint
-                        // tied up the request slot indefinitely. Match the
-                        // 5-second bound the back-channel client already
-                        // uses (SPEC-9.7.17).
+                        // Split the timeout budget in two: a short
+                        // connect bound so a mokosh-apps server that refuses
+                        // or ignores the TCP handshake fails fast, and a long
+                        // whole-request bound so a slow but legitimate export
+                        // (SPEC-8.5.3 names a 30-second shape) still succeeds.
+                        // The previous flat 5-second total timeout killed both
+                        // in the same bucket, so a healthy export that just
+                        // took longer than 5 seconds was reported as a hang.
                         let mokosh_http = reqwest::Client::builder()
-                            .timeout(std::time::Duration::from_secs(5))
+                            .connect_timeout(std::time::Duration::from_secs(5))
+                            .timeout(std::time::Duration::from_secs(60))
                             .build()
                             .expect("mokosh backup client builds with default roots");
                         Arc::new(MokoshHttpBackupAdapter::new(
@@ -1788,6 +1792,17 @@ async fn run_subcommand(
                     "secrets-migrate needs --to <{}>",
                     SecretsProvider::LEGAL_VALUES
                 );
+            };
+            // Infisical as the target must be read BEFORE we plan (and again
+            // after we write), even when INFISICAL_ENABLED=false in the
+            // current deployment: the migration is how the operator turns
+            // Infisical on, so we have to answer "can I read it?" before any
+            // write, not after. A read-failure then fails the run cleanly
+            // before any secret is copied.
+            let probe = if target == SecretsProvider::Infisical {
+                secrets::InfisicalProbe::Inspect
+            } else {
+                probe
             };
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let dry_run = args.iter().any(|arg| arg == "--dry-run");

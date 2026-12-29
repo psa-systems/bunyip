@@ -203,7 +203,12 @@ fn pw_state_glyphs() -> Markup {
 /// hidden and revealed on fail so the user has a one-line path forward.
 fn pw_reqs() -> Markup {
     html! {
-        ul id="pw-reqs" class="text-sm text-muted-foreground space-y-1.5 mt-2" {
+        // `aria-live="polite"` on the whole list so a screen reader is told
+        // which rule just passed or failed as the user types; without it the
+        // visual pass/fail glyphs convey the state to sighted users only and
+        // the auditor flagged the rule indicators as inaccessible.
+        ul id="pw-reqs" class="text-sm text-muted-foreground space-y-1.5 mt-2"
+            aria-live="polite" aria-atomic="false" {
             li id="pw-len" class="pw-pending flex items-center gap-2" {
                 (pw_state_glyphs())
                 span class="pw-label" { "At least 12 characters" }
@@ -216,12 +221,18 @@ fn pw_reqs() -> Markup {
                 (pw_state_glyphs())
                 span class="pw-label" { "At least one digit and one special character" }
             }
+            // Before the HIBP lookup runs the row MUST NOT claim "Not found":
+            // the answer is not in yet, and the pre-fix label read as a
+            // completed negative to screen readers while the sighted
+            // "pending" glyph still said "waiting." Pending now reads as an
+            // honest "Checking"; on `pass` the row swaps in the completed
+            // label once the lookup has resolved.
             li id="pw-breach" class="pw-pending flex items-center gap-2"
                 data-label-pass="Not found in a known data breach"
                 data-label-fail="Found in a known data breach. Pick a different password."
-                data-label-pending="Not found in a known data breach" {
+                data-label-pending="Checking against known data breaches" {
                 (pw_state_glyphs())
-                span class="pw-label" { "Not found in a known data breach" }
+                span class="pw-label" { "Checking against known data breaches" }
             }
         }
         // Surfaced only when the breach row is in `pw-fail`. Hidden by
@@ -231,7 +242,10 @@ fn pw_reqs() -> Markup {
         }
         // Sub-input for confirm-password match feedback; toggled by the same
         // script. Empty until the user types into the Confirm field.
-        p id="pw-confirm-msg" class="text-sm mt-2 pw-pending" {}
+        // `aria-live="polite"` so a screen reader hears "the passwords do not
+        // match" / "the passwords match" rather than the sighted-only glyph.
+        p id="pw-confirm-msg" class="text-sm mt-2 pw-pending"
+            aria-live="polite" aria-atomic="true" {}
     }
 }
 

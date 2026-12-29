@@ -1116,8 +1116,22 @@ fn render_markdown(md: &str) -> String {
 /// (placeholder) rendering even when signed in.
 #[derive(Debug, Default, Deserialize)]
 pub struct DocQuery {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_truthy")]
     raw: bool,
+}
+
+// Accept the truthy query-string spellings people and specs write
+// (`?raw=1`, `?raw=true`, `?raw=yes`), not only serde_urlencoded's `true`/`false`.
+// The spec cites `?raw=1`; the strict default would drop that request on the floor.
+fn deserialize_truthy<'de, D>(d: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let raw = String::deserialize(d)?;
+    Ok(matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes" | "on"
+    ))
 }
 
 // SPEC-11.34.11
@@ -1658,6 +1672,40 @@ mod docs_hub_tests {
                 "{slug} links an absolute path; use a relative link so it survives a move to a docs subdomain"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod doc_query_tests {
+    use super::deserialize_truthy;
+    use serde::de::value::{Error, StrDeserializer};
+    use serde::de::IntoDeserializer;
+
+    fn parse(value: &str) -> bool {
+        let d: StrDeserializer<'_, Error> = value.into_deserializer();
+        deserialize_truthy(d).expect("deserializer never errors on a string")
+    }
+
+    #[test]
+    fn raw_1_toggles_generic() {
+        assert!(parse("1"));
+    }
+
+    #[test]
+    fn raw_true_and_friends_also_work() {
+        assert!(parse("true"));
+        assert!(parse("yes"));
+        assert!(parse("on"));
+        assert!(parse("TRUE"));
+        assert!(parse(" 1 "));
+    }
+
+    #[test]
+    fn falsy_or_unexpected_keeps_personalized() {
+        assert!(!parse("0"));
+        assert!(!parse("false"));
+        assert!(!parse(""));
+        assert!(!parse("unexpected"));
     }
 }
 

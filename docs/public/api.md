@@ -127,6 +127,7 @@ See [Branding](branding.md).
 - `POST /v1/organization/teams/{id}/members` adds a team member.
 - `PUT /v1/organization/teams/{id}/members/{user_id}` updates a member's role.
 - `DELETE /v1/organization/teams/{id}/members/{user_id}` removes a team member.
+- `GET /v1/organizations/me/memberships` lists the caller's own organization as a single-entry membership list (empty when the caller has none), for a federated consumer that needs the organization behind a bearer token rather than the owner-only `/v1/organization` shape.
 
 The whole group answers 404 while the `orgs_enabled` tier flag is off; the routes stay mounted and the service layer is what refuses.
 

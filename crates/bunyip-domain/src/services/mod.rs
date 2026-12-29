@@ -70,7 +70,7 @@ pub use backup::{
     AccountBackup, AccountBackupStore, AccountProfile, AccountSection, AppBackupAdapter,
     AppBackupContext, AppBackupOutcome, AppBackupSection, AppBackupStatus, AppRestoreOutcome,
     AppRestoreStatus, BackupService, MokoshBackupAdapter, PgAccountBackupStore, RestoreReport,
-    StoredProfile, BACKUP_FORMAT_VERSION,
+    StoredProfile, BACKUP_FORMAT_VERSION, BACKUP_MAX_BYTES,
 };
 pub use email::{AsyncStubTransport, EmailService, SmtpTestError, SmtpTestStage};
 pub use event_bus::{BunyipEvent, EventBus};
