@@ -171,7 +171,7 @@ A new convention adds one index line here and its full text in [`docs/invariants
 - [Break-glass password reset](docs/invariants/config.md#break-glass-password-reset): `break-glass-password-reset --i-understand` mints an out-of-band reset URL for the SMTP-outage case, audited as `break_glass_password_reset`.
 - [Host secrets and config](docs/invariants/config.md#host-secrets): `/v1/host/secrets/{KEY}` and `/v1/host/config/{KEY}` serve a registry key to an allow-listed machine client, one list each.
 - [Hostname literals](docs/invariants/config.md#hostname-literals): New migrations may not seed per-environment hostnames; configuration-driven seeding is the pattern.
-- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file; import replaces, never merges.
+- [Settings archive](docs/invariants/config.md#settings-archive): Settings move as one passphrase-encrypted file through the `settings-export`/`settings-import` CLI and the super-admin `/admin/settings-archive` page (`POST /v1/admin/settings-archive/export` and `/import`); import replaces, never merges.
 
 ### Branding and email
 
