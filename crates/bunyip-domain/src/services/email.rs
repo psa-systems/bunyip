@@ -555,11 +555,39 @@ impl EmailService {
         }
     }
 
+    /// Per-send wall clock. lettre's own timeout covers only the TCP connect,
+    /// so a relay that answers the greeting and then stalls holds the request
+    /// (and with it registration, sign-in and Stripe events) indefinitely. 20s
+    /// is the SPEC-8.19.8 budget for one relay; past it, treat the send as a
+    /// primary failure so the fallback relay still gets a turn.
+    const PER_SEND_TIMEOUT: Duration = Duration::from_secs(20);
+
+    async fn send_with_timeout(
+        transport: &MailTransport,
+        config: &EmailConfig,
+        email: Message,
+    ) -> Result<(), AppError> {
+        match tokio::time::timeout(Self::PER_SEND_TIMEOUT, transport.send(config, email)).await {
+            Ok(result) => result,
+            Err(_) => Err(AppError::internal(format!(
+                "Email send error (relay={}:{}, tls={:?}, user={}, ehlo={}): the relay \
+                 stalled past the {}-second send budget",
+                config.smtp_host,
+                config.smtp_port,
+                config.smtp_tls,
+                config.smtp_username,
+                config.ehlo_name(),
+                Self::PER_SEND_TIMEOUT.as_secs(),
+            ))),
+        }
+    }
+
     /// Deliver `email` through the primary transport, trying the
     /// fallback once if the primary fails for any reason. Returns `Ok(())` when
     /// either transport accepted the message. Logs both attempts so an
     /// operator sees the primary failure in the record even when the fallback
-    /// rescued it.
+    /// rescued it. Each hand-off is capped at `PER_SEND_TIMEOUT` so a stalled
+    /// relay never pins the request.
     async fn deliver(&self, config: &EmailConfig, email: Message) -> Result<(), AppError> {
         let Some(primary) = self.transport() else {
             return Err(AppError::internal(
@@ -568,10 +596,10 @@ impl EmailService {
         };
         let fallback = self.fallback();
         match fallback {
-            None => primary.send(config, email).await,
+            None => Self::send_with_timeout(&primary, config, email).await,
             Some((fb_transport, fb_summary)) => {
                 let fb_cfg = fb_summary.as_email_config_overlay(config);
-                match primary.send(config, email.clone()).await {
+                match Self::send_with_timeout(&primary, config, email.clone()).await {
                     Ok(()) => Ok(()),
                     Err(primary_err) => {
                         tracing::warn!(
@@ -580,7 +608,7 @@ impl EmailService {
                             error = %primary_err,
                             "primary SMTP send failed; trying SMTP_FALLBACK_*"
                         );
-                        match fb_transport.send(&fb_cfg, email).await {
+                        match Self::send_with_timeout(&fb_transport, &fb_cfg, email).await {
                             Ok(()) => {
                                 tracing::info!(
                                     primary_relay = %config.smtp_host,
