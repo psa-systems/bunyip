@@ -928,6 +928,11 @@ fn permission_row(c: &StripePermissionCheck) -> Markup {
     }
 }
 
+/// Pure predicate for the "all tested permissions present" banner.
+fn all_tested_granted(tested: &[&StripePermissionCheck]) -> bool {
+    !tested.is_empty() && tested.iter().all(|c| c.status == "granted")
+}
+
 // SPEC-12.29.1, SPEC-12.29.2, SPEC-12.29.3, SPEC-12.29.5: self-test result
 /// Render the self-test result. An unreadable test says so; a rejected key is
 /// reported once (not as N missing permissions); an unconfigured account is
