@@ -180,10 +180,10 @@ async fn main() {
         // Public docs under /docs (docs subdomain), a temporary home until
         // the dedicated docs app matures.
         .route("/docs", get(content::docs_index))
-        .route("/docs/:slug", get(content::docs_page))
+        .route("/docs/{slug}", get(content::docs_page))
         // Public per-application documentation.
-        .route("/apps/:slug/docs", get(content::app_docs_index))
-        .route("/apps/:slug/docs/:doc_slug", get(content::app_docs_page))
+        .route("/apps/{slug}/docs", get(content::app_docs_index))
+        .route("/apps/{slug}/docs/{doc_slug}", get(content::app_docs_page))
         // SPEC-11.1.6: only this route raises the default body limit, to fit attachments.
         .route(
             "/feedback",
@@ -238,7 +238,7 @@ async fn main() {
         .route("/dashboard", get(dash::dashboard))
         .route("/applications", get(dash::applications))
         .route("/downloads", get(dash::downloads))
-        .route("/downloads/:slug/:asset", get(dash::download_asset))
+        .route("/downloads/{slug}/{asset}", get(dash::download_asset))
         .route("/billing", get(dash::billing))
         .route("/checkout/success", get(dash::checkout_success))
         .route("/membership-required", get(dash::membership_required))
@@ -321,7 +321,7 @@ async fn main() {
         // Same-origin proxy for the admin-managed brand images (mark,
         // mascot, derived favicon set). Unauthenticated, like the upstream
         // endpoint: this is site chrome.
-        .route("/brand/:kind", get(branding::brand_asset))
+        .route("/brand/{kind}", get(branding::brand_asset))
         // OIDC consent screen (rendered when /oauth2/authorize on
         // bunyip-api detects a (user, client, scope) combination that has
         // not been consented to yet).
@@ -354,12 +354,12 @@ async fn main() {
             axum::routing::post(dash::settings_revoke_other_sessions),
         )
         .route(
-            "/settings/sessions/:id/revoke",
+            "/settings/sessions/{id}/revoke",
             axum::routing::post(dash::settings_revoke_session),
         )
         // Trusted devices.
         .route(
-            "/settings/trusted-devices/:id/revoke",
+            "/settings/trusted-devices/{id}/revoke",
             axum::routing::post(dash::settings_revoke_trusted_device),
         )
         .route(

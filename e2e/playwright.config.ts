@@ -100,7 +100,16 @@ export default defineConfig({
       name: 'preflight',
       testMatch: /preflight\.setup\.ts$/,
     },
-    // 1. Log in once via the hub-web form, capture the bearer + OP cookies +
+    // 1. Anonymous public-page coverage. No storageState, no login: the
+    //    specs assert the landing page's "Latest announcements" structure
+    //    against the deployed blog feed. Depends only on `preflight`.
+    {
+      name: 'public-ui',
+      testMatch: /tests\/public\/.*\.spec\.ts$/,
+      dependencies: ['preflight'],
+      use: { ...devices['Desktop Chrome'], baseURL: env.baseURL },
+    },
+    // 2. Log in once via the hub-web form, capture the bearer + OP cookies +
     //    full browser storageState, and drive the OIDC consent Allow so the OP
     //    session carries granted scopes. Persists artifacts under .auth/.
     {

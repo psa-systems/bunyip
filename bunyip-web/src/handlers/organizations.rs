@@ -651,7 +651,7 @@ mod tests {
                 }),
             )
             .route(
-                "/v1/organization/teams/:id/members",
+                "/v1/organization/teams/{id}/members",
                 get(move |Path(team_id): Path<String>| async move {
                     tokio::time::sleep(delay).await;
                     Json(json!({
@@ -737,7 +737,7 @@ mod update_team_description_tests {
     }
 
     /// Serves `/v1/users/me` as a verified, non-admin user and `PUT
-    /// /v1/organization/teams/:id`, recording every request's path and JSON
+    /// /v1/organization/teams/{id}`, recording every request's path and JSON
     /// body so the test can inspect exactly what was sent upstream.
     async fn mock_api() -> (String, Calls) {
         let calls: Calls = Arc::default();
@@ -801,7 +801,7 @@ mod update_team_description_tests {
             ..crate::handlers::unreachable_api_state()
         };
         Router::new()
-            .route("/organizations/teams/:id", put(super::update_team))
+            .route("/organizations/teams/{id}", put(super::update_team))
             .with_state(state)
     }
 

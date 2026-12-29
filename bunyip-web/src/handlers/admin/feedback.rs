@@ -547,7 +547,7 @@ pub struct FromForm {
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/mark-spam.
+/// POST /admin/feedback/{id}/mark-spam.
 pub async fn feedback_mark_spam(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -576,7 +576,7 @@ pub async fn feedback_mark_spam(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/unmark-spam.
+/// POST /admin/feedback/{id}/unmark-spam.
 pub async fn feedback_unmark_spam(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -604,7 +604,7 @@ pub async fn feedback_unmark_spam(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/archive. Per-row archive: the
+/// POST /admin/feedback/{id}/archive. Per-row archive: the
 /// row moves out of `feedback` and into `feedback_archive`. Reversible
 /// from the Archive tab via the existing Restore button.
 pub async fn feedback_archive_action(
@@ -631,7 +631,7 @@ pub async fn feedback_archive_action(
 }
 
 // SPEC-12.9.9
-/// POST /admin/feedback/:id/delete. Hard delete, gated by a
+/// POST /admin/feedback/{id}/delete. Hard delete, gated by a
 /// JS confirm() on the form; the BFF does NOT add a second confirmation.
 pub async fn feedback_delete(
     State(st): State<AppState>,
@@ -716,7 +716,7 @@ pub async fn feedback_export(State(st): State<AppState>, headers: HeaderMap) -> 
 }
 
 // SPEC-12.10.1
-/// GET /admin/feedback/:id
+/// GET /admin/feedback/{id}
 ///
 /// Detail subpage for a single feedback submission. Renders the address
 /// masked (not unmasked), full message, captured
@@ -939,7 +939,7 @@ pub struct RespondForm {
 }
 
 // SPEC-12.10.5, SPEC-12.10.6
-/// POST /admin/feedback/:id/respond
+/// POST /admin/feedback/{id}/respond
 pub async fn feedback_respond(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1140,7 +1140,7 @@ fn format_size(bytes: i64) -> String {
 }
 
 // SPEC-12.10.8, SPEC-12.10.9
-/// GET /admin/feedback/:id/attachments/:attachment_id
+/// GET /admin/feedback/{id}/attachments/{attachment_id}
 ///
 /// BFF proxy for a single feedback attachment. The browser cannot hit
 /// bunyip-api directly (cross-origin cookie), so the `<img>` and
@@ -1200,7 +1200,7 @@ pub async fn feedback_attachment(
 }
 
 // SPEC-12.9.10
-/// POST /admin/feedback/archive/:archive_id/restore
+/// POST /admin/feedback/archive/{archive_id}/restore
 pub async fn feedback_restore(
     State(st): State<AppState>,
     headers: HeaderMap,
