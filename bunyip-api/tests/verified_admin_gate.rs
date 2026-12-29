@@ -41,6 +41,29 @@ async fn maybe_pool() -> Option<PgPool> {
     Some(pool)
 }
 
+/// Delete the rows the test's handlers write for this user before the user
+/// itself. `audit_logs.actor_id` and `admin_invites.invited_by` both reference
+/// `users(id)` without an `ON DELETE` action (audit history is immutable in
+/// production, and an invite carries the originating admin as a product
+/// decision); the other per-user tables cascade on the user FK.
+async fn cleanup_user(pool: &PgPool, user_id: Uuid) {
+    sqlx::query("DELETE FROM audit_logs WHERE actor_id = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup audit_logs");
+    sqlx::query("DELETE FROM admin_invites WHERE invited_by = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup admin_invites");
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup user");
+}
+
 async fn seed_admin(pool: &PgPool) -> User {
     let email = format!("verified-gate-{}@example.test", Uuid::new_v4().simple());
     UserRepository::create(
@@ -152,12 +175,7 @@ async fn verified_admin_user_gates_on_verification_status() {
         "a verification-complete admin must not be refused"
     );
 
-    // Cleanup.
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(unverified.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, unverified.id).await;
 }
 
 /// The real invite handlers refuse an unverified admin on both
@@ -227,11 +245,7 @@ async fn admin_invites_require_a_verified_admin() {
         assert_ne!(test::call_service(&app, req).await.status(), 403);
     }
 
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, user.id).await;
 }
 
 /// `DELETE /v1/admin/mailer-suppressions/{address}` refuses an
@@ -299,9 +313,5 @@ async fn mailer_suppression_delete_requires_a_verified_admin() {
         "a verification-complete admin must be admitted"
     );
 
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, user.id).await;
 }
