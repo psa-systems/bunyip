@@ -20,16 +20,39 @@
 //! ```
 
 use actix_web::{test, web, App, HttpResponse};
+use bunyip_api::config::TierConfig;
 use bunyip_api::middleware::{AdminUser, VerifiedAdminUser};
 use bunyip_api::models::{CreateUser, User, UserRole};
 use bunyip_api::repositories::{MailerSuppressionRepository, UserRepository};
-use bunyip_api::services::{JwtConfig, JwtService};
+use bunyip_api::services::{AuthService, EmailService, JwtConfig, JwtService};
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
 const JWT_SECRET: &str = "bunyip-732-test-secret-at-least-32-bytes-long";
+
+/// Minimal `AuthService` and `EmailService` for an invite-handler app. Both
+/// handlers extract them, and actix polls every extractor on a request:
+/// without them, the handler answers 500 at extraction time before
+/// `VerifiedAdminUser` has a chance to refuse the unverified admin at 403.
+fn build_invite_services(pool: PgPool) -> (Arc<AuthService>, Arc<EmailService>) {
+    let jwt = JwtService::new(JwtConfig::from_secret(JWT_SECRET, "bunyip-test"));
+    let tier = Arc::new(RwLock::new(TierConfig::from_env()));
+    let email = Arc::new(EmailService::new_dev());
+    let auth = AuthService::new(
+        pool,
+        jwt,
+        tier,
+        None,
+        email.clone(),
+        None,
+        false,
+        Vec::new(),
+        Vec::new(),
+    );
+    (Arc::new(auth), email)
+}
 
 async fn maybe_pool() -> Option<PgPool> {
     let url = std::env::var("RLS_TEST_DATABASE_URL").ok()?;
@@ -39,6 +62,29 @@ async fn maybe_pool() -> Option<PgPool> {
         .await
         .expect("run migrations");
     Some(pool)
+}
+
+/// Delete the rows the test's handlers write for this user before the user
+/// itself. `audit_logs.actor_id` and `admin_invites.invited_by` both reference
+/// `users(id)` without an `ON DELETE` action (audit history is immutable in
+/// production, and an invite carries the originating admin as a product
+/// decision); the other per-user tables cascade on the user FK.
+async fn cleanup_user(pool: &PgPool, user_id: Uuid) {
+    sqlx::query("DELETE FROM audit_logs WHERE actor_id = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup audit_logs");
+    sqlx::query("DELETE FROM admin_invites WHERE invited_by = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup admin_invites");
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("cleanup user");
 }
 
 async fn seed_admin(pool: &PgPool) -> User {
@@ -152,12 +198,7 @@ async fn verified_admin_user_gates_on_verification_status() {
         "a verification-complete admin must not be refused"
     );
 
-    // Cleanup.
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(unverified.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, unverified.id).await;
 }
 
 /// The real invite handlers refuse an unverified admin on both
@@ -172,10 +213,13 @@ async fn admin_invites_require_a_verified_admin() {
         JWT_SECRET,
         "bunyip-test",
     )));
+    let (auth_service, email_service) = build_invite_services(pool.clone());
     let app = test::init_service(
         App::new()
             .app_data(web::Data::new(pool.clone()))
             .app_data(jwt.clone())
+            .app_data(web::Data::new(auth_service))
+            .app_data(web::Data::new(email_service))
             .route(
                 "/invites",
                 web::post().to(bunyip_api::handlers::create_admin_invite),
@@ -227,11 +271,7 @@ async fn admin_invites_require_a_verified_admin() {
         assert_ne!(test::call_service(&app, req).await.status(), 403);
     }
 
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, user.id).await;
 }
 
 /// `DELETE /v1/admin/mailer-suppressions/{address}` refuses an
@@ -299,9 +339,5 @@ async fn mailer_suppression_delete_requires_a_verified_admin() {
         "a verification-complete admin must be admitted"
     );
 
-    sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user.id)
-        .execute(&pool)
-        .await
-        .unwrap();
+    cleanup_user(&pool, user.id).await;
 }

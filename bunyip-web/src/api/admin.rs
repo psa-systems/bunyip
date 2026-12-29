@@ -15,7 +15,7 @@ use super::types::{
     StripeProduct, StripeWebhookEndpoint, SystemHealth, SystemHealthResponse, TestEmailResult,
     TierConfigResponse, UserEntitlement,
 };
-use super::{ok_data, parse, Api, ApiError};
+use super::{ok_data, parse, parse_bare, Api, ApiError};
 use crate::util::urlenc;
 
 // Percent-encode a path segment for an upstream URL. Wraps
@@ -50,8 +50,15 @@ pub async fn system_health(api: &Api, cookie: Option<&str>) -> Result<SystemHeal
 /// and the update-check status when configured. Fetched from the root-level
 /// `GET /version` (NOT `/v1/version`), the same endpoint an operator would
 /// `curl` by hand. A failed fetch is surfaced as "Unknown" by the caller.
+///
+/// `/version` answers with a bare `{version, revision, update}` body, NOT the
+/// usual `{success, data, meta}` envelope, so [`parse_bare`] is the correct
+/// decoder. With plain `parse` the `"data"` key is absent, the fallback is
+/// `null`, and the healthy case decodes to an error, surfacing on the System
+/// Status card as "the API's /version endpoint did not respond" when the API
+/// is in fact up.
 pub async fn api_version(api: &Api) -> Result<ApiVersion, ApiError> {
-    parse(api.get_root("/version").await?)
+    parse_bare(api.get_root("/version").await?)
 }
 
 // SPEC-11.17.1
@@ -1843,5 +1850,51 @@ mod tests {
 
         let err = handle_settings_archive_import_response(&r).expect_err("500 must be an error");
         assert_ne!(err.code, "PARTIAL_APPLY");
+    }
+
+    /// AC: with a healthy `/version` reply the System Status card decodes
+    /// the version and revision. The endpoint answers with a bare JSON
+    /// body, so `parse_bare` must drive the decode; `parse` looks up a
+    /// non-existent `data` key and would surface the healthy API as
+    /// "did not respond".
+    #[test]
+    fn api_version_decodes_a_bare_version_body() {
+        let r = super::super::Resp {
+            path: "/version".to_string(),
+            status: 200,
+            body: json!({
+                "version": "0.22.1",
+                "revision": "abcdef1234567890",
+                "update": { "available": false, "latest_version": null },
+            }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: None,
+        };
+        let v: ApiVersion = parse_bare(r).expect("healthy /version body decodes");
+        assert_eq!(v.version, "0.22.1");
+        assert_eq!(v.revision, "abcdef1234567890");
+        assert!(v.update.is_some());
+    }
+
+    /// Regression guard: the old `parse(...)` call looked up `data`, which
+    /// is never present on the bare `/version` body, and surfaced a healthy
+    /// API as an error. Keep the asymmetry explicit in a test so a future
+    /// change back to `parse` fails here.
+    #[test]
+    fn enveloped_parse_rejects_a_bare_version_body() {
+        let r = super::super::Resp {
+            path: "/version".to_string(),
+            status: 200,
+            body: json!({ "version": "0.22.1", "revision": "abcdef1234567890" }),
+            set_cookies: vec![],
+            retry_after_header: None,
+            request_id: None,
+        };
+        let out: Result<ApiVersion, _> = parse(r);
+        assert!(
+            out.is_err(),
+            "the enveloped decoder must still reject the bare /version body"
+        );
     }
 }
