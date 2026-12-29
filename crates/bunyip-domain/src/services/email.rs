@@ -2,8 +2,8 @@
 
 use chrono::{DateTime, Datelike, Utc};
 use lettre::{
-    message::header::ContentType, transport::smtp::authentication::Credentials, AsyncSmtpTransport,
-    AsyncTransport, Message, Tokio1Executor,
+    message::header::ContentType, message::Mailbox, transport::smtp::authentication::Credentials,
+    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
 };
 // Lower-level SMTP client pieces for the "Test connection" probe,
 // which drives the handshake by hand (connect -> TLS -> AUTH -> QUIT) so it can
@@ -24,6 +24,20 @@ use dunite_mailer::SuppressionList;
 /// Domain part of an email address, for log fields that must not carry a full
 /// recipient address (container logs are shipped and retained with less care
 /// than the database). Falls back to the whole string when there is no `@`.
+/// The symbol a Stripe currency code renders as in email copy.
+/// Stripe currency codes are lowercase ISO-4217. An unknown code falls back
+/// to the uppercase code itself so an exotic currency reads `CHF 12.50`
+/// rather than `$12.50`.
+pub fn currency_symbol(code: &str) -> String {
+    match code.to_ascii_lowercase().as_str() {
+        "usd" | "cad" | "aud" | "nzd" => "$".to_string(),
+        "eur" => "\u{20AC}".to_string(),
+        "gbp" => "\u{00A3}".to_string(),
+        "jpy" => "\u{00A5}".to_string(),
+        other => format!("{} ", other.to_uppercase()),
+    }
+}
+
 pub fn email_domain(addr: &str) -> &str {
     addr.rsplit_once('@').map(|(_, d)| d).unwrap_or(addr)
 }
@@ -384,35 +398,73 @@ impl EmailService {
         // Stage 2: establish the SMTP connection with TLS. Implicit TLS wraps
         // the socket during connect; STARTTLS connects plaintext then upgrades.
         // Because the TCP reach already succeeded above, a failure here is a TLS
-        // problem (implicit) or a greeting/STARTTLS problem (explicit).
+        // problem (implicit) or a greeting/STARTTLS problem (explicit). lettre's
+        // own `conn_timeout` arg only bounds the TCP connect inside
+        // `connect_tokio1`, so a relay that accepts the TCP and never sends the
+        // 220 greeting is bounded by the outer `tokio::time::timeout` here.
         let mut conn = match config.smtp_tls {
-            SmtpTls::Implicit => AsyncSmtpConnection::connect_tokio1(
-                (host, config.smtp_port),
-                Some(TIMEOUT),
-                &hello,
-                Some(tls_params),
-                None,
-            )
-            .await
-            .map_err(|e| SmtpTestError {
-                stage: SmtpTestStage::Tls,
-                message: format!("TLS negotiation failed: {e}"),
-            })?,
-            SmtpTls::Starttls => {
-                let mut conn = AsyncSmtpConnection::connect_tokio1(
-                    (host, config.smtp_port),
-                    Some(TIMEOUT),
-                    &hello,
-                    None,
-                    None,
+            SmtpTls::Implicit => {
+                let tls_res = tokio::time::timeout(
+                    TIMEOUT,
+                    AsyncSmtpConnection::connect_tokio1(
+                        (host, config.smtp_port),
+                        Some(TIMEOUT),
+                        &hello,
+                        Some(tls_params),
+                        None,
+                    ),
                 )
                 .await
-                .map_err(|e| SmtpTestError {
+                .map_err(|_| SmtpTestError {
+                    stage: SmtpTestStage::Tls,
+                    message: format!(
+                        "Timed out negotiating TLS with {host}:{} (relay silent past the \
+                         {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                })?;
+                tls_res.map_err(|e| SmtpTestError {
+                    stage: SmtpTestStage::Tls,
+                    message: format!("TLS negotiation failed: {e}"),
+                })?
+            }
+            SmtpTls::Starttls => {
+                let greet_res = tokio::time::timeout(
+                    TIMEOUT,
+                    AsyncSmtpConnection::connect_tokio1(
+                        (host, config.smtp_port),
+                        Some(TIMEOUT),
+                        &hello,
+                        None,
+                        None,
+                    ),
+                )
+                .await
+                .map_err(|_| SmtpTestError {
+                    stage: SmtpTestStage::Connect,
+                    message: format!(
+                        "Timed out waiting for the SMTP greeting from {host}:{} (relay silent \
+                         past the {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                })?;
+                let mut conn = greet_res.map_err(|e| SmtpTestError {
                     stage: SmtpTestStage::Connect,
                     message: format!("SMTP greeting failed: {e}"),
                 })?;
-                conn.starttls(tls_params, &hello)
+                tokio::time::timeout(TIMEOUT, conn.starttls(tls_params, &hello))
                     .await
+                    .map_err(|_| SmtpTestError {
+                        stage: SmtpTestStage::Tls,
+                        message: format!(
+                            "Timed out upgrading to STARTTLS on {host}:{} (relay silent past \
+                             the {}-second probe budget).",
+                            config.smtp_port,
+                            TIMEOUT.as_secs(),
+                        ),
+                    })?
                     .map_err(|e| SmtpTestError {
                         stage: SmtpTestStage::Tls,
                         message: format!("STARTTLS negotiation failed: {e}"),
@@ -427,18 +479,45 @@ impl EmailService {
         let auth = if config.smtp_username.is_empty() {
             Ok(())
         } else {
-            Self::authenticate(&mut conn, &config.smtp_username, &config.smtp_password).await
+            match tokio::time::timeout(
+                TIMEOUT,
+                Self::authenticate(&mut conn, &config.smtp_username, &config.smtp_password),
+            )
+            .await
+            {
+                Ok(result) => result,
+                Err(_) => Err(SmtpTestError {
+                    stage: SmtpTestStage::Auth,
+                    message: format!(
+                        "Timed out authenticating with {host}:{} (relay silent past the \
+                         {}-second probe budget).",
+                        config.smtp_port,
+                        TIMEOUT.as_secs(),
+                    ),
+                }),
+            }
         };
         // Previously `let _ = conn.quit().await;` discarded a
         // failed QUIT (mostly observable when the relay closed early). Log at
         // warn naming the host so the drop is not invisible; the probe's
-        // verdict (`auth`) is still what the caller gets.
-        if let Err(e) = conn.quit().await {
-            tracing::warn!(
-                host = %config.smtp_host,
-                error = ?e,
-                "email test_connection: QUIT failed after probe"
-            );
+        // verdict (`auth`) is still what the caller gets. QUIT itself is also
+        // time-bounded so a hostile relay cannot hold the connection open past
+        // the probe's advertised budget.
+        match tokio::time::timeout(TIMEOUT, conn.quit()).await {
+            Ok(Err(e)) => {
+                tracing::warn!(
+                    host = %config.smtp_host,
+                    error = ?e,
+                    "email test_connection: QUIT failed after probe"
+                );
+            }
+            Err(_) => {
+                tracing::warn!(
+                    host = %config.smtp_host,
+                    "email test_connection: QUIT timed out after probe"
+                );
+            }
+            Ok(Ok(_)) => {}
         }
         auth
     }
@@ -541,11 +620,39 @@ impl EmailService {
         }
     }
 
+    /// Per-send wall clock. lettre's own timeout covers only the TCP connect,
+    /// so a relay that answers the greeting and then stalls holds the request
+    /// (and with it registration, sign-in and Stripe events) indefinitely. 20s
+    /// is the SPEC-8.19.8 budget for one relay; past it, treat the send as a
+    /// primary failure so the fallback relay still gets a turn.
+    const PER_SEND_TIMEOUT: Duration = Duration::from_secs(20);
+
+    async fn send_with_timeout(
+        transport: &MailTransport,
+        config: &EmailConfig,
+        email: Message,
+    ) -> Result<(), AppError> {
+        match tokio::time::timeout(Self::PER_SEND_TIMEOUT, transport.send(config, email)).await {
+            Ok(result) => result,
+            Err(_) => Err(AppError::internal(format!(
+                "Email send error (relay={}:{}, tls={:?}, user={}, ehlo={}): the relay \
+                 stalled past the {}-second send budget",
+                config.smtp_host,
+                config.smtp_port,
+                config.smtp_tls,
+                config.smtp_username,
+                config.ehlo_name(),
+                Self::PER_SEND_TIMEOUT.as_secs(),
+            ))),
+        }
+    }
+
     /// Deliver `email` through the primary transport, trying the
     /// fallback once if the primary fails for any reason. Returns `Ok(())` when
     /// either transport accepted the message. Logs both attempts so an
     /// operator sees the primary failure in the record even when the fallback
-    /// rescued it.
+    /// rescued it. Each hand-off is capped at `PER_SEND_TIMEOUT` so a stalled
+    /// relay never pins the request.
     async fn deliver(&self, config: &EmailConfig, email: Message) -> Result<(), AppError> {
         let Some(primary) = self.transport() else {
             return Err(AppError::internal(
@@ -554,10 +661,10 @@ impl EmailService {
         };
         let fallback = self.fallback();
         match fallback {
-            None => primary.send(config, email).await,
+            None => Self::send_with_timeout(&primary, config, email).await,
             Some((fb_transport, fb_summary)) => {
                 let fb_cfg = fb_summary.as_email_config_overlay(config);
-                match primary.send(config, email.clone()).await {
+                match Self::send_with_timeout(&primary, config, email.clone()).await {
                     Ok(()) => Ok(()),
                     Err(primary_err) => {
                         tracing::warn!(
@@ -566,7 +673,7 @@ impl EmailService {
                             error = %primary_err,
                             "primary SMTP send failed; trying SMTP_FALLBACK_*"
                         );
-                        match fb_transport.send(&fb_cfg, email).await {
+                        match Self::send_with_timeout(&fb_transport, &fb_cfg, email).await {
                             Ok(()) => {
                                 tracing::info!(
                                     primary_relay = %config.smtp_host,
@@ -1035,6 +1142,28 @@ impl EmailService {
         (service, primary_stub, fallback_stub)
     }
 
+    /// Build the `From:` mailbox from its two parts so a display name with
+    /// commas, colons or quotes (common company names like `Acme, Inc.` or
+    /// `A: B`) cannot break RFC 5322 parsing of a joined `Name <addr>` text.
+    /// `Mailbox::new` encodes the display name on the wire; address parsing
+    /// stays strict so a malformed `from_email` still refuses the send.
+    // SPEC-8.18.6
+    fn from_mailbox(config: &EmailConfig) -> Result<Mailbox, AppError> {
+        let address: Address = config
+            .from_email
+            .parse()
+            .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?;
+        let display = {
+            let trimmed = config.from_name.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        };
+        Ok(Mailbox::new(display, address))
+    }
+
     /// The `<uuid@domain>` Message-ID (header form and bare form), with `domain`
     /// taken from `config.from_email` so it aligns with the `From:` / DKIM `d=`
     /// domain.
@@ -1103,12 +1232,8 @@ impl EmailService {
         }
 
         let (message_id_bare, message_id) = Self::new_message_id(&config);
-        let from = format!("{} <{}>", config.from_name, config.from_email);
         let builder = Message::builder()
-            .from(
-                from.parse()
-                    .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?,
-            )
+            .from(Self::from_mailbox(&config)?)
             .to(to.parse().map_err(|e| {
                 AppError::validation("to", format!("Invalid recipient address: {}", e))
             })?)
@@ -1166,17 +1291,12 @@ impl EmailService {
         in_reply_to: Option<&str>,
         references: Option<&str>,
     ) -> Result<(Message, String), AppError> {
-        let from = format!("{} <{}>", config.from_name, config.from_email);
-
         // The bare id (no angle brackets) is returned for storage; the header
         // carries the angle-bracket form.
         let (message_id_bare, message_id) = Self::new_message_id(config);
 
         let mut builder = Message::builder()
-            .from(
-                from.parse()
-                    .map_err(|e| AppError::internal(format!("Invalid from address: {}", e)))?,
-            )
+            .from(Self::from_mailbox(config)?)
             .to(to
                 .parse()
                 .map_err(|e| AppError::internal(format!("Invalid to address: {}", e)))?)
@@ -1576,14 +1696,27 @@ impl EmailService {
         .await
     }
 
-    /// Send welcome email after membership activation
+    /// Send welcome email after membership activation.
+    ///
+    /// `interval` is the Stripe recurring interval (`"month"` / `"year"`) of the
+    /// locked price when it is known; `None` drops the price sentence entirely
+    /// so a yearly plan is never advertised as monthly. The caller resolves
+    /// the interval from the Stripe price; callers that cannot (the zero
+    /// dunite API does not expose `recurring.interval` yet) pass `None`,
+    /// which is the "unknown price" fallback SPEC-8.19.6 asks for.
     // SPEC-8.19.1, SPEC-8.19.4, SPEC-8.19.6
-    pub async fn send_welcome(&self, email: &str, price_cents: i32) -> Result<(), AppError> {
+    pub async fn send_welcome(
+        &self,
+        email: &str,
+        price_cents: i32,
+        interval: Option<&str>,
+    ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
                 email_domain = email_domain(email),
                 price = price_cents,
+                interval = interval.unwrap_or("(unknown)"),
                 "Welcome email (dev mode)"
             );
             return Ok(());
@@ -1591,7 +1724,14 @@ impl EmailService {
 
         let mut context = self.base_context(&config);
         context.insert("dashboard_url", &format!("{}/dashboard", config.base_url));
-        context.insert("price", &format!("{:.2}", price_cents as f64 / 100.0));
+        // Only pass `price` and `interval` when BOTH are known. The template
+        // renders the price sentence inside a `{% if price and interval %}`
+        // guard so an unknown interval leaves the sentence out rather than
+        // asserting "/month" at a yearly subscriber.
+        if let Some(interval) = interval.filter(|s| !s.trim().is_empty()) {
+            context.insert("price", &format!("{:.2}", price_cents as f64 / 100.0));
+            context.insert("interval", interval);
+        }
 
         let (html, text) = self.render_template("welcome", &context)?;
         self.send_email(
@@ -1806,12 +1946,14 @@ impl EmailService {
         &self,
         email: &str,
         amount_cents: i32,
+        currency: Option<&str>,
     ) -> Result<(), AppError> {
         let config = self.config();
         if !config.enabled {
             tracing::info!(
                 email_domain = email_domain(email),
                 amount = amount_cents,
+                currency = currency,
                 "Payment succeeded email (dev mode)"
             );
             return Ok(());
@@ -1819,6 +1961,10 @@ impl EmailService {
 
         let mut context = self.base_context(&config);
         context.insert("amount", &format!("{:.2}", amount_cents as f64 / 100.0));
+        context.insert(
+            "currency_symbol",
+            &currency_symbol(currency.unwrap_or("usd")),
+        );
         context.insert("dashboard_url", &format!("{}/dashboard", config.base_url));
 
         let (html, text) = self.render_template("payment_succeeded", &context)?;
@@ -2015,6 +2161,19 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use dunite_mailer::SuppressionReason;
+
+    #[test]
+    fn currency_symbol_maps_the_common_codes_and_falls_back_safely() {
+        assert_eq!(currency_symbol("usd"), "$");
+        assert_eq!(currency_symbol("USD"), "$");
+        assert_eq!(currency_symbol("eur"), "\u{20AC}");
+        assert_eq!(currency_symbol("gbp"), "\u{00A3}");
+        assert_eq!(currency_symbol("jpy"), "\u{00A5}");
+        assert_eq!(currency_symbol("cad"), "$");
+        // An uncommon code reads as the uppercase code plus a space so the
+        // template does not render CHF12.50.
+        assert_eq!(currency_symbol("chf"), "CHF ");
+    }
 
     /// Predicate table: each row is `(address, expected_reserved,
     /// why)`. Covers each reserved TLD (RFC 2606 / RFC 6761), each reserved
@@ -2908,6 +3067,48 @@ mod tests {
             imap_enabled: false,
             imap_poll_secs: 60,
         }
+    }
+
+    /// A display name with a comma, colon or quote (common company names like
+    /// `Acme, Inc.`, `A: B`, or `"Jane" Doe`) used to break the send: the code
+    /// joined the name and address into a `Name <addr>` string and parsed it,
+    /// so any character RFC 5322 treats as a mailbox-list separator failed
+    /// the parse and the message never left. `from_mailbox` builds the mailbox
+    /// from the two parts via `Mailbox::new`, so the display name is encoded,
+    /// not parsed, and these names deliver.
+    #[test]
+    fn a_sender_name_with_rfc5322_specials_is_accepted_as_a_display_part() {
+        let cases = ["Acme, Inc.", "A: B", "\"Jane\" Doe", "Smith; Jones", "  "];
+        for raw in cases {
+            let mut config = config_with_smtp("localhost", 587, SmtpTls::Starttls);
+            config.from_name = raw.to_string();
+            let mailbox = EmailService::from_mailbox(&config)
+                .expect("mailbox builds for a display name with RFC 5322 specials");
+            assert_eq!(mailbox.email.to_string(), "noreply@dev.example.net");
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                assert!(
+                    mailbox.name.is_none(),
+                    "a blank from_name produces an address-only mailbox so no `<>` blow-up ships"
+                );
+            } else {
+                assert_eq!(mailbox.name.as_deref(), Some(trimmed));
+            }
+        }
+    }
+
+    /// A malformed `from_email` still refuses the send. The old joined-text
+    /// parse caught this; the new split keeps the same refusal.
+    #[test]
+    fn a_malformed_from_address_still_refuses() {
+        let mut config = config_with_smtp("localhost", 587, SmtpTls::Starttls);
+        config.from_email = "not an email".to_string();
+        let err = EmailService::from_mailbox(&config)
+            .expect_err("a malformed from_email must not build a mailbox");
+        assert!(
+            err.to_string().contains("from address"),
+            "expected a from-address error, got: {err}"
+        );
     }
 
     /// Minimal in-process SMTP relay: greets, answers EHLO with an AUTH

@@ -22,6 +22,19 @@ async fn test_pool(purpose: &str) -> Option<PgPool> {
     let url = std::env::var("BUNYIP_TEST_DATABASE_URL")
         .or_else(|_| std::env::var("RLS_TEST_DATABASE_URL"));
     let Ok(url) = url else {
+        // In CI the database IS available (the Rust job on PRs into `main`
+        // runs under the rust-builder image with a sibling Postgres), so
+        // "missing env var in CI" means the job wiring broke, not that
+        // the test is unreachable. Fail hard so the column-coverage guard
+        // this file exists for cannot silently flip to skip when a new
+        // migration adds a column. Local `cargo test` without the vars
+        // still skips with the printed notice.
+        if std::env::var("CI").is_ok_and(|v| v == "true" || v == "1") {
+            panic!(
+                "BUNYIP_TEST_DATABASE_URL / RLS_TEST_DATABASE_URL unset in CI; \
+                 the settings-archive column-coverage guard cannot be skipped there"
+            );
+        }
         eprintln!("BUNYIP_TEST_DATABASE_URL / RLS_TEST_DATABASE_URL unset; skipping {purpose}");
         return None;
     };
