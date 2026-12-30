@@ -2117,68 +2117,6 @@ fn reject_unknown_flags(
     Ok(())
 }
 
-#[cfg(test)]
-mod reject_unknown_flags_tests {
-    use super::reject_unknown_flags;
-
-    fn argv(parts: &[&str]) -> Vec<String> {
-        parts.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn accepts_declared_value_and_bool_flags() {
-        let args = argv(&["--to", "infisical", "--dry-run", "--allow-missing"]);
-        reject_unknown_flags(
-            "secrets-migrate",
-            &args,
-            &["--to"],
-            &["--dry-run", "--allow-missing"],
-        )
-        .expect("declared flags accepted");
-    }
-
-    #[test]
-    fn rejects_mistyped_bool_flag() {
-        let args = argv(&["--to", "infisical", "--dryrun"]);
-        let err = reject_unknown_flags(
-            "secrets-migrate",
-            &args,
-            &["--to"],
-            &["--dry-run", "--allow-missing"],
-        )
-        .unwrap_err();
-        assert!(
-            err.to_string().contains("--dryrun"),
-            "error names the offending arg: {err}"
-        );
-    }
-
-    #[test]
-    fn rejects_stray_positional() {
-        let args = argv(&["--to", "infisical", "extra"]);
-        let err =
-            reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"]).unwrap_err();
-        assert!(err.to_string().contains("extra"));
-    }
-
-    #[test]
-    fn value_flag_consumes_a_dash_value() {
-        let args = argv(&["--passphrase-file", "-", "--output", "/tmp/x"]);
-        reject_unknown_flags(
-            "settings-export",
-            &args,
-            &["--passphrase-file", "--output"],
-            &[],
-        )
-        .expect("`-` is a valid passphrase-file value");
-    }
-
-    #[test]
-    fn empty_args_pass() {
-        reject_unknown_flags("secrets-status", &[], &[], &["--json"]).expect("no args is legal");
-    }
-}
-
 // SPEC-9.11.9: mirrors the startup construction
 /// build a `StripeService` for a CLI subcommand the same way startup
 /// does - non-secret settings from the `stripe_config` row, the secret key and
@@ -2722,4 +2660,66 @@ fn init_tracing(log_level: &str, error_log: bunyip_api::error_log::ErrorLogBuffe
         // path, so exhaustion is a number rather than a scroll through logs.
         .with(bunyip_api::db_metrics::AcquireTimeoutLayer)
         .init();
+}
+
+#[cfg(test)]
+mod reject_unknown_flags_tests {
+    use super::reject_unknown_flags;
+
+    fn argv(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn accepts_declared_value_and_bool_flags() {
+        let args = argv(&["--to", "infisical", "--dry-run", "--allow-missing"]);
+        reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .expect("declared flags accepted");
+    }
+
+    #[test]
+    fn rejects_mistyped_bool_flag() {
+        let args = argv(&["--to", "infisical", "--dryrun"]);
+        let err = reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("--dryrun"),
+            "error names the offending arg: {err}"
+        );
+    }
+
+    #[test]
+    fn rejects_stray_positional() {
+        let args = argv(&["--to", "infisical", "extra"]);
+        let err =
+            reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"]).unwrap_err();
+        assert!(err.to_string().contains("extra"));
+    }
+
+    #[test]
+    fn value_flag_consumes_a_dash_value() {
+        let args = argv(&["--passphrase-file", "-", "--output", "/tmp/x"]);
+        reject_unknown_flags(
+            "settings-export",
+            &args,
+            &["--passphrase-file", "--output"],
+            &[],
+        )
+        .expect("`-` is a valid passphrase-file value");
+    }
+
+    #[test]
+    fn empty_args_pass() {
+        reject_unknown_flags("secrets-status", &[], &[], &["--json"]).expect("no args is legal");
+    }
 }
