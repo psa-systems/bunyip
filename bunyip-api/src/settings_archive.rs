@@ -323,6 +323,7 @@ pub const ARCHIVED_TABLES: &[ArchivedTable] = &[
             "requires_entitlement",
             "group_id",
             "release_notes_url",
+            "coming_soon",
         ],
         excluded: &["id", "created_at", "updated_at"],
     },
@@ -664,6 +665,10 @@ pub struct ApplicationRow {
     /// generated in the old database names nothing in the new one.
     pub group_slug: Option<String>,
     pub release_notes_url: Option<String>,
+    /// Defaulted so an archive written before the column existed restores the
+    /// flag off, the production default.
+    #[serde(default)]
+    pub coming_soon: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
@@ -970,7 +975,8 @@ async fn read_catalog(pool: &PgPool) -> Result<CatalogSection, AppError> {
          a.version, a.source_code_url, a.subdomain, a.webhook_url, a.sort_order, \
          a.forgejo_owner, a.forgejo_repo, a.pinned_release_tag, a.oci_image_owner, \
          a.oci_image_name, a.pinned_image_tag, a.artifact_source, a.forgejo_package, \
-         a.is_hosted, a.requires_entitlement, g.slug AS group_slug, a.release_notes_url \
+         a.is_hosted, a.requires_entitlement, g.slug AS group_slug, a.release_notes_url, \
+         a.coming_soon \
          FROM applications a LEFT JOIN application_groups g ON g.id = a.group_id \
          ORDER BY a.slug",
     )
@@ -2291,10 +2297,10 @@ async fn write_catalog(
              version, source_code_url, subdomain, webhook_url, sort_order, forgejo_owner, \
              forgejo_repo, pinned_release_tag, oci_image_owner, oci_image_name, pinned_image_tag, \
              artifact_source, forgejo_package, is_hosted, requires_entitlement, group_id, \
-             release_notes_url, created_at, updated_at) \
+             release_notes_url, coming_soon, created_at, updated_at) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, \
              $18, $19, $20, $21, $22, $23, $24, $25, \
-             (SELECT id FROM application_groups WHERE slug = $26), $27, NOW(), NOW()) \
+             (SELECT id FROM application_groups WHERE slug = $26), $27, $28, NOW(), NOW()) \
              ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, \
              display_name = EXCLUDED.display_name, description = EXCLUDED.description, \
              icon_url = EXCLUDED.icon_url, is_active = EXCLUDED.is_active, \
@@ -2312,7 +2318,8 @@ async fn write_catalog(
              artifact_source = EXCLUDED.artifact_source, \
              forgejo_package = EXCLUDED.forgejo_package, is_hosted = EXCLUDED.is_hosted, \
              requires_entitlement = EXCLUDED.requires_entitlement, group_id = EXCLUDED.group_id, \
-             release_notes_url = EXCLUDED.release_notes_url, updated_at = NOW()",
+             release_notes_url = EXCLUDED.release_notes_url, \
+             coming_soon = EXCLUDED.coming_soon, updated_at = NOW()",
         )
         .bind(&app.slug)
         .bind(&app.name)
@@ -2341,6 +2348,7 @@ async fn write_catalog(
         .bind(app.requires_entitlement)
         .bind(&app.group_slug)
         .bind(&app.release_notes_url)
+        .bind(app.coming_soon)
         .execute(&mut **tx)
         .await?;
     }
@@ -3011,6 +3019,43 @@ mod tests {
         assert!(out.contains("2 point(s)"));
         assert!(out.contains("branding.brand_name"));
         assert!(out.contains("login"));
+    }
+
+    /// An archive written before the `coming_soon` column was carried still
+    /// deserialises, with the flag defaulted off (the production default).
+    #[test]
+    fn an_older_application_row_without_coming_soon_defaults_off() {
+        let json = serde_json::json!({
+            "slug": "demo",
+            "name": "demo",
+            "display_name": "Demo",
+            "description": null,
+            "icon_url": null,
+            "is_active": true,
+            "maintenance_mode": false,
+            "maintenance_message": null,
+            "container_name": "demo",
+            "health_check_url": null,
+            "version": null,
+            "source_code_url": null,
+            "subdomain": null,
+            "webhook_url": null,
+            "sort_order": 0,
+            "forgejo_owner": null,
+            "forgejo_repo": null,
+            "pinned_release_tag": null,
+            "oci_image_owner": null,
+            "oci_image_name": null,
+            "pinned_image_tag": null,
+            "artifact_source": "oci",
+            "forgejo_package": null,
+            "is_hosted": false,
+            "requires_entitlement": false,
+            "group_slug": null,
+            "release_notes_url": null,
+        });
+        let row: ApplicationRow = serde_json::from_value(json).expect("older archive deserialises");
+        assert!(!row.coming_soon, "unknown field defaults off");
     }
 
     /// A singleton reports the columns that move and nothing else.
