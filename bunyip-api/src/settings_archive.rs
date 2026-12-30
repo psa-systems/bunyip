@@ -1557,8 +1557,26 @@ pub async fn plan(
 /// the admin path's own validators so a restored row can never be one the admin
 /// pages would have refused.
 fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(), AppError> {
+    // The import path still fails on the first refusal, which is the historical
+    // behaviour, but the pre-flight collect sees every point so an export can
+    // list them all.
+    match validate_snapshot_collect(config, snapshot)
+        .into_iter()
+        .next()
+    {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
+}
+
+/// Every reason an import would refuse, in order, without short-circuiting.
+/// `settings-export` prints the list so the operator sees every point they will
+/// need to fix before an import.
+pub fn validate_snapshot_collect(config: &Config, snapshot: &SettingsSnapshot) -> Vec<AppError> {
+    let mut errors: Vec<AppError> = Vec::new();
+
     let branding = &snapshot.sections.branding;
-    validate_branding(&UpdateBrandingRequest {
+    if let Err(e) = validate_branding(&UpdateBrandingRequest {
         brand_name: branding.brand_name.clone(),
         tagline: branding.tagline.clone(),
         meta_description: branding.meta_description.clone(),
@@ -1567,8 +1585,9 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
         theme_css: branding.theme_css.clone(),
         theme_color_light: branding.theme_color_light.clone(),
         theme_color_dark: branding.theme_color_dark.clone(),
-    })
-    .map_err(|e| AppError::validation(e.field, e.message))?;
+    }) {
+        errors.push(AppError::validation(e.field, e.message));
+    }
 
     let tier = &snapshot.sections.tier_config;
     let has = |id: &Option<String>| id.as_deref().map(str::trim).is_some_and(|s| !s.is_empty());
@@ -1589,35 +1608,45 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
             has(&tier.standard_price_id),
         ),
     ]) {
-        return Err(e);
+        errors.push(e);
     }
 
     for row in &snapshot.sections.rate_limit_configs {
-        validate_limits(row.max_requests, row.window_seconds).map_err(|e| {
-            AppError::bad_request(format!(
+        if let Err(e) = validate_limits(row.max_requests, row.window_seconds) {
+            errors.push(AppError::bad_request(format!(
                 "rate_limit_configs `{}` in the archive is not a legal override: {e}",
                 row.action
-            ))
-        })?;
+            )));
+        }
     }
 
-    refuse_disabled_email_in_production(
+    if let Err(e) = refuse_disabled_email_in_production(
         config.is_production(),
         snapshot.sections.email_config.enabled.unwrap_or(false),
-    )?;
+    ) {
+        errors.push(e);
+    }
 
     let mirzam = &snapshot.sections.mirzam_config;
-    validate_mirzam_settings(
+    if let Err(e) = validate_mirzam_settings(
         mirzam.enabled,
         &mirzam.base_url,
         &mirzam.updates_list,
         &mirzam.notices_list,
-    )
-    .map_err(|e| AppError::validation(format!("mirzam_config.{}", e.field), e.message))?;
-    bunyip_domain::models::mokosh::validate_google_client_id(
+    ) {
+        errors.push(AppError::validation(
+            format!("mirzam_config.{}", e.field),
+            e.message,
+        ));
+    }
+    if let Err(e) = bunyip_domain::models::mokosh::validate_google_client_id(
         &snapshot.sections.mokosh_config.google_client_id,
-    )
-    .map_err(|e| AppError::validation(format!("mokosh_config.{}", e.field), e.message))?;
+    ) {
+        errors.push(AppError::validation(
+            format!("mokosh_config.{}", e.field),
+            e.message,
+        ));
+    }
 
     if let Some(catalog) = &snapshot.sections.catalog {
         let groups: BTreeSet<&str> = catalog
@@ -1633,7 +1662,7 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
         for app in &catalog.applications {
             if let Some(group) = app.group_slug.as_deref() {
                 if !groups.contains(group) {
-                    return Err(AppError::validation(
+                    errors.push(AppError::validation(
                         "catalog.applications",
                         format!(
                             "application `{}` names group `{group}`, which the archive does not \
@@ -1647,7 +1676,7 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
         }
         for doc in &catalog.application_docs {
             if !apps.contains(doc.application_slug.as_str()) {
-                return Err(AppError::validation(
+                errors.push(AppError::validation(
                     "catalog.application_docs",
                     format!(
                         "documentation page `{}` names application `{}`, which the archive does \
@@ -1659,7 +1688,7 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
         }
         for entitlement in &catalog.stripe_price_entitlements {
             if !apps.contains(entitlement.application_slug.as_str()) {
-                return Err(AppError::validation(
+                errors.push(AppError::validation(
                     "catalog.stripe_price_entitlements",
                     format!(
                         "price `{}` is entitled to application `{}`, which the archive does not \
@@ -1671,7 +1700,26 @@ fn validate_snapshot(config: &Config, snapshot: &SettingsSnapshot) -> Result<(),
         }
     }
 
-    Ok(())
+    errors
+}
+
+/// Format a collected pre-flight list for the operator. Used by settings-export
+/// to print every refusal point an import would hit; empty input returns an
+/// empty string so the caller can just `print!(...)` unconditionally.
+pub fn render_refusal_points(errors: &[AppError]) -> String {
+    if errors.is_empty() {
+        return String::new();
+    }
+    let mut s = String::new();
+    s.push_str(&format!(
+        "settings-export: the archive was written, but an import would refuse to apply it. \
+         Fix the following {} point(s) before importing:\n",
+        errors.len()
+    ));
+    for e in errors {
+        s.push_str(&format!("  - {e}\n"));
+    }
+    s
 }
 
 // SPEC-9.38.6, SPEC-9.38.9: absent optional sections are skipped
@@ -2956,6 +3004,21 @@ mod tests {
         // which is what "section absent from the archive" reduces to.
         let untouched = plan_table("oauth_clients", &BTreeMap::new(), &BTreeMap::new(), &[]);
         assert!(untouched.is_unchanged());
+    }
+
+    /// An empty collect list means no output, so settings-export stays quiet
+    /// for a clean archive. A populated list is rendered with one bullet per
+    /// error.
+    #[test]
+    fn render_refusal_points_is_empty_when_there_is_nothing_to_report() {
+        assert!(render_refusal_points(&[]).is_empty());
+        let out = render_refusal_points(&[
+            AppError::validation("branding.brand_name", "blank"),
+            AppError::bad_request("rate_limit_configs `login` in the archive is not legal"),
+        ]);
+        assert!(out.contains("2 point(s)"));
+        assert!(out.contains("branding.brand_name"));
+        assert!(out.contains("login"));
     }
 
     /// An archive written before the `coming_soon` column was carried still
