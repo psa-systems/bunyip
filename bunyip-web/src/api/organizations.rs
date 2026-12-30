@@ -184,35 +184,34 @@ mod tests {
     /// scope (`bunyip-api/src/routes/organization.rs`) must have a same-named
     /// caller in this file, so a producer endpoint can never again ship with
     /// no BFF client function reaching it (the `get_team` gap this test
-    /// guards). The sibling `/organizations` (plural) scope serves federated
-    /// consumers and is deliberately out of scope here, so the split below
-    /// stops at the first `cfg.service(web::scope("/organizations"` and no
-    /// name-keyed exemption is needed (a future handler happening to share a
-    /// name with a federated route can no longer sneak past).
+    /// guards). Handlers under the plural `/organizations` scope serve
+    /// federated consumers directly, not through the BFF, so this test
+    /// deliberately skips them by scoping the scan to the singular block.
     #[test]
     fn every_mounted_organization_route_has_a_bff_caller() {
         let routes_src = include_str!("../../../bunyip-api/src/routes/organization.rs");
-        let singular_block = routes_src
-            .split_once("cfg.service(web::scope(\"/organizations\"")
-            .map(|(before, _)| before)
-            .unwrap_or(routes_src);
         let client_src = include_str!("organizations.rs");
 
-        let handler_names: Vec<&str> = singular_block
-            .split(".to(handlers::")
-            .skip(1)
-            .map(|chunk| {
-                chunk
+        let mut handler_names: Vec<&str> = Vec::new();
+        for chunk in routes_src.split("web::scope(").skip(1) {
+            let scope_path = chunk.split('"').nth(1).unwrap_or("");
+            if scope_path != "/organization" {
+                continue;
+            }
+            for piece in chunk.split(".to(handlers::").skip(1) {
+                let name = piece
                     .split(|c: char| !(c.is_alphanumeric() || c == '_'))
                     .next()
-                    .unwrap_or("")
-            })
-            .filter(|name| !name.is_empty())
-            .collect();
+                    .unwrap_or("");
+                if !name.is_empty() {
+                    handler_names.push(name);
+                }
+            }
+        }
 
         assert!(
             !handler_names.is_empty(),
-            "expected to find at least one handlers::* route mounted under /organization"
+            "expected to find at least one handlers::* route mounted under the singular /organization scope"
         );
 
         for name in handler_names {
