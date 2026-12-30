@@ -54,7 +54,7 @@ jobs:
           fetch-depth: 1
 
       - name: Check specification scope
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-specification@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
   # PSTD-1.3.3: the shared spell check, on every pull request
   spelling:
@@ -75,7 +75,7 @@ jobs:
 
       - name: Check spelling
         # The version must equal `cspell_version` in the justfile.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-spelling@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
         with:
           version: "10.5.2"
 
@@ -121,6 +121,20 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
     # HEAVY: native cargo build and test; the dev image carries the C toolchain and OpenSSL headers.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+    services:
+      postgres:
+        # A throwaway database for the settings archive step below.
+        image: postgres:18.7-alpine3.23
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 24
+          --health-start-period 30s
     env:
       SQLX_OFFLINE: "true"
     defaults:
@@ -144,11 +158,21 @@ jobs:
 
       - name: Rust checks
         # fmt, clippy, cargo check and `cargo test --workspace --all-targets` (binary crate tests run).
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-rust@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
         with:
           compile_step: check
           test_args: --workspace --all-targets
           test_timeout_minutes: "0"
+
+      - name: Settings archive against a real database
+        # Reads the live schema, so a new column the archive forgets fails here. The
+        # workspace run above has no database address and skips it.
+        env:
+          BUNYIP_REQUIRE_TEST_DATABASE: "true"
+          BUNYIP_TEST_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+        run: |
+          $env.BUNYIP_CONFIG_DIR = (mktemp --directory)
+          ^cargo test --locked --package bunyip-api --test settings_archive
 
       # SPEC-3.4.10
       - name: Check the working tree is fully owned by the runner user
@@ -170,10 +194,10 @@ jobs:
           submodules: true
 
       - name: Take build parallelism from the runner
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       - name: Docker builder stage
         # Drop a leftover tag so the rebuild can re-tag; `--provenance=false` keeps the export to one manifest.
@@ -187,7 +211,7 @@ jobs:
 
       - name: Report job metrics
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
   # SPEC-3.5.1
   guards:
@@ -225,7 +249,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       # SPEC-3.5.2
       - name: Validate the justfile
@@ -508,7 +532,7 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
   # SPEC-3.6.1
   secrets:
@@ -531,7 +555,7 @@ jobs:
 
       # SPEC-3.6.2
       - name: Secrets scan
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/check-secrets@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
         with:
           # Test fixtures and dev defaults only; Nosey Parker's list is
           # .noseyparker-ignore.txt. History findings are reported by git
@@ -594,7 +618,7 @@ jobs:
           submodules: true
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       # SPEC-3.40.6
       - name: Cache cargo-binstall binary
@@ -714,4 +738,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main

@@ -92,10 +92,10 @@ jobs:
       - name: Take build parallelism from the runner
         # Exports CARGO_BUILD_JOBS for the --build-arg below; warns and falls
         # back to a low CPU-derived value when the runner did not set it.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/build-parallelism@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
 
       - name: Verify Docker availability
         run: |
@@ -105,7 +105,7 @@ jobs:
       - name: Set up buildx builder
         # Per-job builder name with a readiness retry; a shared constant name
         # races concurrent jobs on the one DinD daemon.
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/setup-buildx@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
         with:
           name: build-api
 
@@ -238,4 +238,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@6023c5f081dc8661545720cf382128199f24a962 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main

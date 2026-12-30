@@ -92,10 +92,10 @@ pub fn routes() -> Router<AppState> {
             "/admin/memberships/{user_id}/revoke",
             post(admin::membership_revoke),
         )
-        // SPEC-11.19.4: literal tab paths register before the :id route.
+        // SPEC-11.19.4: literal tab paths register before the `{id}` route.
         .route("/admin/feedback", get(admin::feedback))
         .route("/admin/feedback/export", get(admin::feedback_export))
-        // Tab + archive routes register BEFORE the `:id` detail route so
+        // Tab + archive routes register BEFORE the `{id}` detail route so
         // axum's matcher does not interpret the literal `closed` / `spam`
         // / `archive` as a feedback id.
         .route("/admin/feedback/closed", get(admin::feedback_closed))
@@ -337,4 +337,19 @@ pub fn routes() -> Router<AppState> {
                 axum::extract::DefaultBodyLimit::max(9 * 1024 * 1024),
             ),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Build the admin router so an axum path-literal regression (a `:name`
+    /// capture or a matchit conflict) fails `cargo test` instead of only
+    /// panicking at process start. The router returned from `routes()` is
+    /// still generic over `AppState`; letting the compiler monomorphize and
+    /// run the matchit constructor on every literal is what this exercises.
+    #[test]
+    fn admin_routes_builds() {
+        let _router = routes();
+    }
 }

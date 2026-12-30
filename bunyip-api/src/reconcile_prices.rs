@@ -121,7 +121,12 @@ async fn is_referenced(
 ) -> anyhow::Result<bool> {
     let plan = plan_for_price(tier, &price.id);
     let tier_mapped = !plan.tiers.is_empty();
-    let apps = EntitlementRepository::applications_for_price(pool, &price.id).await?;
+    // Include inactive applications too, so a price whose only mapping is to
+    // an application an admin has temporarily switched off is NOT reported as
+    // unused and NOT archived. Access decisions still filter to active
+    // applications (SPEC-7.3.99); this is the reconcile side.
+    let apps =
+        EntitlementRepository::applications_for_price_including_inactive(pool, &price.id).await?;
     // `plan.price_ids` is `[price.id]`, so this counts members on a mapped tier
     // AND anyone locked to this price id even when it maps to no tier.
     let members =

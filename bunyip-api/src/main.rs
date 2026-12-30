@@ -1136,13 +1136,17 @@ async fn main() -> anyhow::Result<()> {
                 match provider.load_client(mokosh_client_id).await? {
                     Some(client) => {
                         info!("Mokosh backup adapter enabled");
-                        // the previous `reqwest::Client::new()`
-                        // had no timeout, so a hung mokosh-apps endpoint
-                        // tied up the request slot indefinitely. Match the
-                        // 5-second bound the back-channel client already
-                        // uses (SPEC-9.7.17).
+                        // Split the timeout budget in two: a short
+                        // connect bound so a mokosh-apps server that refuses
+                        // or ignores the TCP handshake fails fast, and a long
+                        // whole-request bound so a slow but legitimate export
+                        // (SPEC-8.5.3 names a 30-second shape) still succeeds.
+                        // The previous flat 5-second total timeout killed both
+                        // in the same bucket, so a healthy export that just
+                        // took longer than 5 seconds was reported as a hang.
                         let mokosh_http = reqwest::Client::builder()
-                            .timeout(std::time::Duration::from_secs(5))
+                            .connect_timeout(std::time::Duration::from_secs(5))
+                            .timeout(std::time::Duration::from_secs(60))
                             .build()
                             .expect("mokosh backup client builds with default roots");
                         Arc::new(MokoshHttpBackupAdapter::new(
@@ -1766,6 +1770,7 @@ async fn run_subcommand(
     match subcommand {
         // SPEC-9.11.3
         "secrets-status" => {
+            reject_unknown_flags("secrets-status", args, &[], &["--json"])?;
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let report = secrets::status_report(&survey);
             if args.iter().any(|arg| arg == "--json") {
@@ -1777,6 +1782,12 @@ async fn run_subcommand(
         }
         // SPEC-9.11.4
         "secrets-migrate" => {
+            reject_unknown_flags(
+                "secrets-migrate",
+                args,
+                &["--to"],
+                &["--dry-run", "--allow-missing"],
+            )?;
             let target = match args.iter().position(|arg| arg == "--to") {
                 Some(idx) => args
                     .get(idx + 1)
@@ -1788,6 +1799,17 @@ async fn run_subcommand(
                     "secrets-migrate needs --to <{}>",
                     SecretsProvider::LEGAL_VALUES
                 );
+            };
+            // Infisical as the target must be read BEFORE we plan (and again
+            // after we write), even when INFISICAL_ENABLED=false in the
+            // current deployment: the migration is how the operator turns
+            // Infisical on, so we have to answer "can I read it?" before any
+            // write, not after. A read-failure then fails the run cleanly
+            // before any secret is copied.
+            let probe = if target == SecretsProvider::Infisical {
+                secrets::InfisicalProbe::Inspect
+            } else {
+                probe
             };
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let dry_run = args.iter().any(|arg| arg == "--dry-run");
@@ -1811,6 +1833,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.6
         "config-status" => {
+            reject_unknown_flags("config-status", args, &[], &["--json"])?;
             // the configuration twin of `secrets-status`. Reads the
             // three admin-managed rows and reports, per key, which provider is
             // serving it and which providers hold a value that is ignored.
@@ -1839,6 +1862,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.5
         "secrets-purge" => {
+            reject_unknown_flags("secrets-purge", args, &[], &["--confirm"])?;
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let confirm = args.iter().any(|arg| arg == "--confirm");
             let summary = secrets::run_purge(pool, config, &survey, confirm).await?;
@@ -1847,6 +1871,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.9: read-only unless --apply
         "reconcile-duplicate-prices" => {
+            reject_unknown_flags("reconcile-duplicate-prices", args, &[], &["--apply"])?;
             // clean up duplicate active prices left by a partially
             // failed replace. Read-only unless `--apply`. A CLI, not a
             // background job or a button, so an operator stays in the loop for an
@@ -1864,6 +1889,12 @@ async fn run_subcommand(
         // at once.
         // SPEC-9.11.10: passphrase from a file, never a flag
         "settings-export" => {
+            reject_unknown_flags(
+                "settings-export",
+                args,
+                &["--passphrase-file", "--output"],
+                &["--include-catalog", "--include-oauth-clients"],
+            )?;
             let passphrase = bunyip_api::settings_archive::read_passphrase(
                 &flag_value(args, "--passphrase-file").ok_or_else(|| {
                     anyhow::anyhow!(
@@ -1892,10 +1923,28 @@ async fn run_subcommand(
                 "settings-export: wrote {output} (mode 0600). Keep it and its passphrase apart, \
                  and note that it holds every integration secret in plaintext once opened."
             );
+            // A refusal point is not a reason to withhold the archive: the
+            // operator still needs it to see what to fix. Report every point
+            // so a one-pass fix is possible, then exit success (the archive
+            // is on disk).
+            let refusal_points =
+                bunyip_api::settings_archive::validate_snapshot_collect(config, &snapshot);
+            if !refusal_points.is_empty() {
+                print!(
+                    "{}",
+                    bunyip_api::settings_archive::render_refusal_points(&refusal_points)
+                );
+            }
             Ok(())
         }
         // SPEC-9.11.11: partial import prints then fails
         "settings-import" => {
+            reject_unknown_flags(
+                "settings-import",
+                args,
+                &["--passphrase-file", "--input"],
+                &["--dry-run"],
+            )?;
             let passphrase = bunyip_api::settings_archive::read_passphrase(
                 &flag_value(args, "--passphrase-file").ok_or_else(|| {
                     anyhow::anyhow!("settings-import needs --passphrase-file <path|->")
@@ -1938,6 +1987,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.12: counts print first, then failure fails the run
         "mirzam-backfill" => {
+            reject_unknown_flags("mirzam-backfill", args, &[], &[])?;
             // put the accounts that predate the Mirzam integration
             // on its two lists. Safe to re-run: an address already on a list,
             // or one that left product updates, is left as it is. The counts
@@ -1990,6 +2040,12 @@ async fn run_break_glass_password_reset(
     pool: &sqlx::PgPool,
     config: &Config,
 ) -> anyhow::Result<()> {
+    reject_unknown_flags(
+        "break-glass-password-reset",
+        args,
+        &["--email"],
+        &["--i-understand"],
+    )?;
     let email = flag_value(args, "--email").ok_or_else(|| {
         anyhow::anyhow!(
             "break-glass-password-reset needs --email <user>; the user whose password reset \
@@ -2034,6 +2090,31 @@ async fn run_break_glass_password_reset(
 fn flag_value(args: &[String], flag: &str) -> Option<String> {
     let idx = args.iter().position(|arg| arg == flag)?;
     args.get(idx + 1).cloned()
+}
+
+/// Reject any argument the caller did not declare for this subcommand. A
+/// mistyped flag used to be silently ignored, which turned a `--dryrun` into a
+/// write.
+fn reject_unknown_flags(
+    subcommand: &str,
+    args: &[String],
+    value_flags: &[&str],
+    bool_flags: &[&str],
+) -> anyhow::Result<()> {
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
+        if value_flags.contains(&arg.as_str()) {
+            i += 2;
+            continue;
+        }
+        if bool_flags.contains(&arg.as_str()) {
+            i += 1;
+            continue;
+        }
+        anyhow::bail!("{subcommand}: unexpected argument {arg:?}");
+    }
+    Ok(())
 }
 
 // SPEC-9.11.9: mirrors the startup construction
@@ -2579,4 +2660,66 @@ fn init_tracing(log_level: &str, error_log: bunyip_api::error_log::ErrorLogBuffe
         // path, so exhaustion is a number rather than a scroll through logs.
         .with(bunyip_api::db_metrics::AcquireTimeoutLayer)
         .init();
+}
+
+#[cfg(test)]
+mod reject_unknown_flags_tests {
+    use super::reject_unknown_flags;
+
+    fn argv(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn accepts_declared_value_and_bool_flags() {
+        let args = argv(&["--to", "infisical", "--dry-run", "--allow-missing"]);
+        reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .expect("declared flags accepted");
+    }
+
+    #[test]
+    fn rejects_mistyped_bool_flag() {
+        let args = argv(&["--to", "infisical", "--dryrun"]);
+        let err = reject_unknown_flags(
+            "secrets-migrate",
+            &args,
+            &["--to"],
+            &["--dry-run", "--allow-missing"],
+        )
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("--dryrun"),
+            "error names the offending arg: {err}"
+        );
+    }
+
+    #[test]
+    fn rejects_stray_positional() {
+        let args = argv(&["--to", "infisical", "extra"]);
+        let err =
+            reject_unknown_flags("secrets-migrate", &args, &["--to"], &["--dry-run"]).unwrap_err();
+        assert!(err.to_string().contains("extra"));
+    }
+
+    #[test]
+    fn value_flag_consumes_a_dash_value() {
+        let args = argv(&["--passphrase-file", "-", "--output", "/tmp/x"]);
+        reject_unknown_flags(
+            "settings-export",
+            &args,
+            &["--passphrase-file", "--output"],
+            &[],
+        )
+        .expect("`-` is a valid passphrase-file value");
+    }
+
+    #[test]
+    fn empty_args_pass() {
+        reject_unknown_flags("secrets-status", &[], &[], &["--json"]).expect("no args is legal");
+    }
 }

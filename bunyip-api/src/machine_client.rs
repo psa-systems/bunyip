@@ -237,6 +237,32 @@ fn client_id_flag(args: &[String], verb: &str) -> anyhow::Result<Uuid> {
     }
 }
 
+/// Reject an argument the verb did not declare. A mistyped flag used to be
+/// silently ignored, so `register --Grant admin` dropped the grant.
+/// `tail` is the args AFTER the verb; `value_flags` take a value (and may
+/// repeat); `bool_flags` are switches.
+fn reject_unknown_in_verb(
+    verb: &str,
+    tail: &[String],
+    value_flags: &[&str],
+    bool_flags: &[&str],
+) -> anyhow::Result<()> {
+    let mut i = 0;
+    while i < tail.len() {
+        let arg = &tail[i];
+        if value_flags.contains(&arg.as_str()) {
+            i += 2;
+            continue;
+        }
+        if bool_flags.contains(&arg.as_str()) {
+            i += 1;
+            continue;
+        }
+        bail!("machine-client {verb}: unexpected argument {arg:?}\n\n{USAGE}");
+    }
+    Ok(())
+}
+
 // SPEC-9.12.1
 /// Parse the arguments after `machine-client`.
 ///
@@ -245,8 +271,15 @@ pub fn parse(args: &[String]) -> anyhow::Result<Command> {
     let Some(verb) = args.first() else {
         bail!("machine-client needs a verb\n\n{USAGE}");
     };
+    let tail = &args[1..];
     match verb.as_str() {
         "register" => {
+            reject_unknown_in_verb(
+                "register",
+                tail,
+                &["--name", "--grant", "--secret-key", "--config-key"],
+                &[],
+            )?;
             let Some(name) = flag_value(args, "--name") else {
                 bail!("machine-client register needs --name <name>\n\n{USAGE}");
             };
@@ -270,13 +303,22 @@ pub fn parse(args: &[String]) -> anyhow::Result<Command> {
                 config_keys,
             })
         }
-        "rotate" => Ok(Command::Rotate {
-            client_id: client_id_flag(args, "rotate")?,
-        }),
-        "disable" => Ok(Command::Disable {
-            client_id: client_id_flag(args, "disable")?,
-        }),
-        "list" => Ok(Command::List),
+        "rotate" => {
+            reject_unknown_in_verb("rotate", tail, &["--client-id"], &[])?;
+            Ok(Command::Rotate {
+                client_id: client_id_flag(args, "rotate")?,
+            })
+        }
+        "disable" => {
+            reject_unknown_in_verb("disable", tail, &["--client-id"], &[])?;
+            Ok(Command::Disable {
+                client_id: client_id_flag(args, "disable")?,
+            })
+        }
+        "list" => {
+            reject_unknown_in_verb("list", tail, &[], &[])?;
+            Ok(Command::List)
+        }
         other => bail!("unknown machine-client verb {other:?}\n\n{USAGE}"),
     }
 }
@@ -524,6 +566,29 @@ mod tests {
             Command::Disable { client_id: id }
         );
         assert_eq!(parse(&args(&["list"])).unwrap(), Command::List);
+    }
+
+    #[test]
+    fn a_mistyped_verb_flag_is_an_error_naming_itself() {
+        let err = parse(&args(&[
+            "register",
+            "--name",
+            "app",
+            "--Grant",
+            "client_credentials",
+        ]))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("--Grant"), "names the mistyped flag: {err}");
+        assert!(err.contains("register"), "names the verb: {err}");
+    }
+
+    #[test]
+    fn stray_positional_on_list_is_an_error() {
+        let err = parse(&args(&["list", "everything"]))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("everything"));
     }
 
     #[test]

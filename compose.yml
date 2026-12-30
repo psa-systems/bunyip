@@ -170,6 +170,11 @@ services:
     image: ${BUNYIP_API_IMAGE:?BUNYIP_API_IMAGE must be a pinned image tag e.g. dev.a8n.run/psa-systems-private/bunyip-api:v0.4.1 - see compose.yml comment}
     container_name: bunyip-api
     restart: unless-stopped
+    # SPEC-14.26: must exceed the server's own `shutdown_timeout(30)`.
+    # Compose's default is 10s, which SIGKILLs the api before actix finishes
+    # draining in-flight requests. 45s leaves the server its full 30s budget
+    # plus headroom for tokio's own task-join and the process exit.
+    stop_grace_period: 45s
     # Grouped by concern: environmental, hosting, application, security,
     # identity provider, then one block per integration. Every variable here is
     # catalogued in docs/configuration.md, which also lists the variables the
@@ -436,6 +441,10 @@ services:
     image: ${BUNYIP_WEB_IMAGE:?BUNYIP_WEB_IMAGE must be a pinned image tag e.g. dev.a8n.run/psa-systems-private/bunyip-web:v0.4.1 - see compose.yml comment on api service}
     container_name: bunyip-web
     restart: unless-stopped
+    # Mirror the api service: must exceed any `axum::Server::with_graceful_shutdown`
+    # drain budget bunyip-web uses, so compose does not SIGKILL during a
+    # legitimate drain of in-flight SSR requests.
+    stop_grace_period: 45s
     # Same grouping as the api service. bunyip-web holds no secrets: it is a
     # BFF that talks to bunyip-api over /v1. See docs/configuration.md.
     environment:

@@ -38,6 +38,21 @@ pub const ALREADY_ENROLLED_MESSAGE: &str =
 pub const SETUP_EXPIRED_MESSAGE: &str = "This setup expired. Start again.";
 
 /// The validation error every setup-token refusal returns.
+/// SPEC-8.36.1: strip characters that would break the `otpauth://` LABEL
+/// parse from an issuer value. `totp_rs::TOTP::new` refuses an issuer whose
+/// text clashes with the `issuer:account` separator, so a brand name
+/// configured with a literal colon (`"My Brand: Staff"`) would fail enrolment
+/// and sign-in alike. Replacing the colon with a hyphen preserves readability
+/// in the authenticator app. A name made only of colons and whitespace says
+/// nothing, so it falls back to a safe default and a mis-configured brand
+/// never fully blocks two-factor.
+pub(crate) fn sanitize_issuer(raw: &str) -> String {
+    if raw.chars().all(|c| c == ':' || c.is_whitespace()) {
+        return "Account".to_string();
+    }
+    raw.trim().replace(':', "-")
+}
+
 pub fn setup_token_error() -> AppError {
     AppError::validation("setup_token", SETUP_EXPIRED_MESSAGE)
 }
@@ -90,8 +105,13 @@ impl TotpService {
     /// Existing enrolments keep whatever label they were created with: the
     /// issuer is part of the QR payload only, never of the code computation, so
     /// a rename neither invalidates nor migrates `user_totp` rows.
+    ///
+    /// A colon in the brand name would break the `otpauth://` LABEL parse
+    /// (`issuer:account` uses it as a literal separator) and `totp_rs::TOTP::new`
+    /// refuses the construction, so the one place the issuer is read strips
+    /// colons here. Every call site already goes through this function.
     fn issuer(&self) -> String {
-        match self
+        let raw = match self
             .branding
             .read()
             .unwrap_or_else(|e| e.into_inner())
@@ -99,7 +119,8 @@ impl TotpService {
         {
             Some(cache) => cache.brand_name(),
             None => self.issuer.clone(),
-        }
+        };
+        sanitize_issuer(&raw)
     }
 
     /// Returns a reference to the encryption key set (used by admin rotation endpoints).
@@ -658,6 +679,44 @@ impl TotpService {
 mod tests {
     use super::*;
     use crate::services::EncryptionKeySet;
+
+    #[test]
+    fn sanitize_issuer_replaces_colons() {
+        assert_eq!(sanitize_issuer("My Brand: Staff"), "My Brand- Staff");
+        assert_eq!(sanitize_issuer("a:b:c"), "a-b-c");
+    }
+
+    #[test]
+    fn sanitize_issuer_keeps_ordinary_names() {
+        assert_eq!(sanitize_issuer("MyBrand"), "MyBrand");
+        assert_eq!(sanitize_issuer("Example Corp"), "Example Corp");
+    }
+
+    #[test]
+    fn sanitize_issuer_trims_and_defaults() {
+        assert_eq!(sanitize_issuer("  Trimmed  "), "Trimmed");
+        assert_eq!(sanitize_issuer(""), "Account");
+        assert_eq!(sanitize_issuer("   "), "Account");
+        assert_eq!(sanitize_issuer(":"), "Account");
+    }
+
+    /// SPEC-8.36.1: with a sanitised issuer `TOTP::new` constructs cleanly
+    /// where a raw colon-carrying brand name previously failed, so enrolment
+    /// and the sign-in `match_step` probe both get a working TOTP.
+    #[test]
+    fn totp_new_accepts_sanitised_issuer() {
+        let issuer = sanitize_issuer("Example: Staff");
+        let totp = TOTP::new(
+            Algorithm::SHA1,
+            6,
+            0,
+            TOTP_STEP_SECS,
+            b"12345678901234567890".to_vec(),
+            Some(issuer),
+            "alice@example.test".to_string(),
+        );
+        assert!(totp.is_ok(), "sanitised issuer must build a valid TOTP");
+    }
 
     fn test_key_set() -> EncryptionKeySet {
         let mut key = [0u8; 32];

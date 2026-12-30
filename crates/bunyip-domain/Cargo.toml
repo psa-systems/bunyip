@@ -146,7 +146,7 @@ subtle = "2"
 # HIBP k-anonymity uses SHA-1 (it's the documented hash for
 # the Pwned Passwords range query). Not used for any other purpose.
 sha1 = "0.10"
-base64 = "0.21"
+base64 = "0.23.1"
 ipnetwork = "0.20"
 hmac = "0.12"
 hex = "0.4"
