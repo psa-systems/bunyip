@@ -3301,11 +3301,11 @@ mod tests {
         );
 
         // Both transport arms announce it, so every relay builder is covered.
-        // Each needle also matches itself once here, which keeps the counts
-        // balanced.
+        // The second needle covers both relay constructors, and each needle also
+        // matches once inside this test, which keeps the counts balanced.
         assert_eq!(
             src.matches(".hello_name(").count(),
-            src.matches("::relay(").count(),
+            src.matches("relay(&").count(),
             "every SMTP relay builder must announce the resolved EHLO name"
         );
     }

@@ -18,6 +18,16 @@
         "rust",
         "rustc"
       ]
+    },
+    {
+      "description": "These crates only compile together when they share one digest major line, so they move in one pull request.",
+      "groupName": "digest crates",
+      "matchPackageNames": [
+        "digest",
+        "hmac",
+        "sha1",
+        "sha2"
+      ]
     }
   ]
 }

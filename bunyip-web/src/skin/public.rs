@@ -891,9 +891,14 @@ mod unknown_host_tests {
     #[test]
     fn the_gate_is_layered_inside_the_csp() {
         let main = include_str!("../main.rs");
-        let fallback = main
-            .find(".fallback(public::not_found)")
-            .expect("main.rs mounts the fallback");
+        assert!(
+            main.contains(".fallback(public::not_found)"),
+            "main.rs mounts the fallback"
+        );
+        // The route table, fallback included, is built before any layer.
+        let router = main
+            .find("let app = build_app_router()")
+            .expect("main.rs builds the router");
         let gate = main
             .find("public::unknown_host_gate")
             .expect("main.rs layers the gate");
@@ -903,7 +908,7 @@ mod unknown_host_tests {
         let csp = main
             .find("security::csp_layer")
             .expect("main.rs layers the CSP");
-        assert!(fallback < gate && gate < csrf && gate < csp);
+        assert!(router < gate && gate < csrf && gate < csp);
     }
 }
 

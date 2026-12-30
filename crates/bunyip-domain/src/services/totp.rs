@@ -43,20 +43,14 @@ pub const SETUP_EXPIRED_MESSAGE: &str = "This setup expired. Start again.";
 /// text clashes with the `issuer:account` separator, so a brand name
 /// configured with a literal colon (`"My Brand: Staff"`) would fail enrolment
 /// and sign-in alike. Replacing the colon with a hyphen preserves readability
-/// in the authenticator app. An all-whitespace result after stripping would
-/// also be refused by `TOTP::new`; fall back to a safe default in that case
-/// so a mis-configured brand never fully blocks two-factor.
+/// in the authenticator app. A name made only of colons and whitespace says
+/// nothing, so it falls back to a safe default and a mis-configured brand
+/// never fully blocks two-factor.
 pub(crate) fn sanitize_issuer(raw: &str) -> String {
-    let cleaned: String = raw
-        .chars()
-        .map(|c| if c == ':' { '-' } else { c })
-        .collect();
-    let trimmed = cleaned.trim();
-    if trimmed.is_empty() {
-        "Account".to_string()
-    } else {
-        trimmed.to_string()
+    if raw.chars().all(|c| c == ':' || c.is_whitespace()) {
+        return "Account".to_string();
     }
+    raw.trim().replace(':', "-")
 }
 
 pub fn setup_token_error() -> AppError {
