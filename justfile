@@ -40,13 +40,13 @@ dev_bind_sources := "secrets/oidc target bunyip-web/node_modules"
 # and does not flag the whole-token fixture values SPEC-3.6.3 documents (an
 # unqualified kingfisher run otherwise fails on any commit that merely touches
 # docs/specification.md, since those fixtures are already tracked there).
-secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+secrets_kingfisher_skip_regex := '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|nominal|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
 
 # Path excludes mirror `kingfisher_excludes` in `.forgejo/workflows/check.yml`.
 # `common/.forgejo/workflows/self-check.yml` carries common's own `nominal:nominal@`
 # scan fixture; it enters bunyip's working tree only via the submodule and
 # never as a blob in bunyip's own history, so a path exclude is sufficient.
-secrets_kingfisher_excludes := "common/.forgejo/workflows/self-check.yml"
+secrets_kingfisher_excludes := "common/.forgejo/workflows/self-check.yml common/justfile"
 
 # Migrations live under bunyip-api, not the repo root common defaults to.
 migrations_dir := "bunyip-api/migrations"

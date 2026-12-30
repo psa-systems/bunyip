@@ -569,8 +569,13 @@ jobs:
           # below since it is only ever in bunyip's working tree via the
           # submodule pointer, never in bunyip's history as a blob.
           # SPEC-3.6.3
-          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
-          kingfisher_excludes: "common/.forgejo/workflows/self-check.yml"
+          # `nominal` kept in the value regex for now: the `common` submodule
+          # documents the `postgresql://nominal:nominal@...` fixture in
+          # `common/justfile` (not just self-check.yml), and history blobs are
+          # not reachable by path exclude. Drop when common renames the token
+          # to a bunyip_only_nope-style placeholder.
+          kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|nominal|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
+          kingfisher_excludes: "common/.forgejo/workflows/self-check.yml common/justfile"
           noseyparker_findings_exclude: "b0359ba411d4476b2e5cc2093295cbc3f49dc37a,97407726c72d7b21d2c50a0a67ed288c0adce767"
 
   # SPEC-3.40.6: every PR pays the quick Cargo.lock audit; the weekly audit.yml covers an unchanged lockfile.
