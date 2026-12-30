@@ -18,6 +18,9 @@ use sqlx::{PgPool, Row};
 
 const STRONG_PASSPHRASE: &str = "correct-horse-battery-staple-vault-27";
 
+/// Roles belong to the whole server, so tests starting together must not both create one.
+static DATABASE_SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn test_pool(purpose: &str) -> Option<PgPool> {
     let url = std::env::var("BUNYIP_TEST_DATABASE_URL")
         .or_else(|_| std::env::var("RLS_TEST_DATABASE_URL"));
@@ -38,6 +41,11 @@ async fn test_pool(purpose: &str) -> Option<PgPool> {
         .connect(&url)
         .await
         .expect("connect to test database");
+    let _setup = DATABASE_SETUP.lock().await;
+    // A fresh server has no `bunyip_app` role, and the migrations grant to it.
+    bunyip_api::db::ensure_app_role_shell(&pool)
+        .await
+        .expect("ensure bunyip_app role shell");
     sqlx::migrate!("./migrations")
         .run(&pool)
         .await
