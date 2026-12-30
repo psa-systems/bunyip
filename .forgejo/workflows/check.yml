@@ -121,6 +121,20 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'specification' && github.event.action != 'edited' && github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
     # HEAVY: native cargo build and test; the dev image carries the C toolchain and OpenSSL headers.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_HEAVY }}
+    services:
+      postgres:
+        # A throwaway database for the settings archive step below.
+        image: postgres:18.7-alpine3.23
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 24
+          --health-start-period 30s
     env:
       SQLX_OFFLINE: "true"
     defaults:
@@ -149,6 +163,16 @@ jobs:
           compile_step: check
           test_args: --workspace --all-targets
           test_timeout_minutes: "0"
+
+      - name: Settings archive against a real database
+        # Reads the live schema, so a new column the archive forgets fails here. The
+        # workspace run above has no database address and skips it.
+        env:
+          BUNYIP_REQUIRE_TEST_DATABASE: "true"
+          BUNYIP_TEST_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+        run: |
+          $env.BUNYIP_CONFIG_DIR = (mktemp --directory)
+          ^cargo test --locked --package bunyip-api --test settings_archive
 
       # SPEC-3.4.10
       - name: Check the working tree is fully owned by the runner user
