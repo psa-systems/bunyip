@@ -1817,6 +1817,20 @@ pub async fn admin_reset_password(
         .await?
         .ok_or(AppError::not_found("User"))?;
 
+    // SPEC-8.11.5: refuse before minting the token. The email service
+    // short-circuits a suppressed recipient to `Ok(())`, so without this
+    // check an admin would see the reset "succeed", no mail would be on
+    // its way, and only the mail audit log would record that the address
+    // was suppressed. Name it inline.
+    if email_service.is_address_suppressed(&user.email).await? {
+        return Err(AppError::validation(
+            "email",
+            "This user's email address is on the suppression list \
+             (a hard bounce or a spam complaint). No reset mail was sent; \
+             lift the suppression on the Integrations page first.",
+        ));
+    }
+
     // Generate password reset token
     let raw_token = uuid::Uuid::new_v4().to_string();
     let token_hash = jwt_service.hash_token(&raw_token);
@@ -3260,6 +3274,17 @@ pub async fn update_email_config(
             ));
         }
     }
+    // SPEC-10.11.4: the production check must refuse BEFORE any write so a
+    // save that fails the invariant leaves the stored row and the live
+    // `EmailService` exactly as they were. The previous call site ran after
+    // every DB and secret write, so a refusal left the SMTP changes
+    // committed and only the hot-reload skipped. `body.enabled` is
+    // `Option<bool>` (None = keep current), so the preflight only fires on
+    // an explicit disable; the stricter post-resolve check below still
+    // catches an environment flip that would land the live config disabled.
+    if let Some(false) = body.enabled {
+        refuse_disabled_email_in_production(config.is_production(), false)?;
+    }
     // The ciphertext columns are written ONLY when the database IS the declared
     // provider; in `infisical` mode the row's secret columns are left untouched.
     let (pw_enc, pw_nonce, key_version) = match (smtp_password_plain, provider) {
@@ -3269,9 +3294,12 @@ pub async fn update_email_config(
         }
         _ => (None, None, app_key_set.current_version),
     };
-    // Infisical mode writes through FIRST: a failed upsert must abort the save
-    // with its underlying cause, leaving the row untouched, performing no
-    // reload, and reporting no success.
+    // SPEC-10.11.4: both Infisical write-throughs run FIRST. A refused SMTP
+    // or IMAP secret must abort the save before any email-config row is
+    // touched. Before the IMAP write moved up, it ran after
+    // `EmailConfigRepository::update`, so an Infisical reject on the IMAP
+    // password left the SMTP columns updated and only the IMAP side rolled
+    // back by failure.
     if let (Some(pw), crate::config::SecretsProvider::Infisical) = (smtp_password_plain, provider) {
         crate::secrets::write_secret(
             &pool,
@@ -3279,6 +3307,18 @@ pub async fn update_email_config(
             &app_key_set,
             provider,
             crate::config::GovernedSecret::SmtpPassword,
+            pw,
+            Some(admin.0.sub),
+        )
+        .await?;
+    }
+    if let (Some(pw), crate::config::SecretsProvider::Infisical) = (imap_password_plain, provider) {
+        crate::secrets::write_secret(
+            &pool,
+            &config,
+            &app_key_set,
+            provider,
+            crate::config::GovernedSecret::SupportImapPassword,
             pw,
             Some(admin.0.sub),
         )
@@ -3302,21 +3342,9 @@ pub async fn update_email_config(
     )
     .await?;
 
-    // IMAP password to the declared provider (Infisical write-through
-    // first, DB ciphertext only in database mode), then the non-secret IMAP
-    // settings, then re-read so the resolved config reflects all of it.
-    if let (Some(pw), crate::config::SecretsProvider::Infisical) = (imap_password_plain, provider) {
-        crate::secrets::write_secret(
-            &pool,
-            &config,
-            &app_key_set,
-            provider,
-            crate::config::GovernedSecret::SupportImapPassword,
-            pw,
-            Some(admin.0.sub),
-        )
-        .await?;
-    }
+    // IMAP password ciphertext to the DB (database-provider mode only). The
+    // Infisical write-through has already run above, so this branch is the
+    // only remaining per-request IMAP secret write.
     if let (Some(pw), crate::config::SecretsProvider::Database) = (imap_password_plain, provider) {
         let (ct, nonce, ver) = encrypt_secret(&app_key_set, pw)?;
         EmailConfigRepository::update_imap_password(&pool, &ct, &nonce, ver, admin.0.sub).await?;
