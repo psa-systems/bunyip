@@ -1817,6 +1817,20 @@ pub async fn admin_reset_password(
         .await?
         .ok_or(AppError::not_found("User"))?;
 
+    // SPEC-8.11.5: refuse before minting the token. The email service
+    // short-circuits a suppressed recipient to `Ok(())`, so without this
+    // check an admin would see the reset "succeed", no mail would be on
+    // its way, and only the mail audit log would record that the address
+    // was suppressed. Name it inline.
+    if email_service.is_address_suppressed(&user.email).await? {
+        return Err(AppError::validation(
+            "email",
+            "This user's email address is on the suppression list \
+             (a hard bounce or a spam complaint). No reset mail was sent; \
+             lift the suppression on the Integrations page first.",
+        ));
+    }
+
     // Generate password reset token
     let raw_token = uuid::Uuid::new_v4().to_string();
     let token_hash = jwt_service.hash_token(&raw_token);

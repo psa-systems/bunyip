@@ -605,6 +605,26 @@ impl AuthService {
             .country
             .as_deref()
             .unwrap_or("an unrecognized location");
+        // SPEC-8.11.5: a suppressed address short-circuits the EmailService
+        // send path to `Ok(())`, so without this precheck the caller would
+        // mint a challenge and return success while no mail was on its way.
+        // Name the suppression at the UI so the user learns why no code
+        // arrives instead of spinning until the TTL.
+        if self
+            .email_service
+            .is_address_suppressed(&user.email)
+            .await?
+        {
+            tracing::warn!(
+                user_id = %user.id,
+                "Login approval mail withheld: recipient is on the suppression list"
+            );
+            return Err(AppError::upstream(
+                "No sign-in approval code was sent: this email address is on our \
+                 suppression list (a hard bounce or a spam complaint). Contact support \
+                 to lift the suppression before trying again.",
+            ));
+        }
         // fail closed on a send failure. Returning the challenge
         // anyway would leave the client waiting for a code that never arrives
         // (stuck until the TTL); instead surface a retryable error so the UI can
