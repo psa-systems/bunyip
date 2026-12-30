@@ -1770,6 +1770,7 @@ async fn run_subcommand(
     match subcommand {
         // SPEC-9.11.3
         "secrets-status" => {
+            reject_unknown_flags("secrets-status", args, &[], &["--json"])?;
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let report = secrets::status_report(&survey);
             if args.iter().any(|arg| arg == "--json") {
@@ -1832,6 +1833,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.6
         "config-status" => {
+            reject_unknown_flags("config-status", args, &[], &["--json"])?;
             // the configuration twin of `secrets-status`. Reads the
             // three admin-managed rows and reports, per key, which provider is
             // serving it and which providers hold a value that is ignored.
@@ -1860,6 +1862,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.5
         "secrets-purge" => {
+            reject_unknown_flags("secrets-purge", args, &[], &["--confirm"])?;
             let survey = secrets::survey(pool, config, &key_set, probe).await?;
             let confirm = args.iter().any(|arg| arg == "--confirm");
             let summary = secrets::run_purge(pool, config, &survey, confirm).await?;
@@ -1868,6 +1871,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.9: read-only unless --apply
         "reconcile-duplicate-prices" => {
+            reject_unknown_flags("reconcile-duplicate-prices", args, &[], &["--apply"])?;
             // clean up duplicate active prices left by a partially
             // failed replace. Read-only unless `--apply`. A CLI, not a
             // background job or a button, so an operator stays in the loop for an
@@ -1971,6 +1975,7 @@ async fn run_subcommand(
         }
         // SPEC-9.11.12: counts print first, then failure fails the run
         "mirzam-backfill" => {
+            reject_unknown_flags("mirzam-backfill", args, &[], &[])?;
             // put the accounts that predate the Mirzam integration
             // on its two lists. Safe to re-run: an address already on a list,
             // or one that left product updates, is left as it is. The counts
@@ -2023,6 +2028,12 @@ async fn run_break_glass_password_reset(
     pool: &sqlx::PgPool,
     config: &Config,
 ) -> anyhow::Result<()> {
+    reject_unknown_flags(
+        "break-glass-password-reset",
+        args,
+        &["--email"],
+        &["--i-understand"],
+    )?;
     let email = flag_value(args, "--email").ok_or_else(|| {
         anyhow::anyhow!(
             "break-glass-password-reset needs --email <user>; the user whose password reset \
