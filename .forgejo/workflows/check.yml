@@ -590,7 +590,7 @@ jobs:
           # every captured group of a finding to match for suppression,
           # so a real credential whose host or user is anything other than
           # these literal placeholders will still fail the step.
-          noseyparker_secret_exclude_regex: '(nominal|postgres|fixturepw_bunyip_only_nope|localhost(?::5432)?)'
+          noseyparker_secret_exclude_regex: "(nominal|postgres|fixturepw_bunyip_only_nope|localhost(?::5432)?)"
 
   # SPEC-3.40.6: every PR pays the quick Cargo.lock audit; the weekly audit.yml covers an unchanged lockfile.
   dependency-scan:
