@@ -227,6 +227,20 @@ services:
       # Branding shown in the UI and in email subjects/templates.
       APP_NAME: ${APP_NAME:-PSA Systems}
 
+      # Per-env subdomain + release-notes URL for the two hosted apps bunyip
+      # knows about (Mokosh, Drillmark). bunyip-api reconciles
+      # `applications.subdomain` and `applications.release_notes_url` from
+      # these at every boot: set wins; unset AND stored value == migration
+      # seed clears the row to NULL (see upsert_hosted_application_subdomains
+      # in bunyip-api/src/main.rs). Without these passthrough lines, the env
+      # branch cannot fire at all on this stack, and a hosted deployment
+      # whose stored subdomain happens to equal the seed is cleared on every
+      # release, leaving the dashboard tile stuck on "Not configured".
+      MOKOSH_SUBDOMAIN: ${MOKOSH_SUBDOMAIN:-}
+      DRILLMARK_SUBDOMAIN: ${DRILLMARK_SUBDOMAIN:-}
+      MOKOSH_RELEASE_NOTES_URL: ${MOKOSH_RELEASE_NOTES_URL:-}
+      DRILLMARK_RELEASE_NOTES_URL: ${DRILLMARK_RELEASE_NOTES_URL:-}
+
       # SPEC-14.26.1: deployment must declare its secret store
       # ══ Security: where the governed secrets live ═════════════════════════
       # which ONE store holds the governed integration secrets (the

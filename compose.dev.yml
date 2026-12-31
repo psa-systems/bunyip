@@ -77,6 +77,13 @@ services:
       APP_PORT: "4401"
       ENVIRONMENT: ${ENVIRONMENT:-development}
       APP_NAME: ${APP_NAME:-PSA Systems}
+      # Parity with compose.yml: let `just dev` exercise the same subdomain /
+      # release-notes-URL env surface bunyip-api reconciles at boot (see
+      # upsert_hosted_application_subdomains in bunyip-api/src/main.rs).
+      MOKOSH_SUBDOMAIN: ${MOKOSH_SUBDOMAIN:-}
+      DRILLMARK_SUBDOMAIN: ${DRILLMARK_SUBDOMAIN:-}
+      MOKOSH_RELEASE_NOTES_URL: ${MOKOSH_RELEASE_NOTES_URL:-}
+      DRILLMARK_RELEASE_NOTES_URL: ${DRILLMARK_RELEASE_NOTES_URL:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4400}
       # explicit rather than left to fall back to CORS_ORIGIN's
       # first entry, matching compose.yml. Plain `just dev` serves bunyip-web
