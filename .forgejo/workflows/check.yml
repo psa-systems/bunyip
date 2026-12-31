@@ -576,17 +576,21 @@ jobs:
           # to a bunyip_only_nope-style placeholder.
           kingfisher_skip_regex: '(^(\(\$pg_pass\)|CHANGE_ME|devpassword|nobody|nominal|pw|fixturepw_bunyip_only_nope|[rs]k_live_abcdefgh1234|rk_test_abcdefgh5678|sk_live_MIDDLE[s]ecretMATERIAL1234)$|MC4CAQAwBQYDK2VwBCIEIJ5gHv/Vi3V0Lk0k3jHN10sqRZ68P8fkNuLnF\+sNtVKR)'
           kingfisher_excludes: "common/.forgejo/workflows/self-check.yml common/justfile"
-          # Refreshed for the fixturepw_bunyip_only_nope rename: the two
-          # old ids (b0359ba4..., 97407726...) covered the previous
-          # `postgres:postgres@` / `postgres:test@` fixture strings and no
-          # longer match the renamed value. The two below are the current
-          # `np.postgres.1` findings on this branch:
-          # 4f0a7a1e...: `postgresql://nominal:nominal@...`, the check-node
-          #   example in common's own README/self-check.yml, reachable via the
-          #   submodule even with `common/justfile` excluded by path.
-          # e70732ce...: `postgres:fixturepw_bunyip_only_nope@localhost`, the
-          #   feedback_mx_latency.rs fixture URI.
-          noseyparker_findings_exclude: "4f0a7a1ef43f1de9c661b5b13362576f356d4d77,e70732ceae5bc97cf133a19ee7ed199320114ac1"
+          # Noseyparker finding ids are derived from (rule + matched text),
+          # and that derivation drifts between scanner versions, so pinning
+          # specific ids here is brittle. The regex below suppresses the
+          # two known np.postgres.1 fixtures by matching every captured
+          # group value, which is version-stable:
+          #   * `postgresql://nominal:nominal@localhost:5432/nominal`,
+          #     from common's check-node example (reachable via the
+          #     submodule history even with `common/justfile` path-excluded).
+          #   * `postgres:fixturepw_bunyip_only_nope@localhost`, the
+          #     feedback_mx_latency.rs fixture URI.
+          # The common action anchors this to `^(?:<regex>)$` and requires
+          # every captured group of a finding to match for suppression,
+          # so a real credential whose host or user is anything other than
+          # these literal placeholders will still fail the step.
+          noseyparker_secret_exclude_regex: '(nominal|postgres|fixturepw_bunyip_only_nope|localhost(?::5432)?)'
 
   # SPEC-3.40.6: every PR pays the quick Cargo.lock audit; the weekly audit.yml covers an unchanged lockfile.
   dependency-scan:
