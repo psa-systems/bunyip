@@ -9,6 +9,12 @@ on:
   schedule:
     - cron: "0 2 * * 6"
   workflow_dispatch:
+    inputs:
+      debug:
+        description: Raise LOG_LEVEL to debug for this run.
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   # SPEC-3.8.2
@@ -20,6 +26,10 @@ jobs:
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       target_repository: ${{ github.repository }}
+      # A scheduled run has no dispatch inputs, so `inputs.debug` is
+      # empty rather than `false`; the `event_name` guard keeps the
+      # value a valid boolean on every event.
+      debug: ${{ github.event_name == 'workflow_dispatch' && inputs.debug || false }}
     # SPEC-3.8.3
     secrets:
       RENOVATE_CI_TOKEN: ${{ secrets.RENOVATE_CI_TOKEN }}
