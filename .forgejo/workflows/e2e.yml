@@ -121,7 +121,7 @@ jobs:
           fetch-depth: 0
 
       - name: Start job metrics sampler
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-start@468c05733c4b6032df3441cfcc27268f61198001 # main
 
       # SPEC-3.10.4: every `E2E_*` env above falls back to the staging secret
       # when its production counterpart is empty (the `(A && B) || C`
@@ -259,4 +259,4 @@ jobs:
       - name: Report job metrics
         # Last and always(), so a failing job still reports (composite actions have no post hook).
         if: always()
-        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
+        uses: https://dev.a8n.run/psa-systems/common/.forgejo/actions/job-metrics-report@468c05733c4b6032df3441cfcc27268f61198001 # main

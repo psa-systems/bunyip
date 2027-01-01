@@ -9,17 +9,27 @@ on:
   schedule:
     - cron: "0 2 * * 6"
   workflow_dispatch:
+    inputs:
+      debug:
+        description: Raise LOG_LEVEL to debug for this run.
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   # SPEC-3.8.2
   renovate:
     name: Renovate (caller)
-    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/renovate-reusable.yml@89d36ced85f0e35c0eafafa020bc95198dad0b61 # main
+    uses: https://dev.a8n.run/psa-systems/common/.forgejo/workflows/renovate-reusable.yml@468c05733c4b6032df3441cfcc27268f61198001 # main
     # MEDIUM: the same label the reusable workflow's own job uses; it runs
     # Renovate in a container and compiles nothing.
     runs-on: ${{ vars.RUNS_ON_OPENSUSE_MEDIUM }}
     with:
       target_repository: ${{ github.repository }}
+      # A scheduled run has no dispatch inputs, so `inputs.debug` is
+      # empty rather than `false`; the `event_name` guard keeps the
+      # value a valid boolean on every event.
+      debug: ${{ github.event_name == 'workflow_dispatch' && inputs.debug || false }}
     # SPEC-3.8.3
     secrets:
       RENOVATE_CI_TOKEN: ${{ secrets.RENOVATE_CI_TOKEN }}
